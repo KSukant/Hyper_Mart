@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { ArrowLeft, X, Clock, Calendar, Barcode, Thermometer, Snowflake, Truck, Check } from "lucide-react";
+import { ArrowLeft, X, Clock, Calendar, Barcode, Thermometer, Snowflake, Truck } from "lucide-react";
 import type { Product } from "@/types";
 import { formatDay, addDays, isoDay } from "@/lib/format";
 import type { PdpSelection } from "../types";
@@ -31,7 +31,7 @@ export function ShelfLifeAndDeliveryModal({
   const isFood = a.department === "food";
   const shelfLife = isFood ? a.shelfLifeDays : 6;
   const minShelfLife = isFood ? a.minRemainingShelfLifeDays : 4;
-  const imageSrc = p.images[0]?.src ?? "/products/food/fresh-tomatoes-1.jpg";
+  const imageSrc = p.images[0]?.src ?? "/products/fresh-tomatoes/1.jpg";
 
   // Dynamic dates
   const today = new Date();

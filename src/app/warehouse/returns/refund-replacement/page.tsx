@@ -6,22 +6,17 @@ import {
   RotateCcw,
   CheckCircle2,
   Clock,
-  AlertTriangle,
   Download,
   Plus,
   Search,
   Eye,
-  Filter,
   RefreshCw,
-  CreditCard,
   Package,
   Layers,
   ChevronLeft,
   ChevronRight,
-  ExternalLink,
   FileText,
   XCircle,
-  TrendingUp,
 } from "lucide-react";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";
 

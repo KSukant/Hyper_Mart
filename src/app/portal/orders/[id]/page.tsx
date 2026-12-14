@@ -5,7 +5,6 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   ArrowLeft,
-  ShoppingBag,
   Truck,
   CheckCircle2,
   Clock,
@@ -19,9 +18,7 @@ import {
   Ban,
   RotateCcw,
   MessageSquare,
-  ShieldCheck,
   Package,
-  Layers,
   Send,
   Lock,
 } from 'lucide-react';

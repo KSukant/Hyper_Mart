@@ -50,7 +50,7 @@ export default function CartPage() {
   return (
     <Suspense
       fallback={
-        <TaskPage crumbs={[{ label: "Home", href: "/" }, { label: "Cart" }]}>
+        <TaskPage crumbs={[{ label: "Home", href: "/shop" }, { label: "Cart" }]}>
           <div className="py-20 text-center text-muted">Loading your cart...</div>
         </TaskPage>
       }
@@ -124,7 +124,7 @@ function CartPageContent() {
   // If entire cart is empty
   if (lines.length === 0) {
     return (
-      <TaskPage crumbs={[{ label: "Home", href: "/" }, { label: "Cart" }]}>
+      <TaskPage crumbs={[{ label: "Home", href: "/shop" }, { label: "Cart" }]}>
         <EmptyState
           icon={<ShoppingCart className="h-8 w-8 text-ink" />}
           title="Your cart is empty."
@@ -307,12 +307,12 @@ function CartPageContent() {
   };
 
   return (
-    <TaskPage crumbs={[{ label: "Home", href: "/" }, { label: "Cart" }]}>
+    <TaskPage crumbs={[{ label: "Home", href: "/shop" }, { label: "Cart" }]}>
       {/* ── Page Header (Exact Match to Reference Screenshot) ── */}
       <header className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-line/60 pb-5">
         {/* Left: Continue shopping */}
         <Link
-          href="/"
+          href="/shop"
           className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-ink hover:text-primary transition"
         >
           <ArrowLeft className="h-4 w-4" />
@@ -625,7 +625,7 @@ function CartPageContent() {
 
           {/* Add more items card */}
           <Link
-            href="/"
+            href="/shop"
             className="flex items-center justify-between rounded-3xl border border-line/80 bg-white p-5 transition hover:bg-bg/40 shadow-xs"
           >
             <div className="flex items-center gap-3">

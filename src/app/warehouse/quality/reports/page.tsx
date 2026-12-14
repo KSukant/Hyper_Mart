@@ -11,7 +11,6 @@ import {
   Calendar,
   Download,
   ChevronDown,
-  TrendingUp,
 } from "lucide-react";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";
 
@@ -29,7 +28,7 @@ export default function QualityReportsPage() {
   ];
 
   return (
-    <WarehouseManagerShell pageNumber={20} title="Quality Reports" currentPath="/warehouse/quality/reports">
+    <WarehouseManagerShell title="Quality Reports" currentPath="/warehouse/quality/reports">
       <div className="space-y-6">
         {/* Header matching page_21.png */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

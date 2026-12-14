@@ -2,18 +2,12 @@
 
 import Link from "next/link";
 import {
-  FolderKanban,
   Package,
   Plus,
   ArrowRight,
-  TrendingUp,
-  Tag,
-  CheckCircle2,
   Clock,
   Ban,
-  FileEdit,
   Building,
-  Sparkles,
 } from "lucide-react";
 import { ADMIN_PRODUCTS } from "@/mocks/adminData";
 

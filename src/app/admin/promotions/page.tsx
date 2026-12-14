@@ -9,8 +9,6 @@ import {
   TrendingUp,
   Tag,
   Clock,
-  CheckCircle2,
-  AlertCircle,
   Copy,
 } from "lucide-react";
 import { toast } from "@/components/ui/primitives";

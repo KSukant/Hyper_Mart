@@ -4,11 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useParams } from "next/navigation";
 import {
-  ChevronLeft,
   Upload,
   Plus,
   Trash2,
-  CheckCircle2,
   ShieldCheck,
   Save,
   Globe,

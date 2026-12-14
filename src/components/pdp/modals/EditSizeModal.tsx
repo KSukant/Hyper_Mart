@@ -38,7 +38,7 @@ export function EditSizeModal({
     onClose();
   };
 
-  const imageSrc = p.images[0]?.src ?? "/products/fashion/manyavar-mens-cotton-kurta-1.jpg";
+  const imageSrc = p.images[0]?.src ?? "/products/manyavar-mens-cotton-kurta/1.jpg";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">

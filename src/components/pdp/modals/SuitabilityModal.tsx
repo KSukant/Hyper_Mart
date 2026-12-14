@@ -93,7 +93,7 @@ export function SuitabilityModal({
   const imageSrc =
     p.images[activeThumb]?.src ??
     p.images[0]?.src ??
-    "/products/electronics/hp-14-laptop-i5-16gb-1.jpg";
+    "/products/hp-14-laptop-i5-16gb/1.jpg";
 
   const verdict = getCategoryVerdict(p, useCase);
 

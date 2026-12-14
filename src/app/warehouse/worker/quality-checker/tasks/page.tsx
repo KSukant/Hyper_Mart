@@ -12,7 +12,6 @@ import {
   CheckCircle2,
   Clock,
   Search,
-  Filter,
   Play,
   ArrowLeft,
   Scan,
@@ -41,7 +40,6 @@ export default function QualityCheckerTasksPage() {
     <WarehouseWorkerShell
       role="QUALITY_CHECKER"
       workerName={useQcRoleStore((s) => s.currentUser.name)}
-      pageNumber={51}
       currentStep={2}
       title="My Task Queue"
     >

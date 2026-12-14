@@ -4,14 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   BellRing,
-  AlertTriangle,
-  Clock,
-  CheckCircle2,
-  TrendingUp,
   Download,
-  Plus,
-  Tag,
-  ShieldAlert,
 } from "lucide-react";
 import { INVENTORY_ALERTS, type InventoryAlert } from "@/mocks/adminData";
 import { toast } from "@/components/ui/primitives";

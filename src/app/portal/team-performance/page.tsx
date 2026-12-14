@@ -2,18 +2,8 @@
 
 import React, { useState } from 'react';
 import {
-  Users,
-  Award,
-  CheckCircle2,
-  Clock,
   RotateCcw,
   Sparkles,
-  UserCheck,
-  Building2,
-  AlertTriangle,
-  Layers,
-  ChevronRight,
-  TrendingUp,
 } from 'lucide-react';
 import { MetricCard } from '@/components/portal/MetricCard';
 import { MotionBanner } from '@/components/portal/MotionBanner';

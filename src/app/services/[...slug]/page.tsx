@@ -1,5 +1,5 @@
 import { ElectronicsServicesView } from "@/components/services/ElectronicsServicesView";
-import { ComingSoon } from "@/components/layout/TaskPage";
+import { notFound } from "next/navigation";
 
 export default async function Page({
   params,
@@ -26,5 +26,5 @@ export default async function Page({
     return <ElectronicsServicesView initialTab={tabMap[primarySlug] || "repair"} />;
   }
 
-  return <ComingSoon title="HyperMart Services" />;
+  notFound();
 }

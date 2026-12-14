@@ -4,22 +4,15 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import {
   Users,
-  Shield,
   Key,
   FileText,
   Settings,
   Search,
   CheckCircle2,
   XCircle,
-  AlertTriangle,
-  Lock,
   Plus,
-  Edit2,
-  UserCheck,
   Smartphone,
   Save,
-  Check,
-  Sliders,
 } from 'lucide-react';
 import { AUDIT_EVENTS, AuditEvent } from '@/mocks/adminData';
 import { useAdminStore } from '@/store/adminStore';

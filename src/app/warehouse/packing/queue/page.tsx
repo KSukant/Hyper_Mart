@@ -143,7 +143,7 @@ export default function PackingQueuePage() {
   };
 
   return (
-    <WarehouseManagerShell pageNumber={15} title="Packing Queue" currentPath="/warehouse/packing/queue">
+    <WarehouseManagerShell title="Packing Queue" currentPath="/warehouse/packing/queue">
       <div className="space-y-6">
         {/* Header matching page_15.png */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

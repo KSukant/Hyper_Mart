@@ -70,7 +70,7 @@ export const departmentPages = {
 export const homeQuickChips = [
   { label: "Fresh", href: "/category/food?c=food-fresh", icon: "Leaf" },
   { label: "Offers", href: "/offers", icon: "BadgePercent" },
-  { label: "Buy again", href: "/account/orders?tab=buy-again", icon: "RotateCcw" },
+  { label: "Buy again", href: "/orders", icon: "RotateCcw" },
   { label: "New arrivals", href: "/search?sort=new", icon: "Sparkles" },
 ];
 
@@ -97,7 +97,7 @@ export const whyHyperMart = [
 export const footer = {
   columns: [
     { title: "Shop", links: [ { label: "Food & Groceries", href: "/category/food" }, { label: "Fashion & Apparel", href: "/category/fashion" }, { label: "Beauty & Personal Care", href: "/category/beauty" }, { label: "Electronics & Appliances", href: "/category/electronics" }, { label: "Offers", href: "/offers" } ] },
-    { title: "Help", links: [ { label: "Track your order", href: "/orders" }, { label: "Returns and refunds", href: "/help/returns" }, { label: "Delivery information", href: "/help/delivery" }, { label: "FAQs", href: "/help" }, { label: "Contact us", href: "/help/contact" } ] },
+    { title: "Help", links: [ { label: "Track your order", href: "/orders" }, { label: "Returns and refunds", href: "/legal/returns" }, { label: "Delivery information", href: "/help/delivery" }, { label: "FAQs", href: "/help" }, { label: "Contact us", href: "/help/contact" } ] },
     { title: "Services", links: [ { label: "HyperMart Rewards", href: "/account/rewards" }, { label: "Repair and exchange", href: "/services/electronics" }, { label: "Bulk and business orders", href: "/bulk" }, { label: "Subscriptions", href: "/account/subscriptions" } ] },
     { title: "Policies", links: [ { label: "Terms of use", href: "/legal/terms" }, { label: "Privacy policy", href: "/legal/privacy" }, { label: "Return policy", href: "/legal/returns" }, { label: "Grievance officer", href: "/legal/grievance" } ] },
   ],

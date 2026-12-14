@@ -3,7 +3,7 @@
 import { useState, useMemo } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, X, Sparkles, Shield, Package, Calendar, Info, CheckCircle2, ShoppingBag } from "lucide-react";
+import { ArrowLeft, X, Sparkles, Shield, Package, CheckCircle2, ShoppingBag } from "lucide-react";
 import type { Product } from "@/types";
 import { toast } from "@/components/ui/primitives";
 import { formatINR } from "@/lib/format";
@@ -98,7 +98,7 @@ export function RentalEnquiryModal({
     toast("Rental enquiry submitted! Our concierge team will contact you within 2 hours.");
   };
 
-  const imageSrc = p.images[0]?.src ?? "/products/fashion/manyavar-mens-cotton-kurta-1.jpg";
+  const imageSrc = p.images[0]?.src ?? "/products/manyavar-mens-cotton-kurta/1.jpg";
   const validImages = p.images.length > 0 ? p.images.slice(0, 4) : [{ src: imageSrc, alt: p.name }];
 
   return (

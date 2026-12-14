@@ -11,9 +11,9 @@ export default function Help() {
     ["What if an item is out of stock?", "For groceries we ask you first by default. You can choose to skip and refund, or allow a similar item, for each line in your cart."],
     ["Where do you deliver from?", "From our city warehouses, with our own delivery team. Delivery dates depend on your pincode."],
   ];
-  const cards = [[Truck, "Delivery", "/help/delivery"], [RotateCcw, "Returns", "/help/returns"], [FileText, "Invoices", "/help/invoice"], [Phone, "Contact us", "/help/contact"]] as const;
+  const cards = [[Truck, "Delivery", "/help/delivery"], [RotateCcw, "Returns", "/legal/returns"], [FileText, "Invoices", "/help/invoice"], [Phone, "Contact us", "/help/contact"]] as const;
   return (
-    <TaskPage crumbs={[{ label: "Home", href: "/" }, { label: "Help" }]}>
+    <TaskPage crumbs={[{ label: "Home", href: "/shop" }, { label: "Help" }]}>
       <div className="mb-6 rounded-4xl bg-primary p-8 text-white shadow-pop"><h1 className="text-3xl font-extrabold">How can we <span className="text-accent">help?</span></h1><p className="text-white/75">Answers about delivery, payment and returns.</p></div>
       <div className="mb-8 grid grid-cols-2 gap-4 md:grid-cols-4">{cards.map(([I, t, h]) => <Link key={h} href={h} className="flex flex-col items-center gap-3 rounded-3xl bg-white p-6 text-center font-bold shadow-card transition hover:-translate-y-0.5 hover:shadow-lift"><span className="grid h-12 w-12 place-items-center rounded-2xl bg-accent text-accent-text"><I className="h-5 w-5" /></span>{t}</Link>)}</div>
       <h2 className="mb-3 text-xl font-extrabold">Common questions</h2>

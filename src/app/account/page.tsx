@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { User, Package, Crown, Repeat, MapPin, Ruler, Sparkles, Smartphone, LogOut, ArrowRight, ShieldCheck, Bell, Check, Heart } from "lucide-react";
+import { Package, Crown, Repeat, MapPin, Ruler, Sparkles, Smartphone, LogOut, ArrowRight, ShieldCheck, Bell, Heart } from "lucide-react";
 import { TaskPage } from "@/components/layout/TaskPage";
 import { btn, Field, inputCls, toast, Pill } from "@/components/ui/primitives";
 import { demoCustomers, membershipPlans } from "@/mocks";
@@ -21,7 +21,7 @@ function SignIn() {
     signIn(c.id); setMember(c.isMember); toast(`Welcome, ${c.name.split(" ")[0]}`);
   };
   return (
-    <TaskPage wide={false} crumbs={[{ label: "Home", href: "/" }, { label: "Sign in" }]}>
+    <TaskPage wide={false} crumbs={[{ label: "Home", href: "/shop" }, { label: "Sign in" }]}>
       <div className="grid overflow-hidden rounded-4xl bg-white shadow-pop md:grid-cols-2">
         <div className="relative hidden flex-col justify-between overflow-hidden bg-primary p-8 text-white md:flex">
           <div className="absolute -bottom-16 -right-16 h-56 w-56 rounded-full bg-accent/20" />
@@ -46,7 +46,7 @@ function SignIn() {
 }
 
 export default function Account() {
-  const { customerId, signOut } = useAuth(); const { isMember, setMember } = useMember();
+  const { customerId, signOut } = useAuth(); const isMember = useMember((s) => s.isMember);
   const wishCount = useWish((s) => s.ids.length);
   const orders = useAllOrders();
   const c = demoCustomers.find((x) => x.id === customerId);
@@ -64,7 +64,7 @@ export default function Account() {
     { href: "/account/devices", icon: Smartphone, title: "My devices", text: c.savedDevices?.length ? c.savedDevices.map((d) => d.model).join(", ") : "Save devices for compatibility checks" },
   ];
   return (
-    <TaskPage crumbs={[{ label: "Home", href: "/" }, { label: "My account" }]}>
+    <TaskPage crumbs={[{ label: "Home", href: "/shop" }, { label: "My account" }]}>
       <div className="relative mb-6 flex flex-wrap items-center gap-5 overflow-hidden rounded-4xl bg-primary p-6 text-white shadow-pop sm:p-8">
         <div className="absolute -right-12 -top-12 h-52 w-52 rounded-full bg-accent/15" />
         <span className="grid h-16 w-16 place-items-center rounded-full bg-accent font-display text-2xl font-extrabold text-accent-text">{c.name.split(" ").map((n) => n[0]).join("")}</span>
@@ -84,8 +84,7 @@ export default function Account() {
           <div className="rounded-3xl bg-accent-tint p-5 ring-1 ring-accent">
             <div className="flex items-center gap-2"><Crown className="h-5 w-5 text-primary" /><h2 className="font-extrabold">HyperMart Rewards</h2></div>
             <p className="mt-1 text-sm text-muted">{isMember ? `Member${c.memberSince ? ` since ${formatDay(c.memberSince)}` : ""}` : `${formatINR(plan.priceYearly)} a year or ${formatINR(plan.priceMonthly)} a month · ${plan.trialDays}-day free trial`}</p>
-            <ul className="my-3 space-y-1.5 text-sm">{plan.benefits.map((b) => <li key={b} className="flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-primary shrink-0" /><span>{b}</span></li>)}</ul>
-            <button className={btn(isMember ? "secondary" : "primary", "md", "w-full")} onClick={() => { setMember(!isMember); toast(isMember ? "Membership turned off (demo)" : "Welcome to Rewards!"); }}>{isMember ? "Turn off membership (demo)" : "Start free trial"}</button>
+            <Link href="/account/rewards" className={btn(isMember ? "secondary" : "primary", "md", "mt-3 w-full")}>{isMember ? "View my Rewards" : "See benefits & start trial"}</Link>
           </div>
           <div className="rounded-3xl bg-white p-5 shadow-card">
             <h2 className="mb-2 flex items-center gap-2 font-extrabold"><Bell className="h-4 w-4 text-primary" />Notifications</h2>

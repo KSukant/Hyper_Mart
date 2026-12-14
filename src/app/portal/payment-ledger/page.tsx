@@ -2,17 +2,8 @@
 
 import React, { useState } from 'react';
 import {
-  CreditCard,
-  DollarSign,
   CheckCircle2,
-  AlertTriangle,
-  Clock,
   Download,
-  Search,
-  RefreshCw,
-  ExternalLink,
-  ShieldCheck,
-  FileCheck,
 } from 'lucide-react';
 import { MetricCard } from '@/components/portal/MetricCard';
 import { MotionBanner } from '@/components/portal/MotionBanner';

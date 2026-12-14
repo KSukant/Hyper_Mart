@@ -11,7 +11,6 @@ import {
   Search,
   Download,
   Plus,
-  Eye,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -144,7 +143,7 @@ export default function RejectedItemsPage() {
   };
 
   return (
-    <WarehouseManagerShell pageNumber={19} title="Rejected Items" currentPath="/warehouse/quality/rejected">
+    <WarehouseManagerShell title="Rejected Items" currentPath="/warehouse/quality/rejected">
       <div className="space-y-6">
         {/* Header matching page_20.png */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

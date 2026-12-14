@@ -12,7 +12,6 @@ import {
   X,
   Send,
   Flag,
-  CheckCircle2,
   MinusCircle,
   ArrowLeftRight,
 } from "lucide-react";
@@ -30,7 +29,6 @@ export default function PickerIssueReportPage() {
     <WarehouseWorkerShell
       role="PICKER"
       workerName="Sukant K."
-      pageNumber={42}
       currentStep={5}
       title="Issue Report"
     >

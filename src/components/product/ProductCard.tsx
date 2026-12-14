@@ -7,7 +7,7 @@ import { brandName, getStock } from "@/lib/catalog";
 import { useNow, useShopper } from "@/lib/hooks";
 import { useWish } from "@/store";
 import { ProductArt } from "./ProductArt";
-import { PriceBlock, DeliveryLine, AddToCart } from "./parts";
+import { PriceBlock, AddToCart } from "./parts";
 import { formatDay } from "@/lib/format";
 import { getDeliveryPromise } from "@/lib/delivery";
 import { cn } from "@/lib/cn";

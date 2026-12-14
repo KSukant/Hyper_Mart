@@ -14,28 +14,15 @@ import {
   ArrowUpFromLine,
   ClipboardList,
   CheckSquare,
-  Square,
   BarChart3,
   BookOpen,
   ShoppingCart,
   Plus,
-  Home,
   Clock,
   ArrowLeftRight,
-  Bell,
-  FileCheck,
 } from "lucide-react";
-import { WarehouseWorkerShell, WorkerStep } from "@/components/warehouse/WarehouseWorkerShell";
+import { WarehouseWorkerShell } from "@/components/warehouse/WarehouseWorkerShell";
 
-const INVENTORY_OFFICER_HOME_STEPS: WorkerStep[] = [
-  { stepNum: 1, label: "Home", href: "/warehouse/worker/inventory-officer", icon: Home },
-  { stepNum: 2, label: "My Tasks", href: "/warehouse/worker/inventory-officer/tasks", icon: ClipboardList, badge: 12 },
-  { stepNum: 3, label: "Inventory", href: "/warehouse/inventory", icon: Layers },
-  { stepNum: 4, label: "Stock Operations", href: "/warehouse/inventory/movements", icon: ArrowLeftRight },
-  { stepNum: 5, label: "Cycle Count", href: "/warehouse/inventory/stock-take", icon: FileCheck },
-  { stepNum: 6, label: "Reports", href: "/warehouse/reports/operational", icon: BarChart3 },
-  { stepNum: 7, label: "Alerts & Replenishment", href: "/warehouse/capacity/deadline-alerts", icon: Bell },
-];
 
 export default function InventoryOfficerHomePage() {
   return (
@@ -43,9 +30,7 @@ export default function InventoryOfficerHomePage() {
       role="INVENTORY_OFFICER"
       workerName="Sukant K."
       roleTitle="Inventory Officer – Role Home"
-      steps={INVENTORY_OFFICER_HOME_STEPS}
       currentStepIndex={0}
-      pageNumber={56}
     >
       <div className="space-y-4">
         {/* Page Header */}

@@ -12,10 +12,8 @@ import {
   MinusCircle,
   HelpCircle,
   Send,
-  X,
   UploadCloud,
   ArrowLeft,
-  Check,
 } from "lucide-react";
 import { WarehouseWorkerShell } from "@/components/warehouse/WarehouseWorkerShell";
 
@@ -29,7 +27,6 @@ export default function PackerIssueReportPage() {
     <WarehouseWorkerShell
       role="PACKER"
       workerName="Sukant K."
-      pageNumber={48}
       currentStep={5}
       title="Issue Report"
     >

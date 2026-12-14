@@ -11,14 +11,12 @@ import {
   Search,
   Filter,
   MoreVertical,
-  AlertTriangle,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Package,
   Users,
   Clock,
-  CheckCircle2,
 } from "lucide-react";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";
 
@@ -144,7 +142,7 @@ export default function CapacityAndDeadlinesPage() {
   };
 
   return (
-    <WarehouseManagerShell pageNumber={10} title="Capacity & Deadlines" currentPath="/warehouse/capacity">
+    <WarehouseManagerShell title="Capacity & Deadlines" currentPath="/warehouse/capacity">
       <div className="space-y-6">
         {/* Header matching page_10.png */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

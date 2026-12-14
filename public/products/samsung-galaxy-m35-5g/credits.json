@@ -1,11 +1,5 @@
 {
-  "images": [
-    {
-      "file": "1.jpg",
-      "author": "Beamish4",
-      "licence": "CC BY-SA 4.0",
-      "source": "Wikimedia Commons",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Samsung_Galaxy_(Onyx_Black)_-_Back.jpg"
-    }
-  ]
+  "photoPending": true,
+  "reason": "The photo showed an old Samsung feature phone, not the Galaxy M35 5G.",
+  "images": []
 }

@@ -255,13 +255,13 @@ export function AccountMenu({ className }: { className?: string }) {
                 <div className="my-1 border-t border-line/60" />
 
                 <Link
-                  href="/admin/login"
+                  href="/"
                   onClick={() => setOpen(false)}
                   className="flex items-center justify-between rounded-lg px-2 py-1.5 font-bold text-[#07563B] bg-[#EAF5E9] hover:bg-[#C6F04A]/30 transition"
                 >
                   <span className="flex items-center gap-1.5">
                     <ShieldCheck className="h-3.5 w-3.5 text-[#07563B]" />
-                    <span>Staff Login (Operations)</span>
+                    <span>Staff Portals</span>
                   </span>
                   <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-[#07563B] text-white">
                     Login

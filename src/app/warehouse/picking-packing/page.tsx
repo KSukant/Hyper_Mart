@@ -6,17 +6,14 @@ import {
   ShoppingCart,
   Boxes,
   ShieldCheck,
-  Truck,
   Plus,
   Search,
-  ChevronDown,
   Calendar,
   Filter,
   Clock,
   CheckCircle2,
   MoreHorizontal,
   Package,
-  Users,
 } from "lucide-react";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";
 import { cn } from "@/lib/cn";
@@ -25,7 +22,7 @@ export default function PickingPackingMonitorPage() {
   const [activeTab, setActiveTab] = useState("all");
 
   return (
-    <WarehouseManagerShell pageNumber={6} pageTitle="Picking & Packing Monitor">
+    <WarehouseManagerShell pageTitle="Picking & Packing Monitor">
       <div className="space-y-6">
         {/* ── 1. Page Header: Title, Subtitle, Create Wave Button ── */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-1">

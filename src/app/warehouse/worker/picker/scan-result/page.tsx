@@ -25,7 +25,6 @@ export default function PickerScanResultPage() {
     <WarehouseWorkerShell
       role="PICKER"
       workerName="Sukant K."
-      pageNumber={41}
       currentStep={4}
       title="Scan Result"
     >

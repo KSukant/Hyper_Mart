@@ -5,15 +5,7 @@ import { PHOTOS } from "@/lib/photo-manifest";
 import { cn } from "@/lib/cn";
 
 export function getProductPhotoSrc(product: Product, index: number = 0): string | null {
-  // Check slug-based directory: /products/<slug>/<index+1>.jpg
-  const slugPath = `/products/${product.slug}/${index + 1}.jpg`;
-  if (PHOTOS.has(slugPath)) return slugPath;
-
-  // Check department-based directory: /products/<department>/<slug>-<index+1>.jpg
-  const deptPath = `/products/${product.department}/${product.slug}-${index + 1}.jpg`;
-  if (PHOTOS.has(deptPath)) return deptPath;
-
-  // Check product.images[index].src
+  // Photos live in /products/<slug>/<index+1>.jpg (see mocks/products/_helpers.ts)
   const explicit = product.images?.[index]?.src;
   if (explicit && PHOTOS.has(explicit)) return explicit;
 

@@ -7,12 +7,7 @@ import {
   Plus,
   Download,
   Search,
-  Filter,
-  MoreVertical,
-  Check,
   Edit,
-  ExternalLink,
-  Trash2,
 } from "lucide-react";
 import { ADMIN_PRODUCTS, type AdminProduct } from "@/mocks/adminData";
 import { toast } from "@/components/ui/primitives";

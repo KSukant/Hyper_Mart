@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { FileText, ArrowLeft, ShieldCheck, Download, Search } from 'lucide-react';
+import { FileText, ArrowLeft, ShieldCheck } from 'lucide-react';
 import { AUDIT_EVENTS } from '@/mocks/adminData';
 
 export default function AuditLogDirectPage() {

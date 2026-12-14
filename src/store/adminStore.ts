@@ -106,7 +106,7 @@ export const INITIAL_NOTIFICATIONS: AdminNotification[] = [
     message: "Orders may miss expected 2-hour window in Chennai FC.",
     timestamp: "10 mins ago",
     severity: "critical",
-    href: "/admin/exceptions",
+    href: "/portal/exceptions",
     read: false,
   },
   {
@@ -115,7 +115,7 @@ export const INITIAL_NOTIFICATIONS: AdminNotification[] = [
     message: "Refund #RF-99012 for ₹2,499 requires Super Admin approval.",
     timestamp: "24 mins ago",
     severity: "high",
-    href: "/admin/refunds",
+    href: "/portal/refund-processing",
     read: false,
   },
   {
@@ -124,7 +124,7 @@ export const INITIAL_NOTIFICATIONS: AdminNotification[] = [
     message: "Only 8 units remaining at Main WH. Reorder level: 50.",
     timestamp: "1 hour ago",
     severity: "high",
-    href: "/admin/inventory/alerts",
+    href: "/portal/inventory/alerts",
     read: false,
   },
   {
@@ -140,6 +140,9 @@ export const INITIAL_NOTIFICATIONS: AdminNotification[] = [
 
 interface AdminState {
   currentUser: AdminUser;
+  /** True after the admin login flow; the admin shell sends signed-out visitors to /admin/login. */
+  signedIn: boolean;
+  signOut: () => void;
   activeFacility: "Coimbatore DC" | "Chennai FC" | "All Facilities";
   currentFacility: "Coimbatore DC" | "Chennai FC" | "All Facilities";
   currentRole: string;
@@ -167,6 +170,8 @@ export const useAdminStore = create<AdminState>()(
   persist(
     (set) => ({
       currentUser: ADMIN_USERS[0], // Default: Priya S.
+      signedIn: false,
+      signOut: () => set({ signedIn: false }),
       activeFacility: "Coimbatore DC",
       currentFacility: "Coimbatore DC",
       currentRole: "operations_manager",
@@ -183,7 +188,7 @@ export const useAdminStore = create<AdminState>()(
       searchOpen: false,
       toasts: [],
 
-      setCurrentUser: (user) => set({ currentUser: user, currentRole: user.role }),
+      setCurrentUser: (user) => set({ currentUser: user, currentRole: user.role, signedIn: true }),
       setActiveFacility: (facility) => set({ activeFacility: facility, currentFacility: facility }),
       setFacility: (facility) => set({ activeFacility: facility, currentFacility: facility }),
       setSidebarCollapsed: (collapsed) => set({ sidebarCollapsed: collapsed }),

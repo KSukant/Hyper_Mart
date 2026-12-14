@@ -4,7 +4,6 @@ import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
-  CheckCircle2,
   ShieldCheck,
   Package,
   Layers,
@@ -47,7 +46,6 @@ export default function QualityCheckerHandoffPage() {
       workerName="Sukant K."
       roleTitle="Completion & Handoff"
       currentStepIndex={5}
-      pageNumber={55}
     >
       <div className="space-y-4">
         {/* Page Header */}

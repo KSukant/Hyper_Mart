@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Heart, ShoppingBag, Trash2 } from "lucide-react";
+import { Heart, Trash2 } from "lucide-react";
 import { TaskPage } from "@/components/layout/TaskPage";
 import { ProductCard } from "@/components/product/ProductCard";
 import { EmptyState, LinkButton, btn } from "@/components/ui/primitives";
@@ -15,7 +15,7 @@ export default function WishlistPage() {
   return (
     <TaskPage
       crumbs={[
-        { label: "Home", href: "/" },
+        { label: "Home", href: "/shop" },
         { label: "My account", href: "/account" },
         { label: "Wishlist" },
       ]}
@@ -46,7 +46,7 @@ export default function WishlistPage() {
         <EmptyState
           icon={<Heart className="h-7 w-7 text-primary" />}
           title="Your wishlist is empty"
-          action={<LinkButton href="/">Start exploring products</LinkButton>}
+          action={<LinkButton href="/shop">Start exploring products</LinkButton>}
         >
           <p className="text-sm text-muted">
             Tap the heart icon on any product across Fresh Food, Fashion, Beauty, or Electronics to save it here for later.

@@ -5,7 +5,6 @@ import Image from "next/image";
 import {
   X,
   ArrowLeft,
-  Check,
   AlertTriangle,
   Info,
   Droplet,
@@ -39,7 +38,7 @@ export function IngredientsAndSafetyModal({
   const a = p.attrs;
   const isBeauty = a.department === "beauty";
 
-  const imageSrc = p.images[0]?.src ?? "/products/beauty/lakme-9to5-matte-lipstick-1.jpg";
+  const imageSrc = p.images[0]?.src ?? "/products/lakme-9to5-matte-lipstick/1.jpg";
   const labelImageSrc = p.images[1]?.src ?? imageSrc;
 
   const ingredientsText =

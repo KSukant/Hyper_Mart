@@ -174,7 +174,7 @@ export default function AuditLogsPage() {
   const [selectedStatus, setSelectedStatus] = useState("All Statuses");
 
   return (
-    <WarehouseManagerShell pageNumber={37} title="Audit Logs" currentPath="/warehouse/reports/audit-logs">
+    <WarehouseManagerShell title="Audit Logs" currentPath="/warehouse/reports/audit-logs">
       <div className="space-y-4">
         {/* Top Header matching page_37.png */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">

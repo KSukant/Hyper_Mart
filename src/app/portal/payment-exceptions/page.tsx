@@ -5,14 +5,6 @@ import {
   AlertOctagon,
   RefreshCw,
   Send,
-  Phone,
-  CheckCircle2,
-  AlertTriangle,
-  Clock,
-  Building2,
-  FileText,
-  Mail,
-  UserCheck,
 } from 'lucide-react';
 import { MetricCard } from '@/components/portal/MetricCard';
 import { MotionBanner } from '@/components/portal/MotionBanner';

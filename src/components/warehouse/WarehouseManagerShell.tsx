@@ -9,7 +9,6 @@ import { LogOut } from "lucide-react";
 import { WarehouseRoleLoginView } from "./WarehouseRoleLoginView";
 import {
   LayoutDashboard,
-  Boxes,
   Truck,
   ShieldCheck,
   RotateCcw,
@@ -17,18 +16,14 @@ import {
   CalendarClock,
   ChevronDown,
   Search,
-  ArrowLeft,
   ChevronLeft,
   ChevronRight,
-  ExternalLink,
   Barcode,
   Menu,
   X,
   SlidersHorizontal,
-  Package,
   Layers,
   BarChart3,
-  Settings,
 } from "lucide-react";
 import { Logo } from "@/components/layout/Logo";
 import { useWarehouseStore } from "@/store/warehouseStore";
@@ -55,22 +50,10 @@ const NAV_SECTIONS: NavSection[] = [
     href: "/warehouse/dashboard",
   },
   {
-    id: "orders",
-    label: "Orders",
-    icon: Package,
-    href: "/warehouse/orders/HM-20261028-001",
-  },
-  {
     id: "assignments",
     label: "Staff Assignments",
     icon: StaffAssignIcon,
     href: "/warehouse/assignments",
-  },
-  {
-    id: "stock-management",
-    label: "Stock Management",
-    icon: Boxes,
-    href: "/warehouse/inventory/movements",
   },
   {
     id: "inventory",
@@ -78,6 +61,7 @@ const NAV_SECTIONS: NavSection[] = [
     icon: Layers,
     subItems: [
       { label: "Overview", href: "/warehouse/inventory" },
+      { label: "Stock Movements", href: "/warehouse/inventory/movements" },
       { label: "Adjustments", href: "/warehouse/inventory/adjustments" },
       { label: "Stock Take", href: "/warehouse/inventory/stock-take" },
     ],
@@ -88,7 +72,6 @@ const NAV_SECTIONS: NavSection[] = [
     icon: SlidersHorizontal,
     subItems: [
       { label: "Overview", href: "/warehouse/picking-packing" },
-      { label: "Status", href: "/warehouse/picking-packing/detail" },
       { label: "Picking Queue", href: "/warehouse/picking/queue" },
       { label: "Packing Queue", href: "/warehouse/packing/queue" },
       { label: "Pick List", href: "/warehouse/picking/lists" },
@@ -123,7 +106,6 @@ const NAV_SECTIONS: NavSection[] = [
     subItems: [
       { label: "Open Exceptions", href: "/warehouse/exceptions/open" },
       { label: "Exception Triage", href: "/warehouse/exceptions" },
-      { label: "Resolved Exceptions", href: "/warehouse/exceptions/open?status=resolved" },
       { label: "Exception Reports", href: "/warehouse/exceptions/reports" },
     ],
   },
@@ -156,31 +138,21 @@ const NAV_SECTIONS: NavSection[] = [
     icon: BarChart3,
     subItems: [
       { label: "Operational Reports", href: "/warehouse/reports/operational" },
-      { label: "Inventory Reports", href: "/warehouse/reports?type=inventory" },
-      { label: "Order Reports", href: "/warehouse/reports" },
-      { label: "Courier Reports", href: "/warehouse/courier/reports" },
+      { label: "Reports Overview", href: "/warehouse/reports" },
       { label: "Performance Reports", href: "/warehouse/reports/performance" },
       { label: "Audit Logs", href: "/warehouse/reports/audit-logs" },
     ],
-  },
-  {
-    id: "settings",
-    label: "Settings",
-    icon: Settings,
-    href: "/admin/settings",
   },
 ];
 
 export function WarehouseManagerShell({
   children,
-  pageNumber,
   pageTitle,
   pageDescription,
   title,
   currentPath,
 }: {
   children: React.ReactNode;
-  pageNumber?: number;
   pageTitle?: string;
   pageDescription?: string;
   title?: string;
@@ -192,7 +164,6 @@ export function WarehouseManagerShell({
   const [mounted, setMounted] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [showRefModal, setShowRefModal] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -286,7 +257,7 @@ export function WarehouseManagerShell({
             const isOpen = Boolean(openSections[section.id]);
 
             if (!hasSubItems && section.href) {
-              // Standalone direct link (Dashboard, Orders, Stock Management, Settings)
+              // Standalone direct link (Dashboard, Staff Assignments)
               return (
                 <Link
                   key={section.id}
@@ -532,38 +503,6 @@ export function WarehouseManagerShell({
         </main>
       </div>
 
-      {/* ── 3. Reference Image Inspector Modal ── */}
-      {showRefModal && pageNumber && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-5xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-gray-200">
-            <div className="p-4 bg-[#033129] text-white flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <span className="w-7 h-7 rounded-lg bg-[#C6F04A] text-[#033129] font-black text-xs flex items-center justify-center">
-                  #{pageNumber}
-                </span>
-                <div>
-                  <h3 className="font-bold text-sm">Reference Page {String(pageNumber).padStart(2, "0")}</h3>
-                  <p className="text-[11px] text-white/70">Warehouse Operations Reference Spec</p>
-                </div>
-              </div>
-              <button
-                onClick={() => setShowRefModal(false)}
-                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="flex-1 overflow-auto p-4 bg-gray-900 flex items-center justify-center">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={`/portal_ref/page_${String(pageNumber).padStart(2, "0")}.png`}
-                alt={`Reference screen ${pageNumber}`}
-                className="max-w-full max-h-[75vh] object-contain rounded-lg shadow-lg border border-gray-700"
-              />
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

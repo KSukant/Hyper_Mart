@@ -2,19 +2,10 @@
 
 import React, { useState } from 'react';
 import {
-  RotateCcw,
   Truck,
   CheckCircle2,
-  Clock,
-  AlertTriangle,
-  Package,
-  Calendar,
-  MapPin,
   Check,
-  ChevronRight,
-  ShieldCheck,
   Download,
-  Filter,
 } from 'lucide-react';
 import { MetricCard } from '@/components/portal/MetricCard';
 import { MotionBanner } from '@/components/portal/MotionBanner';
@@ -321,15 +312,15 @@ export default function ReturnsRefundsPage() {
             <button
               onClick={() => {
                 openConfirmation({
-                  title: 'Approve Return & Quality Inspection',
-                  description: `Pass quality inspection for ${selectedCase.returnNumber}. This will authorize refund dispatch of ₹${selectedCase.refundAmount}.`,
-                  confirmLabel: 'Authorize Refund',
+                  title: 'Approve Return',
+                  description: `Pass quality inspection for ${selectedCase.returnNumber}. Finance will then release the ₹${selectedCase.refundAmount} refund from Refund Processing.`,
+                  confirmLabel: 'Approve & Send to Finance',
                   variant: 'primary',
                   meta: {
                     recordId: selectedCase.returnNumber,
                     amount: `₹${selectedCase.refundAmount}`,
                     policy: 'Return Verification Passed',
-                    destination: 'Customer Bank Account',
+                    destination: 'Finance Refund Processing',
                   },
                   onConfirm: () => {
                     updateReturnStatus(selectedCase.id, 'Completed');
@@ -339,7 +330,7 @@ export default function ReturnsRefundsPage() {
               className="w-full py-2.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs flex items-center justify-center gap-2 transition-colors shadow-xs"
             >
               <Check className="w-4 h-4" />
-              <span>Approve Return & Credit Refund</span>
+              <span>Approve Return & Send to Finance</span>
             </button>
 
             <button

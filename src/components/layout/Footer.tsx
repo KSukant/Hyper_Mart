@@ -36,8 +36,8 @@ export function Footer({ compact = false }: { compact?: boolean }) {
               Grievance Officer
             </Link>
             <span>·</span>
-            <Link href="/admin/login" className="font-bold text-[#087C32] hover:underline transition">
-              Staff Portal Login
+            <Link href="/" className="font-bold text-[#087C32] hover:underline transition">
+              Staff Portals
             </Link>
           </div>
         </div>

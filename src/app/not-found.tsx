@@ -9,7 +9,7 @@ export default function NotFound() {
         <p className="font-display text-6xl font-extrabold text-accent">404</p>
         <h1 className="text-2xl font-extrabold">This page took a wrong turn</h1>
         <p className="max-w-md text-white/75">The link may be old, or the page has moved. Let’s get you back to shopping.</p>
-        <div className="flex flex-wrap justify-center gap-2"><LinkButton href="/" variant="accent" size="lg">Go to Home <ArrowRight className="h-4 w-4" /></LinkButton><LinkButton href="/search" variant="white" size="lg">Search products</LinkButton></div>
+        <div className="flex flex-wrap justify-center gap-2"><LinkButton href="/shop" variant="accent" size="lg">Go to Home <ArrowRight className="h-4 w-4" /></LinkButton><LinkButton href="/search" variant="white" size="lg">Search products</LinkButton></div>
       </div>
     </TaskPage>
   );

@@ -1,5 +1,5 @@
 "use client";
-import { BadgeCheck, Store, Truck, RotateCcw, ShieldCheck, Sparkles, Leaf, Check } from "lucide-react";
+import { BadgeCheck, Store, Truck, RotateCcw, Sparkles, Check } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { ProductDomain } from "@/components/pdp/types";
 

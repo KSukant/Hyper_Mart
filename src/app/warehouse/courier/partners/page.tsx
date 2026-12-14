@@ -17,9 +17,6 @@ import {
   BarChart2,
   ChevronLeft,
   ChevronRight,
-  Phone,
-  Mail,
-  ShieldCheck,
 } from "lucide-react";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";
 

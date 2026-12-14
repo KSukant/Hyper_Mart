@@ -6,23 +6,14 @@ import {
   X,
   ArrowLeft,
   ShieldCheck,
-  FileText,
   Copy,
   Check,
   Download,
-  ExternalLink,
-  Wrench,
-  CheckCircle2,
   Tv,
   Refrigerator,
   Laptop,
   Smartphone,
   Headphones,
-  Zap,
-  Info,
-  Calendar,
-  Building2,
-  Receipt,
 } from "lucide-react";
 import type { Product } from "@/types";
 import { toast } from "@/components/ui/primitives";
@@ -63,7 +54,7 @@ export function ProductOwnershipModal({
   };
 
   const imageSrc =
-    p.images[0]?.src ?? "/products/electronics/hp-14-laptop-i5-16gb-1.jpg";
+    p.images[0]?.src ?? "/products/hp-14-laptop-i5-16gb/1.jpg";
 
   const ownershipCosts = isElec && a.ownershipCosts ? a.ownershipCosts : [];
 

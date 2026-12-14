@@ -18,18 +18,9 @@ import {
   Target,
   Hourglass,
   BarChart3,
-  ClipboardList,
 } from "lucide-react";
-import { WarehouseWorkerShell, WorkerStep } from "@/components/warehouse/WarehouseWorkerShell";
+import { WarehouseWorkerShell } from "@/components/warehouse/WarehouseWorkerShell";
 
-const IO_SCAN_STEPS: WorkerStep[] = [
-  { stepNum: 1, label: "Home", href: "/warehouse/worker/inventory-officer", icon: Package },
-  { stepNum: 2, label: "My Tasks", href: "/warehouse/worker/inventory-officer/tasks", icon: ClipboardList, badge: 12 },
-  { stepNum: 3, label: "Current Task", href: "/warehouse/worker/inventory-officer/current", icon: Layers },
-  { stepNum: 4, label: "Scan Result", href: "/warehouse/worker/inventory-officer/scan-result", icon: Barcode },
-  { stepNum: 5, label: "Report Issue", href: "/warehouse/worker/inventory-officer/issue-report", icon: AlertTriangle },
-  { stepNum: 6, label: "Handoff & Complete", href: "/warehouse/worker/inventory-officer/issue-report-final", icon: Check },
-];
 
 export default function InventoryOfficerScanResultPage() {
   return (
@@ -37,9 +28,7 @@ export default function InventoryOfficerScanResultPage() {
       role="INVENTORY_OFFICER"
       workerName="Sukant K."
       roleTitle="Inventory Officer > Scan Result"
-      steps={IO_SCAN_STEPS}
       currentStepIndex={3}
-      pageNumber={59}
     >
       <div className="space-y-4">
         {/* Page Header */}

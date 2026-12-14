@@ -27,7 +27,6 @@ export default function QualityCheckerRoleHomePage() {
     <WarehouseWorkerShell
       role="QUALITY_CHECKER"
       workerName="Sukant K."
-      pageNumber={50}
       currentStep={1}
       title="Role Home"
     >

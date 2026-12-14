@@ -1,3 +1,15 @@
-import { ComingSoon } from "@/components/layout/TaskPage";
-const T: Record<string, string> = { rewards: "HyperMart Rewards", subscriptions: "My subscriptions", "beauty-routine": "My beauty routine", orders: "Buy again", addresses: "Saved addresses", "fit-profile": "Fit profile", devices: "My devices" };
-export default async function Page({ params }: { params: Promise<{ slug: string }> }) { const { slug } = await params; return <ComingSoon title={T[slug] ?? "My account"} />; }
+import { notFound, redirect } from "next/navigation";
+import { AccountSection } from "./AccountSection";
+import { ACCOUNT_SECTIONS, type AccountSlug } from "./sections";
+
+export function generateStaticParams() {
+  return Object.keys(ACCOUNT_SECTIONS).map((slug) => ({ slug }));
+}
+
+export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  // "Buy again" lives on the orders page; one page per job.
+  if (slug === "orders") redirect("/orders");
+  if (!(slug in ACCOUNT_SECTIONS)) notFound();
+  return <AccountSection slug={slug as AccountSlug} />;
+}

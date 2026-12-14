@@ -14,7 +14,6 @@ import {
   ChevronLeft,
   ChevronRight,
   FileText,
-  FileSpreadsheet,
   CheckCircle2,
 } from "lucide-react";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";
@@ -117,7 +116,7 @@ export default function ReportsAndAuditPage() {
   ];
 
   return (
-    <WarehouseManagerShell pageNumber={11} title="Reports & Audit" currentPath="/warehouse/reports">
+    <WarehouseManagerShell title="Reports & Audit" currentPath="/warehouse/reports">
       <div className="space-y-6">
         {/* Header matching page_11.png */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

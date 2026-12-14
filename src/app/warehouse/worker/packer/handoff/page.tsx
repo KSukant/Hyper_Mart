@@ -7,13 +7,11 @@ import {
   CheckCircle2,
   FileText,
   Boxes,
-  MapPin,
   Barcode,
   Scan,
   Printer,
   Truck,
   ArrowLeft,
-  Check,
 } from "lucide-react";
 import { WarehouseWorkerShell } from "@/components/warehouse/WarehouseWorkerShell";
 
@@ -25,7 +23,6 @@ export default function PackerCompletionHandoffPage() {
     <WarehouseWorkerShell
       role="PACKER"
       workerName="Sukant K."
-      pageNumber={49}
       currentStep={6}
       title="Completion & Handoff"
     >

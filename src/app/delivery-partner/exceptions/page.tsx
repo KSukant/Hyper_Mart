@@ -16,7 +16,6 @@ import {
   Headphones,
   RotateCcw,
   CheckCircle2,
-  AlertTriangle,
   X,
   Upload,
 } from 'lucide-react';

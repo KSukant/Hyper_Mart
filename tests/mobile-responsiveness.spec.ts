@@ -8,7 +8,7 @@ const VIEWPORTS = [
 ];
 
 const ROUTES = [
-  { name: "Homepage", path: "/" },
+  { name: "Homepage", path: "/shop" },
   { name: "Category_Food", path: "/category/food" },
   { name: "Product_FreshTomatoes", path: "/product/fresh-tomatoes" },
   { name: "Cart", path: "/cart" },

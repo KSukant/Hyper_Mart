@@ -11,8 +11,6 @@ import {
   Zap,
   Tag,
   MapPin,
-  User,
-  HelpCircle,
   Briefcase,
   ShieldCheck,
   PhoneCall,
@@ -153,10 +151,10 @@ export function MobileNavigationDrawer({ open, onClose, onOpenLocation }: Mobile
         {/* Scrollable Navigation Body */}
         <div className="flex-1 overflow-y-auto px-4 py-3 space-y-1">
           <Link
-            href="/"
+            href="/shop"
             className={cn(
               "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition",
-              pathname === "/" ? "bg-primary-tint text-primary" : "text-ink/80 hover:bg-bg"
+              pathname === "/shop" ? "bg-primary-tint text-primary" : "text-ink/80 hover:bg-bg"
             )}
           >
             <Home className="h-4 w-4 text-primary" />

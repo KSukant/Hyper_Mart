@@ -8,16 +8,12 @@ import {
   Bell,
   MapPin,
   ChevronDown,
-  User,
   Settings,
   Shield,
   LogOut,
   X,
-  ArrowRight,
   Package,
   ShoppingBag,
-  AlertCircle,
-  ExternalLink,
 } from "lucide-react";
 import { useAdminStore, ADMIN_USERS } from "@/store/adminStore";
 import { ADMIN_PRODUCTS, ADMIN_ORDERS } from "@/mocks/adminData";
@@ -366,7 +362,7 @@ export function AdminTopBar() {
                 </Link>
                 <Link
                   href="/"
-                  onClick={() => setUserMenuOpen(false)}
+                  onClick={() => { setUserMenuOpen(false); useAdminStore.getState().signOut(); }}
                   className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-danger hover:bg-danger/10 transition"
                 >
                   <LogOut className="h-3.5 w-3.5" />

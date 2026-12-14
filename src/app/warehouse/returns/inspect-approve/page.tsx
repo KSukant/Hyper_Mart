@@ -14,7 +14,6 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  ShieldCheck,
   Check,
   X,
 } from "lucide-react";
@@ -147,7 +146,7 @@ export default function InspectAndApproveReturnsPage() {
   };
 
   return (
-    <WarehouseManagerShell pageNumber={22} title="Inspect & Approve" currentPath="/warehouse/returns/inspect-approve">
+    <WarehouseManagerShell title="Inspect & Approve" currentPath="/warehouse/returns/inspect-approve">
       <div className="space-y-6">
         {/* Header matching page_22.png */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -482,11 +481,11 @@ export default function InspectAndApproveReturnsPage() {
                 <div className="grid grid-cols-2 gap-2">
                   <button className="flex items-center justify-center gap-1 py-1.5 px-2 bg-emerald-50 hover:bg-emerald-100 text-[#087A4A] border border-emerald-300 font-bold rounded-xl text-[11px] transition">
                     <Check className="w-3.5 h-3.5" />
-                    <span>Approve & Refund</span>
+                    <span>Pass for Refund</span>
                   </button>
                   <button className="flex items-center justify-center gap-1 py-1.5 px-2 bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 font-bold rounded-xl text-[11px] transition">
                     <RotateCcw className="w-3 h-3" />
-                    <span>Approve & Replace</span>
+                    <span>Pass for Replacement</span>
                   </button>
                 </div>
                 <div className="grid grid-cols-2 gap-2">

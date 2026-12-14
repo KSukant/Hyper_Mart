@@ -13,7 +13,6 @@ import {
   CheckCircle2,
   Check,
   Plus,
-  X,
 } from "lucide-react";
 import { WarehouseWorkerShell } from "@/components/warehouse/WarehouseWorkerShell";
 
@@ -31,7 +30,6 @@ export default function QualityCheckerCurrentTaskPage() {
     <WarehouseWorkerShell
       role="QUALITY_CHECKER"
       workerName="Sukant K."
-      pageNumber={52}
       currentStep={3}
       title="Current Task"
     >

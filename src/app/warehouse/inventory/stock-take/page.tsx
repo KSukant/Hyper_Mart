@@ -14,8 +14,6 @@ import {
   Eye,
   MapPin,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
 } from "lucide-react";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";
 
@@ -140,7 +138,7 @@ export default function StockTakePage() {
   };
 
   return (
-    <WarehouseManagerShell pageNumber={13} title="Stock Take" currentPath="/warehouse/inventory/stock-take">
+    <WarehouseManagerShell title="Stock Take" currentPath="/warehouse/inventory/stock-take">
       <div className="space-y-6">
         {/* Header matching page_13.png */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

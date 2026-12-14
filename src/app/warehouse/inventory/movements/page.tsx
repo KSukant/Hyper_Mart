@@ -6,9 +6,7 @@ import {
   Boxes,
   Plus,
   Search,
-  ChevronDown,
   Calendar,
-  Eye,
   MoreHorizontal,
   Download,
   Printer,
@@ -16,9 +14,6 @@ import {
   FileText,
   Package,
   Layers,
-  ArrowRight,
-  TrendingUp,
-  TrendingDown,
 } from "lucide-react";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";
 import { cn } from "@/lib/cn";
@@ -29,7 +24,7 @@ export default function StockMovementsPage() {
   const [selectedBin, setSelectedBin] = useState("B-05");
 
   return (
-    <WarehouseManagerShell pageNumber={5} pageTitle="Stock Movements & Bin Locations">
+    <WarehouseManagerShell pageTitle="Stock Movements & Bin Locations">
       <div className="space-y-6">
         {/* ── 1. Page Header: Title, Subtitle, Action Buttons ── */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-1">

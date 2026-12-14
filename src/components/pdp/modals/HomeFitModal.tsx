@@ -5,18 +5,14 @@ import {
   X,
   Check,
   ArrowLeft,
-  Truck,
-  Wrench,
   CheckCircle2,
   AlertTriangle,
   Box,
   ChevronDown,
   Tv,
-  Refrigerator,
   Laptop,
   Smartphone,
   Headphones,
-  Zap,
 } from "lucide-react";
 import type { Product } from "@/types";
 import { toast } from "@/components/ui/primitives";

@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import Image from "next/image";
-import { ArrowLeft, X, ShieldCheck, Info, Scale, Check, Sparkles } from "lucide-react";
+import { ArrowLeft, X, ShieldCheck, Scale, Check, Sparkles } from "lucide-react";
 import type { Product } from "@/types";
 import type { PdpSelection } from "../types";
 import {
@@ -58,7 +58,7 @@ export function FreshnessModal({
 
   if (!open) return null;
 
-  const imageSrc = p.images[0]?.src ?? "/products/food/fresh-tomatoes-1.jpg";
+  const imageSrc = p.images[0]?.src ?? "/products/fresh-tomatoes/1.jpg";
 
   const handleSave = () => {
     onSave({

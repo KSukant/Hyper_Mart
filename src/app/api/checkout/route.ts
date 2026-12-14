@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getProductById, getStock, getPincodeArea, getReturnPolicy } from "@/lib/catalog";
-import { getCartCharges, codBlockReason, codNeedsConfirmation, getDeliveryPromise } from "@/lib/delivery";
+import { getCartCharges, codBlockReason, codNeedsConfirmation } from "@/lib/delivery";
 import { deliverySlots } from "@/mocks";
 import { isoDay } from "@/lib/format";
 import type { CartItem, SavedAddress } from "@/types";

@@ -3,25 +3,16 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import {
-  MessageSquare,
-  Search,
-  Filter,
   Send,
   User,
-  Phone,
-  Mail,
   ShieldCheck,
   RotateCcw,
   Clock,
   CheckCircle2,
-  AlertTriangle,
   Lock,
   Sparkles,
-  ExternalLink,
   ChevronRight,
   ShoppingBag,
-  Truck,
-  Paperclip,
 } from 'lucide-react';
 import { useAdminStore } from '@/store/adminStore';
 

@@ -10,7 +10,6 @@ import {
   Download,
   Calendar,
   Layers,
-  TrendingUp,
   ShieldAlert,
   ChevronDown,
 } from "lucide-react";

@@ -6,12 +6,9 @@ import {
   X,
   ArrowLeft,
   Check,
-  CheckCircle2,
   MapPin,
   Thermometer,
   Package,
-  Calendar,
-  Clock,
   Truck,
   AlertTriangle,
   XCircle,
@@ -49,7 +46,7 @@ export function BeautyDeliveryModal({
   if (!open) return null;
 
   const a = p.attrs;
-  const imageSrc = p.images[0]?.src ?? "/products/beauty/lakme-9to5-matte-lipstick-1.jpg";
+  const imageSrc = p.images[0]?.src ?? "/products/lakme-9to5-matte-lipstick/1.jpg";
 
   const DATES = [
     { day: "Tue", date: "Apr 29" },

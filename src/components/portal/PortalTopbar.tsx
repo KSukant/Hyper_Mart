@@ -6,24 +6,14 @@ import { useRouter } from 'next/navigation';
 import {
   Search,
   Bell,
-  HelpCircle,
   Building2,
   ChevronDown,
-  User,
-  ShieldAlert,
-  Clock,
   CheckCircle2,
-  AlertTriangle,
-  FileText,
   LogOut,
-  ExternalLink,
   X,
-  CreditCard,
-  RefreshCw,
   LifeBuoy,
   ReceiptText,
   Truck,
-  ShieldCheck,
 } from 'lucide-react';
 import { usePortalContextStore } from '@/store/portalContextStore';
 import type { EnterprisePortal } from '@/types/security';

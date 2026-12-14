@@ -3,7 +3,7 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Plus, Minus, Heart, Star, Sparkles, Scale, Clock, ShieldCheck } from "lucide-react";
+import { Plus, Minus, Heart, Star, Sparkles, Scale, Clock } from "lucide-react";
 import type { Product } from "@/types";
 import { useShopper, useNow } from "@/lib/hooks";
 import { getPrice } from "@/lib/pricing";
@@ -117,7 +117,7 @@ export function GroceryProductCard({ product, className }: GroceryProductCardPro
         <Link href={`/product/${product.slug}`} className="block w-full h-full">
           <div className="relative w-full h-full">
             <Image
-              src={product.images[0]?.src ?? "/products/food/fresh-tomatoes-1.jpg"}
+              src={product.images[0]?.src ?? "/products/fresh-tomatoes/1.jpg"}
               alt={product.name}
               fill
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"

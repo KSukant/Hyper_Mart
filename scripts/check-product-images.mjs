@@ -38,6 +38,7 @@ for (const dep of depts) {
 console.log(`Checking ${productSlugs.length} products for real photography and valid credits...`);
 
 const errors = [];
+const pending = [];
 let checkedCount = 0;
 
 for (const { slug, dept } of productSlugs) {
@@ -53,6 +54,12 @@ for (const { slug, dept } of productSlugs) {
   // 2. Validate credits.json content
   try {
     const credits = JSON.parse(fs.readFileSync(creditsFile, "utf-8"));
+    if (credits.photoPending) {
+      // A wrong or placeholder photo was removed; the site shows "Photo coming soon" until a real one is added.
+      if (fs.existsSync(path.join(slugDir, "1.jpg"))) errors.push(`[${slug}] has a photo but credits.json still says photoPending`);
+      pending.push(`${slug}: ${credits.reason ?? "photo pending"}`);
+      continue;
+    }
     if (!credits.images || !Array.isArray(credits.images) || credits.images.length === 0) {
       errors.push(`[${slug}] credits.json does not have a valid images array`);
       continue;
@@ -69,11 +76,10 @@ for (const { slug, dept } of productSlugs) {
 
   // 3. Check primary image exists
   const slugImg = path.join(slugDir, "1.jpg");
-  const deptImg = path.join(publicDir, dept, `${slug}-1.jpg`);
-  const imagePath = fs.existsSync(slugImg) ? slugImg : fs.existsSync(deptImg) ? deptImg : null;
+  const imagePath = fs.existsSync(slugImg) ? slugImg : null;
 
   if (!imagePath) {
-    errors.push(`[${slug}] No primary image file found in public/products/${slug}/ or public/products/${dept}/`);
+    errors.push(`[${slug}] No primary image file found in public/products/${slug}/ `);
     continue;
   }
 
@@ -104,5 +110,10 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log(`\nBuild-time Image Check PASSED: All ${checkedCount} products have verified real photography (>= 800px) and valid credits.json entries.\n`);
+if (pending.length > 0) {
+  console.warn(`\n${pending.length} product(s) show "Photo coming soon" until a correct photo is added:`);
+  pending.forEach((p) => console.warn(`  - ${p}`));
+}
+
+console.log(`\nBuild-time Image Check PASSED: ${checkedCount} products have verified real photography (>= 800px) and valid credits.json entries.\n`);
 process.exit(0);

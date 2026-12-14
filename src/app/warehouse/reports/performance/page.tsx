@@ -26,7 +26,7 @@ export default function PerformanceReportsPage() {
   const [selectedShift, setSelectedShift] = useState("All Shifts");
 
   return (
-    <WarehouseManagerShell pageNumber={36} title="Performance Reports" currentPath="/warehouse/reports/performance">
+    <WarehouseManagerShell title="Performance Reports" currentPath="/warehouse/reports/performance">
       <div className="space-y-4">
         {/* Top Header matching page_36.png */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">

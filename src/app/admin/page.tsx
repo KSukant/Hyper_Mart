@@ -2,21 +2,14 @@
 
 import Link from "next/link";
 import {
-  FolderKanban,
   Package,
   CheckSquare,
   Building2,
   Percent,
   Users,
   ShieldCheck,
-  Settings,
-  BarChart3,
-  ArrowUpRight,
   ChevronRight,
-  ShieldAlert,
-  Calendar,
   Sparkles,
-  ExternalLink,
   Plus,
   BookOpen,
 } from "lucide-react";

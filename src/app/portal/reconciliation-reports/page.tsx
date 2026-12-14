@@ -2,16 +2,8 @@
 
 import React, { useState } from 'react';
 import {
-  FileSpreadsheet,
   CheckCircle2,
-  AlertTriangle,
   Download,
-  Calendar,
-  Building2,
-  ShieldCheck,
-  FileCheck,
-  Clock,
-  Layers,
 } from 'lucide-react';
 import { MetricCard } from '@/components/portal/MetricCard';
 import { MotionBanner } from '@/components/portal/MotionBanner';

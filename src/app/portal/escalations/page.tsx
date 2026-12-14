@@ -3,15 +3,10 @@
 import React, { useState } from 'react';
 import {
   AlertTriangle,
-  ShieldAlert,
-  ArrowRight,
   CheckCircle2,
   Clock,
   UserCheck,
-  Building2,
-  FileText,
   RefreshCw,
-  Send,
 } from 'lucide-react';
 import { MetricCard } from '@/components/portal/MetricCard';
 import { MotionBanner } from '@/components/portal/MotionBanner';

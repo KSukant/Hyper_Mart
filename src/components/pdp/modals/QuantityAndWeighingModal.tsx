@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import Image from "next/image";
-import { ArrowLeft, X, Minus, Plus, RefreshCw, Info, Scale, Check } from "lucide-react";
+import { ArrowLeft, X, Minus, Plus, RefreshCw, Scale } from "lucide-react";
 import type { Product } from "@/types";
 import { formatINR } from "@/lib/format";
 import type { PdpSelection } from "../types";
@@ -41,7 +41,7 @@ export function QuantityAndWeighingModal({
   const pricing = calculateProducePrice(p, selection.grade, qty, 1);
   const pieceCount = getProducePieceCount(p, qty, 1);
   const weightOptions = getWeightOptions(p);
-  const imageSrc = p.images[0]?.src ?? "/products/food/fresh-tomatoes-1.jpg";
+  const imageSrc = p.images[0]?.src ?? "/products/fresh-tomatoes/1.jpg";
 
   const handleSave = () => {
     onSave({ kg: qty });

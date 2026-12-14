@@ -9,7 +9,6 @@ import {
   CheckSquare,
   Building2,
   Percent,
-  BookOpen,
   BarChart3,
   Users,
   ShieldCheck,
@@ -18,8 +17,6 @@ import {
   ChevronRight,
   LogOut,
   HelpCircle,
-  ExternalLink,
-  Layers,
 } from "lucide-react";
 import { useAdminStore } from "@/store/adminStore";
 import { Logo } from "@/components/layout/Logo";
@@ -61,17 +58,11 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    groupTitle: "Business Rules",
-    items: [
-      { label: "Return & Delivery Rules", href: "/admin/settings", icon: BookOpen },
-    ],
-  },
-  {
     groupTitle: "Governance",
     items: [
       { label: "Users & Permissions", href: "/admin/users", icon: Users },
       { label: "System Audit Log", href: "/admin/audit", icon: ShieldCheck },
-      { label: "System Settings", href: "/admin/settings", icon: Settings },
+      { label: "Settings & Business Rules", href: "/admin/settings", icon: Settings },
     ],
   },
   {
@@ -84,7 +75,7 @@ const NAV_GROUPS: NavGroup[] = [
 
 export function AdminSidebar() {
   const pathname = usePathname();
-  const { sidebarCollapsed, toggleSidebar, currentUser } = useAdminStore();
+  const { sidebarCollapsed, toggleSidebar, currentUser, signOut } = useAdminStore();
 
   const isRouteActive = (href: string) => {
     if (href === "/admin") {
@@ -217,6 +208,7 @@ export function AdminSidebar() {
 
             <Link
               href="/"
+              onClick={signOut}
               title="Sign Out to Workspace Gateway"
               className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/5 text-emerald-200/80 transition hover:bg-danger/20 hover:text-danger cursor-pointer"
             >
@@ -230,6 +222,7 @@ export function AdminSidebar() {
             </span>
             <Link
               href="/"
+              onClick={signOut}
               title="Sign Out to Workspace Gateway"
               className="grid h-7 w-7 place-items-center rounded-md text-emerald-200/80 hover:text-danger"
             >

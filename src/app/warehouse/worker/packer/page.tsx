@@ -26,7 +26,6 @@ export default function PackerRoleHomePage() {
     <WarehouseWorkerShell
       role="PACKER"
       workerName="Sukant K."
-      pageNumber={44}
       currentStep={1}
       title="Role Home"
     >

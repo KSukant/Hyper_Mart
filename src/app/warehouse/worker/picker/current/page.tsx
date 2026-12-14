@@ -24,7 +24,6 @@ export default function PickerCurrentTaskPage() {
     <WarehouseWorkerShell
       role="PICKER"
       workerName="Sukant K."
-      pageNumber={40}
       currentStep={3}
       title="Current Task"
     >

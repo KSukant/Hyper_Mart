@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   Barcode,
   Boxes,
-  Package,
   Clock,
   ArrowLeft,
   Scan,
@@ -24,7 +23,6 @@ export default function QualityCheckerScanResultPage() {
     <WarehouseWorkerShell
       role="QUALITY_CHECKER"
       workerName="Sukant K."
-      pageNumber={53}
       currentStep={4}
       title="Scan Result"
     >

@@ -8,17 +8,13 @@ import {
   Truck,
   Warehouse,
   Boxes,
-  ClipboardList,
   BellRing,
-  ShoppingCart,
   Headphones,
   UserCheck,
-  LifeBuoy,
   FileWarning,
   RotateCcw,
   Wrench,
   AlertTriangle,
-  ReceiptText,
   DollarSign,
   ArrowDownLeft,
   AlertOctagon,
@@ -52,8 +48,7 @@ const SUPPORT_NAV_GROUPS: NavGroup[] = [
   {
     title: 'CUSTOMER CARE & DESK',
     items: [
-      { id: 'support-dashboard', label: 'Support Dashboard', href: '/portal/support', icon: LayoutDashboard, permission: 'support.dashboard.read' },
-      { id: 'support-cases', label: 'Support Cases', href: '/portal/support', icon: LifeBuoy, badge: '28', permission: 'support.case.read' },
+      { id: 'support-dashboard', label: 'Support Dashboard & Cases', href: '/portal/support', icon: LayoutDashboard, permission: 'support.dashboard.read' },
       { id: 'customer-care', label: 'Customer Care Live Desk', href: '/portal/customer-care', icon: Headphones, badge: '24', permission: 'support.customer_care.read' },
       { id: 'customer-360', label: 'Customer 360', href: '/portal/customers/c-101', icon: UserCheck, permission: 'support.customer360.read_limited' },
     ],
@@ -68,9 +63,9 @@ const SUPPORT_NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    title: 'SLA & AUDIT',
+    title: 'TEAM, SLA & AUDIT',
     items: [
-      { id: 'support-reports', label: 'Support SLA Reports', href: '/portal/team-performance', icon: Users, permission: 'support.report.read' },
+      { id: 'support-team', label: 'Agent Roster & SLA Performance', href: '/portal/team-performance', icon: Users, badge: '14 active', permission: 'support.report.read' },
       { id: 'support-audit', label: 'Support Audit History', href: '/portal/audit-history', icon: ShieldCheck, permission: 'support.audit.read' },
     ],
   },
@@ -80,8 +75,7 @@ const FINANCE_NAV_GROUPS: NavGroup[] = [
   {
     title: 'TRANSACTIONS & LEDGER',
     items: [
-      { id: 'finance-dashboard', label: 'Finance Dashboard', href: '/portal/payment-ledger', icon: LayoutDashboard, permission: 'finance.dashboard.read' },
-      { id: 'payment-ledger', label: 'Payment Ledger', href: '/portal/payment-ledger', icon: ReceiptText, permission: 'finance.payment.read' },
+      { id: 'finance-dashboard', label: 'Finance Dashboard & Ledger', href: '/portal/payment-ledger', icon: LayoutDashboard, permission: 'finance.dashboard.read' },
       { id: 'refund-processing', label: 'Refund Processing', href: '/portal/refund-processing', icon: ArrowDownLeft, badge: '12', permission: 'finance.refund.read' },
     ],
   },
@@ -90,15 +84,8 @@ const FINANCE_NAV_GROUPS: NavGroup[] = [
     items: [
       { id: 'cod-settlement', label: 'COD Settlement', href: '/portal/cod-settlement', icon: DollarSign, badge: '2 holds', badgeColor: 'bg-rose-500 text-white', permission: 'finance.cod.read' },
       { id: 'payment-exceptions', label: 'Payment Exceptions', href: '/portal/payment-exceptions', icon: AlertOctagon, badge: '9', permission: 'finance.payment_exception.read' },
-      { id: 'reconciliation', label: 'Gateway Reconciliation', href: '/portal/reconciliation-reports', icon: FileSpreadsheet, permission: 'finance.reconciliation.read' },
-      { id: 'settlement-reports', label: 'Settlement Reports', href: '/portal/reconciliation-reports', icon: ClipboardList, permission: 'finance.report.read' },
-    ],
-  },
-  {
-    title: 'FINANCE GOVERNANCE',
-    items: [
+      { id: 'reconciliation', label: 'Reconciliation & Settlement Reports', href: '/portal/reconciliation-reports', icon: FileSpreadsheet, permission: 'finance.reconciliation.read' },
       { id: 'finance-audit', label: 'Finance Audit History', href: '/portal/audit-history', icon: ShieldCheck, permission: 'finance.audit.read' },
-      { id: 'finance-reports', label: 'Finance Reports', href: '/portal/team-performance', icon: Users, permission: 'finance.report.read' },
     ],
   },
 ];
@@ -108,8 +95,8 @@ const OPERATIONS_NAV_GROUPS: NavGroup[] = [
     title: 'OPERATIONS COMMAND',
     items: [
       { id: 'operations-dashboard', label: 'Operations Dashboard', href: '/portal', icon: LayoutDashboard, permission: 'operations.dashboard.read' },
-      { id: 'orders-stream', label: 'Orders Stream', href: '/portal/orders', icon: Package, permission: 'operations.orders.read' },
-      { id: 'fulfilment-control', label: 'Fulfilment Control Tower', href: '/portal/fulfilment', icon: Truck, permission: 'operations.fulfilment.read' },
+      { id: 'orders-stream', label: 'Orders & Delivery Stream', href: '/portal/orders', icon: Package, permission: 'operations.orders.read' },
+      { id: 'fulfilment-control', label: 'Fulfilment & Dispatch Control', href: '/portal/fulfilment', icon: Truck, permission: 'operations.fulfilment.read' },
     ],
   },
   {
@@ -122,13 +109,10 @@ const OPERATIONS_NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    title: 'DISPATCH & LOGISTICS',
+    title: 'RETURNS & AUDIT',
     items: [
-      { id: 'dispatch-verification', label: 'Dispatch Verification', href: '/portal/fulfilment', icon: ClipboardList, permission: 'operations.dispatch.read' },
-      { id: 'delivery-operations', label: 'Delivery Operations', href: '/portal/orders', icon: Truck, permission: 'operations.delivery.read' },
       { id: 'returns-movement', label: 'Returns Movement', href: '/portal/returns', icon: RotateCcw, badge: '14', permission: 'operations.return_movement.read' },
-      { id: 'staff-shifts', label: 'Staff and Shifts', href: '/portal/team-performance', icon: Users, badge: '14 active', permission: 'operations.staff.read' },
-      { id: 'operations-reports', label: 'Operations Reports', href: '/portal/audit-history', icon: ShieldCheck, permission: 'operations.report.read' },
+      { id: 'operations-audit', label: 'Operations Audit History', href: '/portal/audit-history', icon: ShieldCheck, permission: 'operations.report.read' },
     ],
   },
 ];

@@ -100,7 +100,7 @@ export interface ReturnPolicy {
 }
 
 export interface ProductImage {
-  src: string; // "/products/food/tomato-1.jpg"
+  src: string; // "/products/fresh-tomatoes/1.jpg"
   alt: string;
   kind: "main" | "angle" | "detail" | "label" | "scale" | "natural_light" | "lifestyle";
 }

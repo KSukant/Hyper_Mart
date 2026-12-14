@@ -7,27 +7,15 @@ import {
   RefreshCw,
   Repeat,
   Truck,
-  ShieldCheck,
   CheckCircle2,
   Tv,
   Refrigerator,
   Laptop,
   Smartphone,
-  Headphones,
-  Calendar,
-  Clock,
   MapPin,
   Check,
   ChevronRight,
   ArrowRight,
-  AlertTriangle,
-  Info,
-  DollarSign,
-  Search,
-  Sparkles,
-  PhoneCall,
-  FileText,
-  Sliders,
 } from "lucide-react";
 import { TaskPage } from "@/components/layout/TaskPage";
 import { formatINR } from "@/lib/format";
@@ -90,7 +78,7 @@ export function ElectronicsServicesView({
   return (
     <TaskPage
       crumbs={[
-        { label: "Home", href: "/" },
+        { label: "Home", href: "/shop" },
         { label: "Electronics", href: "/category/electronics" },
         { label: "Services", href: "/services/electronics" },
       ]}

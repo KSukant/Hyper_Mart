@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { X, Minus, Plus, Camera, Copy, CheckCircle2, ShieldCheck, Banknote } from "lucide-react";
+import { X, Minus, Plus, Camera, Copy, CheckCircle2, Banknote } from "lucide-react";
 import { formatINR } from "@/lib/format";
 import { toast } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
@@ -25,7 +25,7 @@ export function QualityComplaintModal({
   orderId,
   deliveryDate,
   actualWeightG,
-  productImage = "/products/food/fresh-tomatoes-1.jpg",
+  productImage = "/products/fresh-tomatoes/1.jpg",
   onSubmitted,
 }: QualityComplaintModalProps) {
   const [affectedQty, setAffectedQty] = useState<number>(120);

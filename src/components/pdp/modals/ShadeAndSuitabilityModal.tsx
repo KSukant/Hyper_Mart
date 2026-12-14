@@ -5,14 +5,12 @@ import Image from "next/image";
 import {
   X,
   ArrowLeft,
-  Check,
   Star,
   Upload,
   User,
   Sparkles,
   Sun,
   Lamp,
-  ShieldCheck,
   Camera,
   Trash2,
 } from "lucide-react";
@@ -178,7 +176,7 @@ export function ShadeAndSuitabilityModal({
     onClose();
   };
 
-  const imageSrc = p.images[0]?.src ?? "/products/beauty/lakme-9to5-matte-lipstick-1.jpg";
+  const imageSrc = p.images[0]?.src ?? "/products/lakme-9to5-matte-lipstick/1.jpg";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">

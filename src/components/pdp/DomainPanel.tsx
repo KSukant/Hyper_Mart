@@ -10,7 +10,6 @@ import {
   getProducePieceCount,
   calculateProducePrice,
   getRipenessDetails,
-  getGradeDetails,
 } from "@/lib/groceryDescriptions";
 
 interface DomainPanelProps {

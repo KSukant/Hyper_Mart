@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Filter, SlidersHorizontal, ArrowUpDown, ChevronDown, Check, X } from "lucide-react";
+import { SlidersHorizontal, ChevronDown, X } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/cn";
 

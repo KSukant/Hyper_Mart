@@ -3,16 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import {
-  Building2,
   Plus,
   ShoppingCart,
   TrendingUp,
   Clock,
   ShieldCheck,
-  CheckCircle2,
   AlertTriangle,
-  Calendar,
-  ExternalLink,
 } from "lucide-react";
 import { BRAND_AGREEMENTS, type BrandAgreement } from "@/mocks/adminData";
 import { toast } from "@/components/ui/primitives";
@@ -52,7 +48,7 @@ export default function BrandsProcurementPage() {
             <span>Add brand</span>
           </button>
           <Link
-            href="/admin/purchase-orders"
+            href="/portal/purchase-orders"
             className="flex h-10 items-center gap-2 rounded-xl bg-[#0E5E3A] px-4 text-xs font-bold text-white shadow-sm hover:bg-[#0b4d2f] transition cursor-pointer"
           >
             <ShoppingCart className="h-4 w-4" />

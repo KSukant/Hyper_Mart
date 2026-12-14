@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { ArrowLeft, X, Check, Bell, AlertCircle } from "lucide-react";
+import { ArrowLeft, X, Bell, AlertCircle } from "lucide-react";
 import type { Product } from "@/types";
 import type { PdpSelection } from "../types";
 import { toast } from "@/components/ui/primitives";
@@ -51,7 +51,7 @@ export function AvailabilityMatrixModal({
 
   const validImages = p.images.length > 0
     ? p.images.slice(0, 4)
-    : [{ src: "/products/fashion/manyavar-mens-cotton-kurta-1.jpg", alt: p.name }];
+    : [{ src: "/products/manyavar-mens-cotton-kurta/1.jpg", alt: p.name }];
 
   const currentPreviewSrc = validImages[activeImageIdx]?.src ?? validImages[0]?.src;
 

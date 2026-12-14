@@ -15,7 +15,6 @@ import {
   Calendar,
   Filter,
   MoreHorizontal,
-  Package,
   UserCheck,
   BarChart3,
 } from "lucide-react";
@@ -24,7 +23,7 @@ import { cn } from "@/lib/cn";
 
 export default function ExceptionManagementPage() {
   return (
-    <WarehouseManagerShell pageNumber={8} pageTitle="Exception Management">
+    <WarehouseManagerShell pageTitle="Exception Management">
       <div className="space-y-6">
         {/* ── 1. Page Header: Title, Subtitle, Action Buttons ── */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-1">

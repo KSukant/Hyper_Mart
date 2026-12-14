@@ -12,7 +12,6 @@ import {
   Layers,
   Tag,
   Info,
-  RotateCcw,
   Sparkles,
   Calendar,
   ShieldCheck,

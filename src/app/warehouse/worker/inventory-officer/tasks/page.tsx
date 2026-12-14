@@ -15,25 +15,11 @@ import {
   ChevronDown,
   List,
   LayoutGrid,
-  Play,
   ChevronLeft,
   ChevronRight,
-  Home,
-  ClipboardList,
-  Target,
-  Barcode,
-  Check,
 } from "lucide-react";
-import { WarehouseWorkerShell, WorkerStep } from "@/components/warehouse/WarehouseWorkerShell";
+import { WarehouseWorkerShell } from "@/components/warehouse/WarehouseWorkerShell";
 
-const IO_TASK_STEPS: WorkerStep[] = [
-  { stepNum: 1, label: "Home", href: "/warehouse/worker/inventory-officer", icon: Home },
-  { stepNum: 2, label: "My Tasks", href: "/warehouse/worker/inventory-officer/tasks", icon: ClipboardList, badge: 12 },
-  { stepNum: 3, label: "Current Task", href: "/warehouse/worker/inventory-officer/current", icon: Target },
-  { stepNum: 4, label: "Scan Result", href: "/warehouse/worker/inventory-officer/scan-result", icon: Barcode },
-  { stepNum: 5, label: "Report Issue", href: "/warehouse/worker/inventory-officer/issue-report", icon: AlertTriangle },
-  { stepNum: 6, label: "Handoff & Complete", href: "/warehouse/worker/inventory-officer/issue-report-final", icon: CheckCircle2 },
-];
 
 export default function InventoryOfficerTaskQueuePage() {
   const [search, setSearch] = useState("");
@@ -164,9 +150,7 @@ export default function InventoryOfficerTaskQueuePage() {
       role="INVENTORY_OFFICER"
       workerName={activeOperatorName}
       roleTitle="Inventory Officer > My Task Queue"
-      steps={IO_TASK_STEPS}
       currentStepIndex={1}
-      pageNumber={57}
     >
       <div className="space-y-4">
         {/* Page Header */}

@@ -3,7 +3,6 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import {
-  ShieldCheck,
   CheckCircle2,
   XCircle,
   Clock,
@@ -12,18 +11,15 @@ import {
   ChevronDown,
   Calendar,
   FileText,
-  RotateCcw,
   Boxes,
-  Eye,
   MoreHorizontal,
-  Package,
 } from "lucide-react";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";
 import { cn } from "@/lib/cn";
 
 export default function QualityOverviewPage() {
   return (
-    <WarehouseManagerShell pageNumber={7} pageTitle="Quality Overview">
+    <WarehouseManagerShell pageTitle="Quality Overview">
       <div className="space-y-6">
         {/* ── 1. Page Header: Title, Subtitle, Action Buttons ── */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-1">

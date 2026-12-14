@@ -7,11 +7,9 @@ import {
   Boxes,
   MapPin,
   Clock,
-  AlertTriangle,
   ArrowLeft,
   Barcode,
   Printer,
-  Check,
   Play,
   Minus,
   Plus,
@@ -41,7 +39,6 @@ export default function PackerCurrentTaskPage() {
     <WarehouseWorkerShell
       role="PACKER"
       workerName="Sukant K."
-      pageNumber={46}
       currentStep={3}
       title="Current Task"
     >

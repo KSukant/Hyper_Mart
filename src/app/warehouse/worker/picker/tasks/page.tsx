@@ -15,7 +15,6 @@ import {
   Search,
   RotateCw,
   ChevronRight,
-  ChevronLeft,
 } from "lucide-react";
 import { WarehouseWorkerShell } from "@/components/warehouse/WarehouseWorkerShell";
 
@@ -41,7 +40,6 @@ export default function PickerMyTaskQueuePage() {
     <WarehouseWorkerShell
       role="PICKER"
       workerName={usePickerRoleStore((s) => s.currentUser.name)}
-      pageNumber={39}
       currentStep={2}
       title="My Task Queue"
     >

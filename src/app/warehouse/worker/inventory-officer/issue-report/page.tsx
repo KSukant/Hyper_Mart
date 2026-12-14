@@ -7,7 +7,6 @@ import {
   AlertTriangle,
   ArrowLeft,
   Search,
-  ChevronDown,
   Trash2,
   Save,
   Send,
@@ -22,21 +21,9 @@ import {
   ArrowLeftRight,
   HelpCircle,
   Hash,
-  Barcode,
-  Check,
-  CheckCircle2,
-  ClipboardList,
 } from "lucide-react";
-import { WarehouseWorkerShell, WorkerStep } from "@/components/warehouse/WarehouseWorkerShell";
+import { WarehouseWorkerShell } from "@/components/warehouse/WarehouseWorkerShell";
 
-const IO_ISSUE_STEPS: WorkerStep[] = [
-  { stepNum: 1, label: "Home", href: "/warehouse/worker/inventory-officer", icon: Package },
-  { stepNum: 2, label: "My Tasks", href: "/warehouse/worker/inventory-officer/tasks", icon: ClipboardList, badge: 12 },
-  { stepNum: 3, label: "Current Task", href: "/warehouse/worker/inventory-officer/current", icon: Layers },
-  { stepNum: 4, label: "Scan Result", href: "/warehouse/worker/inventory-officer/scan-result", icon: Barcode },
-  { stepNum: 5, label: "Report Issue", href: "/warehouse/worker/inventory-officer/issue-report", icon: AlertTriangle },
-  { stepNum: 6, label: "Handoff & Complete", href: "/warehouse/worker/inventory-officer/issue-report-final", icon: Check },
-];
 
 export default function InventoryOfficerIssueReportPage() {
   const [issueFor, setIssueFor] = useState<"Item" | "Stock" | "Location" | "Task">("Item");
@@ -66,9 +53,7 @@ export default function InventoryOfficerIssueReportPage() {
       role="INVENTORY_OFFICER"
       workerName="Sukant K."
       roleTitle="Inventory Officer > Issue Report"
-      steps={IO_ISSUE_STEPS}
       currentStepIndex={4}
-      pageNumber={60}
     >
       <div className="space-y-4">
         {/* Page Header */}

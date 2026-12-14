@@ -26,7 +26,7 @@ for (const vp of VIEWPORTS) {
         consoleErrors.push(err.message);
       });
 
-      await page.goto("/", { waitUntil: "networkidle" });
+      await page.goto("/shop", { waitUntil: "networkidle" });
 
       // Measure sticky header height
       const header = page.locator("header.sticky");

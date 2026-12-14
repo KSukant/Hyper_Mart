@@ -4,14 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
-  Filter,
   CheckCircle2,
-  Clock,
-  User,
   ArrowRight,
-  ShieldAlert,
-  ChevronRight,
-  RefreshCw,
 } from "lucide-react";
 import { EXCEPTION_ITEMS, type ExceptionItem } from "@/mocks/adminData";
 import { toast } from "@/components/ui/primitives";

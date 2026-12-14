@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { ChevronDown, ShieldCheck, Check, Info, FileText, Factory, RotateCcw } from "lucide-react";
+import { ChevronDown, Check, FileText, Factory } from "lucide-react";
 import type { Product } from "@/types";
 import type { ProductDomain, DomainTheme } from "./types";
 import { getBrand } from "@/lib/catalog";

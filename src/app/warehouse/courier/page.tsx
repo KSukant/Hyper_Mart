@@ -12,7 +12,6 @@ import {
   Search,
   Filter,
   MoreVertical,
-  CheckCircle2,
   Clock,
   AlertTriangle,
   ChevronDown,
@@ -134,7 +133,7 @@ export default function CourierHandoverPage() {
   };
 
   return (
-    <WarehouseManagerShell pageNumber={9} title="Courier Handover" currentPath="/warehouse/courier">
+    <WarehouseManagerShell title="Courier Handover" currentPath="/warehouse/courier">
       <div className="space-y-6">
         {/* Header matching page_09.png */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

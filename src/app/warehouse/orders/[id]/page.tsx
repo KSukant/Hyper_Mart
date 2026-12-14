@@ -11,17 +11,13 @@ import {
   Clock,
   ArrowUpRight,
   Package,
-  CheckCircle2,
   Lock,
   ShieldCheck,
   Truck,
   ShoppingCart,
-  MapPin,
   ExternalLink,
-  Edit2,
   AlertTriangle,
   FileText,
-  Boxes,
   Barcode,
   Search,
 } from "lucide-react";
@@ -31,7 +27,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
   const { id } = use(params);
 
   return (
-    <WarehouseManagerShell pageNumber={3} pageTitle="Order Details">
+    <WarehouseManagerShell pageTitle="Order Details">
       <div className="space-y-6">
         {/* ── 1. Page Header: Title, SLA Risk Badge, Action Buttons ── */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2">

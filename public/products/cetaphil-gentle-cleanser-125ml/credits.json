@@ -1,11 +1,5 @@
 {
-  "images": [
-    {
-      "file": "1.jpg",
-      "author": "HyperMart Quality Assurance",
-      "licence": "Neutral Fallback — Awaiting Brand Verification",
-      "source": "HyperMart Placeholder System",
-      "sourceUrl": "/editorial/authenticity-policy"
-    }
-  ]
+  "photoPending": true,
+  "reason": "The file was a 'photo pending' graphic, not a product photo.",
+  "images": []
 }

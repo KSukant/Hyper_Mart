@@ -3,20 +3,11 @@
 import React from 'react';
 import Link from 'next/link';
 import {
-  User,
   Phone,
-  Mail,
-  Shield,
   Star,
-  Clock,
   Headphones,
-  Award,
   Truck,
-  CheckCircle2,
-  FileText,
   LogOut,
-  HelpCircle,
-  ExternalLink,
 } from 'lucide-react';
 import { useDeliveryStore } from '@/store/deliveryStore';
 import { MOCK_PARTNER } from '@/mocks/deliveryData';

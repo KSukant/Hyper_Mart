@@ -47,7 +47,7 @@ function SearchView() {
   );
 
   return (
-    <TaskPage crumbs={[{ label: "Home", href: "/" }, { label: "Search" }]}>
+    <TaskPage crumbs={[{ label: "Home", href: "/shop" }, { label: "Search" }]}>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold sm:text-3xl">{q ? <>{list.length} results for “<span className="text-primary">{q}</span>”</> : `All products in ${city.name}`}</h1>

@@ -9,11 +9,7 @@ import {
   AlertTriangle,
   Ban,
   Download,
-  Filter,
-  Search,
-  CheckCircle2,
   ChevronRight,
-  TrendingUp,
 } from "lucide-react";
 import { useAdminStore } from "@/store/adminStore";
 import { toast } from "@/components/ui/primitives";

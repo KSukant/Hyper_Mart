@@ -2,22 +2,15 @@
 
 import React, { useState } from 'react';
 import {
-  ShieldCheck,
-  Lock,
   Flag,
   Download,
-  Search,
-  CheckCircle2,
-  AlertTriangle,
-  Clock,
-  Laptop,
-  Layers,
-  FileText,
-  Key,
 } from 'lucide-react';
 import { MetricCard } from '@/components/portal/MetricCard';
 import { MotionBanner } from '@/components/portal/MotionBanner';
 import { usePortalStore } from '@/store/portalStore';
+import { usePortalContextStore } from '@/store/portalContextStore';
+
+const PORTAL_LABEL = { support: 'Support', finance: 'Finance', operations: 'Operations' } as const;
 
 export default function AuditHistoryPage() {
   const {
@@ -30,6 +23,7 @@ export default function AuditHistoryPage() {
     searchQuery,
   } = usePortalStore();
 
+  const activePortal = usePortalContextStore((s) => s.activePortal);
   const [classificationFilter, setClassificationFilter] = useState<string>('All');
 
   const filteredEvents = auditHistoryEvents.map((a) => ({
@@ -79,7 +73,7 @@ export default function AuditHistoryPage() {
         <div>
           <div className="flex items-center gap-3">
             <h1 className="text-2xl font-black text-gray-950 tracking-tight">
-              Governance & Security Audit History
+              {PORTAL_LABEL[activePortal]} Audit History
             </h1>
             <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-900 border border-purple-200">
               Immutable Ledger

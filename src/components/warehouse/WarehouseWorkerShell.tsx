@@ -8,31 +8,15 @@ import { WarehouseRoleLoginView } from "./WarehouseRoleLoginView";
 import { workerRoleToSlug, workerRoleToWarehouseRole } from "@/lib/warehouseAuth";
 import {
   Barcode,
-  Battery,
-  Wifi,
   AlertTriangle,
-  ArrowLeft,
   CheckCircle2,
-  ListTodo,
-  Play,
-  RotateCcw,
-  Sparkles,
-  User,
   X,
-  Volume2,
   Home,
   ClipboardList,
   Target,
-  QrCode,
   Menu,
-  ChevronDown,
-  ChevronLeft,
   ChevronRight,
-  ExternalLink,
-  Layers,
-  ArrowLeftRight,
   CalendarClock,
-  BarChart3,
   Bell,
 } from "lucide-react";
 import { useWarehouseStore } from "@/store/warehouseStore";
@@ -75,10 +59,9 @@ const DEFAULT_ROLE_STEPS: Record<string, WorkerStep[]> = {
   INVENTORY_OFFICER: [
     { stepNum: 1, label: "Home", href: "/warehouse/worker/inventory-officer", icon: Home },
     { stepNum: 2, label: "My Tasks", href: "/warehouse/worker/inventory-officer/tasks", icon: ClipboardList, badge: 12 },
-    { stepNum: 3, label: "Inventory", href: "/warehouse/worker/inventory-officer/current", icon: Layers },
-    { stepNum: 4, label: "Stock Operations", href: "/warehouse/worker/inventory-officer/scan-result", icon: ArrowLeftRight },
-    { stepNum: 5, label: "Cycle Count", href: "/warehouse/worker/inventory-officer/issue-report", icon: CalendarClock },
-    { stepNum: 6, label: "Reports & Alerts", href: "/warehouse/worker/inventory-officer/issue-report-final", icon: BarChart3 },
+    { stepNum: 3, label: "Current Task", href: "/warehouse/worker/inventory-officer/current", icon: Target },
+    { stepNum: 4, label: "Scan Result", href: "/warehouse/worker/inventory-officer/scan-result", icon: Barcode },
+    { stepNum: 5, label: "Report Issue", href: "/warehouse/worker/inventory-officer/issue-report", icon: AlertTriangle },
   ],
 };
 
@@ -88,7 +71,6 @@ export function WarehouseWorkerShell({
   workerName,
   title,
   roleBannerColor = "bg-[#06431B]",
-  pageNumber,
   steps,
   currentStepIndex,
   currentStep,
@@ -100,7 +82,6 @@ export function WarehouseWorkerShell({
   workerName?: string;
   title?: string;
   roleBannerColor?: string;
-  pageNumber?: number;
   steps?: WorkerStep[];
   currentStepIndex?: number;
   currentStep?: number;
@@ -124,7 +105,6 @@ export function WarehouseWorkerShell({
   const [mounted, setMounted] = useState(false);
   const [showScanDialog, setShowScanDialog] = useState(false);
   const [scanInput, setScanInput] = useState("");
-  const [showRefModal, setShowRefModal] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -453,27 +433,6 @@ export function WarehouseWorkerShell({
         </div>
       )}
 
-      {/* ── 4. Reference Inspector Modal ── */}
-      {showRefModal && pageNumber && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-5xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-gray-200">
-            <div className="p-4 bg-[#033129] text-white flex items-center justify-between">
-              <span className="font-bold text-sm">Reference Page {String(pageNumber).padStart(2, "0")}</span>
-              <button onClick={() => setShowRefModal(false)} className="p-1 hover:bg-white/20 rounded-full">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="flex-1 overflow-auto p-4 bg-gray-950 flex items-center justify-center">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={`/portal_ref/page_${String(pageNumber).padStart(2, "0")}.png`}
-                alt={`Page ${pageNumber}`}
-                className="max-h-[75vh] object-contain rounded-lg"
-              />
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

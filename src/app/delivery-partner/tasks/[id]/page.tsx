@@ -14,15 +14,12 @@ import {
   CheckCircle2,
   Lock,
   AlertTriangle,
-  Clock,
   Eye,
   EyeOff,
-  DollarSign,
   Info,
   Check,
   ShieldCheck,
   X,
-  FileText,
 } from 'lucide-react';
 import { useDeliveryStore } from '@/store/deliveryStore';
 import type { DeliveryStep } from '@/types/delivery';

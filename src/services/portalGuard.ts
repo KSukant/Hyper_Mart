@@ -16,6 +16,7 @@ const SUPPORT_ROUTES = [
   '/portal/returns-refunds',
   '/portal/warranty-repair',
   '/portal/escalations',
+  '/portal/team-performance',
 ];
 
 const FINANCE_ROUTES = [
@@ -37,9 +38,14 @@ const OPERATIONS_ROUTES = [
   '/portal/warehouse-readiness',
   '/portal/exceptions',
   '/portal/returns',
-  '/portal/team-performance',
-  '/portal/audit-history',
 ];
+
+/** Pages every enterprise portal opens in its own context (one page, no copies). */
+export const SHARED_PORTAL_ROUTES = ['/portal/audit-history'];
+
+export function isSharedPortalRoute(pathname: string): boolean {
+  return SHARED_PORTAL_ROUTES.some((r) => pathname === r || pathname.startsWith(`${r}/`));
+}
 
 export function resolveRoutePortal(pathname: string): EnterprisePortal {
   if (SUPPORT_ROUTES.some((r) => pathname === r || (r !== '/portal' && pathname.startsWith(r)))) {
@@ -52,7 +58,7 @@ export function resolveRoutePortal(pathname: string): EnterprisePortal {
 }
 
 export function checkRouteAccess(pathname: string, session: PortalSession): RouteAccessResult {
-  const routePortal = resolveRoutePortal(pathname);
+  const routePortal = isSharedPortalRoute(pathname) ? session.portal : resolveRoutePortal(pathname);
 
   // 1. Check Portal Context: user must have active portal context matching the route
   if (session.portal !== routePortal) {

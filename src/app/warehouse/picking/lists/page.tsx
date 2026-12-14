@@ -153,7 +153,7 @@ export default function PickListPage() {
   };
 
   return (
-    <WarehouseManagerShell pageNumber={16} title="Pick List" currentPath="/warehouse/picking/lists">
+    <WarehouseManagerShell title="Pick List" currentPath="/warehouse/picking/lists">
       <div className="space-y-6">
         {/* Header matching page_16.png */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

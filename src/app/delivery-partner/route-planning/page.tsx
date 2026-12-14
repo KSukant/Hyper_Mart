@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { ArrowLeft, Play, Navigation, MapPin, Package, Clock, ChevronRight, ChevronLeft } from 'lucide-react';
+import { Play, Navigation, MapPin, Package, Clock, ChevronRight, ChevronLeft } from 'lucide-react';
 import { useDeliveryStore } from '@/store/deliveryStore';
 import { MOCK_TASKS } from '@/mocks/deliveryData';
 import { cn } from '@/lib/cn';

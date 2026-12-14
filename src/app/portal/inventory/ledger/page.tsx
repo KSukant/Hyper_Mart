@@ -3,15 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import {
-  ClipboardList,
   Search,
   Plus,
-  Filter,
   X,
-  AlertCircle,
-  CheckCircle2,
   Calendar,
-  Save,
 } from "lucide-react";
 import { INVENTORY_MOVEMENTS, type InventoryMovement } from "@/mocks/adminData";
 import { toast } from "@/components/ui/primitives";

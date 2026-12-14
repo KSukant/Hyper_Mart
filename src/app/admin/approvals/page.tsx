@@ -3,16 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import {
-  CheckSquare,
   Package,
   CheckCircle2,
-  AlertCircle,
-  FileText,
-  ShieldCheck,
   ChevronRight,
-  X,
   FileCheck,
-  Upload,
 } from "lucide-react";
 import { toast } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";

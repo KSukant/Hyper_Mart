@@ -5,14 +5,9 @@ import Link from "next/link";
 import {
   MapPin,
   Truck,
-  CreditCard,
-  ClipboardCheck,
   Check,
-  ChevronLeft,
   Wrench,
   Tv,
-  Gift,
-  Loader2,
   AlertTriangle,
   Clock,
   Snowflake,
@@ -26,18 +21,17 @@ import {
 import type { SavedAddress } from "@/types";
 import { TaskPage } from "@/components/layout/TaskPage";
 import { ProductArt } from "@/components/product/ProductArt";
-import { Field, inputCls, btn, InfoBar, Pill, EmptyState, LinkButton, toast } from "@/components/ui/primitives";
-import { useCartView, variantLabel } from "@/components/cart/shared";
+import { Field, inputCls, Pill, EmptyState, LinkButton, toast } from "@/components/ui/primitives";
+import { useCartView } from "@/components/cart/shared";
 import { demoCustomers, paymentMethods } from "@/mocks";
 import { useCart, useOrders, type PlacedOrder } from "@/store";
 import {
   getAvailableSlots,
   getCartCharges,
   codBlockReason,
-  codNeedsConfirmation,
   getDeliveryPromise,
 } from "@/lib/delivery";
-import { getPincodeArea, getCity, getReturnPolicy, brandName } from "@/lib/catalog";
+import { getPincodeArea, getCity, brandName } from "@/lib/catalog";
 import { formatDay, formatINR, addDays, isoDay } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { getProducePieceCount } from "@/lib/groceryDescriptions";
@@ -95,7 +89,7 @@ export default function Checkout() {
         <EmptyState
           icon={<Truck className="h-7 w-7" />}
           title="Nothing to check out"
-          action={<LinkButton href="/">Start shopping</LinkButton>}
+          action={<LinkButton href="/shop">Start shopping</LinkButton>}
         />
       </TaskPage>
     );

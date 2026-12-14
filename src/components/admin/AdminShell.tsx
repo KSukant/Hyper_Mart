@@ -1,7 +1,7 @@
 "use client";
 
-import { type ReactNode } from "react";
-import { usePathname } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { AdminSidebar } from "./AdminSidebar";
 import { AdminTopBar } from "./AdminTopBar";
 import { useAdminStore } from "@/store/adminStore";
@@ -10,24 +10,30 @@ import { CheckCircle2, AlertTriangle, Info, XCircle, X } from "lucide-react";
 
 export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const { sidebarCollapsed, toasts, removeToast } = useAdminStore();
+  const router = useRouter();
+  const { sidebarCollapsed, toasts, removeToast, signedIn } = useAdminStore();
+  const [mounted, setMounted] = useState(false);
 
   // Route 1 (Login) has its own independent minimalist layout
   const isLoginPage = pathname === "/admin/login";
+
+  // The admin portal needs a sign-in, like the warehouse portal.
+  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    if (mounted && !isLoginPage && !signedIn) router.replace("/admin/login?portal=admin");
+  }, [mounted, isLoginPage, signedIn, router]);
 
   if (isLoginPage) {
     return <main className="min-h-screen bg-[#F4F6F4]">{children}</main>;
   }
 
-  // Route 15 (Warehouse Readiness) uses the high-contrast dark control room theme
-  const isDarkControlRoom = pathname === "/admin/warehouse-readiness";
+  if (!mounted || !signedIn) {
+    return <div className="min-h-screen bg-[#F7F8F7]" aria-busy="true" />;
+  }
 
   return (
     <div
-      className={cn(
-        "min-h-screen transition-colors duration-200",
-        isDarkControlRoom ? "bg-[#02140A] text-white" : "bg-[#F7F8F7] text-neutral-900"
-      )}
+      className="min-h-screen bg-[#F7F8F7] text-neutral-900 transition-colors duration-200"
     >
       {/* 1. Left Persistent Sidebar */}
       <AdminSidebar />

@@ -2,19 +2,14 @@
 
 import React, { useState } from 'react';
 import {
-  Filter,
   Download,
   RefreshCw,
-  Search,
   AlertTriangle,
   UserCheck,
   CheckCircle,
   Clock,
   ArrowUpRight,
   ChevronRight,
-  ShieldAlert,
-  Send,
-  MoreVertical,
 } from 'lucide-react';
 import { MetricCard } from '@/components/portal/MetricCard';
 import { MotionBanner } from '@/components/portal/MotionBanner';

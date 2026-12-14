@@ -5,21 +5,9 @@ import Link from 'next/link';
 import {
   RotateCcw,
   Search,
-  Filter,
   CheckCircle2,
-  Clock,
-  AlertTriangle,
-  User,
-  Package,
-  Truck,
-  Eye,
   Camera,
   XCircle,
-  ShieldAlert,
-  ArrowRight,
-  ExternalLink,
-  ChevronRight,
-  RefreshCw,
 } from 'lucide-react';
 import { useAdminStore } from '@/store/adminStore';
 
@@ -135,7 +123,7 @@ export default function ReturnsAndExceptionsPage() {
     );
     addToast({
       title: 'Return Case Updated',
-      description: `Action "${actionName}" applied for ${caseId}. Warehouse and refund records synced.`,
+      description: `Action "${actionName}" applied for ${caseId}. Warehouse records synced; refunds are released by Finance.`,
       type: 'success',
     });
     setActiveCase(null);
@@ -416,10 +404,10 @@ export default function ReturnsAndExceptionsPage() {
             <div className="p-6 border-t border-[#E1E8E1] bg-[#F7F7F0] space-y-2">
               <div className="grid grid-cols-2 gap-2">
                 <button
-                  onClick={() => handleResolveCase(activeCase.id, 'Approve Instant Refund')}
+                  onClick={() => handleResolveCase(activeCase.id, 'Send to Finance for Refund')}
                   className="py-2.5 px-3 rounded-xl bg-[#07563B] text-white font-bold text-xs hover:bg-[#06452F] transition-colors"
                 >
-                  Approve Refund
+                  Send to Finance for Refund
                 </button>
                 <button
                   onClick={() => handleResolveCase(activeCase.id, 'Queue Item Replacement')}

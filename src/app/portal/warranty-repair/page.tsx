@@ -2,16 +2,8 @@
 
 import React, { useState } from 'react';
 import {
-  Wrench,
   Calendar,
-  CheckCircle2,
-  Clock,
-  AlertTriangle,
-  User,
   ShieldCheck,
-  FileText,
-  Truck,
-  Scan,
   RefreshCw,
 } from 'lucide-react';
 import { MetricCard } from '@/components/portal/MetricCard';

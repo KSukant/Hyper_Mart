@@ -11,7 +11,6 @@ import {
   Barcode,
   Printer,
   ArrowLeft,
-  Check,
 } from "lucide-react";
 import { WarehouseWorkerShell } from "@/components/warehouse/WarehouseWorkerShell";
 
@@ -24,7 +23,6 @@ export default function PickerCompletionHandoffPage() {
     <WarehouseWorkerShell
       role="PICKER"
       workerName="Sukant K."
-      pageNumber={43}
       currentStep={6}
       title="Completion & Handoff"
     >

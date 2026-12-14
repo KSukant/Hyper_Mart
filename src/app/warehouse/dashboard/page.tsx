@@ -29,7 +29,7 @@ export default function WarehouseDashboardPage() {
   const [selectedTimeframe, setSelectedTimeframe] = useState("Today");
 
   return (
-    <WarehouseManagerShell pageNumber={2} pageTitle="Warehouse Dashboard">
+    <WarehouseManagerShell pageTitle="Warehouse Dashboard">
       <div className="space-y-6">
         {/* ── 1. Top Header Row: Warehouse Dashboard, Facility Selector, Live Timestamp ── */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-1">

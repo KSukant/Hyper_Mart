@@ -17,7 +17,6 @@ import {
   Check,
   X,
   FileText,
-  Navigation,
 } from 'lucide-react';
 import { useDeliveryStore } from '@/store/deliveryStore';
 import { cn } from '@/lib/cn';

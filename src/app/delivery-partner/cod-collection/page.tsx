@@ -19,7 +19,6 @@ import {
   PenTool,
   Check,
   X,
-  CreditCard,
 } from 'lucide-react';
 import { useDeliveryStore } from '@/store/deliveryStore';
 import { cn } from '@/lib/cn';

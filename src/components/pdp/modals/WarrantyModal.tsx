@@ -9,17 +9,9 @@ import {
   ShieldCheck,
   Download,
   Wrench,
-  AlertCircle,
   CheckCircle2,
-  FileText,
   Copy,
   ChevronRight,
-  Tv,
-  Refrigerator,
-  Laptop,
-  Smartphone,
-  Headphones,
-  Calendar,
 } from "lucide-react";
 import type { Product } from "@/types";
 import { toast } from "@/components/ui/primitives";
@@ -55,7 +47,7 @@ export function WarrantyModal({ open, onClose, product: p }: WarrantyModalProps)
   };
 
   const imageSrc =
-    p.images[0]?.src ?? "/products/electronics/hp-14-laptop-i5-16gb-1.jpg";
+    p.images[0]?.src ?? "/products/hp-14-laptop-i5-16gb/1.jpg";
 
   // Dynamic installation status
   const requiresInstall =

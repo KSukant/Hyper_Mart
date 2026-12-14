@@ -6,7 +6,6 @@ import Image from "next/image";
 import {
   CheckCircle2,
   Barcode,
-  Package,
   Boxes,
   Clock,
   ArrowLeft,
@@ -29,7 +28,6 @@ export default function PackerScanResultPage() {
     <WarehouseWorkerShell
       role="PACKER"
       workerName="Sukant K."
-      pageNumber={47}
       currentStep={4}
       title="Scan Result"
     >

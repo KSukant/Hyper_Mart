@@ -28,7 +28,6 @@ export default function PickerRoleHomePage() {
     <WarehouseWorkerShell
       role="PICKER"
       workerName="Sukant K."
-      pageNumber={38}
       currentStep={1}
       title="Role Home"
     >

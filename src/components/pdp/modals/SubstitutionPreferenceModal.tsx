@@ -25,7 +25,7 @@ export function SubstitutionPreferenceModal({
   const [sub, setSub] = useState<"ask" | "skip" | "similar">(selection.substitution ?? "ask");
   if (!open) return null;
 
-  const imageSrc = p.images[0]?.src ?? "/products/food/fresh-tomatoes-1.jpg";
+  const imageSrc = p.images[0]?.src ?? "/products/fresh-tomatoes/1.jpg";
 
   const handleSave = () => {
     onSave({ substitution: sub });

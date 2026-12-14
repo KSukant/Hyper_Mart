@@ -9,7 +9,7 @@ test.describe("Deals Ending Soon section", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/", { waitUntil: "networkidle" });
+    await page.goto("/shop", { waitUntil: "networkidle" });
 
     const section = page.locator("#deals");
     await expect(section).toBeVisible();
@@ -120,7 +120,7 @@ test.describe("Deals Ending Soon section", () => {
 
   test("Tablet (768x1024): 3-card layout & no page horizontal overflow", async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 });
-    await page.goto("/", { waitUntil: "networkidle" });
+    await page.goto("/shop", { waitUntil: "networkidle" });
 
     const section = page.locator("#deals");
     await expect(section).toBeVisible();
@@ -140,7 +140,7 @@ test.describe("Deals Ending Soon section", () => {
 
   test("Mobile (390x844): touch peek layout, 44px buttons & no page overflow", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/", { waitUntil: "networkidle" });
+    await page.goto("/shop", { waitUntil: "networkidle" });
 
     const section = page.locator("#deals");
     await expect(section).toBeVisible();

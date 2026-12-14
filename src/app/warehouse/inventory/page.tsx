@@ -6,16 +6,11 @@ import {
   Boxes,
   Package,
   ShoppingCart,
-  ShieldAlert,
   Truck,
   AlertTriangle,
   Building2,
   Calendar,
   ChevronDown,
-  MapPin,
-  TrendingUp,
-  TrendingDown,
-  ExternalLink,
   Map,
 } from "lucide-react";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";
@@ -27,7 +22,7 @@ export default function InventoryDashboardPage() {
   const [selectedCategory, setSelectedCategory] = useState("All Categories");
 
   return (
-    <WarehouseManagerShell pageNumber={4} pageTitle="Inventory Dashboard">
+    <WarehouseManagerShell pageTitle="Inventory Dashboard">
       <div className="space-y-6">
         {/* ── 1. Page Header: Title, Facility Pill, Live Date ── */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-1">

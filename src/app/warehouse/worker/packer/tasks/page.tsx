@@ -15,7 +15,6 @@ import {
   Search,
   Filter,
   Package,
-  ChevronRight,
 } from "lucide-react";
 import { WarehouseWorkerShell } from "@/components/warehouse/WarehouseWorkerShell";
 
@@ -38,7 +37,6 @@ export default function PackerTaskQueuePage() {
     <WarehouseWorkerShell
       role="PACKER"
       workerName={usePackerRoleStore((s) => s.currentUser.name)}
-      pageNumber={45}
       currentStep={2}
       title="My Task Queue"
     >

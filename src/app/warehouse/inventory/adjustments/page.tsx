@@ -9,7 +9,6 @@ import {
   ArrowDown,
   Scale,
   Search,
-  Filter,
   Download,
   Eye,
   ChevronDown,
@@ -153,7 +152,7 @@ export default function StockAdjustmentsPage() {
   };
 
   return (
-    <WarehouseManagerShell pageNumber={12} title="Adjustments" currentPath="/warehouse/inventory/adjustments">
+    <WarehouseManagerShell title="Adjustments" currentPath="/warehouse/inventory/adjustments">
       <div className="space-y-6">
         {/* Header matching page_12.png */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

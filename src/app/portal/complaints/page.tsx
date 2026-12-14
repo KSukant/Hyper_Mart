@@ -2,22 +2,13 @@
 
 import React, { useState } from 'react';
 import {
-  ShieldAlert,
-  User,
-  CreditCard,
-  UserCheck,
   CheckCircle2,
   AlertTriangle,
-  RotateCcw,
   Package,
   Phone,
-  Mail,
   Eye,
   FileCheck,
-  ExternalLink,
-  Clock,
   Send,
-  Camera,
 } from 'lucide-react';
 import { MetricCard } from '@/components/portal/MetricCard';
 import { MotionBanner } from '@/components/portal/MotionBanner';

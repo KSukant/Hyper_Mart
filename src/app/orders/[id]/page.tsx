@@ -9,28 +9,23 @@ import {
   MapPin,
   CreditCard,
   Package,
-  KeyRound,
-  Snowflake,
   Wrench,
   RotateCcw,
   FileText,
   Repeat,
   FastForward,
   XCircle,
-  Gift,
   HelpCircle,
   ShieldCheck,
   Sparkles,
   Clock,
   AlertTriangle,
-  ChevronRight,
   ShoppingCart,
   Ruler,
   Droplet,
   Laptop,
   Settings,
   Home,
-  Download,
   Calendar,
   DoorClosed,
   Headphones,
@@ -46,14 +41,13 @@ import {
   Dialog,
   Field,
   inputCls,
-  InfoBar,
   toast,
   EmptyState,
   LinkButton,
 } from "@/components/ui/primitives";
 import { useAllOrders, isDemoOrder, STATUS } from "@/lib/orders";
 import { useOrders, type PlacedOrder } from "@/store";
-import { getProductById, getReturnPolicy, productsInCity } from "@/lib/catalog";
+import { getProductById, getReturnPolicy } from "@/lib/catalog";
 import { getPrice } from "@/lib/pricing";
 import { formatDay, formatINR, formatTime, addDays, isoDay } from "@/lib/format";
 import { orderChangeRules, returnPolicies } from "@/mocks";
@@ -196,7 +190,7 @@ function OrderView() {
   return (
     <TaskPage
       crumbs={[
-        { label: "Home", href: "/" },
+        { label: "Home", href: "/shop" },
         { label: "Orders", href: "/orders" },
         { label: `Order #${o.id}` },
       ]}
@@ -910,7 +904,7 @@ function OrderView() {
                   <div className="sm:col-span-4">
                     <div className="relative aspect-3/4 w-full overflow-hidden rounded-2xl bg-bg border border-line/60">
                       <Image
-                        src={fashionProduct.images[0]?.src ?? "/products/fashion/manyavar-mens-cotton-kurta-1.jpg"}
+                        src={fashionProduct.images[0]?.src ?? "/products/manyavar-mens-cotton-kurta/1.jpg"}
                         alt={fashionProduct.name}
                         fill
                         className="object-contain p-2"
@@ -1094,7 +1088,7 @@ function OrderView() {
                 <div className="sm:col-span-4 space-y-3">
                   <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-bg border border-line/60">
                     <Image
-                      src={foodProduct.images[0]?.src ?? "/products/food/fresh-tomatoes-1.jpg"}
+                      src={foodProduct.images[0]?.src ?? "/products/fresh-tomatoes/1.jpg"}
                       alt={foodProduct.name}
                       fill
                       className="object-contain p-2"
@@ -1111,7 +1105,7 @@ function OrderView() {
                           src={
                             foodProduct.images[idx]?.src ??
                             foodProduct.images[0]?.src ??
-                            "/products/food/fresh-tomatoes-1.jpg"
+                            "/products/fresh-tomatoes/1.jpg"
                           }
                           alt=""
                           fill
@@ -1657,7 +1651,7 @@ function OrderView() {
         orderId={o.id}
         deliveryDate="12 Apr 2025"
         actualWeightG={520}
-        productImage={foodProduct?.images[0]?.src ?? "/products/food/fresh-tomatoes-1.jpg"}
+        productImage={foodProduct?.images[0]?.src ?? "/products/fresh-tomatoes/1.jpg"}
         onSubmitted={() => {
           setComplaintOpen(false);
           toast("Complaint registered: Case ID SR98765432");

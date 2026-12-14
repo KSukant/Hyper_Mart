@@ -5,13 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   X,
-  ArrowLeft,
-  CheckCircle2,
-  AlertCircle,
   Scale,
-  ShieldCheck,
-  Truck,
-  Wrench,
   ShoppingBag,
   ExternalLink,
 } from "lucide-react";
@@ -132,7 +126,7 @@ export function CompareDevicesModal({
                 </span>
                 <div className="relative aspect-square w-24 sm:w-28 mx-auto overflow-hidden rounded-xl bg-white border border-line p-2 mb-3">
                   <Image
-                    src={baseProduct.images[0]?.src ?? "/products/electronics/hp-14-laptop-i5-16gb-1.jpg"}
+                    src={baseProduct.images[0]?.src ?? "/products/hp-14-laptop-i5-16gb/1.jpg"}
                     alt={baseProduct.name}
                     fill
                     className="object-contain p-1"
@@ -196,7 +190,7 @@ export function CompareDevicesModal({
                   <>
                     <div className="relative aspect-square w-24 sm:w-28 mx-auto overflow-hidden rounded-xl bg-white border border-line p-2 mb-3">
                       <Image
-                        src={compareProduct.images[0]?.src ?? "/products/electronics/hp-14-laptop-i5-16gb-1.jpg"}
+                        src={compareProduct.images[0]?.src ?? "/products/hp-14-laptop-i5-16gb/1.jpg"}
                         alt={compareProduct.name}
                         fill
                         className="object-contain p-1"

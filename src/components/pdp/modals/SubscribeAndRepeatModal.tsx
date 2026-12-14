@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { ArrowLeft, X, Minus, Plus, Calendar, RefreshCw, Pause, FastForward, Play, XCircle, Check } from "lucide-react";
+import { ArrowLeft, X, Minus, Plus, Calendar, RefreshCw, Pause, FastForward, Play, XCircle } from "lucide-react";
 import type { Product } from "@/types";
 import { formatINR, formatDay, addDays, isoDay } from "@/lib/format";
 import type { PdpSelection } from "../types";
@@ -33,7 +33,7 @@ export function SubscribeAndRepeatModal({
 
   if (!open) return null;
 
-  const imageSrc = p.images[0]?.src ?? "/products/food/fresh-tomatoes-1.jpg";
+  const imageSrc = p.images[0]?.src ?? "/products/fresh-tomatoes/1.jpg";
   const pricePerDelivery = Math.round(unitPrice * qty);
   const nextDate = formatDay(isoDay(addDays(new Date(), 4)));
 

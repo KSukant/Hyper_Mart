@@ -10,11 +10,7 @@ import {
   Download,
   Calendar,
   Layers,
-  TrendingUp,
-  TrendingDown,
-  DollarSign,
   Package,
-  ShieldCheck,
   ChevronDown,
 } from "lucide-react";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";

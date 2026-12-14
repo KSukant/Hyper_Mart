@@ -36,56 +36,52 @@ This file is the single source of truth. If a prompt conflicts with this file, f
 
 ## 3. Tech stack
 
-- **Next.js (latest stable, App Router)** + **TypeScript (strict)**
-- **Tailwind CSS** + **shadcn/ui** components + **lucide-react** icons
-- **Zustand** for client state (location/pincode, cart, membership), persisted to localStorage with try/catch
-- **React Hook Form + Zod** for forms
-- **Mock API**: Next.js route handlers in `src/app/api/**` that read from `src/mocks/**`. Screens fetch through `src/lib/api.ts` only, so a real backend can replace the mocks later without touching screens.
-- Fonts via `next/font`: **Plus Jakarta Sans** (headings), **Inter** (body)
+- **Next.js 15 (App Router)** + **React 19** + **TypeScript (strict)**
+- **Tailwind CSS** + **lucide-react** icons + **framer-motion** (wrapped in `MotionConfig reducedMotion="user"`)
+- **Zustand** for client state (location/pincode, cart, orders, membership, wishlist and each portal's state), persisted to localStorage with try/catch
+- **Mock data**: screens read `src/mocks/**` through helpers in `src/lib` (`catalog.ts`, `orders.ts`, `pricing.ts`, `delivery.ts`). The only route handler is `src/app/api/checkout`.
+- Fonts via `@fontsource`: **Plus Jakarta Sans** (headings), **Inter** (body)
 
 ## 4. Folder structure
+
+See `docs/ARCHITECTURE.md` for which portal owns which job.
 
 ```
 src/
   app/
-    (store)/                 customer website
-      page.tsx               1. Home
-      category/              2. Category hub
-        [department]/        2a. Department page (food, fashion, electronics, beauty)
-      deals/                 3. Deals
-      new-arrivals/          4. New Arrivals
-      offers/                5. Offers
-      search/
-      product/[slug]/
-      cart/
-      checkout/
-      orders/
-      account/
-    api/                     mock API route handlers
-    layout.tsx
+    page.tsx                 portal picker (entry for every portal)
+    shop/                    customer home
+    category/[department]/   department stores (food, fashion, electronics, beauty)
+    deals/ offers/ new-arrivals/ search/ product/[slug]/
+    cart/ checkout/ orders/ account/ help/ legal/ bulk/ services/
+    admin/                   Admin portal (sign-in required)
+    portal/                  Support, Finance and Operations portals (one shell)
+    warehouse/               Warehouse manager and worker portals
+    delivery-partner/        Delivery Partner portal
+    api/checkout/            mock checkout handler
   components/
-    ui/                      shadcn primitives
-    layout/                  Header, NavBar, Footer, LocationSelector, CartButton
-    sections/                SnapPage, SnapSection, SectionDots (see §10)
-    product/                 ProductCard, PriceBlock, Badges, DeliveryPromise
-    product/domain/          FoodPanel, FashionPanel, BeautyPanel, ElectronicsPanel
-    offers/                  OfferCard, Countdown
-  lib/
-    api.ts                   all data access goes through here
-    format.ts                formatINR, formatDate
-    pricing.ts               getPrice(product, cityId, isMember)
-    location.ts              getWarehouseForPincode
-    badges.ts                getBadges(product) — domain rules from §6
-  store/                     Zustand stores (location, cart, member)
+    ui/                      primitives (buttons, fields, dialogs, toasts)
+    layout/                  header, nav, footer, TaskPage, InfoPageView
+    sections/                SnapPage, SnapSection (see §10)
+    product/ pdp/            product cards and product page parts
+    shared/                  department store layout parts
+    grocery/ fashion/ beauty/ electronics/   department views
+    admin/ portal/ warehouse/ delivery-partner/   portal shells and widgets
+  lib/                       catalog, pricing, delivery, orders, search, infoPages, photo-manifest
+  services/                  portal guard, audit and portal repositories
+  store/                     Zustand stores
   types/                     shared TypeScript types
-  mocks/                     JSON/TS mock data
+  mocks/                     mock data
 public/
-  products/                  product images (placeholder until real photos are added)
+  products/<slug>/           product photos + credits.json
+docs/
+  ARCHITECTURE.md            portals, ownership, routes
+  DATA_SPEC.md               every data field explained
 ```
 
 ## 5. Core data types (keep names stable)
 
-**The full, authoritative types are in `seed/src/types/index.ts` and every field is explained in `seed/DATA_SPEC.md`.** The list below is only a summary.
+**The full, authoritative types are in `src/types/index.ts` and every field is explained in `docs/DATA_SPEC.md`.** The list below is only a summary.
 
 - `Department` = `"food" | "fashion" | "beauty" | "electronics"`
 - `City` { id, name, state }
@@ -102,9 +98,9 @@ public/
 - `Offer` { id, productId, cityIds[], type: "deal"|"near_expiry"|"clearance"|"member", discountPct, endsAt?, label }
 - `CartItem` { productId, variantKey?, qty, substitution?: "ask"|"skip"|"similar", gift? }
 
-## 6. Badge rules (lib/badges.ts)
+## 6. Badge rules
 
-Show at most 3 badges on a card, chosen only from the product's own department:
+Product cards show these facts as chips. Show at most 3 badges on a card, chosen only from the product's own department:
 
 | Department | Allowed badges |
 |---|---|
@@ -241,7 +237,7 @@ If a section has no items for the customer's city (e.g. no near-expiry offers in
 | Footer and legal links | Pages that don't exist yet (help, policies, services) show a simple "Coming soon" page with the HyperMart layout — never a 404. |
 | Hero and banner images | `/public/hero/*.jpg` are not supplied yet. Show the slide's background colour with the department placeholder illustration until real images are added. |
 | Brand logos | Text tiles only (no third-party logo images) unless licensed logo files are added to `public/brands/`. |
-| Product page, search, cart, checkout, orders, account | Layouts are given in each part's prompt. Data for them is already in `seed/`. |
+| Product page, search, cart, checkout, orders, account | Layouts are given in each part's prompt. Data for them is in `src/mocks/`. |
 | Staff portals (warehouse, delivery app, CMS, support, finance) | Later parts, after the customer website. |
 | Payments | Mock only: every payment method succeeds after 2 seconds, except UPI ID `fail@upi`, which fails (to test the failed-payment screen). |
 

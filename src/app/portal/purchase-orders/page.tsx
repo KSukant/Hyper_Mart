@@ -8,9 +8,6 @@ import {
   Package,
   Clock,
   CheckCircle2,
-  TrendingUp,
-  Building,
-  ArrowRight,
   Truck,
 } from "lucide-react";
 import { PURCHASE_ORDERS, type PurchaseOrder } from "@/mocks/adminData";

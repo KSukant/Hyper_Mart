@@ -4,18 +4,10 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import {
   Truck,
-  CheckCircle2,
   Clock,
-  AlertTriangle,
-  ArrowRight,
-  TrendingUp,
   Warehouse,
-  ShieldCheck,
-  Package,
   Layers,
-  MapPin,
   RefreshCw,
-  SlidersHorizontal,
   ChevronRight,
   Gauge,
 } from 'lucide-react';

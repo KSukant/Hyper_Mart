@@ -12,20 +12,10 @@ import {
   Keyboard,
   AlertTriangle,
   RotateCcw,
-  Check,
-  Clock,
   ClipboardList,
 } from "lucide-react";
-import { WarehouseWorkerShell, WorkerStep } from "@/components/warehouse/WarehouseWorkerShell";
+import { WarehouseWorkerShell } from "@/components/warehouse/WarehouseWorkerShell";
 
-const IO_CURRENT_STEPS: WorkerStep[] = [
-  { stepNum: 1, label: "Home", href: "/warehouse/worker/inventory-officer", icon: Package },
-  { stepNum: 2, label: "My Tasks", href: "/warehouse/worker/inventory-officer/tasks", icon: ClipboardList, badge: 12 },
-  { stepNum: 3, label: "Current Task", href: "/warehouse/worker/inventory-officer/current", icon: Layers },
-  { stepNum: 4, label: "Scan Result", href: "/warehouse/worker/inventory-officer/scan-result", icon: Barcode },
-  { stepNum: 5, label: "Report Issue", href: "/warehouse/worker/inventory-officer/issue-report", icon: AlertTriangle },
-  { stepNum: 6, label: "Handoff & Complete", href: "/warehouse/worker/inventory-officer/issue-report-final", icon: Check },
-];
 
 export default function InventoryOfficerCurrentTaskPage() {
   const [batches, setBatches] = useState([
@@ -69,9 +59,7 @@ export default function InventoryOfficerCurrentTaskPage() {
       role="INVENTORY_OFFICER"
       workerName="Sukant K."
       roleTitle="Inventory Officer > Current Task"
-      steps={IO_CURRENT_STEPS}
       currentStepIndex={2}
-      pageNumber={58}
     >
       <div className="space-y-4">
         {/* Page Header */}

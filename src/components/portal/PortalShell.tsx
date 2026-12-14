@@ -11,6 +11,8 @@ import { PortalAccessDenied } from './PortalAccessDenied';
 import { usePortalContextStore } from '@/store/portalContextStore';
 import type { EnterprisePortal } from '@/types/security';
 
+const LAST_PORTAL_KEY = 'hm-enterprise-portal';
+
 interface PortalShellProps {
   children: React.ReactNode;
 }
@@ -29,20 +31,29 @@ export const PortalShell: React.FC<PortalShellProps> = ({ children }) => {
   const [accessState, setAccessState] = useState<AccessState>({ allowed: true, checked: false });
 
   // Route-portal resolution & context sync (no side-effecting audit calls in render)
+  // Every enterprise page belongs to exactly one portal, so the address decides the
+  // context. That keeps deep links, bookmarks and refreshes working. Shared pages
+  // (the audit history) keep the portal the user last worked in.
   useEffect(() => {
-    if (pathname === '/portal/support') {
-      setPortalContext('support');
-    } else if (pathname === '/portal/payment-ledger') {
-      setPortalContext('finance');
-    } else if (pathname === '/portal') {
-      setPortalContext('operations');
-    }
+    import('@/services/portalGuard').then(({ resolveRoutePortal, isSharedPortalRoute }) => {
+      let portal: EnterprisePortal;
+      if (isSharedPortalRoute(pathname)) {
+        const saved = window.sessionStorage.getItem(LAST_PORTAL_KEY);
+        portal = saved === 'support' || saved === 'finance' || saved === 'operations' ? saved : 'operations';
+      } else {
+        portal = resolveRoutePortal(pathname);
+        window.sessionStorage.setItem(LAST_PORTAL_KEY, portal);
+      }
+      setPortalContext(portal);
+    });
   }, [pathname, setPortalContext]);
 
   // Check 4-dimension access guard in effect only (keeps render pure)
   useEffect(() => {
     // Dynamic import to avoid SSR module evaluation
-    import('@/services/portalGuard').then(({ checkRouteAccess }) => {
+    import('@/services/portalGuard').then(({ checkRouteAccess, resolveRoutePortal, isSharedPortalRoute }) => {
+      // Wait for the context sync above before judging the route.
+      if (!isSharedPortalRoute(pathname) && resolveRoutePortal(pathname) !== session.portal) return;
       const result = checkRouteAccess(pathname, session);
       setAccessState({ allowed: result.allowed, requiredPortal: result.requiredPortal, checked: true });
     });

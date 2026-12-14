@@ -13,8 +13,6 @@ import {
   Send,
   Plus,
   X,
-  Check,
-  CheckCircle2,
   Package,
   Layers,
   FileText,
@@ -22,10 +20,7 @@ import {
   ArrowLeftRight,
   HelpCircle,
   Hash,
-  MapPin,
   Clock,
-  ArrowRight,
-  Eye,
 } from "lucide-react";
 import { WarehouseWorkerShell } from "@/components/warehouse/WarehouseWorkerShell";
 
@@ -60,7 +55,6 @@ export default function QualityCheckerIssueReportPage() {
       workerName="Sukant K."
       roleTitle="Issue Report"
       currentStepIndex={4}
-      pageNumber={54}
     >
       <div className="space-y-4">
         {/* Page Header */}

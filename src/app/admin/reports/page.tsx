@@ -3,17 +3,8 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import {
-  TrendingUp,
   Download,
-  Calendar,
-  Filter,
-  ShoppingBag,
-  RotateCcw,
-  Clock,
-  Layers,
   ArrowUpRight,
-  ArrowDownRight,
-  Package,
   Sparkles,
   BarChart3,
   PieChart,

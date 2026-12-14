@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { X, ZoomIn, Download, CheckCircle, ShieldCheck } from 'lucide-react';
+import { X, Download, CheckCircle, ShieldCheck } from 'lucide-react';
 import { usePortalStore } from '@/store/portalStore';
 
 export const EvidenceLightbox: React.FC = () => {

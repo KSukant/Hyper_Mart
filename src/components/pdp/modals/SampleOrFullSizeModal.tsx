@@ -5,8 +5,6 @@ import Image from "next/image";
 import {
   X,
   ArrowLeft,
-  Check,
-  Sparkles,
   Truck,
   RotateCcw,
   Gift,
@@ -39,7 +37,7 @@ export function SampleOrFullSizeModal({
   if (!open) return null;
 
   const a = p.attrs;
-  const imageSrc = p.images[0]?.src ?? "/products/beauty/lakme-9to5-matte-lipstick-1.jpg";
+  const imageSrc = p.images[0]?.src ?? "/products/lakme-9to5-matte-lipstick/1.jpg";
 
   const handleChoose = (fmt: "sample" | "full") => {
     setSelectedFormat(fmt);
@@ -124,7 +122,7 @@ export function SampleOrFullSizeModal({
 
                   <div className="relative aspect-4/3 w-full overflow-hidden rounded-xl bg-bg/60 border border-line/40">
                     <Image
-                      src="/products/beauty/minimalist-niacinamide-serum-10ml-mini-1.jpg"
+                      src="/products/minimalist-niacinamide-serum-10ml-mini/1.jpg"
                       alt="Sample miniature"
                       fill
                       className="object-contain p-2"

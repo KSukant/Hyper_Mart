@@ -44,11 +44,10 @@ const NAV_COLUMNS = [
     icon: <Headphones className="w-3.5 h-3.5 stroke-[2.5]" />,
     links: [
       { label: "Track Your Order", href: "/orders" },
-      { label: "Returns & Refunds", href: "/help/returns" },
+      { label: "Returns & Refunds", href: "/legal/returns" },
       { label: "Delivery Information", href: "/help/delivery" },
       { label: "Help Center & FAQs", href: "/help" },
       { label: "Contact Support", href: "/help/contact" },
-      { label: "Grievance Redressal", href: "/legal/grievance" },
     ],
   },
   {
@@ -60,8 +59,6 @@ const NAV_COLUMNS = [
       { label: "Repair & Exchange", href: "/services/electronics" },
       { label: "Bulk & Business Orders", href: "/bulk" },
       { label: "Smart Subscriptions", href: "/account/subscriptions" },
-      { label: "Member Savings", href: "/account/rewards" },
-      { label: "Store Locator", href: "/help/delivery" },
     ],
   },
   {
@@ -71,10 +68,7 @@ const NAV_COLUMNS = [
     links: [
       { label: "Terms of Use", href: "/legal/terms" },
       { label: "Privacy Policy", href: "/legal/privacy" },
-      { label: "Return Policy", href: "/legal/returns" },
       { label: "Grievance Officer", href: "/legal/grievance" },
-      { label: "Security & Trust", href: "/legal/privacy" },
-      { label: "FSSAI & Standards", href: "/legal/terms" },
     ],
   },
 ];

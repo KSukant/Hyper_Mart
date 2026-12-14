@@ -10,10 +10,7 @@ import {
   CheckCircle2,
   Clock,
   Maximize2,
-  RefreshCw,
-  Search,
   Eye,
-  ChevronDown,
   User,
   AlertTriangle,
 } from "lucide-react";
@@ -84,7 +81,7 @@ export default function PickingPackingMonitorPage() {
   ];
 
   return (
-    <WarehouseManagerShell pageNumber={18} title="Picking & Packing Monitor" currentPath="/warehouse/picking-packing/detail">
+    <WarehouseManagerShell title="Picking & Packing Monitor" currentPath="/warehouse/picking-packing/detail">
       <div className="space-y-6">
         {/* Header matching page_18.png / page_19.png */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

@@ -1,6 +1,6 @@
-# HyperMart — customer website (frontend)
+# HyperMart — customer shop and staff portals (frontend)
 
-Next.js 15 + Tailwind + framer-motion. All data comes from `src/mocks` (built from `seed/`), so it runs with no backend.
+Next.js 15 + Tailwind + framer-motion. All data comes from `src/mocks`, so it runs with no backend. The app holds the customer shop and six staff portals; see `docs/ARCHITECTURE.md`.
 
 ## Run it
 
@@ -17,9 +17,9 @@ Node 18.18+ (20 recommended).
 
 | Route | Scroll | What's there |
 |---|---|---|
-| `/` | one section per screen | Hero with delivery-scooter animation, departments, deals ending soon, trending, rewards + subscriptions, footer |
-| `/category` | snap | All four departments |
-| `/category/food` · `fashion` · `electronics` · `beauty` | snap | Department intro (search, sub-categories, promises) → shop section (filters, product row, side panel) |
+| `/` | normal | Portal picker: Customer, Admin, Support, Finance, Warehouse, Delivery Partner, Operations |
+| `/shop` | one section per screen | Customer home: hero, departments, deals ending soon, trending, rewards, footer |
+| `/category/food` · `fashion` · `electronics` · `beauty` | normal | Department stores, each with its own layout (`/category` opens Food) |
 | `/deals` | snap | Deal of the day with countdown, ending soon |
 | `/new-arrivals` | snap | All new items, then one screen per department |
 | `/offers` | snap | Member prices, near-expiry, clearance |
@@ -27,10 +27,11 @@ Node 18.18+ (20 recommended).
 | `/product/[slug]` | normal | Department-specific panels (grade & weight, size chart & fit, shades & ingredients, specs & home-fit check) |
 | `/cart`, `/checkout` | normal | Shipments grouped by delivery date, slots, COD rules, UPI demo |
 | `/orders`, `/orders/[id]` | normal | Tracking, cancel, return/report, substitution demo |
-| `/account` | normal | OTP sign-in (demo) and account hub |
-| `/help` | normal | FAQ from the delivery/COD rules |
+| `/account` + `/account/*` | normal | OTP sign-in (demo), account hub, addresses, subscriptions, rewards, fit profile, beauty routine, devices, wishlist |
+| `/help`, `/help/*`, `/legal/*` | normal | Help and policy pages built from the business rules |
+| `/bulk` | normal | Business order enquiry |
 
-Other footer links open a "coming soon" page.
+Staff portals are listed in `docs/ARCHITECTURE.md`. Admin sign-in is pre-filled on `/admin/login`; warehouse roles sign in at `/warehouse/login`.
 
 ## Demo data
 
@@ -41,11 +42,10 @@ Other footer links open a "coming soon" page.
 
 ## Adding real photos and the logo
 
-Images are optional — every product has a drawn illustration until a photo exists.
-
-1. Put product photos at `public/products/<department>/<slug>-1.jpg` (also `.webp`/`.png`), e.g. `public/products/food/fresh-tomatoes-1.jpg`. Slugs are in `src/mocks/products/*.ts`.
-2. Put the logo at `public/logo/hypermart-logo.webp` (or `.png` / `.svg`).
-3. Run `npm run photos` (it also runs automatically before `dev` and `build`).
+1. Put product photos at `public/products/<slug>/1.jpg` (then `2.jpg`, `3.jpg`…), at least 800 px, with a `credits.json` beside them giving author, licence and source. Slugs are in `src/mocks/products/*.ts`. Add the credit to `public/CREDITS.md` too.
+2. If a product has no correct photo yet, set `"photoPending": true` in its `credits.json`; the site shows "Photo coming soon".
+3. Put the logo at `public/logo/hypermart-logo.webp` (or `.png` / `.svg`).
+4. Run `npm run photos` (it also runs before `dev` and `build`) and `npm run check:images`.
 
 ## Design rules (see DESIGN.md / PROJECT.md)
 

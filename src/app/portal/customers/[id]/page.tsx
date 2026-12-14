@@ -5,21 +5,11 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import {
   ArrowLeft,
-  User,
   Phone,
   Mail,
   MapPin,
-  Calendar,
-  ShoppingBag,
-  RotateCcw,
-  ShieldCheck,
-  CreditCard,
   MessageSquare,
   AlertTriangle,
-  Clock,
-  CheckCircle2,
-  ExternalLink,
-  ChevronRight,
   Award,
 } from 'lucide-react';
 import { useAdminStore } from '@/store/adminStore';

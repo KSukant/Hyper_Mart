@@ -15,8 +15,6 @@ import {
   RefreshCw,
   ChevronLeft,
   ChevronRight,
-  User,
-  CalendarClock,
   ChevronDown,
 } from "lucide-react";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";

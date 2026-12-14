@@ -12,7 +12,6 @@ import {
   Home,
   Sun,
   Thermometer,
-  AlertTriangle,
 } from "lucide-react";
 import type { Product } from "@/types";
 import { toast } from "@/components/ui/primitives";
@@ -35,7 +34,7 @@ export function BatchAndExpiryModal({
 
   const a = p.attrs;
   const isBeauty = a.department === "beauty";
-  const imageSrc = p.images[0]?.src ?? "/products/beauty/lakme-9to5-matte-lipstick-1.jpg";
+  const imageSrc = p.images[0]?.src ?? "/products/lakme-9to5-matte-lipstick/1.jpg";
 
   const handleSave = () => {
     toast("Batch, expiry & handling records attached to product");

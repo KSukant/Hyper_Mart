@@ -17,11 +17,7 @@ import {
   AlertTriangle,
   Snowflake,
   Sparkles,
-  Cpu,
-  ExternalLink,
-  Info,
   CheckCircle2,
-  RotateCcw,
 } from "lucide-react";
 import type { Product, CartItem } from "@/types";
 import { useNow, useShopper } from "@/lib/hooks";

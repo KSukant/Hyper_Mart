@@ -4,7 +4,7 @@ import Link from 'next/link';
 import {
   Package, CheckCircle2, Clock, AlertCircle, ChevronRight,
   MapPin, Navigation, ClipboardList, Wallet, RotateCcw,
-  Activity, Star, AlertTriangle, DollarSign,
+  Activity, Star, DollarSign,
 } from 'lucide-react';
 import { useDeliveryStore } from '@/store/deliveryStore';
 import { MOCK_PARTNER, MOCK_URGENT_ITEMS } from '@/mocks/deliveryData';

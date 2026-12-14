@@ -1,23 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import {
-  ArrowRight,
   BadgePercent,
   Truck,
-  Banknote,
   Sparkles,
   Leaf,
   RotateCcw,
-  Gift,
   ShieldCheck,
   BadgeCheck,
-  Check,
-  CalendarClock,
-  Milk,
 } from "lucide-react";
-import { SnapPage, SnapSection, FooterSection, Reveal } from "@/components/sections/Snap";
+import { SnapPage, FooterSection } from "@/components/sections/Snap";
 import { HomeHero } from "@/components/home/hero/HomeHero";
 import { DealsStrip } from "@/components/home/DealsStrip";
 import { ShopByDepartment } from "@/components/home/departments/ShopByDepartment";
@@ -26,9 +20,8 @@ import { CardRow } from "@/components/product/CardRow";
 import { ProductCard } from "@/components/product/ProductCard";
 import { ProductArt } from "@/components/product/ProductArt";
 import { DEPT_ICON } from "@/components/layout/Header";
-import { SectionHeading, LinkButton, btn, toast, Pill } from "@/components/ui/primitives";
-import { departments, homeQuickChips, membershipPlans, whyHyperMart } from "@/mocks";
-import { productsInCity, offersFor, heroSlidesFor, getProductById } from "@/lib/catalog";
+import { membershipPlans } from "@/mocks";
+import { offersFor, heroSlidesFor, getProductById } from "@/lib/catalog";
 import { getDeliveryPromise } from "@/lib/delivery";
 import { formatDay } from "@/lib/format";
 import { useNow, useShopper } from "@/lib/hooks";

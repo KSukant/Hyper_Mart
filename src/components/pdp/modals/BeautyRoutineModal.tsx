@@ -11,8 +11,6 @@ import {
   ChevronRight,
   Sun,
   Moon,
-  Sparkles,
-  Layers,
   ArrowRight,
 } from "lucide-react";
 import type { Product } from "@/types";
@@ -42,7 +40,7 @@ export function BeautyRoutineModal({
   if (!open) return null;
 
   const a = p.attrs;
-  const imageSrc = p.images[0]?.src ?? "/products/beauty/lakme-9to5-matte-lipstick-1.jpg";
+  const imageSrc = p.images[0]?.src ?? "/products/lakme-9to5-matte-lipstick/1.jpg";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">

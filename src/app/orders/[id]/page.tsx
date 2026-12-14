@@ -45,8 +45,10 @@ import {
   EmptyState,
   LinkButton,
 } from "@/components/ui/primitives";
-import { useAllOrders, isDemoOrder, STATUS } from "@/lib/orders";
-import { useOrders, type PlacedOrder } from "@/store";
+import { useAllOrders, STATUS } from "@/lib/orders";
+import { useAuth, type PlacedOrder } from "@/store";
+import { useHub } from "@/store/hub";
+import { demoCustomers } from "@/mocks";
 import { getProductById, getReturnPolicy } from "@/lib/catalog";
 import { getPrice } from "@/lib/pricing";
 import { formatDay, formatINR, formatTime, addDays, isoDay } from "@/lib/format";
@@ -71,8 +73,9 @@ function OrderView() {
   const { id } = useParams<{ id: string }>();
   const sp = useSearchParams();
   const orders = useAllOrders();
-  const { updateOrder } = useOrders();
-  const [demoPatch, setDemoPatch] = useState<Partial<PlacedOrder>>({});
+  const { editOrder, cancelOrder, requestReturn } = useHub.getState();
+  const customerId = useAuth((s) => s.customerId);
+  const actor = { id: customerId ?? "guest", name: demoCustomers.find((c) => c.id === customerId)?.name ?? "Customer", customer: true as const };
   const found = orders.find((o) => o.id === id);
 
   const [cancel, setCancel] = useState(false);
@@ -92,50 +95,26 @@ function OrderView() {
     );
   }
 
-  const o = { ...found, ...demoPatch } as PlacedOrder;
-  const demo = isDemoOrder(o.id);
-  const patch = (p: Partial<PlacedOrder>) =>
-    demo ? setDemoPatch({ ...demoPatch, ...p }) : updateOrder(o.id, p);
+  const o = found as PlacedOrder;
+  /** Customer edits go to the shared hub; the warehouse sees them unless it has already started. */
+  const patch = (p: Pick<Partial<PlacedOrder>, "lines">) => {
+    const r = editOrder(o.id, p, actor);
+    if (!r.ok) toast(r.error);
+  };
   const idx = FLOW.indexOf(o.status);
   const editable = (orderChangeRules.editableStatuses as readonly string[]).includes(o.status);
   const highValue = o.lines.some((l) => getProductById(l.productId)?.handling.includes("high_value"));
   const [label, tone] = STATUS[o.status];
 
-  const next = () => {
-    const n = FLOW[idx + 1];
-    if (!n) return;
-    patch({
-      status: n,
-      timeline: [...o.timeline, { status: n, at: new Date().toISOString() }],
-      lines: o.lines.map((l) =>
-        ["returned", "refunded", "substituted"].includes(l.lineStatus) ? l : { ...l, lineStatus: n }
-      ),
-    });
-  };
-
   const doCancel = (reason: string) => {
-    const prepaid = o.payment.method !== "cod";
-    patch({
-      status: "cancelled",
-      timeline: [
-        ...o.timeline,
-        { status: "cancelled", at: new Date().toISOString(), note: reason },
-      ],
-      refund: prepaid
-        ? {
-            amount: o.charges.total,
-            expected: isoDay(addDays(new Date(), 5)),
-            status: "Refund initiated",
-          }
-        : undefined,
-    });
+    const r = cancelOrder(o.id, reason, actor);
     setCancel(false);
-    toast("Order cancelled");
+    toast(r.ok ? "Order cancelled" : r.error);
   };
 
-  const isElectronicsDemo = o.id === "OD72845193";
-  const isFashionDemo = o.id === "OD12897654";
-  const isFoodDemo = o.id === "OD12345678";
+  const isElectronicsDemo = o.id === "HM-2026-10-000051";
+  const isFashionDemo = o.id === "HM-2026-10-000052";
+  const isFoodDemo = o.id === "HM-2026-10-000053";
   const isDedicatedDemo = isElectronicsDemo || isFashionDemo || isFoodDemo;
 
   const [cancelReason, setCancelReason] = useState("Ordered by mistake");
@@ -336,15 +315,11 @@ function OrderView() {
           <span className="text-sm text-muted">
             Placed {formatDay(o.placedAt)}, {formatTime(o.placedAt)}
           </span>
-          <button
-            onClick={next}
-            disabled={idx < 0 || idx >= FLOW.length - 1}
-            className={btn("ghost", "sm", "ml-auto")}
-            title="Demo only"
-          >
-            <FastForward className="h-4 w-4" />
-            Simulate next status
-          </button>
+          {o.status === "out_for_delivery" && (
+            <span className="ml-auto rounded-xl bg-accent px-3 py-1.5 text-sm font-extrabold text-accent-text" title="Give this code to the delivery partner">
+              Delivery code {o.fulfilment.deliveryOtp}
+            </span>
+          )}
         </div>
       )}
 
@@ -1314,15 +1289,11 @@ function OrderView() {
                 <span className="text-sm text-muted">
                   Placed {formatDay(o.placedAt)}, {formatTime(o.placedAt)}
                 </span>
-                <button
-                  onClick={next}
-                  disabled={idx < 0 || idx >= FLOW.length - 1}
-                  className={btn("ghost", "sm", "ml-auto")}
-                  title="Simulate fulfillment workflow"
-                >
-                  <FastForward className="h-4 w-4" />
-                  Simulate next status
-                </button>
+                {o.status === "out_for_delivery" && (
+            <span className="ml-auto rounded-xl bg-accent px-3 py-1.5 text-sm font-extrabold text-accent-text" title="Give this code to the delivery partner">
+              Delivery code {o.fulfilment.deliveryOtp}
+            </span>
+          )}
               </div>
 
               {/* Cancelled Alert Banner */}
@@ -1785,10 +1756,11 @@ function OrderView() {
             <button
               type="button"
               onClick={() => {
-                const caseId = "RT" + Math.floor(10000000 + Math.random() * 90000000);
-                toast(`Return request registered: Case ID ${caseId}`);
-                setRet(null);
-                setRetNotes("");
+                const line = o.lines.find((l) => l.productId === ret);
+                if (!line) return;
+                const r = requestReturn({ orderId: o.id, productId: line.productId, variantKey: line.variantKey, qty: line.qty, reason: retReason, notes: retNotes }, actor);
+                toast(r.ok ? "Return requested. Support will reply soon." : r.error);
+                if (r.ok) { setRet(null); setRetNotes(""); }
               }}
               className={btn("primary", "sm")}
             >

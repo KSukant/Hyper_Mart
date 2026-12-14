@@ -14,16 +14,17 @@ import {
   ShieldCheck,
   UserPlus,
 } from "lucide-react";
-import { useAuth, useWish, useOrders } from "@/store";
+import { useAuth, useWish } from "@/store";
 import { demoCustomers } from "@/mocks/customers";
 import { toast } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
+import { useHub } from "@/store/hub";
 
 export function AccountMenu({ className }: { className?: string }) {
   const [open, setOpen] = useState(false);
   const { customerId, signIn, signOut } = useAuth();
   const wishCount = useWish((s) => s.ids.length);
-  const localOrders = useOrders((s) => s.orders);
+  const activeOrders = useHub((s) => s.orders.filter((o) => o.customerId === (customerId ?? "guest") && !["delivered", "cancelled"].includes(o.status)).length);
   const menuRef = useRef<HTMLDivElement>(null);
 
   const customer = demoCustomers.find((c) => c.id === customerId) ?? demoCustomers[0];
@@ -116,7 +117,7 @@ export function AccountMenu({ className }: { className?: string }) {
                     <span>My Orders</span>
                   </span>
                   <span className="rounded-full bg-primary-tint px-2 py-0.5 text-[10px] font-bold text-primary">
-                    {localOrders.length > 0 ? localOrders.length : 1} active
+                    {activeOrders} active
                   </span>
                 </Link>
 

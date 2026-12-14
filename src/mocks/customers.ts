@@ -33,7 +33,7 @@ export const demoCustomers: Customer[] = [
 
 export const demoOrders: Order[] = [
   {
-    id: "OD72845193",
+    id: "HM-2026-10-000051",
     customerId: "cu-001",
     placedAt: "2025-03-12T10:24:00+05:30",
     cityId: "cbe",
@@ -63,7 +63,7 @@ export const demoOrders: Order[] = [
     ],
   },
   {
-    id: "OD12897654",
+    id: "HM-2026-10-000052",
     customerId: "cu-001",
     placedAt: "2025-04-24T10:14:00+05:30",
     cityId: "cbe",
@@ -90,7 +90,7 @@ export const demoOrders: Order[] = [
     ],
   },
   {
-    id: "OD12345678",
+    id: "HM-2026-10-000053",
     customerId: "cu-001",
     placedAt: "2025-04-12T10:24:00+05:30",
     cityId: "cbe",

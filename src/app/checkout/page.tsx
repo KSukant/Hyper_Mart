@@ -24,7 +24,8 @@ import { ProductArt } from "@/components/product/ProductArt";
 import { Field, inputCls, Pill, EmptyState, LinkButton, toast } from "@/components/ui/primitives";
 import { useCartView } from "@/components/cart/shared";
 import { demoCustomers, paymentMethods } from "@/mocks";
-import { useCart, useOrders, type PlacedOrder } from "@/store";
+import { useAuth, useCart, type PlacedOrder } from "@/store";
+import { useHub } from "@/store/hub";
 import {
   getAvailableSlots,
   getCartCharges,
@@ -50,7 +51,13 @@ export default function Checkout() {
   const router = useRouter();
   const v = useCartView();
   const clear = useCart((s) => s.clear);
-  const addOrder = useOrders((s) => s.addOrder);
+  const placeOrder = useHub((s) => s.placeOrder);
+  const customerId = useAuth((s) => s.customerId);
+  /** Saves the order in the shared hub, where Operations picks it up. */
+  const addOrder = (order: PlacedOrder) => {
+    const c = demoCustomers.find((x) => x.id === customerId);
+    placeOrder({ ...order, customerId: customerId ?? "guest" }, { id: customerId ?? "guest", name: c?.name ?? order.address.name, customer: true });
+  };
   const [step, setStep] = useState(0);
 
   const demo = demoCustomers[0].addresses;

@@ -1,7 +1,7 @@
 "use client";
 import { create } from "zustand";
 import { persist, createJSONStorage, type StateStorage } from "zustand/middleware";
-import type { CartItem, Order, SavedAddress } from "@/types";
+import type { CartItem } from "@/types";
 import { DEFAULT_PINCODE } from "@/mocks";
 import { getPincodeArea } from "@/lib/catalog";
 
@@ -86,18 +86,8 @@ export const useCart = create<CartState>()(persist((set, get) => ({
   clear: () => set({ items: [] }),
 }), { name: "hm-cart", storage, skipHydration: true }));
 
-/* ── Orders placed in this browser ── */
-export interface PlacedOrder extends Order {
-  shipments: { label: string; date: string; slotLabel: string; productIds: string[] }[];
-  address: SavedAddress; gift?: { recipientName: string; message: string; hidePrice: boolean };
-  installationSlot?: string; codConfirmation?: boolean; refund?: { amount: number; expected: string; status: string };
-}
-interface OrdersState { orders: PlacedOrder[]; addOrder: (o: PlacedOrder) => void; updateOrder: (id: string, patch: Partial<PlacedOrder>) => void }
-export const useOrders = create<OrdersState>()(persist((set, get) => ({
-  orders: [],
-  addOrder: (o) => set({ orders: [o, ...get().orders] }),
-  updateOrder: (id, patch) => set({ orders: get().orders.map((o) => (o.id === id ? { ...o, ...patch } : o)) }),
-}), { name: "hm-orders", storage, skipHydration: true }));
+/* ── Orders live in the shared hub (store/hub.ts) ── */
+export type { HubOrder as PlacedOrder } from "./hub";
 
 /* ── Mock sign-in (PROJECT.md §11) ── */
 interface AuthState { customerId: string | null; signIn: (id: string) => void; signOut: () => void }
@@ -111,4 +101,4 @@ export const useWish = create<WishState>()(persist((set, get) => ({
   ids: [], toggle: (id) => set({ ids: get().ids.includes(id) ? get().ids.filter((x) => x !== id) : [...get().ids, id] }),
 }), { name: "hm-wish", storage, skipHydration: true }));
 
-export const rehydrateAll = () => Promise.all([useLocation, useMember, useCart, useOrders, useAuth, useWish].map((s) => s.persist.rehydrate()));
+export const rehydrateAll = () => Promise.all([useLocation, useMember, useCart, useAuth, useWish].map((s) => s.persist.rehydrate()));

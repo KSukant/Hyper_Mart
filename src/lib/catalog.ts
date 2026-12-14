@@ -44,8 +44,19 @@ export const warehouseForCity = (cityId: string) => warehouses.find((w) => w.cit
 export type StockStatus = "in_stock" | "low" | "out" | "not_stocked";
 export interface StockInfo { status: StockStatus; available: number; restockDate?: string; batch?: Stock["batch"] }
 
+/** Stock changes made in the staff portals (orders, returns, counts), keyed "productId@warehouseId@variantKey".
+ *  The shared hub (store/hub.ts) keeps this in sync, so the shop shows the same stock as the warehouse. */
+let stockDeltas: Record<string, number> = {};
+export const setStockDeltas = (deltas: Record<string, number>) => { stockDeltas = deltas; };
+export const stockKey = (productId: string, warehouseId: string, variantKey: string) => `${productId}@${warehouseId}@${variantKey}`;
+
 export function getStock(productId: string, warehouseId: string, variantKey?: string): StockInfo {
-  const rows = stock.filter((s) => s.productId === productId && s.warehouseId === warehouseId);
+  const rows = stock
+    .filter((s) => s.productId === productId && s.warehouseId === warehouseId)
+    .map((r) => {
+      const d = stockDeltas[stockKey(r.productId, r.warehouseId, r.variantKey)];
+      return d ? { ...r, available: Math.max(0, r.available + d) } : r;
+    });
   if (!rows.length) return { status: "not_stocked", available: 0 };
   const cleanKey = variantKey ? variantKey.replace(/\|rental$/, "") : undefined;
   const pick = cleanKey ? rows.filter((r) => r.variantKey === cleanKey) : rows;

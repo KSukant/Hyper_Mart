@@ -6,6 +6,7 @@ import "@fontsource/plus-jakarta-sans/800.css";
 import "./globals.css";
 import { site } from "@/mocks";
 import { AppShell } from "@/components/layout/AppShell";
+import { HubSync } from "@/components/hub/HubSync";
 
 export const metadata: Metadata = {
   title: { default: "HyperMart — Fresh food, fashion, electronics and beauty", template: "%s | HyperMart" },
@@ -21,7 +22,7 @@ export const viewport: Viewport = { themeColor: "#0B5132", width: "device-width"
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body><AppShell>{children}</AppShell></body>
+      <body><HubSync /><AppShell>{children}</AppShell></body>
     </html>
   );
 }

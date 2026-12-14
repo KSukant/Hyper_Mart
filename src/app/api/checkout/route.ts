@@ -162,7 +162,7 @@ export async function POST(req: Request) {
       },
     ];
 
-    const order: PlacedOrder = {
+    const order: Omit<PlacedOrder, "customerName" | "customerPhone" | "fulfilment"> = {
       id: orderId,
       customerId: "guest",
       placedAt: t,

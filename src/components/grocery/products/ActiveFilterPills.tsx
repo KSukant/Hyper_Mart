@@ -29,13 +29,13 @@ export function ActiveFilterPills({
       {activeFilters.map((f) => (
         <span
           key={`${f.key}-${f.value}`}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#EAF5E5] px-3 py-1 text-xs font-bold text-[#075B36] border border-[#DFE9DC] shadow-2xs"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#E4F3DC] px-3 py-1 text-xs font-bold text-[#0B5132] border border-[#D4E8CD] shadow-2xs"
         >
           <span>{f.label}</span>
           <button
             type="button"
             onClick={() => onRemove(f.key, f.value)}
-            className="grid h-3.5 w-3.5 place-items-center rounded-full hover:bg-[#075B36] hover:text-white transition cursor-pointer"
+            className="grid h-3.5 w-3.5 place-items-center rounded-full hover:bg-[#0B5132] hover:text-white transition cursor-pointer"
             aria-label={`Remove filter ${f.label}`}
           >
             <X className="w-2.5 h-2.5" />

@@ -1,8 +1,12 @@
 "use client";
 
+import { Users as StaffAssignIcon } from "lucide-react";
+
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { LogOut } from "lucide-react";
+import { WarehouseRoleLoginView } from "./WarehouseRoleLoginView";
 import {
   LayoutDashboard,
   Boxes,
@@ -25,8 +29,8 @@ import {
   Layers,
   BarChart3,
   Settings,
-  ShoppingCart,
 } from "lucide-react";
+import { Logo } from "@/components/layout/Logo";
 import { useWarehouseStore } from "@/store/warehouseStore";
 import { cn } from "@/lib/cn";
 
@@ -55,6 +59,12 @@ const NAV_SECTIONS: NavSection[] = [
     label: "Orders",
     icon: Package,
     href: "/warehouse/orders/HM-20261028-001",
+  },
+  {
+    id: "assignments",
+    label: "Staff Assignments",
+    icon: StaffAssignIcon,
+    href: "/warehouse/assignments",
   },
   {
     id: "stock-management",
@@ -178,9 +188,15 @@ export function WarehouseManagerShell({
 }) {
   const displayTitle = pageTitle || title;
   const pathname = usePathname();
+  const router = useRouter();
+  const [mounted, setMounted] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [showRefModal, setShowRefModal] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Accordion state: automatically expand the section that matches current pathname
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(() => {
@@ -212,14 +228,25 @@ export function WarehouseManagerShell({
   const {
     activeFacility,
     currentUser,
+    authenticatedRole,
     availableFacilities,
-    availableUsers,
     switchFacility,
-    switchUser,
+    logoutWarehouse,
   } = useWarehouseStore();
 
+  const isCourierRoute = Boolean(pathname?.startsWith("/warehouse/courier"));
+  const isAllowedManagerOrCourier = isCourierRoute
+    ? authenticatedRole === "courier_operator" ||
+      authenticatedRole === "manager" ||
+      authenticatedRole === "supervisor"
+    : authenticatedRole === "manager" || authenticatedRole === "supervisor";
+
+  if (mounted && !isAllowedManagerOrCourier) {
+    return <WarehouseRoleLoginView roleSlug={isCourierRoute ? "courier" : "manager"} inlineGate />;
+  }
+
   return (
-    <div className="h-screen w-screen overflow-hidden bg-[#F0F2F5] text-[#17231E] flex font-sans">
+    <div className="h-screen w-full overflow-hidden bg-[#F0F2F5] text-[#17231E] flex font-sans">
       {/* ── 1. Full-Height Dark Green Sidebar (Matches Reference 1:1) ── */}
       <aside
         className={cn(
@@ -231,21 +258,11 @@ export function WarehouseManagerShell({
       >
         {/* Top Brand Banner inside Sidebar */}
         <div className="px-4 py-4 border-b border-white/10 flex items-center justify-between">
-          <Link href="/warehouse/dashboard" className="flex items-center gap-3 truncate group">
-            <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center text-[#033129] shadow-sm flex-shrink-0 group-hover:scale-105 transition-transform">
-              <ShoppingCart className="w-5 h-5 stroke-[2.4]" />
-            </div>
-            {!collapsed && (
-              <div className="truncate">
-                <span className="font-display font-black text-base tracking-tight text-white block leading-none">
-                  HyperMart
-                </span>
-                <span className="text-[10px] text-white/70 font-medium block mt-1 truncate">
-                  Warehouse Management
-                </span>
-              </div>
-            )}
-          </Link>
+          {!collapsed ? (
+            <Logo light size="md" variant="compact" href="/warehouse/dashboard" subtitle="Warehouse Management" />
+          ) : (
+            <Logo light size="sm" variant="mark" href="/warehouse/dashboard" className="mx-auto" />
+          )}
 
           {/* Mobile Close Button */}
           <button
@@ -374,7 +391,7 @@ export function WarehouseManagerShell({
             <div className="flex items-center justify-between px-1">
               <div className="flex items-center gap-2.5 truncate">
                 <div className="w-8 h-8 rounded-full bg-white/20 text-white font-bold flex items-center justify-center text-xs flex-shrink-0 border border-white/20">
-                  MK
+                  {currentUser.avatar}
                 </div>
                 <div className="truncate">
                   <p className="text-xs font-bold text-white truncate leading-tight">
@@ -397,7 +414,7 @@ export function WarehouseManagerShell({
           ) : (
             <div className="flex flex-col items-center gap-2">
               <div className="w-8 h-8 rounded-full bg-white/20 text-white font-bold flex items-center justify-center text-xs border border-white/20">
-                MK
+                {currentUser.avatar}
               </div>
               <button
                 onClick={() => setCollapsed(false)}
@@ -476,19 +493,32 @@ export function WarehouseManagerShell({
 
 
 
-            {/* Worker Touch Suite Quick Switcher */}
+            {/* Switch Role Login Hub */}
             <Link
-              href="/warehouse/worker/picker"
+              href="/warehouse/login"
               className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold rounded-xl bg-[#033129] text-[#C6F04A] hover:bg-[#07563F] transition shadow-xs"
-              title="Launch Worker Touch Suite"
+              title="Open Separate Role Logins (Picker, Packer, QC, Inventory)"
             >
               <Barcode className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Worker Touch</span>
+              <span className="hidden sm:inline">Role Logins</span>
             </Link>
+
+            <button
+              type="button"
+              onClick={() => {
+                logoutWarehouse();
+                router.push("/warehouse/login");
+              }}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition cursor-pointer"
+              title="Sign out"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">Sign Out</span>
+            </button>
 
             {/* User Avatar Circle */}
             <div className="w-8 h-8 rounded-full bg-[#087A4A] text-white font-bold flex items-center justify-center text-xs flex-shrink-0 shadow-xs">
-              M
+              {currentUser.avatar}
             </div>
           </div>
         </header>

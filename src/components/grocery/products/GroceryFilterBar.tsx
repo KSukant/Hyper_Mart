@@ -20,6 +20,7 @@ interface GroceryFilterBarProps {
   sort: string;
   onChangeSort: (sort: string) => void;
   totalProducts: number;
+  allProductsCount?: number;
   availableBrands: string[];
 }
 
@@ -29,6 +30,7 @@ export function GroceryFilterBar({
   sort,
   onChangeSort,
   totalProducts,
+  allProductsCount,
   availableBrands,
 }: GroceryFilterBarProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -45,24 +47,24 @@ export function GroceryFilterBar({
 
   return (
     <>
-      <div className="w-full flex flex-wrap items-center justify-between gap-3 py-2 border-y border-[#DFE9DC] bg-[#FAFDF8]">
-        {/* Left: Quick Filter Toggles & Filter Drawer Button */}
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Main Filter Drawer Toggle */}
+      <div className="sticky top-[calc(var(--header-h)+8px)] z-20 w-full flex flex-wrap items-center justify-between gap-2 py-2 px-3.5 rounded-xl border border-[#B8DBAD] bg-[#E3F2DD]/95 backdrop-blur-md shadow-2xs">
+        {/* Left: Quick Filter Toggles & Mobile Filter Drawer Button */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {/* Main Filter Drawer Toggle (mobile / tablet where sidebar is collapsed) */}
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition border cursor-pointer",
+              "lg:hidden inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition border cursor-pointer",
               activeCount > 0
-                ? "bg-[#075B36] text-white border-[#06472C]"
-                : "bg-white text-[#17251D] border-[#DFE9DC] hover:border-[#075B36]/60"
+                ? "bg-[#0B5132] text-white border-[#083D25]"
+                : "bg-[#F7FCF5] text-[#17251D] border-[#B8DBAD] hover:border-[#0B5132]/60"
             )}
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
             <span>All Filters</span>
             {activeCount > 0 && (
-              <span className="grid h-4 w-4 place-items-center rounded-full bg-[#C5EA42] text-[10px] font-black text-[#075B36]">
+              <span className="grid h-4 w-4 place-items-center rounded-full bg-[#C5E84F] text-[10px] font-black text-[#0B3D26]">
                 {activeCount}
               </span>
             )}
@@ -77,8 +79,8 @@ export function GroceryFilterBar({
             className={cn(
               "rounded-xl px-3 py-1.5 text-xs font-bold transition border cursor-pointer",
               filters.grade === "A"
-                ? "bg-[#075B36] text-white border-[#06472C]"
-                : "bg-white text-[#17251D] border-[#DFE9DC] hover:border-[#075B36]/50"
+                ? "bg-[#0B5132] text-white border-[#083D25]"
+                : "bg-[#F7FCF5] text-[#17251D] border-[#B8DBAD] hover:border-[#0B5132]/50"
             )}
           >
             Grade A Fresh
@@ -93,8 +95,8 @@ export function GroceryFilterBar({
             className={cn(
               "rounded-xl px-3 py-1.5 text-xs font-bold transition border cursor-pointer",
               filters.diet === "veg"
-                ? "bg-[#07834B] text-white border-[#06472C]"
-                : "bg-white text-[#17251D] border-[#DFE9DC] hover:border-[#075B36]/50"
+                ? "bg-[#10B981] text-white border-[#083D25]"
+                : "bg-[#F7FCF5] text-[#17251D] border-[#B8DBAD] hover:border-[#0B5132]/50"
             )}
           >
             100% Veg
@@ -112,8 +114,8 @@ export function GroceryFilterBar({
             className={cn(
               "rounded-xl px-3 py-1.5 text-xs font-bold transition border cursor-pointer",
               filters.storage === "chilled"
-                ? "bg-[#EAF5E5] text-[#075B36] border-[#07834B] font-extrabold"
-                : "bg-white text-[#17251D] border-[#DFE9DC] hover:border-[#075B36]/50"
+                ? "bg-[#0B5132] text-[#C5E84F] border-[#083D25] font-extrabold"
+                : "bg-[#F7FCF5] text-[#17251D] border-[#B8DBAD] hover:border-[#0B5132]/50"
             )}
           >
             Chilled Only
@@ -128,28 +130,29 @@ export function GroceryFilterBar({
             className={cn(
               "rounded-xl px-3 py-1.5 text-xs font-bold transition border cursor-pointer hidden sm:inline-flex",
               filters.stock === "in"
-                ? "bg-[#075B36] text-white border-[#06472C]"
-                : "bg-white text-[#17251D] border-[#DFE9DC] hover:border-[#075B36]/50"
+                ? "bg-[#0B5132] text-white border-[#083D25]"
+                : "bg-[#F7FCF5] text-[#17251D] border-[#B8DBAD] hover:border-[#0B5132]/50"
             )}
           >
             In Stock
           </button>
         </div>
 
-        {/* Right: Result Count & Sort Selector */}
-        <div className="flex items-center gap-3">
-          <span className="text-xs text-[#64756A] font-semibold hidden md:inline">
-            <strong className="text-[#17251D]">{totalProducts}</strong> products
+        {/* Right: Single Authoritative Result Count & Sort Selector */}
+        <div className="flex items-center gap-3 ml-auto">
+          <span className="rounded-full bg-[#EFF7EC] border border-[#B8DBAD] px-2.5 py-1 text-xs text-[#0B5132] font-bold hidden md:inline">
+            Showing {totalProducts}
+            {allProductsCount !== undefined ? ` of ${allProductsCount}` : ""} stocked
           </span>
 
           <div className="relative inline-flex items-center">
-            <span className="text-xs font-bold text-[#64756A] mr-1.5 hidden sm:inline">
+            <span className="text-xs font-bold text-[#0B5132] mr-1.5 hidden sm:inline">
               Sort:
             </span>
             <select
               value={sort}
               onChange={(e) => onChangeSort(e.target.value)}
-              className="appearance-none rounded-xl bg-white border border-[#DFE9DC] px-3 py-1.5 pr-8 text-xs font-bold text-[#17251D] focus:border-[#075B36] outline-none cursor-pointer shadow-2xs"
+              className="appearance-none rounded-xl bg-[#F7FCF5] border border-[#B8DBAD] px-3 py-1.5 pr-8 text-xs font-bold text-[#17251D] focus:border-[#0B5132] outline-none cursor-pointer shadow-2xs"
             >
               {SORT_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -171,13 +174,13 @@ export function GroceryFilterBar({
         >
           <div className="h-full w-full max-w-md bg-white shadow-2xl flex flex-col justify-between overflow-hidden">
             {/* Drawer Header */}
-            <div className="flex items-center justify-between border-b border-[#DFE9DC] p-4 bg-[#FFF9EB]">
+            <div className="flex items-center justify-between border-b border-[#D4E8CD] p-4 bg-[#E4F3DC]/60">
               <div>
-                <h3 className="text-base font-display font-extrabold text-[#075B36]">
+                <h3 className="text-base font-display font-extrabold text-[#0B5132]">
                   Filter Groceries
                 </h3>
                 <p className="text-xs text-[#64756A]">
-                  Select grades, ripeness, storage conditions & dietary needs
+                  Select grades, ripeness, storage conditions &amp; dietary needs
                 </p>
               </div>
               <button
@@ -194,7 +197,7 @@ export function GroceryFilterBar({
             <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-5 text-xs">
               {/* Freshness Grade */}
               <div className="flex flex-col gap-2">
-                <span className="font-extrabold text-[#075B36] uppercase tracking-wider text-[11px]">
+                <span className="font-extrabold text-[#0B5132] uppercase tracking-wider text-[11px]">
                   Freshness Grade
                 </span>
                 <div className="grid grid-cols-3 gap-2">
@@ -215,8 +218,8 @@ export function GroceryFilterBar({
                       className={cn(
                         "rounded-xl p-2.5 text-center border transition cursor-pointer flex flex-col items-center",
                         filters.grade === g.val
-                          ? "bg-[#075B36] text-white border-[#06472C]"
-                          : "bg-[#FAFDF8] border-[#DFE9DC] text-[#17251D] hover:border-[#075B36]/50"
+                          ? "bg-[#0B5132] text-white border-[#083D25]"
+                          : "bg-[#F4F9F2] border-[#D4E8CD] text-[#17251D] hover:border-[#0B5132]/50"
                       )}
                     >
                       <span className="font-bold">{g.lbl}</span>
@@ -228,8 +231,8 @@ export function GroceryFilterBar({
 
               {/* Ripeness Options */}
               <div className="flex flex-col gap-2">
-                <span className="font-extrabold text-[#075B36] uppercase tracking-wider text-[11px]">
-                  Ripeness (Fruits & Veggies)
+                <span className="font-extrabold text-[#0B5132] uppercase tracking-wider text-[11px]">
+                  Ripeness (Fruits &amp; Veggies)
                 </span>
                 <div className="grid grid-cols-3 gap-2">
                   {[
@@ -249,8 +252,8 @@ export function GroceryFilterBar({
                       className={cn(
                         "rounded-xl p-2.5 text-center border transition cursor-pointer text-xs font-semibold",
                         filters.ripeness === r.val
-                          ? "bg-[#075B36] text-white border-[#06472C]"
-                          : "bg-[#FAFDF8] border-[#DFE9DC] text-[#17251D] hover:border-[#075B36]/50"
+                          ? "bg-[#0B5132] text-white border-[#083D25]"
+                          : "bg-[#F4F9F2] border-[#D4E8CD] text-[#17251D] hover:border-[#0B5132]/50"
                       )}
                     >
                       {r.lbl}
@@ -261,7 +264,7 @@ export function GroceryFilterBar({
 
               {/* Storage Condition */}
               <div className="flex flex-col gap-2">
-                <span className="font-extrabold text-[#075B36] uppercase tracking-wider text-[11px]">
+                <span className="font-extrabold text-[#0B5132] uppercase tracking-wider text-[11px]">
                   Storage Condition
                 </span>
                 <div className="grid grid-cols-3 gap-2">
@@ -282,8 +285,8 @@ export function GroceryFilterBar({
                       className={cn(
                         "rounded-xl p-2.5 text-center border transition cursor-pointer text-xs font-semibold",
                         filters.storage === s.val
-                          ? "bg-[#075B36] text-white border-[#06472C]"
-                          : "bg-[#FAFDF8] border-[#DFE9DC] text-[#17251D] hover:border-[#075B36]/50"
+                          ? "bg-[#0B5132] text-white border-[#083D25]"
+                          : "bg-[#F4F9F2] border-[#D4E8CD] text-[#17251D] hover:border-[#0B5132]/50"
                       )}
                     >
                       {s.lbl}
@@ -294,7 +297,7 @@ export function GroceryFilterBar({
 
               {/* Dietary */}
               <div className="flex flex-col gap-2">
-                <span className="font-extrabold text-[#075B36] uppercase tracking-wider text-[11px]">
+                <span className="font-extrabold text-[#0B5132] uppercase tracking-wider text-[11px]">
                   Dietary Preference
                 </span>
                 <div className="grid grid-cols-2 gap-2">
@@ -309,8 +312,8 @@ export function GroceryFilterBar({
                     className={cn(
                       "rounded-xl p-2.5 text-center border transition cursor-pointer text-xs font-semibold",
                       filters.diet === "veg"
-                        ? "bg-[#07834B] text-white border-[#06472C]"
-                        : "bg-[#FAFDF8] border-[#DFE9DC] text-[#17251D]"
+                        ? "bg-[#10B981] text-white border-[#083D25]"
+                        : "bg-[#F4F9F2] border-[#D4E8CD] text-[#17251D]"
                     )}
                   >
                     100% Vegetarian
@@ -326,8 +329,8 @@ export function GroceryFilterBar({
                     className={cn(
                       "rounded-xl p-2.5 text-center border transition cursor-pointer text-xs font-semibold",
                       filters.diet === "egg"
-                        ? "bg-[#F4C52E] text-[#17251D] border-[#DEAC17] font-bold"
-                        : "bg-[#FAFDF8] border-[#DFE9DC] text-[#17251D]"
+                        ? "bg-[#C5E84F] text-[#0B3D26] border-[#99BC28] font-bold"
+                        : "bg-[#F4F9F2] border-[#D4E8CD] text-[#17251D]"
                     )}
                   >
                     Contains Egg
@@ -337,7 +340,7 @@ export function GroceryFilterBar({
 
               {/* Free From / Allergens */}
               <div className="flex flex-col gap-2">
-                <span className="font-extrabold text-[#075B36] uppercase tracking-wider text-[11px]">
+                <span className="font-extrabold text-[#0B5132] uppercase tracking-wider text-[11px]">
                   Free From
                 </span>
                 <div className="flex flex-wrap gap-2">
@@ -354,8 +357,8 @@ export function GroceryFilterBar({
                       className={cn(
                         "rounded-xl px-3 py-1.5 border transition cursor-pointer text-xs font-semibold",
                         filters.allergen === a
-                          ? "bg-[#075B36] text-white border-[#06472C]"
-                          : "bg-[#FAFDF8] border-[#DFE9DC] text-[#17251D]"
+                          ? "bg-[#0B5132] text-white border-[#083D25]"
+                          : "bg-[#F4F9F2] border-[#D4E8CD] text-[#17251D]"
                       )}
                     >
                       No {a}
@@ -367,7 +370,7 @@ export function GroceryFilterBar({
               {/* Brands */}
               {availableBrands.length > 0 && (
                 <div className="flex flex-col gap-2">
-                  <span className="font-extrabold text-[#075B36] uppercase tracking-wider text-[11px]">
+                  <span className="font-extrabold text-[#0B5132] uppercase tracking-wider text-[11px]">
                     Brand
                   </span>
                   <div className="flex flex-wrap gap-2">
@@ -384,8 +387,8 @@ export function GroceryFilterBar({
                         className={cn(
                           "rounded-xl px-3 py-1.5 border transition cursor-pointer text-xs font-semibold",
                           filters.brand === b
-                            ? "bg-[#075B36] text-white border-[#06472C]"
-                            : "bg-[#FAFDF8] border-[#DFE9DC] text-[#17251D]"
+                            ? "bg-[#0B5132] text-white border-[#083D25]"
+                            : "bg-[#F4F9F2] border-[#D4E8CD] text-[#17251D]"
                         )}
                       >
                         {b}
@@ -397,7 +400,7 @@ export function GroceryFilterBar({
             </div>
 
             {/* Drawer Footer */}
-            <div className="border-t border-[#DFE9DC] p-4 bg-[#FAFDF8] flex items-center justify-between gap-3">
+            <div className="border-t border-[#D4E8CD] p-4 bg-[#F4F9F2] flex items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={() => {
@@ -416,7 +419,7 @@ export function GroceryFilterBar({
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
-                className="rounded-xl bg-[#075B36] hover:bg-[#06472C] text-white px-5 py-2 text-xs font-bold transition shadow-xs cursor-pointer"
+                className="rounded-xl bg-[#0B5132] hover:bg-[#083D25] text-white px-5 py-2 text-xs font-bold transition shadow-xs cursor-pointer"
               >
                 Apply Filters
               </button>

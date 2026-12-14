@@ -16,6 +16,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useAdminStore, ADMIN_USERS } from "@/store/adminStore";
+import { Logo } from "@/components/layout/Logo";
 import { toast } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 
@@ -103,18 +104,8 @@ function AdminLoginForm() {
           </div>
 
           {/* Top Brand Tag */}
-          <div className="relative z-10 flex items-center gap-2.5">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-accent font-black text-accent-text text-xl shadow-md">
-              H
-            </span>
-            <div>
-              <span className="font-display font-black text-xl tracking-tight text-white block leading-none">
-                HyperMart
-              </span>
-              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-accent mt-0.5 block">
-                OPERATIONS HUB
-              </span>
-            </div>
+          <div className="relative z-10">
+            <Logo light size="md" href="/" subtitle="OPERATIONS HUB" />
           </div>
 
           {/* Headline & Mission Statement */}

@@ -1,28 +1,111 @@
+import React from "react";
 import Link from "next/link";
-import { PHOTOS } from "@/lib/photo-manifest";
+import { cn } from "@/lib/cn";
 
-/** Uses /public/logo/hypermart-logo.(webp|png) when present, otherwise a vector wordmark. */
-export function Logo({ light = false, size = "md" }: { light?: boolean; size?: "sm" | "md" | "lg" }) {
-  const h = { sm: 30, md: 38, lg: 48 }[size];
-  const file = ["/logo/hypermart-logo.webp", "/logo/hypermart-logo.png", "/logo/hypermart-logo.svg"].find((f) => PHOTOS.has(f));
-  return (
-    <Link href="/shop" aria-label="HyperMart home" className="inline-flex shrink-0 items-center gap-2">
-      {file && !light ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={file} alt="HyperMart" style={{ height: h }} />
-      ) : (
-        <>
-          <svg viewBox="0 0 40 40" style={{ height: h, width: h }} aria-hidden>
-            <rect width="40" height="40" rx="11" fill={light ? "#C5E84F" : "#0B5132"} />
-            <path d="M9 12h3l3 13h13l3-9H14" fill="none" stroke={light ? "#0B5132" : "#fff"} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-            <circle cx="17" cy="30" r="2" fill={light ? "#0B5132" : "#fff"} /><circle cx="27" cy="30" r="2" fill={light ? "#0B5132" : "#fff"} />
-            <path d="M24 6c4 0 7 3 7 7-4 0-7-3-7-7z" fill="#C5E84F" stroke={light ? "#0B5132" : "none"} />
-          </svg>
-          <span className={`font-display text-[22px] font-extrabold leading-none tracking-tight ${light ? "text-white" : "text-primary"}`} style={{ fontSize: h * 0.6 }}>
-            Hyper<span className={light ? "text-accent" : "text-[#5E9B1E]"}>Mart</span>
+export interface LogoProps {
+  light?: boolean;
+  size?: "sm" | "md" | "lg";
+  variant?: "horizontal" | "compact" | "stacked" | "mark";
+  href?: string | null;
+  subtitle?: string;
+  className?: string;
+}
+
+const HEIGHT_PX: Record<NonNullable<LogoProps["size"]>, number> = {
+  sm: 30,
+  md: 40,
+  lg: 52,
+};
+
+/**
+ * Unified HyperMart brand lockup backed by extracted artwork assets in /public/logo/.
+ * Renders seamless horizontal/stacked/compact lockups on light surfaces and a
+ * crisp white-badged emblem + white/orange wordmark on dark surfaces.
+ */
+export function Logo({
+  light = false,
+  size = "md",
+  variant,
+  href = "/shop",
+  subtitle,
+  className,
+}: LogoProps) {
+  const h = HEIGHT_PX[size];
+  const resolvedVariant = variant ?? (size === "sm" ? "compact" : "horizontal");
+
+  let content: React.ReactNode;
+
+  if (light) {
+    const boxSize = resolvedVariant === "mark" ? h : Math.round(h * 0.92);
+    content = (
+      <span className={cn("inline-flex items-center gap-2.5", className)}>
+        <span
+          className="grid shrink-0 place-items-center rounded-xl bg-white p-1 shadow-xs"
+          style={{ width: boxSize, height: boxSize }}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/logo/hypermart-mark.png"
+            alt="HyperMart"
+            className="h-full w-full object-contain"
+          />
+        </span>
+        {resolvedVariant !== "mark" && (
+          <span className="flex flex-col leading-none">
+            <span
+              className="font-display font-black tracking-tight text-white"
+              style={{ fontSize: Math.round(h * 0.48) }}
+            >
+              Hyper<span className="text-[#FF7D1A]">Mart</span>
+            </span>
+            {subtitle ? (
+              <span className="mt-1 text-[10px] font-bold tracking-wide text-white/75">
+                {subtitle}
+              </span>
+            ) : resolvedVariant === "stacked" || size === "lg" ? (
+              <span className="mt-1 text-[8px] font-extrabold uppercase tracking-[0.14em] text-white/75">
+                Everything you need, all in one place
+              </span>
+            ) : null}
           </span>
-        </>
-      )}
+        )}
+      </span>
+    );
+  } else {
+    const src =
+      resolvedVariant === "mark"
+        ? "/logo/hypermart-mark.png"
+        : resolvedVariant === "stacked"
+        ? "/logo/hypermart-logo.png"
+        : resolvedVariant === "compact"
+        ? "/logo/hypermart-compact.png"
+        : "/logo/hypermart-horizontal.png";
+
+    content = (
+      <span className={cn("inline-flex items-center gap-2.5", className)}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={src}
+          alt="HyperMart — Everything you need, all in one place"
+          style={{ height: resolvedVariant === "stacked" ? Math.round(h * 1.45) : h }}
+          className="w-auto object-contain select-none"
+        />
+        {subtitle && (
+          <span className="hidden sm:inline-block border-l border-neutral-200 pl-2.5 text-xs font-extrabold tracking-tight text-[#153257]">
+            {subtitle}
+          </span>
+        )}
+      </span>
+    );
+  }
+
+  if (href === null) {
+    return <span className="inline-flex shrink-0 items-center">{content}</span>;
+  }
+
+  return (
+    <Link href={href} aria-label="HyperMart home" className="inline-flex shrink-0 items-center">
+      {content}
     </Link>
   );
 }

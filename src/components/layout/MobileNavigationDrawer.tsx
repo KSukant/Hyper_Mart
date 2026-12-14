@@ -185,10 +185,10 @@ export function MobileNavigationDrawer({ open, onClose, onOpenLocation }: Mobile
                   const Icon = dom.icon;
                   const isActive = pathname === dom.href;
                   const deptColors: Record<string, { bg: string; text: string; tint: string }> = {
-                    food: { bg: "bg-[#2E7032]", text: "text-[#2E7032]", tint: "bg-[#E7F3DF]" },
-                    fashion: { bg: "bg-[#0F766E]", text: "text-[#0F766E]", tint: "bg-[#E6FFFA]" },
-                    beauty: { bg: "bg-[#7C205F]", text: "text-[#7C205F]", tint: "bg-[#FCE4EC]" },
-                    electronics: { bg: "bg-[#085A2E]", text: "text-[#085A2E]", tint: "bg-[#F0F8EC]" },
+                    food: { bg: "bg-[#0B5132]", text: "text-[#0B5132]", tint: "bg-[#EAF4EC]" },
+                    fashion: { bg: "bg-[#6B2E5F]", text: "text-[#6B2E5F]", tint: "bg-[#FAF0F7]" },
+                    beauty: { bg: "bg-[#9C2F55]", text: "text-[#9C2F55]", tint: "bg-[#FDF2F6]" },
+                    electronics: { bg: "bg-[#1D4E89]", text: "text-[#1D4E89]", tint: "bg-[#EEF4FC]" },
                   };
                   const colors = deptColors[dom.id] || { bg: "bg-primary", text: "text-primary", tint: "bg-primary-tint" };
 

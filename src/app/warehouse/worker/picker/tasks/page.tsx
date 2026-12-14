@@ -1,5 +1,8 @@
 "use client";
 
+import { WorkerAssignedOrdersPanel } from "@/components/warehouse/WorkerAssignedOrdersPanel";
+import { useWarehouseStore as usePickerRoleStore } from "@/store/warehouseStore";
+
 import React, { useState } from "react";
 import Link from "next/link";
 import {
@@ -37,7 +40,7 @@ export default function PickerMyTaskQueuePage() {
   return (
     <WarehouseWorkerShell
       role="PICKER"
-      workerName="Sukant K."
+      workerName={usePickerRoleStore((s) => s.currentUser.name)}
       pageNumber={39}
       currentStep={2}
       title="My Task Queue"
@@ -127,6 +130,8 @@ export default function PickerMyTaskQueuePage() {
             </div>
           </div>
         </div>
+
+        <WorkerAssignedOrdersPanel role="picker" />
 
         {/* Filters Bar matching page_39.png */}
         <div className="bg-white border border-gray-200 rounded-xl p-2.5 flex flex-wrap items-center gap-2.5 shadow-2xs">

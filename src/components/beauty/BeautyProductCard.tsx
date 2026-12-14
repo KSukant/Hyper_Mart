@@ -42,28 +42,29 @@ export function BeautyProductCard({ product, className }: { product: Product; cl
 
   return (
     <article
+      data-domain="beauty"
       className={cn(
-        "group relative flex flex-col justify-between overflow-hidden rounded-2xl bg-white border border-[#EADDF0] hover:border-[#7E22CE]/45 hover:shadow-card transition-all duration-300",
+        "group relative flex flex-col justify-between overflow-hidden rounded-2xl bg-[#FFF7FA] border border-[#ECB5C7] hover:border-[#9C2F55] shadow-2xs hover:shadow-card transition-all duration-300",
         className
       )}
     >
       {/* Top Botanical Media Stage */}
-      <div className="relative w-full aspect-[4/4.2] bg-[#FAF6FC] overflow-hidden">
+      <div className="relative w-full aspect-[4/4.2] bg-white overflow-hidden">
         <div className="absolute top-2.5 left-2.5 z-10 flex flex-col items-start gap-1">
           {info.discountPct > 0 && (
-            <span className="rounded-lg bg-[#7E22CE] px-2 py-0.5 text-[10px] font-extrabold text-white shadow-2xs">
+            <span className="rounded-lg bg-[#9C2F55] px-2 py-0.5 text-[10px] font-extrabold text-white shadow-2xs">
               -{info.discountPct}%
             </span>
           )}
           {beautyAttr?.heatSensitive && (
-            <span className="inline-flex items-center gap-1 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] px-2 py-0.5 text-[10px] font-bold text-[#1D4ED8]">
-              <Snowflake className="w-2.5 h-2.5" />
+            <span className="inline-flex items-center gap-1 rounded-lg bg-[#FFF1EB] border border-[#F3B7A0] px-2 py-0.5 text-[10px] font-bold text-[#4F182C]">
+              <Snowflake className="w-2.5 h-2.5 text-[#D95F76]" />
               Cool Transport
             </span>
           )}
           {beautyAttr?.sampleProductId && (
-            <span className="inline-flex items-center gap-1 rounded-lg bg-[#FDF2F8] border border-[#FBCFE8] px-2 py-0.5 text-[10px] font-bold text-[#9D174D]">
-              <Droplet className="w-2.5 h-2.5" />
+            <span className="inline-flex items-center gap-1 rounded-lg bg-[#FDE8EC] border border-[#ECB5C7] px-2 py-0.5 text-[10px] font-bold text-[#9C2F55]">
+              <Droplet className="w-2.5 h-2.5 text-[#D95F76]" />
               Mini Available
             </span>
           )}
@@ -74,21 +75,21 @@ export function BeautyProductCard({ product, className }: { product: Product; cl
           type="button"
           onClick={handleWish}
           aria-label={isWished ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
-          className="absolute top-2.5 right-2.5 z-10 grid h-8 w-8 place-items-center rounded-full bg-white/95 border border-[#EADDF0] shadow-xs hover:scale-105 transition cursor-pointer"
+          className="absolute top-2.5 right-2.5 z-10 grid h-8 w-8 place-items-center rounded-full bg-white/95 border border-[#ECB5C7] shadow-xs hover:scale-105 transition cursor-pointer"
         >
-          <Heart className={cn("w-4 h-4", isWished ? "fill-[#7E22CE] text-[#7E22CE]" : "text-[#57534E]")} />
+          <Heart className={cn("w-4 h-4", isWished ? "fill-[#9C2F55] text-[#9C2F55]" : "text-[#57534E]")} />
         </button>
 
         <Link href={`/product/${product.slug}`} className="block w-full h-full">
           <ProductArt
             product={product}
-            className="w-full h-full bg-[#FAF6FC] group-hover:scale-105 transition-transform duration-300"
+            className="w-full h-full bg-white group-hover:scale-105 transition-transform duration-300"
           />
         </Link>
 
         {/* Bottom Shade Swatch Pill */}
         {beautyAttr?.shades && beautyAttr.shades.length > 0 && (
-          <div className="absolute bottom-2 left-2.5 z-10 inline-flex items-center gap-1 rounded-full bg-white/95 backdrop-blur-xs border border-[#EADDF0] px-2 py-1 shadow-2xs">
+          <div className="absolute bottom-2.5 left-2.5 z-10 inline-flex items-center gap-1 rounded-full bg-[#FFF7FA]/95 backdrop-blur-xs border border-[#ECB5C7] px-2 py-1 shadow-2xs">
             {beautyAttr.shades.slice(0, 5).map((sh) => (
               <span
                 key={sh.code}
@@ -105,10 +106,10 @@ export function BeautyProductCard({ product, className }: { product: Product; cl
       </div>
 
       {/* Body */}
-      <div className="flex flex-1 flex-col justify-between p-3.5 gap-2">
-        <div>
+      <div className="flex flex-1 flex-col justify-between">
+        <div className="p-3.5 pb-2.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#7E22CE] truncate">
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#D95F76] truncate">
               {brandName(product)}
             </span>
             {product.ratingCount > 0 && (
@@ -121,12 +122,11 @@ export function BeautyProductCard({ product, className }: { product: Product; cl
 
           <Link
             href={`/product/${product.slug}`}
-            className="mt-1 block line-clamp-2 text-sm font-bold leading-snug text-[#2A1829] hover:text-[#7E22CE] transition min-h-[2.4rem]"
+            className="mt-1 block line-clamp-2 text-sm font-bold leading-snug text-[#2A1829] hover:text-[#9C2F55] transition min-h-[2.4rem]"
           >
             {product.name}
           </Link>
 
-          {/* Key Ingredients & Batch Sourcing */}
           {beautyAttr && (
             <div className="mt-1.5 flex flex-col gap-1">
               {beautyAttr.keyIngredients && beautyAttr.keyIngredients.length > 0 && (
@@ -134,15 +134,15 @@ export function BeautyProductCard({ product, className }: { product: Product; cl
                   {beautyAttr.keyIngredients.slice(0, 2).map((ing) => (
                     <span
                       key={ing}
-                      className="rounded-md bg-[#F8F0FC] border border-[#EADDF0] px-1.5 py-0.5 text-[10px] font-semibold text-[#6B21A8]"
+                      className="rounded-md bg-[#FFF1EB] border border-[#F3B7A0] px-1.5 py-0.5 text-[10px] font-bold text-[#4F182C]"
                     >
                       {ing}
                     </span>
                   ))}
                 </div>
               )}
-              <div className="flex items-center gap-1 text-[10px] font-bold text-[#075B36]">
-                <BadgeCheck className="w-3 h-3 shrink-0" />
+              <div className="flex items-center gap-1 text-[10px] font-bold text-[#9C2F55]">
+                <BadgeCheck className="w-3 h-3 shrink-0 text-[#D95F76]" />
                 <span className="truncate">
                   Sealed &amp; batch-checked{product.unit ? ` · ${product.unit}` : ""}
                 </span>
@@ -151,11 +151,11 @@ export function BeautyProductCard({ product, className }: { product: Product; cl
           )}
         </div>
 
-        {/* Pricing + Delivery + Add to Cart */}
-        <div className="pt-2 border-t border-[#F4EDF7] flex flex-col gap-2">
+        {/* Tinted Pricing + Delivery + Add to Cart Band */}
+        <div className="bg-[#FCE3EC]/85 border-t border-[#ECB5C7] p-3.5 pt-2.5 flex flex-col gap-2">
           <div className="flex items-baseline justify-between gap-2">
             <div className="flex items-baseline gap-1.5">
-              <span className="text-base font-display font-black text-[#2A1829] tabular">
+              <span className="text-base font-display font-black text-[#3D1221] tabular">
                 {formatINR(info.finalPrice)}
               </span>
               {info.discountPct > 0 && (
@@ -164,8 +164,8 @@ export function BeautyProductCard({ product, className }: { product: Product; cl
                 </span>
               )}
             </div>
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#57534E]">
-              <Truck className="w-3 h-3 text-[#075B36]" />
+            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#4F182C]">
+              <Truck className="w-3 h-3 text-[#D95F76]" />
               {deliveryLabel}
             </span>
           </div>

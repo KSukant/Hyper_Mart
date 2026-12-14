@@ -170,9 +170,9 @@ export function GlobalSearch({
           }}
           onFocus={() => setOpen(true)}
           onKeyDown={handleKeyDown}
-          placeholder="Search for products, brands and groceries…"
+          placeholder="Search products, brands, groceries & tech…"
           aria-label="Search products and categories"
-          className="h-10.5 w-full rounded-full border border-line bg-[#F8FAFC] pl-11 pr-20 text-sm font-medium text-ink outline-none transition placeholder:text-muted/80 focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/15 shadow-inner/5"
+          className="h-10 w-full rounded-full border border-line bg-[#F8FAFC] pl-11 pr-20 text-sm font-medium text-ink outline-none transition placeholder:text-muted/80 focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/15 shadow-inner/5"
         />
 
         <div className="absolute right-2.5 flex items-center gap-1">

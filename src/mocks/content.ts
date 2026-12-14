@@ -15,8 +15,8 @@ export const topBarMessage = "Free delivery on orders above ₹499 · Members: a
 
 // The 5 main sections of the customer portal (PROJECT.md §9). Order matters.
 export const mainNav = [
-  { label: "Home", href: "/" },
-  { label: "Categories", href: "/category", children: [
+  { label: "Home", href: "/shop" },
+  { label: "Categories", href: "/category/food", children: [
     { label: "Food & Groceries", href: "/category/food" },
     { label: "Fashion & Apparel", href: "/category/fashion" },
     { label: "Beauty & Personal Care", href: "/category/beauty" },

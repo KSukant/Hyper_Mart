@@ -1,5 +1,8 @@
 "use client";
 
+import { WorkerAssignedOrdersPanel } from "@/components/warehouse/WorkerAssignedOrdersPanel";
+import { useWarehouseStore as useInvRoleStore } from "@/store/warehouseStore";
+
 import React, { useState } from "react";
 import Link from "next/link";
 import {
@@ -154,10 +157,12 @@ export default function InventoryOfficerTaskQueuePage() {
     },
   ];
 
+  const activeOperatorName = useInvRoleStore((s) => s.currentUser.name);
+
   return (
     <WarehouseWorkerShell
       role="INVENTORY_OFFICER"
-      workerName="Sukant K."
+      workerName={activeOperatorName}
       roleTitle="Inventory Officer > My Task Queue"
       steps={IO_TASK_STEPS}
       currentStepIndex={1}
@@ -249,6 +254,8 @@ export default function InventoryOfficerTaskQueuePage() {
             </div>
           </div>
         </div>
+
+        <WorkerAssignedOrdersPanel role="inventory_officer" />
 
         {/* Filter Bar */}
         <div className="bg-white rounded-2xl border border-gray-200 p-3 sm:p-4 shadow-2xs flex flex-wrap items-center justify-between gap-3">

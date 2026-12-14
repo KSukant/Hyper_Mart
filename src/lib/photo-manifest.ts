@@ -71,6 +71,12 @@ export const PHOTOS = new Set<string>([
   "/hero/rewards.jpg",
   "/hero/silk-saree.jpg",
   "/hero/supermarket-aisle.jpg",
+  "/logo/hypermart-compact.png",
+  "/logo/hypermart-compact.webp",
+  "/logo/hypermart-horizontal.png",
+  "/logo/hypermart-horizontal.webp",
   "/logo/hypermart-logo.png",
-  "/logo/hypermart-logo.webp"
+  "/logo/hypermart-logo.webp",
+  "/logo/hypermart-mark.png",
+  "/logo/hypermart-mark.webp"
 ]);

@@ -22,6 +22,7 @@ import {
   Layers,
 } from "lucide-react";
 import { useAdminStore } from "@/store/adminStore";
+import { Logo } from "@/components/layout/Logo";
 import { cn } from "@/lib/cn";
 
 interface NavItem {
@@ -102,23 +103,9 @@ export function AdminSidebar() {
       {/* Brand Header */}
       <div className="flex h-16 shrink-0 items-center justify-between border-b border-[#0C4A2C] px-4">
         {!sidebarCollapsed ? (
-          <div className="flex items-center gap-2.5 overflow-hidden">
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-accent text-accent-text font-black text-lg">
-              H
-            </span>
-            <div className="flex flex-col">
-              <span className="font-display font-extrabold tracking-tight text-white text-base leading-none">
-                HyperMart
-              </span>
-              <span className="text-[9px] uppercase font-bold tracking-[0.2em] text-accent/90 mt-0.5">
-                Operations Hub
-              </span>
-            </div>
-          </div>
+          <Logo light size="sm" variant="compact" href="/admin" subtitle="Operations Hub" />
         ) : (
-          <span className="mx-auto grid h-9 w-9 place-items-center rounded-lg bg-accent text-accent-text font-black text-xl">
-            H
-          </span>
+          <Logo light size="sm" variant="mark" href="/admin" className="mx-auto" />
         )}
 
         <button

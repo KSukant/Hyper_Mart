@@ -83,12 +83,12 @@ export function GroceryProductCard({ product, className }: GroceryProductCardPro
   return (
     <article
       className={cn(
-        "group relative flex flex-col justify-between overflow-hidden rounded-2xl bg-white border border-[#DFE9DC] hover:border-[#075B36]/50 hover:shadow-card transition-all duration-300",
+        "group relative flex flex-col justify-between overflow-hidden rounded-2xl bg-[#F7FCF5] border border-[#B8DBAD] hover:border-[#0B5132] shadow-2xs hover:shadow-card transition-all duration-300",
         className
       )}
     >
       {/* Top Media Area */}
-      <div className="relative w-full aspect-square bg-[#FAFDF8] overflow-hidden">
+      <div className="relative w-full aspect-square bg-white overflow-hidden">
         {/* Top Floating Badges */}
         <div className="absolute top-2.5 left-2.5 z-10 flex flex-col gap-1 items-start">
           <div className="flex items-center gap-1.5">
@@ -105,7 +105,7 @@ export function GroceryProductCard({ product, className }: GroceryProductCardPro
           type="button"
           onClick={handleToggleWish}
           className={cn(
-            "absolute top-2.5 right-2.5 z-10 grid h-8 w-8 place-items-center rounded-full bg-white/90 backdrop-blur-xs shadow-2xs border border-[#DFE9DC] transition hover:scale-105 cursor-pointer",
+            "absolute top-2.5 right-2.5 z-10 grid h-8 w-8 place-items-center rounded-full bg-white/95 backdrop-blur-xs shadow-2xs border border-[#B8DBAD] transition hover:scale-105 cursor-pointer",
             isWished ? "text-[#C62828]" : "text-[#64756A] hover:text-[#17251D]"
           )}
           aria-label={isWished ? "Remove from wishlist" : "Add to wishlist"}
@@ -114,121 +114,120 @@ export function GroceryProductCard({ product, className }: GroceryProductCardPro
         </button>
 
         {/* Image Link */}
-        <Link href={`/product/${product.slug}`} className="block w-full h-full p-4">
+        <Link href={`/product/${product.slug}`} className="block w-full h-full">
           <div className="relative w-full h-full">
             <Image
               src={product.images[0]?.src ?? "/products/food/fresh-tomatoes-1.jpg"}
               alt={product.name}
               fill
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-              className="object-contain group-hover:scale-105 transition duration-500"
+              className="object-contain p-3 group-hover:scale-105 transition duration-500"
             />
           </div>
         </Link>
 
         {/* Sold By Weight Overlay Indicator */}
         {foodAttr?.soldByWeight && (
-          <div className="absolute bottom-2 left-2 z-10 rounded-md bg-white/95 px-2 py-0.5 text-[10px] font-extrabold text-[#075B36] border border-[#DFE9DC] shadow-2xs flex items-center gap-1">
-            <Scale className="w-2.5 h-2.5 text-[#07834B]" />
+          <div className="absolute bottom-2.5 left-2.5 z-10 rounded-md bg-[#E3F2DD] px-2 py-0.5 text-[10px] font-extrabold text-[#0B5132] border border-[#B8DBAD] shadow-2xs flex items-center gap-1">
+            <Scale className="w-2.5 h-2.5 text-[#10B981]" />
             <span>Sold by weight</span>
           </div>
         )}
       </div>
 
       {/* Middle Content Area */}
-      <div className="flex flex-col flex-1 p-3.5 sm:p-4 gap-1.5">
-        {/* Rating and Unit */}
-        <div className="flex items-center justify-between text-xs text-[#64756A]">
-          <span className="font-semibold">{product.unit}</span>
-          <span className="inline-flex items-center gap-1 font-bold text-[#17251D]">
-            <Star className="w-3.5 h-3.5 text-[#F4C52E] fill-[#F4C52E]" />
-            <span>{product.rating}</span>
-            <span className="text-[#64756A] text-[10px]">({product.ratingCount})</span>
-          </span>
-        </div>
-
-        {/* Product Title */}
-        <Link
-          href={`/product/${product.slug}`}
-          className="text-sm sm:text-base font-extrabold text-[#17251D] group-hover:text-[#075B36] transition leading-tight line-clamp-2"
-        >
-          {product.name}
-        </Link>
-
-        {/* Highlights snippet */}
-        {product.highlights?.[0] && (
-          <p className="text-[11px] text-[#64756A] line-clamp-1 font-medium">
-            {product.highlights[0]}
-          </p>
-        )}
-
-        {/* Pricing Area */}
-        <div className="mt-auto pt-2 flex flex-col gap-1 border-t border-[#DFE9DC]/60">
-          <div className="flex items-baseline gap-2">
-            <span className="text-lg font-black text-[#075B36] tabular-nums font-display">
-              ₹{priceInfo.finalPrice}
+      <div className="flex flex-col flex-1 justify-between">
+        <div className="p-3.5 pb-2.5 flex flex-col gap-1.5">
+          {/* Rating and Unit */}
+          <div className="flex items-center justify-between text-xs text-[#64756A]">
+            <span className="font-bold text-[#0B5132]">{product.unit}</span>
+            <span className="inline-flex items-center gap-1 font-bold text-[#17251D]">
+              <Star className="w-3.5 h-3.5 text-[#F4C52E] fill-[#F4C52E]" />
+              <span>{product.rating}</span>
+              <span className="text-[#64756A] text-[10px]">({product.ratingCount})</span>
             </span>
-            {product.mrp > priceInfo.finalPrice && (
-              <span className="text-xs text-[#64756A] line-through tabular-nums">
-                ₹{product.mrp}
-              </span>
-            )}
-            {priceInfo.discountPct > 0 && (
-              <span className="rounded-md bg-[#FFF9EB] px-1.5 py-0.5 text-[10px] font-extrabold text-[#A87900] border border-[#F4E3B5]">
-                {priceInfo.discountPct}% OFF
-              </span>
-            )}
           </div>
 
-          {/* Member Price Highlight */}
-          {product.memberPrice && (
-            <div className="flex items-center gap-1 text-[11px] font-semibold text-[#07834B]">
-              <Sparkles className="w-3 h-3 text-[#C5EA42]" />
+          {/* Product Title */}
+          <Link
+            href={`/product/${product.slug}`}
+            className="text-sm sm:text-base font-extrabold text-[#17251D] group-hover:text-[#0B5132] transition leading-tight line-clamp-2"
+          >
+            {product.name}
+          </Link>
+
+          {/* Highlights snippet */}
+          {product.highlights?.[0] && (
+            <p className="text-[11px] text-[#64756A] line-clamp-1 font-medium">
+              {product.highlights[0]}
+            </p>
+          )}
+        </div>
+
+        {/* Tinted Pricing & Action Footer Band */}
+        <div className="bg-[#E3F2DD]/85 border-t border-[#B8DBAD] p-3.5 pt-2.5 flex flex-col gap-2">
+          <div className="flex flex-col gap-1">
+            <div className="flex items-baseline gap-2">
+              <span className="text-lg font-black text-[#0B5132] tabular-nums font-display">
+                ₹{priceInfo.finalPrice}
+              </span>
+              {product.mrp > priceInfo.finalPrice && (
+                <span className="text-xs text-[#64756A] line-through tabular-nums">
+                  ₹{product.mrp}
+                </span>
+              )}
+              {priceInfo.discountPct > 0 && (
+                <span className="rounded-md bg-[#C5E84F] px-1.5 py-0.5 text-[10px] font-black text-[#0B3D26]">
+                  {priceInfo.discountPct}% OFF
+                </span>
+              )}
+            </div>
+
+            {product.memberPrice && (
+              <div className="flex items-center gap-1 text-[11px] font-bold text-[#0B5132]">
+                <Sparkles className="w-3 h-3 text-[#10B981]" />
+                <span>
+                  Member: <strong>₹{product.memberPrice}</strong>
+                </span>
+              </div>
+            )}
+
+            <div className="flex items-center gap-1 text-[11px] text-[#4C6456] font-semibold">
+              <Clock className="w-3 h-3 text-[#10B981] shrink-0" />
               <span>
-                Member: <strong className="text-[#075B36]">₹{product.memberPrice}</strong>
+                {delivery.type === "today"
+                  ? "Slot today"
+                  : delivery.type === "not_serviceable"
+                  ? "Unavailable"
+                  : `Delivery by ${formatDay(delivery.date!)}`}
               </span>
             </div>
-          )}
-
-          {/* Delivery Promise */}
-          <div className="flex items-center gap-1 text-[11px] text-[#64756A] font-medium pt-0.5">
-            <Clock className="w-3 h-3 text-[#07834B] shrink-0" />
-            <span>
-              {delivery.type === "today"
-                ? "Slot today"
-                : delivery.type === "not_serviceable"
-                ? "Unavailable"
-                : `Delivery by ${formatDay(delivery.date!)}`}
-            </span>
           </div>
-        </div>
 
-        {/* Action Button: 1-click Add or Quantity Stepper */}
-        <div className="pt-2">
           {isOutOfStock ? (
             <button
               disabled
-              className="w-full rounded-xl bg-neutral-100 py-2 text-xs font-bold text-neutral-400 cursor-not-allowed text-center"
+              className="w-full rounded-xl bg-neutral-200 py-2 text-xs font-bold text-neutral-500 cursor-not-allowed text-center"
             >
               Out of stock
             </button>
           ) : inCartQty > 0 ? (
-            <div className="flex items-center justify-between rounded-xl bg-[#EAF5E5] p-1 border border-[#07834B]/40">
+            <div className="flex items-center justify-between rounded-xl bg-[#DDF0D6] p-1 border border-[#10B981]/50">
               <button
                 type="button"
                 onClick={handleDecrement}
-                className="grid h-7 w-7 place-items-center rounded-lg bg-white text-[#075B36] hover:bg-[#075B36] hover:text-white transition shadow-2xs cursor-pointer"
+                className="grid h-7 w-7 place-items-center rounded-lg bg-white text-[#0B5132] hover:bg-[#0B5132] hover:text-white transition shadow-2xs cursor-pointer"
                 aria-label="Decrease quantity"
               >
                 <Minus className="w-3.5 h-3.5" />
               </button>
-              <span className="text-xs font-black text-[#075B36] tabular-nums">
+              <span className="text-xs font-black text-[#0B5132] tabular-nums">
                 {inCartQty} {foodAttr?.soldByWeight ? "kg" : "in cart"}
               </span>
               <button
                 type="button"
                 onClick={handleIncrement}
-                className="grid h-7 w-7 place-items-center rounded-lg bg-white text-[#075B36] hover:bg-[#075B36] hover:text-white transition shadow-2xs cursor-pointer"
+                className="grid h-7 w-7 place-items-center rounded-lg bg-white text-[#0B5132] hover:bg-[#0B5132] hover:text-white transition shadow-2xs cursor-pointer"
                 aria-label="Increase quantity"
               >
                 <Plus className="w-3.5 h-3.5" />
@@ -238,7 +237,7 @@ export function GroceryProductCard({ product, className }: GroceryProductCardPro
             <button
               type="button"
               onClick={handleIncrement}
-              className="w-full flex items-center justify-center gap-1.5 rounded-xl bg-[#075B36] hover:bg-[#06472C] text-white py-2 text-xs font-bold transition shadow-xs cursor-pointer"
+              className="w-full flex items-center justify-center gap-1.5 rounded-xl bg-[#0B5132] hover:bg-[#083D25] text-white py-2 text-xs font-bold transition shadow-xs cursor-pointer"
             >
               <Plus className="w-4 h-4 stroke-[2.5]" />
               <span>Add to Cart</span>

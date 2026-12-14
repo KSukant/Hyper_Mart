@@ -1,10 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import {
-  ShoppingCart,
-  Headphones,
-} from "lucide-react";
+import { Headphones } from "lucide-react";
+import { Logo } from "@/components/layout/Logo";
 import { PORTAL_REGISTRY } from "@/config/portals";
 import { PortalCard } from "@/components/landing/PortalCard";
 import { EcosystemStatsCarousel } from "@/components/landing/EcosystemStatsCarousel";
@@ -15,23 +13,11 @@ export default function UnifiedLandingPage() {
   const row2Portals = PORTAL_REGISTRY.filter((p) => p.row === 2);
 
   return (
-    <div className="min-h-screen lg:h-screen w-full bg-[#F4F6F2] text-[#19271E] font-sans selection:bg-[#C6F04A] selection:text-[#053221] flex flex-col justify-between overflow-y-auto lg:overflow-hidden relative">
+    <div className="min-h-screen lg:h-dvh w-full bg-[#F4F6F2] text-[#19271E] font-sans selection:bg-[#C6F04A] selection:text-[#053221] flex flex-col justify-between overflow-x-clip overflow-y-auto lg:overflow-hidden relative">
       {/* ── 1. Top Unified Header (Spans across entire viewport) ── */}
       <header className="relative z-30 w-full px-4 sm:px-6 lg:px-8 py-2 sm:py-2.5 flex items-center justify-between border-b border-black/5 bg-white/90 backdrop-blur-md shadow-2xs flex-shrink-0">
         {/* Left: Brand Logo & Tagline */}
-        <div className="flex items-center gap-2.5 flex-shrink-0">
-          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#0B5132] flex items-center justify-center text-[#C6F04A] shadow-xs">
-            <ShoppingCart className="w-4 h-4 sm:w-4.5 sm:h-4.5 stroke-[2.4]" />
-          </div>
-          <div>
-            <span className="font-display font-black text-lg sm:text-xl tracking-tight text-[#0B5132] leading-none block">
-              HyperMart
-            </span>
-            <span className="text-[9px] sm:text-[9.5px] font-bold text-[#55735F] tracking-wide block mt-0.5">
-              Good Products. Greater Living.
-            </span>
-          </div>
-        </div>
+        <Logo href="/" size="md" variant="horizontal" />
 
         {/* Center: Brand Navigation Pillars */}
         <nav className="hidden lg:flex items-center gap-3.5 text-xs font-semibold text-[#486352]">
@@ -58,8 +44,8 @@ export default function UnifiedLandingPage() {
         </div>
       </header>
 
-      {/* ── 2. Main Two-Zone Continuous Composition (Scrolls on mobile, fits 100vh on desktop) ── */}
-      <main className="relative flex-1 w-full flex flex-col lg:flex-row items-stretch overflow-visible lg:overflow-hidden">
+      {/* ── 2. Main Two-Zone Continuous Composition (Scrolls on mobile, fits 100dvh on desktop) ── */}
+      <main className="relative flex-1 min-h-0 w-full flex flex-col lg:flex-row items-stretch overflow-visible lg:overflow-hidden">
         {/* ── LEFT: Retail Hero Environment (~40% on Desktop) ── */}
         <section
           aria-label="HyperMart Brand Experience"
@@ -102,7 +88,7 @@ export default function UnifiedLandingPage() {
         {/* ── RIGHT: Unified Workspace Selection Gateway (~60% on Desktop) ── */}
         <section
           aria-label="Unified Workspace Selection"
-          className="relative flex-1 bg-[#F4F6F2] px-6 sm:px-8 lg:px-12 pt-4 sm:pt-5 pb-8 flex flex-col justify-start lg:h-full lg:overflow-y-auto z-20"
+          className="relative flex-1 min-h-0 bg-[#F4F6F2] px-6 sm:px-8 lg:px-12 pt-4 sm:pt-5 pb-8 flex flex-col justify-start lg:h-full lg:overflow-y-auto overscroll-contain custom-scrollbar z-20"
         >
           {/* Organic Wave Transition SVG on Left Edge (Desktop Only) */}
           <div

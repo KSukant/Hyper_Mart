@@ -23,46 +23,116 @@
   --border: 226 230 227;      /* #E2E6E3 Borders */
 
   /* Department badges & accents on shared pages */
-  --food: 14 94 58;
-  --food-tint: 231 242 236;
-  --fashion: 107 46 95;
-  --fashion-tint: 246 234 243;
-  --beauty: 156 47 85;
-  --beauty-tint: 252 235 241;
-  --electronics: 29 78 137;
-  --electronics-tint: 232 240 250;
+  --food: 11 81 50;             /* #0B5132 Harvest Forest Green */
+  --food-tint: 228 243 220;     /* #E4F3DC */
+  --fashion: 107 46 95;         /* #6B2E5F Deep Royal Plum */
+  --fashion-tint: 246 234 243;  /* #F6EAF3 */
+  --beauty: 156 47 85;          /* #9C2F55 Deep Berry Rose */
+  --beauty-tint: 252 235 241;   /* #FCEBF1 */
+  --electronics: 29 78 137;     /* #1D4E89 Cobalt Tech Blue */
+  --electronics-tint: 232 240 250; /* #E8F0FA */
 
-  --header-h: 72px;
+  --header-h: 92px;
   --section-h: calc(100svh - var(--header-h));
 
   /* Brand theme tokens */
   --brand-900: #083D25;
   --brand-700: #0B5132;
-  --brand-500: #147A4E;
+  --brand-500: #10B981;
   --brand-100: #E4F3DC;
-  --brand-50: #F4F7EF;
+  --brand-50: #F4F9F2;
 
   /* HyperMart Fresh Journey tokens */
-  --fresh-primary: #075B36;
-  --fresh-primary-hover: #06472C;
-  --fresh-emerald: #07834B;
-  --fresh-mint: #EAF5E5;
+  --fresh-primary: #0B5132;
+  --fresh-primary-hover: #083D25;
+  --fresh-emerald: #10B981;
+  --fresh-mint: #E4F3DC;
   --fresh-cream: #FFF9EB;
-  --fresh-lime: #C5EA42;
+  --fresh-lime: #C5E84F;
   --fresh-golden: #F4C52E;
   --fresh-white: #FFFFFF;
   --fresh-text: #17251D;
   --fresh-text-muted: #64756A;
-  --fresh-border: #DFE9DC;
+  --fresh-border: #D4E8CD;
+}
+
+/* Per-domain semantic theme scopes for storefront & PDP components */
+[data-domain="food"] {
+  --primary: 11 81 50;
+  --primary-dark: 8 61 37;
+  --primary-tint: 228 243 220;
+  --primary-soft: 244 249 242;
+  --secondary: 16 185 129;
+  --secondary-tint: 209 250 229;
+  --accent: 197 232 79;
+  --accent-tint: 236 247 190;
+  --accent-text: 11 61 38;
+  --brand-900: #083D25;
+  --brand-700: #0B5132;
+  --brand-500: #10B981;
+  --brand-100: #E4F3DC;
+  --brand-50: #F4F9F2;
+}
+
+[data-domain="fashion"] {
+  --primary: 107 46 95;
+  --primary-dark: 83 33 73;
+  --primary-tint: 246 234 243;
+  --primary-soft: 253 249 252;
+  --secondary: 156 82 139;
+  --secondary-tint: 243 230 240;
+  --accent: 217 155 38;
+  --accent-tint: 253 244 227;
+  --accent-text: 74 43 9;
+  --brand-900: #4A1E41;
+  --brand-700: #6B2E5F;
+  --brand-500: #9C528B;
+  --brand-100: #F6EAF3;
+  --brand-50: #FDF9FC;
+}
+
+[data-domain="beauty"] {
+  --primary: 156 47 85;
+  --primary-dark: 126 34 66;
+  --primary-tint: 252 235 241;
+  --primary-soft: 254 248 250;
+  --secondary: 217 95 118;
+  --secondary-tint: 253 232 236;
+  --accent: 243 183 160;
+  --accent-tint: 255 241 235;
+  --accent-text: 79 24 44;
+  --brand-900: #6E1D39;
+  --brand-700: #9C2F55;
+  --brand-500: #D95F76;
+  --brand-100: #FCEBF1;
+  --brand-50: #FEF8FA;
+}
+
+[data-domain="electronics"] {
+  --primary: 29 78 137;
+  --primary-dark: 22 59 104;
+  --primary-tint: 232 240 250;
+  --primary-soft: 246 249 253;
+  --secondary: 14 165 233;
+  --secondary-tint: 224 242 254;
+  --accent: 245 158 11;
+  --accent-tint: 254 243 199;
+  --accent-text: 30 41 59;
+  --brand-900: #143763;
+  --brand-700: #1D4E89;
+  --brand-500: #0EA5E9;
+  --brand-100: #E8F0FA;
+  --brand-50: #F6F9FD;
 }
 
 html {
   -webkit-text-size-adjust: 100%;
-  scroll-padding-top: var(--header-h);
+  scroll-padding-top: calc(var(--header-h) + 12px);
   scroll-behavior: smooth;
   overflow-x: clip;
 }
 body { @apply bg-bg text-ink font-sans antialiased; overflow-x: clip; }
+[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 h1, h2, h3, .font-display { font-family: "Plus Jakarta Sans", "Inter Variable", sans-serif; letter-spacing: -0.02em; }
 .tabular { font-variant-numeric: tabular-nums; }
 
@@ -72,30 +142,28 @@ h1, h2, h3, .font-display { font-family: "Plus Jakarta Sans", "Inter Variable", 
   flex-direction: column;
   justify-content: center;
   box-sizing: border-box;
+  scroll-margin-top: calc(var(--header-h) + 12px);
 }
 
 @media (max-width: 1023px) {
   .snap-section {
     min-height: auto;
     padding-block: 16px;
-    scroll-margin-top: var(--header-h);
   }
 }
 
 @media (min-width: 1024px) {
+  :root {
+    --header-h: 102px;
+  }
   html:has(#home) {
     scroll-behavior: smooth;
   }
   html:has(#home) .snap-section {
-    scroll-margin-top: var(--header-h);
     min-height: var(--section-h);
     padding-block: clamp(16px, 3vh, 40px);
   }
-  html:has(#home) .snap-section-end {
-    scroll-margin-top: var(--header-h);
-  }
   .snap-section {
-    scroll-margin-top: var(--header-h);
     min-height: auto;
     padding-block: 24px;
   }

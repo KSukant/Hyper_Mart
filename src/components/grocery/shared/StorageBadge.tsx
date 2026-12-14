@@ -19,13 +19,13 @@ export function StorageBadge({
     return (
       <span
         className={cn(
-          "inline-flex items-center gap-1 rounded-full bg-[#EAF5E5] px-2 py-0.5 text-xs font-semibold text-[#075B36] border border-[#DFE9DC]",
+          "inline-flex items-center gap-1 rounded-full bg-[#E4F3DC] px-2 py-0.5 text-xs font-semibold text-[#0B5132] border border-[#D4E8CD]",
           size === "sm" && "text-[10px] px-1.5 py-0.2",
           className
         )}
         title="Requires refrigeration (0°C – 4°C)"
       >
-        <Snowflake className={cn("stroke-[2.2] text-[#07834B]", size === "sm" ? "w-2.5 h-2.5" : "w-3 h-3")} />
+        <Snowflake className={cn("stroke-[2.2] text-[#10B981]", size === "sm" ? "w-2.5 h-2.5" : "w-3 h-3")} />
         <span>Chilled</span>
       </span>
     );

@@ -331,7 +331,7 @@ export function DepartmentView({ department }: { department: Department }) {
       {/* Section A — intro */}
       <SnapSection id="intro" title={dept.name} inner="gap-3 sm:gap-4 max-w-[1280px] px-4 sm:px-6 mx-auto">
         <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted sm:text-sm">
-          <Link href="/" className="hover:text-primary">Home</Link><ChevronRight className="h-3.5 w-3.5" /><Link href="/category" className="hover:text-primary">Category</Link><ChevronRight className="h-3.5 w-3.5" /><span className="font-semibold text-ink">{dept.name}</span>
+          <Link href="/shop" className="hover:text-primary">Home</Link><ChevronRight className="h-3.5 w-3.5" /><Link href="/shop#departments" className="hover:text-primary">Departments</Link><ChevronRight className="h-3.5 w-3.5" /><span className="font-semibold text-ink">{dept.name}</span>
         </nav>
         <Reveal>
           <div className={`relative overflow-hidden rounded-4xl bg-${department}-tint p-5 sm:p-8`}>

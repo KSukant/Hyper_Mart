@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { rehydrateAll } from "@/store";
+import { scrollToSectionId } from "@/lib/scroll";
 import { Header } from "./Header";
 import { MobileNav } from "./MobileNav";
 import { Toaster } from "@/components/ui/primitives";
@@ -23,17 +24,19 @@ export function AppShell({ children }: { children: ReactNode }) {
     rehydrateAll().finally(() => setReady(true));
   }, []);
 
-  // Immediate scroll-to-top on route changes when no hash target is present
+  // Immediate scroll-to-top on route changes when no hash target is present; smooth scroll to hash when present
   useEffect(() => {
-    if (typeof window !== "undefined" && !window.location.hash) {
-      document.documentElement.style.scrollBehavior = "auto";
-      window.scrollTo(0, 0);
-      const timer = setTimeout(() => {
-        document.documentElement.style.scrollBehavior = "";
-      }, 50);
-      return () => clearTimeout(timer);
+    if (typeof window === "undefined") return;
+    const hash = window.location.hash;
+    if (!hash) {
+      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+      return;
     }
-  }, [pathname]);
+    const raf = requestAnimationFrame(() => {
+      scrollToSectionId(hash.slice(1));
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [pathname, ready]);
 
   if (isLandingOrEnterprise) {
     return (

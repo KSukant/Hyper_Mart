@@ -26,7 +26,7 @@ export default async function Page({ params }: { params: Promise<{ department: s
 
   if (department === "food") {
     return (
-      <Suspense fallback={<div className="min-h-screen bg-[#FAFDF8] animate-pulse" />}>
+      <Suspense fallback={<div className="min-h-screen bg-[#DCEFD5] animate-pulse" />}>
         <FreshJourneyView />
       </Suspense>
     );
@@ -34,7 +34,7 @@ export default async function Page({ params }: { params: Promise<{ department: s
 
   if (department === "fashion") {
     return (
-      <Suspense fallback={<div className="min-h-screen bg-[#FDFBF7] animate-pulse" />}>
+      <Suspense fallback={<div className="min-h-screen bg-[#ECD5E8] animate-pulse" />}>
         <FashionAtelierView />
       </Suspense>
     );
@@ -42,14 +42,14 @@ export default async function Page({ params }: { params: Promise<{ department: s
 
   if (department === "electronics") {
     return (
-      <Suspense fallback={<div className="min-h-screen bg-[#F7FAFC] animate-pulse" />}>
+      <Suspense fallback={<div className="min-h-screen bg-[#D6E5F7] animate-pulse" />}>
         <TechStudioView />
       </Suspense>
     );
   }
 
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#FCF8FC] animate-pulse" />}>
+    <Suspense fallback={<div className="min-h-screen bg-[#F8D7E3] animate-pulse" />}>
       <BeautySanctuaryView />
     </Suspense>
   );

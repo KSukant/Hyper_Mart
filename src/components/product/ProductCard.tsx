@@ -41,6 +41,7 @@ export function ProductCard({
 
   return (
     <article
+      data-domain={product.department}
       className={cn(
         "group relative flex h-full flex-col overflow-hidden rounded-2xl bg-white border border-neutral-200/80 shadow-xs transition duration-200 hover:-translate-y-0.5 hover:shadow-md",
         className

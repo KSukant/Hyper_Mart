@@ -23,15 +23,16 @@ interface DomainCategoryExplorerProps {
   countsByCategory: Record<string, number>;
   totalCount: number;
   theme?: DomainCategoryTheme;
+  hideBreadcrumb?: boolean;
 }
 
 const DEFAULT_THEME: DomainCategoryTheme = {
-  accentBg: "bg-[#075B36] text-white",
-  accentText: "text-[#075B36]",
-  subActiveBg: "bg-[#EAF5E5]",
-  subActiveBorder: "border-[#075B36]",
-  subActiveText: "text-[#075B36]",
-  hoverBorder: "hover:border-[#075B36]/50",
+  accentBg: "bg-[#0B5132] text-white",
+  accentText: "text-[#0B5132]",
+  subActiveBg: "bg-[#E4F3DC]",
+  subActiveBorder: "border-[#0B5132]",
+  subActiveText: "text-[#0B5132]",
+  hoverBorder: "hover:border-[#0B5132]/50",
 };
 
 /**
@@ -46,6 +47,7 @@ export function DomainCategoryExplorer({
   countsByCategory,
   totalCount,
   theme = DEFAULT_THEME,
+  hideBreadcrumb = false,
 }: DomainCategoryExplorerProps) {
   const topCategories = categories.filter((c) => c.parentId === null);
 
@@ -65,33 +67,35 @@ export function DomainCategoryExplorer({
 
   return (
     <div className="w-full flex flex-col gap-3">
-      {/* Breadcrumb Navigation */}
-      <nav className="flex items-center gap-1.5 text-xs text-[#64756A] font-medium" aria-label="Breadcrumb">
-        <Link href="/shop" className="hover:text-[#075B36] hover:underline transition">
-          Home
-        </Link>
-        <ChevronRight className="w-3.5 h-3.5 text-neutral-300" />
-        <Link href="/category" className="hover:text-[#075B36] hover:underline transition">
-          Categories
-        </Link>
-        <ChevronRight className="w-3.5 h-3.5 text-neutral-300" />
-        <button
-          type="button"
-          onClick={() => onSelectCategory(null)}
-          className={cn(
-            "transition font-semibold cursor-pointer",
-            !selectedCategoryId ? `${theme.accentText} font-bold` : "text-[#64756A] hover:text-[#17251D]"
+      {/* Breadcrumb Navigation (hidden when wrapped in unified DomainStoreLayout) */}
+      {!hideBreadcrumb && (
+        <nav className="flex items-center gap-1.5 text-xs text-[#64756A] font-medium" aria-label="Breadcrumb">
+          <Link href="/shop" className="hover:text-ink hover:underline transition">
+            Home
+          </Link>
+          <ChevronRight className="w-3.5 h-3.5 text-neutral-300" />
+          <Link href="/shop#departments" className="hover:text-ink hover:underline transition">
+            Categories
+          </Link>
+          <ChevronRight className="w-3.5 h-3.5 text-neutral-300" />
+          <button
+            type="button"
+            onClick={() => onSelectCategory(null)}
+            className={cn(
+              "transition font-semibold cursor-pointer",
+              !selectedCategoryId ? `${theme.accentText} font-bold` : "text-[#64756A] hover:text-[#17251D]"
+            )}
+          >
+            {departmentName}
+          </button>
+          {selectedObj && (
+            <>
+              <ChevronRight className="w-3.5 h-3.5 text-neutral-300" />
+              <span className={cn("font-bold", theme.accentText)}>{selectedObj.name}</span>
+            </>
           )}
-        >
-          {departmentName}
-        </button>
-        {selectedObj && (
-          <>
-            <ChevronRight className="w-3.5 h-3.5 text-neutral-300" />
-            <span className={cn("font-bold", theme.accentText)}>{selectedObj.name}</span>
-          </>
-        )}
-      </nav>
+        </nav>
+      )}
 
       {/* Primary Top-Level Category Pills */}
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">

@@ -15,12 +15,12 @@ export function GradeBadge({ grade, className, size = "md" }: GradeBadgeProps) {
     A: {
       label: "Grade A",
       desc: "Top selection, uniform size & appearance",
-      color: "bg-[#075B36] text-white border-[#06472C]",
+      color: "bg-[#0B5132] text-white border-[#083D25]",
     },
     B: {
       label: "Grade B",
       desc: "Everyday quality, same taste, slight natural variation",
-      color: "bg-[#C5EA42] text-[#075B36] border-[#A8D327]",
+      color: "bg-[#C5E84F] text-[#0B3D26] border-[#A8D327]",
     },
     C: {
       label: "Grade C",

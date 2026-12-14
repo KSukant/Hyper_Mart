@@ -14,7 +14,7 @@ export function HeroCTA() {
       className="z-20 w-fit"
     >
       <Link
-        href="/category"
+        href="/category/food"
         className="group inline-flex items-center gap-3 px-7 py-3.5 sm:py-4 rounded-full bg-[#087A4A] text-white font-black text-base sm:text-lg shadow-lg hover:bg-[#06643C] hover:shadow-[0_14px_28px_-6px_rgba(8,122,74,0.45)] hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-200 cursor-pointer select-none"
       >
         <span>Explore Collections</span>

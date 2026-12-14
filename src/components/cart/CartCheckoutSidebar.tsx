@@ -65,7 +65,7 @@ export function CartCheckoutSidebar({
 
   return (
     <aside className="lg:col-span-5 space-y-4">
-      <div className="rounded-3xl border border-line/80 bg-white p-6 shadow-xs space-y-5 lg:sticky lg:top-[calc(var(--header-h)+16px)]">
+      <div className="rounded-3xl border border-line/80 bg-white p-6 shadow-xs space-y-5 lg:sticky lg:top-[calc(var(--header-h)+16px)] lg:max-h-[calc(100svh-var(--header-h)-32px)] lg:overflow-y-auto custom-scrollbar">
         {/* Header (Exact Match to Reference Screenshot) */}
         <div>
           <h2 className="text-2xl font-extrabold text-ink">Checkout</h2>

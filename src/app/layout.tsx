@@ -10,6 +10,11 @@ import { AppShell } from "@/components/layout/AppShell";
 export const metadata: Metadata = {
   title: { default: "HyperMart — Fresh food, fashion, electronics and beauty", template: "%s | HyperMart" },
   description: site.tagline,
+  icons: {
+    icon: "/icon.png",
+    shortcut: "/favicon.ico",
+    apple: "/icon.png",
+  },
 };
 export const viewport: Viewport = { themeColor: "#0B5132", width: "device-width", initialScale: 1 };
 

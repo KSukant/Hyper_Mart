@@ -1,5 +1,8 @@
 "use client";
 
+import { WorkerAssignedOrdersPanel } from "@/components/warehouse/WorkerAssignedOrdersPanel";
+import { useWarehouseStore as usePackerRoleStore } from "@/store/warehouseStore";
+
 import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -34,7 +37,7 @@ export default function PackerTaskQueuePage() {
   return (
     <WarehouseWorkerShell
       role="PACKER"
-      workerName="Sukant K."
+      workerName={usePackerRoleStore((s) => s.currentUser.name)}
       pageNumber={45}
       currentStep={2}
       title="My Task Queue"
@@ -90,6 +93,8 @@ export default function PackerTaskQueuePage() {
             </div>
           </div>
         </div>
+
+        <WorkerAssignedOrdersPanel role="packer" />
 
         {/* Main Row: Left Packing Task Queue + Right Cards */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">

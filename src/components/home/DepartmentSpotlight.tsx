@@ -632,7 +632,7 @@ export function DepartmentSpotlightSection() {
               </button>
             )}
 
-            <LinkButton href="/category" variant="secondary" size="md">
+            <LinkButton href="/category/food" variant="secondary" size="md">
               All categories <ArrowRight className="h-4 w-4" />
             </LinkButton>
           </div>

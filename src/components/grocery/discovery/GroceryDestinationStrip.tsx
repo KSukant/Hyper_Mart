@@ -26,7 +26,7 @@ const DESTINATIONS: DestinationItem[] = [
     image: "/products/food/fresh-tomatoes-1.jpg",
     itemCount: 2,
     highlightPill: "Farm Direct",
-    bgTint: "bg-[#EAF5E5] border-[#DFE9DC]",
+    bgTint: "bg-[#E4F3DC] border-[#D4E8CD]",
     icon: Leaf,
   },
   {
@@ -77,7 +77,7 @@ export function GroceryDestinationStrip({
     <section className="w-full flex flex-col gap-4">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-xl sm:text-2xl font-display font-extrabold text-[#075B36] tracking-tight">
+          <h2 className="text-xl sm:text-2xl font-display font-extrabold text-[#0B5132] tracking-tight">
             Shop by Grocery Destination
           </h2>
           <p className="text-xs sm:text-sm text-[#64756A] font-medium mt-0.5">
@@ -103,22 +103,22 @@ export function GroceryDestinationStrip({
               className={cn(
                 "group relative flex flex-col justify-between overflow-hidden rounded-2xl border p-4 text-left transition-all duration-300 hover:shadow-card hover:-translate-y-0.5 cursor-pointer",
                 dest.bgTint,
-                isActive && "ring-2 ring-[#075B36] shadow-card bg-white"
+                isActive && "ring-2 ring-[#0B5132] shadow-card bg-white"
               )}
             >
               {/* Top Row: Pill and Icon */}
               <div className="flex items-center justify-between">
-                <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-extrabold text-[#075B36] border border-[#DFE9DC] shadow-2xs">
+                <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-extrabold text-[#0B5132] border border-[#D4E8CD] shadow-2xs">
                   {dest.highlightPill}
                 </span>
-                <span className="grid h-7 w-7 place-items-center rounded-xl bg-white text-[#075B36] shadow-2xs">
+                <span className="grid h-7 w-7 place-items-center rounded-xl bg-white text-[#0B5132] shadow-2xs">
                   <Icon className="w-3.5 h-3.5 stroke-[2.2]" />
                 </span>
               </div>
 
               {/* Middle: Visual Preview Thumbnail + Title */}
               <div className="my-3 flex items-center gap-3">
-                <div className="relative w-16 h-16 rounded-xl overflow-hidden bg-white shrink-0 border border-[#DFE9DC]/70 shadow-2xs">
+                <div className="relative w-16 h-16 rounded-xl overflow-hidden bg-white shrink-0 border border-[#D4E8CD]/70 shadow-2xs">
                   <Image
                     src={dest.image}
                     alt={dest.title}
@@ -128,7 +128,7 @@ export function GroceryDestinationStrip({
                   />
                 </div>
                 <div>
-                  <h3 className="text-base font-extrabold text-[#17251D] group-hover:text-[#075B36] transition leading-tight">
+                  <h3 className="text-base font-extrabold text-[#17251D] group-hover:text-[#0B5132] transition leading-tight">
                     {dest.title}
                   </h3>
                   <p className="text-[11px] text-[#64756A] font-medium line-clamp-1 mt-0.5">
@@ -138,11 +138,11 @@ export function GroceryDestinationStrip({
               </div>
 
               {/* Bottom: Note & Count & Arrow */}
-              <div className="flex items-center justify-between border-t border-[#DFE9DC]/60 pt-2.5 text-xs">
-                <span className="font-semibold text-[#07834B] text-[11px]">
+              <div className="flex items-center justify-between border-t border-[#D4E8CD]/60 pt-2.5 text-xs">
+                <span className="font-semibold text-[#10B981] text-[11px]">
                   {dest.deliveryNote}
                 </span>
-                <span className="inline-flex items-center gap-1 font-bold text-[#075B36] group-hover:translate-x-0.5 transition">
+                <span className="inline-flex items-center gap-1 font-bold text-[#0B5132] group-hover:translate-x-0.5 transition">
                   <span className="text-[11px]">{dest.itemCount} items</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </span>

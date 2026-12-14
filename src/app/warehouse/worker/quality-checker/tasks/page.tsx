@@ -1,5 +1,8 @@
 "use client";
 
+import { WorkerAssignedOrdersPanel } from "@/components/warehouse/WorkerAssignedOrdersPanel";
+import { useWarehouseStore as useQcRoleStore } from "@/store/warehouseStore";
+
 import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -37,7 +40,7 @@ export default function QualityCheckerTasksPage() {
   return (
     <WarehouseWorkerShell
       role="QUALITY_CHECKER"
-      workerName="Sukant K."
+      workerName={useQcRoleStore((s) => s.currentUser.name)}
       pageNumber={51}
       currentStep={2}
       title="My Task Queue"
@@ -93,6 +96,8 @@ export default function QualityCheckerTasksPage() {
             </div>
           </div>
         </div>
+
+        <WorkerAssignedOrdersPanel role="quality_checker" />
 
         {/* Main Content Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">

@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function WarehouseRootPage() {
-  redirect("/warehouse/dashboard");
+  redirect("/warehouse/login");
 }

@@ -29,14 +29,14 @@ export function DailyEssentialsRow({ products }: DailyEssentialsRowProps) {
   );
 
   return (
-    <section className="w-full flex flex-col gap-3 rounded-2xl bg-[#FFF9EB] border border-[#F4E3B5] p-5 sm:p-6 shadow-xs">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#F4E3B5]/80 pb-3">
+    <section className="w-full flex flex-col gap-3 rounded-2xl bg-[#ECF7BE]/45 border border-[#D4E8CD] p-5 sm:p-6 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#D4E8CD]/80 pb-3">
         <div className="flex items-center gap-2">
-          <span className="grid h-7 w-7 place-items-center rounded-lg bg-[#075B36] text-[#C5EA42]">
+          <span className="grid h-7 w-7 place-items-center rounded-lg bg-[#0B5132] text-[#C5E84F]">
             <Sparkles className="w-4 h-4" />
           </span>
           <div>
-            <h2 className="text-lg font-display font-black text-[#075B36]">
+            <h2 className="text-lg font-display font-black text-[#0B5132]">
               Daily Essentials Quick-Add
             </h2>
             <p className="text-xs text-[#64756A] font-medium">
@@ -46,9 +46,9 @@ export function DailyEssentialsRow({ products }: DailyEssentialsRowProps) {
         </div>
         <Link
           href="/account/subscriptions"
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#075B36] hover:text-[#06472C] transition underline underline-offset-2 self-start sm:self-auto"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B5132] hover:text-[#083D25] transition underline underline-offset-2 self-start sm:self-auto"
         >
-          <Repeat className="w-3.5 h-3.5 text-[#07834B]" />
+          <Repeat className="w-3.5 h-3.5 text-[#10B981]" />
           <span>Manage repeat subscriptions</span>
         </Link>
       </div>
@@ -92,12 +92,12 @@ export function DailyEssentialsRow({ products }: DailyEssentialsRowProps) {
           return (
             <div
               key={product.id}
-              className="flex items-center justify-between gap-3 rounded-xl bg-white p-3 border border-[#DFE9DC] hover:border-[#075B36]/40 transition shadow-2xs"
+              className="flex items-center justify-between gap-3 rounded-xl bg-white p-3 border border-[#D4E8CD] hover:border-[#0B5132]/40 transition shadow-2xs"
             >
               {/* Product Thumbnail */}
               <Link
                 href={`/product/${product.slug}`}
-                className="relative w-16 h-16 rounded-lg overflow-hidden bg-[#FAFDF8] shrink-0 border border-[#DFE9DC]/60"
+                className="relative w-16 h-16 rounded-lg overflow-hidden bg-[#F4F9F2] shrink-0 border border-[#D4E8CD]/60"
               >
                 <Image
                   src={product.images[0]?.src ?? "/products/food/fresh-tomatoes-1.jpg"}
@@ -118,7 +118,7 @@ export function DailyEssentialsRow({ products }: DailyEssentialsRowProps) {
                 </div>
                 <Link
                   href={`/product/${product.slug}`}
-                  className="text-xs font-extrabold text-[#17251D] hover:text-[#075B36] transition line-clamp-1 block leading-tight"
+                  className="text-xs font-extrabold text-[#17251D] hover:text-[#0B5132] transition line-clamp-1 block leading-tight"
                 >
                   {product.name}
                 </Link>
@@ -126,7 +126,7 @@ export function DailyEssentialsRow({ products }: DailyEssentialsRowProps) {
                   {product.unit}
                 </p>
                 <div className="flex items-baseline gap-1.5 mt-0.5">
-                  <span className="text-xs font-black text-[#075B36]">
+                  <span className="text-xs font-black text-[#0B5132]">
                     ₹{priceInfo.finalPrice}
                   </span>
                   {product.mrp > priceInfo.finalPrice && (
@@ -144,22 +144,22 @@ export function DailyEssentialsRow({ products }: DailyEssentialsRowProps) {
                     Out of stock
                   </span>
                 ) : inCartQty > 0 ? (
-                  <div className="flex items-center gap-1.5 rounded-lg bg-[#EAF5E5] px-1.5 py-1 border border-[#07834B]/40">
+                  <div className="flex items-center gap-1.5 rounded-lg bg-[#E4F3DC] px-1.5 py-1 border border-[#10B981]/40">
                     <button
                       type="button"
                       onClick={handleDecrement}
-                      className="grid h-5 w-5 place-items-center rounded bg-white text-[#075B36] hover:bg-[#075B36] hover:text-white transition cursor-pointer"
+                      className="grid h-5 w-5 place-items-center rounded bg-white text-[#0B5132] hover:bg-[#0B5132] hover:text-white transition cursor-pointer"
                       aria-label="Decrease quantity"
                     >
                       <Minus className="w-3 h-3" />
                     </button>
-                    <span className="w-6 text-center text-xs font-bold text-[#075B36] tabular-nums">
+                    <span className="w-6 text-center text-xs font-bold text-[#0B5132] tabular-nums">
                       {inCartQty}
                     </span>
                     <button
                       type="button"
                       onClick={handleIncrement}
-                      className="grid h-5 w-5 place-items-center rounded bg-white text-[#075B36] hover:bg-[#075B36] hover:text-white transition cursor-pointer"
+                      className="grid h-5 w-5 place-items-center rounded bg-white text-[#0B5132] hover:bg-[#0B5132] hover:text-white transition cursor-pointer"
                       aria-label="Increase quantity"
                     >
                       <Plus className="w-3 h-3" />
@@ -169,7 +169,7 @@ export function DailyEssentialsRow({ products }: DailyEssentialsRowProps) {
                   <button
                     type="button"
                     onClick={handleIncrement}
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#075B36] hover:bg-[#06472C] text-white px-2.5 py-1.5 text-xs font-bold transition shadow-2xs cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#0B5132] hover:bg-[#083D25] text-white px-2.5 py-1.5 text-xs font-bold transition shadow-2xs cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Add</span>

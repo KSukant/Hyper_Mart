@@ -77,6 +77,7 @@ export interface WarehouseOrder {
   assignedPicker?: string;
   assignedPacker?: string;
   assignedQC?: string;
+  assignedInventoryOfficer?: string;
   courierPartner?: string;
   awbTracking?: string;
   specialInstructions?: string;

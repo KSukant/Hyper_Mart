@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
 import { Footer } from "@/components/layout/Footer";
 import { useActiveSection } from "@/lib/active-section";
+import { getStickyHeaderHeight, scrollToSectionId } from "@/lib/scroll";
 import { cn } from "@/lib/cn";
 
 export const SECTION_DEFS = [
@@ -33,22 +34,9 @@ export function SectionDots() {
   const activeId = useActiveSection((s) => s.activeId);
 
   const handleDotClick = (id: string) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    const headerOffset = 72;
-    const elementPosition = el.getBoundingClientRect().top + window.scrollY;
-    const offsetPosition =
-      id === "home"
-        ? 0
-        : id === "footer"
-        ? Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
-        : Math.max(0, elementPosition - headerOffset);
-
-    window.scrollTo({
-      top: offsetPosition,
-      behavior: "smooth",
-    });
-    history.replaceState(null, "", `#${id}`);
+    if (scrollToSectionId(id, 0)) {
+      history.replaceState(null, "", `#${id}`);
+    }
   };
 
   return (
@@ -90,7 +78,7 @@ export function SectionDots() {
 
 export function SnapPage({ children, dataDomain }: { children: ReactNode; dataDomain?: string }) {
   const pathname = usePathname();
-  const isHomePage = pathname === "/" || pathname === "/shop";
+  const isHomePage = pathname === "/shop";
   const activeId = useActiveSection((s) => s.activeId);
   const setActiveId = useActiveSection((s) => s.setActiveId);
 
@@ -99,7 +87,7 @@ export function SnapPage({ children, dataDomain }: { children: ReactNode; dataDo
     if (!isHomePage) return;
 
     const handleScroll = () => {
-      const headerH = 72;
+      const headerH = getStickyHeaderHeight();
       const scrollY = window.scrollY;
       const viewportHeight = window.innerHeight;
       const docHeight = document.documentElement.scrollHeight;
@@ -134,7 +122,7 @@ export function SnapPage({ children, dataDomain }: { children: ReactNode; dataDo
     return () => window.removeEventListener("scroll", handleScroll);
   }, [isHomePage, setActiveId]);
 
-  // Keyboard navigation: PageUp/PageDown and ArrowUp/ArrowDown between sections (Home customer portal only)
+  // Keyboard navigation: PageUp/PageDown between sections (Home customer portal only)
   useEffect(() => {
     if (!isHomePage) return;
 
@@ -150,43 +138,16 @@ export function SnapPage({ children, dataDomain }: { children: ReactNode; dataDo
         return;
       }
 
-      if (e.key === "PageDown") {
+      if (e.key === "PageDown" || e.key === "PageUp") {
         const currentIdx = SECTION_DEFS.findIndex((s) => s.id === activeId);
-        const nextIdx = Math.min(SECTION_DEFS.length - 1, currentIdx + 1);
-        const target = SECTION_DEFS[nextIdx];
+        const targetIdx =
+          e.key === "PageDown"
+            ? Math.min(SECTION_DEFS.length - 1, currentIdx + 1)
+            : Math.max(0, currentIdx - 1);
+        const target = SECTION_DEFS[targetIdx];
         if (target && target.id !== activeId) {
           e.preventDefault();
-          const el = document.getElementById(target.id);
-          if (el) {
-            const headerOffset = 72;
-            const elementPosition = el.getBoundingClientRect().top + window.scrollY;
-            const offsetPosition =
-              target.id === "home"
-                ? 0
-                : target.id === "footer"
-                ? Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
-                : Math.max(0, elementPosition - headerOffset);
-            window.scrollTo({ top: offsetPosition, behavior: "smooth" });
-            history.replaceState(null, "", `#${target.id}`);
-          }
-        }
-      } else if (e.key === "PageUp") {
-        const currentIdx = SECTION_DEFS.findIndex((s) => s.id === activeId);
-        const prevIdx = Math.max(0, currentIdx - 1);
-        const target = SECTION_DEFS[prevIdx];
-        if (target && target.id !== activeId) {
-          e.preventDefault();
-          const el = document.getElementById(target.id);
-          if (el) {
-            const headerOffset = 72;
-            const elementPosition = el.getBoundingClientRect().top + window.scrollY;
-            const offsetPosition =
-              target.id === "home"
-                ? 0
-                : target.id === "footer"
-                ? Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
-                : Math.max(0, elementPosition - headerOffset);
-            window.scrollTo({ top: offsetPosition, behavior: "smooth" });
+          if (scrollToSectionId(target.id, 0)) {
             history.replaceState(null, "", `#${target.id}`);
           }
         }
@@ -196,13 +157,6 @@ export function SnapPage({ children, dataDomain }: { children: ReactNode; dataDo
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isHomePage, activeId]);
-
-  // Ensure clean scroll position on initial load if no hash
-  useEffect(() => {
-    if (typeof window !== "undefined" && !window.location.hash) {
-      window.scrollTo(0, 0);
-    }
-  }, []);
 
   return (
     <Ctx.Provider value={{ register: () => {}, active: activeId }}>
@@ -257,8 +211,8 @@ export function SnapSection({
 
 export function FooterSection() {
   const pathname = usePathname();
-  // The creative footer is strictly for the home customer page (/shop or /)
-  if (pathname !== "/shop" && pathname !== "/") {
+  // The creative footer is strictly for the home customer page (/shop)
+  if (pathname !== "/shop") {
     return null;
   }
 

@@ -13,6 +13,14 @@ export function SiteHeader({ showTrustRibbon = false }: { showTrustRibbon?: bool
   const [locationOpen, setLocationOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const openCategories = () => setMobileMenuOpen(true);
+    window.addEventListener("hypermart:open-mobile-categories", openCategories);
+    return () => {
+      window.removeEventListener("hypermart:open-mobile-categories", openCategories);
+    };
+  }, []);
   const stickyHeaderRef = useRef<HTMLElement>(null);
   const { pincode, cityId } = useLocation();
   const city = getCity(cityId)?.name ?? "Coimbatore";

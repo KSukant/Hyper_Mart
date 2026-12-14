@@ -1,5 +1,8 @@
 "use client";
 
+import NextLink from "next/link";
+import { Users as DashboardUsersIcon, KeyRound as DashboardKeyIcon } from "lucide-react";
+
 import React, { useState } from "react";
 import Link from "next/link";
 import {
@@ -22,7 +25,7 @@ import { useWarehouseStore } from "@/store/warehouseStore";
 import { cn } from "@/lib/cn";
 
 export default function WarehouseDashboardPage() {
-  const { activeFacility, switchFacility, availableFacilities } = useWarehouseStore();
+  const { activeFacility, switchFacility, availableFacilities, currentUser } = useWarehouseStore();
   const [selectedTimeframe, setSelectedTimeframe] = useState("Today");
 
   return (
@@ -66,11 +69,27 @@ export default function WarehouseDashboardPage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h2 className="font-display font-bold text-xl sm:text-2xl text-[#17231E]">
-              Good Morning, Manoj Kumar
+              Good Morning, {currentUser.name}
             </h2>
             <p className="text-xs sm:text-sm text-gray-500 font-medium mt-0.5">
-              Here's what's happening at your warehouse today.
+              Here's what's happening at your warehouse today ({currentUser.roleLabel}).
             </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <NextLink
+              href="/warehouse/assignments"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-semibold transition-colors"
+            >
+              <DashboardUsersIcon className="w-4 h-4" />
+              Assign Staff
+            </NextLink>
+            <NextLink
+              href="/warehouse/login"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-800 text-xs sm:text-sm font-semibold transition-colors"
+            >
+              <DashboardKeyIcon className="w-4 h-4 text-emerald-700" />
+              Worker Logins
+            </NextLink>
           </div>
 
           <Link

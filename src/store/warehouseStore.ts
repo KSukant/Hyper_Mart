@@ -40,11 +40,19 @@ interface WarehouseState {
   currentFacility: WarehouseFacility;
   facilities: WarehouseFacility[];
   currentUser: WarehouseUser;
+  authenticatedRole: WarehouseRole | null;
   availableUsers: WarehouseUser[];
   availableFacilities: WarehouseFacility[];
   switchFacility: (id: string) => void;
   switchUser: (id: string) => void;
   switchRole: (role: WarehouseRole) => void;
+  loginAsUser: (userId: string, facilityId?: string) => void;
+  logoutWarehouse: () => void;
+  assignOrderStaff: (
+    orderId: string,
+    role: "picker" | "packer" | "quality_checker" | "inventory_officer",
+    staffName: string
+  ) => void;
 
   // Master Operational Collections
   orders: WarehouseOrder[];
@@ -130,6 +138,7 @@ export const useWarehouseStore = create<WarehouseState>()(
       currentFacility: WAREHOUSE_FACILITIES[0],
       facilities: WAREHOUSE_FACILITIES,
       currentUser: WAREHOUSE_USERS[0],
+      authenticatedRole: null,
       availableUsers: WAREHOUSE_USERS,
       availableFacilities: WAREHOUSE_FACILITIES,
 
@@ -162,7 +171,7 @@ export const useWarehouseStore = create<WarehouseState>()(
       switchUser: (id) => {
         const u = get().availableUsers.find((usr) => usr.id === id);
         if (u) {
-          set({ currentUser: u });
+          set({ currentUser: u, authenticatedRole: u.role });
           get().addAuditEvent("Auth", "SWITCH_USER", u.employeeBadge, `Switched session to ${u.name} (${u.roleLabel})`);
         }
       },
@@ -170,9 +179,70 @@ export const useWarehouseStore = create<WarehouseState>()(
       switchRole: (role) => {
         const u = get().availableUsers.find((usr) => usr.role === role);
         if (u) {
-          set({ currentUser: u });
+          set({ currentUser: u, authenticatedRole: u.role });
           get().addAuditEvent("Auth", "SWITCH_ROLE", role, `Role context shifted to ${u.roleLabel}`);
         }
+      },
+
+      loginAsUser: (userId, facilityId) => {
+        const u = get().availableUsers.find((usr) => usr.id === userId);
+        if (facilityId) {
+          const fac = get().availableFacilities.find((f) => f.id === facilityId);
+          if (fac) set({ activeFacility: fac, currentFacility: fac });
+        }
+        if (u) {
+          set({ currentUser: u, authenticatedRole: u.role });
+          get().addAuditEvent("Auth", "LOGIN", u.employeeBadge, `Signed in as ${u.name} (${u.roleLabel})`);
+        }
+      },
+
+      logoutWarehouse: () => {
+        const prev = get().currentUser;
+        set({ authenticatedRole: null });
+        get().addAuditEvent("Auth", "LOGOUT", prev.employeeBadge, `Signed out ${prev.name} (${prev.roleLabel})`);
+      },
+
+      assignOrderStaff: (orderId, role, staffName) => {
+        const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        const fieldMap = {
+          picker: "assignedPicker",
+          packer: "assignedPacker",
+          quality_checker: "assignedQC",
+          inventory_officer: "assignedInventoryOfficer",
+        } as const;
+        const labelMap = {
+          picker: "Picker",
+          packer: "Packer",
+          quality_checker: "Quality Checker",
+          inventory_officer: "Inventory Officer",
+        } as const;
+        const field = fieldMap[role];
+        const roleLabel = labelMap[role];
+
+        set((state) => {
+          const updatedOrders = state.orders.map((ord) => {
+            if (ord.id !== orderId) return ord;
+            return {
+              ...ord,
+              [field]: staffName,
+              timeline: [
+                ...ord.timeline,
+                {
+                  step: `${roleLabel} Assigned: ${staffName}`,
+                  timestamp: now,
+                  completed: true,
+                  actor: state.currentUser.name,
+                },
+              ],
+            };
+          });
+          return {
+            orders: updatedOrders,
+            pickTasks: mapOrdersToPickTasks(updatedOrders),
+            packTasks: mapOrdersToPackTasks(updatedOrders),
+          };
+        });
+        get().addAuditEvent("Staffing", "ASSIGN_STAFF", orderId, `Assigned ${roleLabel} ${staffName} to ${orderId}`);
       },
 
       pickItem: (orderId, sku, qty = 1) => {

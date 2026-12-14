@@ -16,6 +16,19 @@ export const getCategory = (id: string): Category | undefined => categories.find
 export const topCategories = (d: Department) => categories.filter((c) => c.department === d && c.parentId === null).sort((a, b) => a.sortOrder - b.sortOrder);
 /** top-level category id for a product (walks up parent) */
 export const topCategoryOf = (p: Product) => { let c = getCategory(p.categoryId); while (c?.parentId) c = getCategory(c.parentId); return c; };
+
+/** Accurate product counts keyed by both leaf categoryId and ancestor top-level category id (without double counting). */
+export function countDepartmentCategories(items: Product[]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  items.forEach((p) => {
+    counts[p.categoryId] = (counts[p.categoryId] || 0) + 1;
+    const top = topCategoryOf(p);
+    if (top && top.id !== p.categoryId) {
+      counts[top.id] = (counts[top.id] || 0) + 1;
+    }
+  });
+  return counts;
+}
 export const getDepartment = (d: string) => departments.find((x) => x.id === d);
 export const brandsInDepartment = (d: Department) => brands.filter((b) => products.some((p) => p.department === d && p.brandId === b.id));
 

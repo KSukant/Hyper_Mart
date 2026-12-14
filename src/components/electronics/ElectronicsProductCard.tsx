@@ -48,28 +48,29 @@ export function ElectronicsProductCard({ product, onCompare, className }: Electr
 
   return (
     <article
+      data-domain="electronics"
       className={cn(
-        "group relative flex flex-col justify-between overflow-hidden rounded-2xl bg-white border border-[#DDE6F0] hover:border-[#1D4ED8]/45 hover:shadow-card transition-all duration-300",
+        "group relative flex flex-col justify-between overflow-hidden rounded-2xl bg-[#F6FAFF] border border-[#ADC9EB] hover:border-[#1D4E89] shadow-2xs hover:shadow-card transition-all duration-300",
         className
       )}
     >
       {/* Top Precision Hardware Stage */}
-      <div className="relative w-full aspect-[4/3.6] bg-[#F4F7FB] overflow-hidden">
+      <div className="relative w-full aspect-[4/3.6] bg-white overflow-hidden">
         <div className="absolute top-2.5 left-2.5 z-10 flex flex-col items-start gap-1">
           {info.discountPct > 0 && (
-            <span className="rounded-lg bg-[#1D4ED8] px-2 py-0.5 text-[10px] font-extrabold text-white shadow-2xs">
+            <span className="rounded-lg bg-[#F59E0B] px-2 py-0.5 text-[10px] font-black text-[#1E293B] shadow-2xs">
               -{info.discountPct}%
             </span>
           )}
           {elecAttr?.refurbished && (
-            <span className="inline-flex items-center gap-1 rounded-lg bg-[#0F172A] px-2 py-0.5 text-[10px] font-bold text-[#93C5FD]">
-              <RefreshCw className="w-2.5 h-2.5" />
+            <span className="inline-flex items-center gap-1 rounded-lg bg-[#0F1E36] px-2 py-0.5 text-[10px] font-bold text-[#E0F2FE]">
+              <RefreshCw className="w-2.5 h-2.5 text-[#0EA5E9]" />
               Renewed Grade {elecAttr.refurbished.grade}
             </span>
           )}
           {elecAttr?.installation?.fee === 0 && (
-            <span className="inline-flex items-center gap-1 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] px-2 py-0.5 text-[10px] font-bold text-[#065F46]">
-              <Wrench className="w-2.5 h-2.5" />
+            <span className="inline-flex items-center gap-1 rounded-lg bg-[#E0F2FE] border border-[#0EA5E9]/50 px-2 py-0.5 text-[10px] font-bold text-[#1D4E89]">
+              <Wrench className="w-2.5 h-2.5 text-[#0EA5E9]" />
               Free Install
             </span>
           )}
@@ -81,9 +82,9 @@ export function ElectronicsProductCard({ product, onCompare, className }: Electr
             type="button"
             onClick={handleWish}
             aria-label={isWished ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
-            className="grid h-8 w-8 place-items-center rounded-full bg-white/95 border border-[#DDE6F0] shadow-xs hover:scale-105 transition cursor-pointer"
+            className="grid h-8 w-8 place-items-center rounded-full bg-white/95 border border-[#ADC9EB] shadow-xs hover:scale-105 transition cursor-pointer"
           >
-            <Heart className={cn("w-4 h-4", isWished ? "fill-rose-600 text-rose-600" : "text-[#475569]")} />
+            <Heart className={cn("w-4 h-4", isWished ? "fill-[#1D4E89] text-[#1D4E89]" : "text-[#475569]")} />
           </button>
           {onCompare && (
             <button
@@ -95,7 +96,7 @@ export function ElectronicsProductCard({ product, onCompare, className }: Electr
               }}
               title="Compare specifications"
               aria-label={`Compare ${product.name}`}
-              className="grid h-8 w-8 place-items-center rounded-full bg-white/95 border border-[#DDE6F0] text-[#1D4ED8] shadow-xs hover:bg-[#EFF6FF] transition cursor-pointer"
+              className="grid h-8 w-8 place-items-center rounded-full bg-white/95 border border-[#ADC9EB] text-[#1D4E89] shadow-xs hover:bg-[#D7E6F9] transition cursor-pointer"
             >
               <Sliders className="w-3.5 h-3.5" />
             </button>
@@ -105,21 +106,21 @@ export function ElectronicsProductCard({ product, onCompare, className }: Electr
         <Link href={`/product/${product.slug}`} className="block w-full h-full">
           <ProductArt
             product={product}
-            className="w-full h-full bg-[#F4F7FB] group-hover:scale-105 transition-transform duration-300"
+            className="w-full h-full bg-white group-hover:scale-105 transition-transform duration-300"
           />
         </Link>
       </div>
 
       {/* Body */}
-      <div className="flex flex-1 flex-col justify-between p-3.5 gap-2">
-        <div>
+      <div className="flex flex-1 flex-col justify-between">
+        <div className="p-3.5 pb-2.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#1D4ED8] truncate">
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#0EA5E9] truncate">
               {brandName(product)}
             </span>
             {product.ratingCount > 0 && (
-              <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#0F172A] shrink-0">
-                <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+              <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#0F1E36] shrink-0">
+                <Star className="w-3 h-3 fill-[#F59E0B] text-[#F59E0B]" />
                 {product.rating}
               </span>
             )}
@@ -127,12 +128,11 @@ export function ElectronicsProductCard({ product, onCompare, className }: Electr
 
           <Link
             href={`/product/${product.slug}`}
-            className="mt-1 block line-clamp-2 text-sm font-bold leading-snug text-[#0F172A] hover:text-[#1D4ED8] transition min-h-[2.4rem]"
+            className="mt-1 block line-clamp-2 text-sm font-bold leading-snug text-[#0F1E36] hover:text-[#1D4E89] transition min-h-[2.4rem]"
           >
             {product.name}
           </Link>
 
-          {/* Key Specs & Warranty Badges */}
           {elecAttr && (
             <div className="mt-1.5 flex flex-col gap-1.5">
               {elecAttr.specs.length > 0 && (
@@ -140,7 +140,7 @@ export function ElectronicsProductCard({ product, onCompare, className }: Electr
                   {elecAttr.specs.slice(0, 2).map((s) => (
                     <span
                       key={s.label}
-                      className="rounded-md bg-[#F1F5F9] border border-[#E2E8F0] px-1.5 py-0.5 text-[10px] font-semibold text-[#334155] truncate max-w-[140px]"
+                      className="rounded-md bg-[#E3EEFB] border border-[#ADC9EB] px-1.5 py-0.5 text-[10px] font-bold text-[#1D4E89] truncate max-w-[140px]"
                       title={`${s.label}: ${s.value}`}
                     >
                       {s.value}
@@ -149,23 +149,23 @@ export function ElectronicsProductCard({ product, onCompare, className }: Electr
                 </div>
               )}
               <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold text-[#475569]">
-                <span className="inline-flex items-center gap-1 text-[#075B36]">
-                  <ShieldCheck className="w-3 h-3" />
+                <span className="inline-flex items-center gap-1 text-[#1D4E89]">
+                  <ShieldCheck className="w-3 h-3 text-[#0EA5E9]" />
                   {elecAttr.warranty.months} Mo Warranty
                 </span>
                 {elecAttr.exchangeEligible && (
-                  <span className="text-[#1D4ED8]">· Exchangeable</span>
+                  <span className="text-[#0EA5E9]">· Exchangeable</span>
                 )}
               </div>
             </div>
           )}
         </div>
 
-        {/* Price + Delivery + Add to Cart */}
-        <div className="pt-2 border-t border-[#EEF2F6] flex flex-col gap-2">
+        {/* Tinted Price + Delivery + Add to Cart Band */}
+        <div className="bg-[#E3EEFB]/85 border-t border-[#ADC9EB] p-3.5 pt-2.5 flex flex-col gap-2">
           <div className="flex items-baseline justify-between gap-2">
             <div className="flex items-baseline gap-1.5">
-              <span className="text-base font-display font-black text-[#0F172A] tabular">
+              <span className="text-base font-display font-black text-[#0F1E36] tabular">
                 {formatINR(info.finalPrice)}
               </span>
               {info.discountPct > 0 && (
@@ -174,8 +174,8 @@ export function ElectronicsProductCard({ product, onCompare, className }: Electr
                 </span>
               )}
             </div>
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#475569]">
-              <Truck className="w-3 h-3 text-[#075B36]" />
+            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#1D4E89]">
+              <Truck className="w-3 h-3 text-[#0EA5E9]" />
               {deliveryLabel}
             </span>
           </div>

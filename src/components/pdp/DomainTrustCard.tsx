@@ -126,8 +126,8 @@ export function DomainTrustCard({
           {/* Row 1: Best for */}
           <div className="flex items-center justify-between py-3.5">
             <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#F0F8EC] text-[#085A2E] border border-[#DCEDD2] shrink-0">
-                <Laptop className="h-4 w-4 text-[#085A2E]" />
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#E8F0FA] text-[#1D4E89] border border-[#CFE0F3] shrink-0">
+                <Laptop className="h-4 w-4 text-[#1D4E89]" />
               </span>
               <div className="text-xs">
                 <span className="text-muted block text-[11px]">Best for:</span>
@@ -138,7 +138,7 @@ export function DomainTrustCard({
               <button
                 type="button"
                 onClick={onOpenSuitabilityModal}
-                className="text-xs font-bold text-ink hover:text-[#085A2E] hover:underline flex items-center gap-0.5 shrink-0 ml-2"
+                className="text-xs font-bold text-ink hover:text-[#1D4E89] hover:underline flex items-center gap-0.5 shrink-0 ml-2"
               >
                 View details &rsaquo;
               </button>
@@ -148,8 +148,8 @@ export function DomainTrustCard({
           {/* Row 2: Compatibility */}
           <div className="flex items-center justify-between py-3.5">
             <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#F0F8EC] text-[#085A2E] border border-[#DCEDD2] shrink-0">
-                <Cpu className="h-4 w-4 text-[#085A2E]" />
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#E8F0FA] text-[#1D4E89] border border-[#CFE0F3] shrink-0">
+                <Cpu className="h-4 w-4 text-[#1D4E89]" />
               </span>
               <div className="text-xs">
                 <span className="text-muted block text-[11px]">Compatibility:</span>
@@ -162,7 +162,7 @@ export function DomainTrustCard({
               <button
                 type="button"
                 onClick={onOpenCompatibilityModal}
-                className="text-xs font-bold text-ink hover:text-[#085A2E] hover:underline flex items-center gap-0.5 shrink-0 ml-2"
+                className="text-xs font-bold text-ink hover:text-[#1D4E89] hover:underline flex items-center gap-0.5 shrink-0 ml-2"
               >
                 View details &rsaquo;
               </button>
@@ -172,8 +172,8 @@ export function DomainTrustCard({
           {/* Row 3: Home fit */}
           <div className="flex items-center justify-between py-3.5">
             <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#F0F8EC] text-[#085A2E] border border-[#DCEDD2] shrink-0">
-                <Home className="h-4 w-4 text-[#085A2E]" />
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#E8F0FA] text-[#1D4E89] border border-[#CFE0F3] shrink-0">
+                <Home className="h-4 w-4 text-[#1D4E89]" />
               </span>
               <div className="text-xs">
                 <span className="text-muted block text-[11px]">Home fit:</span>
@@ -186,7 +186,7 @@ export function DomainTrustCard({
               <button
                 type="button"
                 onClick={onOpenHomeFitModal}
-                className="text-xs font-bold text-ink hover:text-[#085A2E] hover:underline flex items-center gap-0.5 shrink-0 ml-2"
+                className="text-xs font-bold text-ink hover:text-[#1D4E89] hover:underline flex items-center gap-0.5 shrink-0 ml-2"
               >
                 View details &rsaquo;
               </button>
@@ -196,8 +196,8 @@ export function DomainTrustCard({
           {/* Row 4: Delivery */}
           <div className="flex items-center justify-between py-3.5">
             <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#F0F8EC] text-[#085A2E] border border-[#DCEDD2] shrink-0">
-                <Truck className="h-4 w-4 text-[#085A2E]" />
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#E8F0FA] text-[#1D4E89] border border-[#CFE0F3] shrink-0">
+                <Truck className="h-4 w-4 text-[#1D4E89]" />
               </span>
               <div className="text-xs">
                 <span className="text-muted block text-[11px]">Delivery:</span>
@@ -210,7 +210,7 @@ export function DomainTrustCard({
               <button
                 type="button"
                 onClick={onOpenHomeFitModal}
-                className="text-xs font-bold text-ink hover:text-[#085A2E] hover:underline flex items-center gap-0.5 shrink-0 ml-2"
+                className="text-xs font-bold text-ink hover:text-[#1D4E89] hover:underline flex items-center gap-0.5 shrink-0 ml-2"
               >
                 View details &rsaquo;
               </button>
@@ -220,8 +220,8 @@ export function DomainTrustCard({
           {/* Row 5: Warranty */}
           <div className="flex items-center justify-between py-3.5">
             <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#F0F8EC] text-[#085A2E] border border-[#DCEDD2] shrink-0">
-                <ShieldCheck className="h-4 w-4 text-[#085A2E]" />
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#E8F0FA] text-[#1D4E89] border border-[#CFE0F3] shrink-0">
+                <ShieldCheck className="h-4 w-4 text-[#1D4E89]" />
               </span>
               <div className="text-xs">
                 <span className="text-muted block text-[11px]">Warranty:</span>
@@ -234,7 +234,7 @@ export function DomainTrustCard({
               <button
                 type="button"
                 onClick={onOpenWarrantyModal}
-                className="text-xs font-bold text-ink hover:text-[#085A2E] hover:underline flex items-center gap-0.5 shrink-0 ml-2"
+                className="text-xs font-bold text-ink hover:text-[#1D4E89] hover:underline flex items-center gap-0.5 shrink-0 ml-2"
               >
                 View details &rsaquo;
               </button>
@@ -244,8 +244,8 @@ export function DomainTrustCard({
           {/* Row 6: Support */}
           <div className="flex items-center justify-between py-3.5">
             <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#F0F8EC] text-[#085A2E] border border-[#DCEDD2] shrink-0">
-                <Wrench className="h-4 w-4 text-[#085A2E]" />
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#E8F0FA] text-[#1D4E89] border border-[#CFE0F3] shrink-0">
+                <Wrench className="h-4 w-4 text-[#1D4E89]" />
               </span>
               <div className="text-xs">
                 <span className="text-muted block text-[11px]">Support:</span>
@@ -256,7 +256,7 @@ export function DomainTrustCard({
               <button
                 type="button"
                 onClick={onOpenRepairModal}
-                className="text-xs font-bold text-ink hover:text-[#085A2E] hover:underline flex items-center gap-0.5 shrink-0 ml-2"
+                className="text-xs font-bold text-ink hover:text-[#1D4E89] hover:underline flex items-center gap-0.5 shrink-0 ml-2"
               >
                 View details &rsaquo;
               </button>
@@ -266,8 +266,8 @@ export function DomainTrustCard({
           {/* Row 7: Ownership */}
           <div className="flex items-center justify-between py-3.5">
             <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#F0F8EC] text-[#085A2E] border border-[#DCEDD2] shrink-0">
-                <FileText className="h-4 w-4 text-[#085A2E]" />
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#E8F0FA] text-[#1D4E89] border border-[#CFE0F3] shrink-0">
+                <FileText className="h-4 w-4 text-[#1D4E89]" />
               </span>
               <div className="text-xs">
                 <span className="text-muted block text-[11px]">Ownership:</span>
@@ -278,7 +278,7 @@ export function DomainTrustCard({
               <button
                 type="button"
                 onClick={onOpenWarrantyModal}
-                className="text-xs font-bold text-ink hover:text-[#085A2E] hover:underline flex items-center gap-0.5 shrink-0 ml-2"
+                className="text-xs font-bold text-ink hover:text-[#1D4E89] hover:underline flex items-center gap-0.5 shrink-0 ml-2"
               >
                 Edit &rsaquo;
               </button>
@@ -301,7 +301,7 @@ export function DomainTrustCard({
           {/* Row 1: Trust and authenticity */}
           <div className="flex items-center justify-between py-3.5">
             <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#FFF5F8] text-[#9C2F55] border border-[#F8CFDF] shrink-0">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#FCEBF1] text-[#9C2F55] border border-[#F1CFD9] shrink-0">
                 <ShieldCheck className="h-4 w-4 text-[#9C2F55]" />
               </span>
               <div className="text-xs">
@@ -323,7 +323,7 @@ export function DomainTrustCard({
           {/* Row 2: Ingredients and safety */}
           <div className="flex items-center justify-between py-3.5">
             <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#FFF5F8] text-[#9C2F55] border border-[#F8CFDF] shrink-0">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#FCEBF1] text-[#9C2F55] border border-[#F1CFD9] shrink-0">
                 <Sparkles className="h-4 w-4 text-[#9C2F55]" />
               </span>
               <div className="text-xs">
@@ -345,7 +345,7 @@ export function DomainTrustCard({
           {/* Row 3: Shade and preview */}
           <div className="flex items-center justify-between py-3.5">
             <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#FFF5F8] text-[#9C2F55] border border-[#F8CFDF] shrink-0">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#FCEBF1] text-[#9C2F55] border border-[#F1CFD9] shrink-0">
                 <Palette className="h-4 w-4 text-[#9C2F55]" />
               </span>
               <div className="text-xs">
@@ -367,7 +367,7 @@ export function DomainTrustCard({
           {/* Row 4: Sample or full size */}
           <div className="flex items-center justify-between py-3.5">
             <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#FFF5F8] text-[#9C2F55] border border-[#F8CFDF] shrink-0">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#FCEBF1] text-[#9C2F55] border border-[#F1CFD9] shrink-0">
                 <Package className="h-4 w-4 text-[#9C2F55]" />
               </span>
               <div className="text-xs">
@@ -389,7 +389,7 @@ export function DomainTrustCard({
           {/* Row 5: My Beauty Routine */}
           <div className="flex items-center justify-between py-3.5">
             <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#FFF5F8] text-[#9C2F55] border border-[#F8CFDF] shrink-0">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#FCEBF1] text-[#9C2F55] border border-[#F1CFD9] shrink-0">
                 <Layers className="h-4 w-4 text-[#9C2F55]" />
               </span>
               <div className="text-xs">
@@ -411,7 +411,7 @@ export function DomainTrustCard({
           {/* Row 6: Batch and expiry */}
           <div className="flex items-center justify-between py-3.5">
             <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#FFF5F8] text-[#9C2F55] border border-[#F8CFDF] shrink-0">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#FCEBF1] text-[#9C2F55] border border-[#F1CFD9] shrink-0">
                 <Calendar className="h-4 w-4 text-[#9C2F55]" />
               </span>
               <div className="text-xs">
@@ -433,7 +433,7 @@ export function DomainTrustCard({
           {/* Row 7: Delivery conditions */}
           <div className="flex items-center justify-between py-3.5">
             <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#FFF5F8] text-[#9C2F55] border border-[#F8CFDF] shrink-0">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#FCEBF1] text-[#9C2F55] border border-[#F1CFD9] shrink-0">
                 <Truck className="h-4 w-4 text-[#9C2F55]" />
               </span>
               <div className="text-xs">
@@ -468,8 +468,8 @@ export function DomainTrustCard({
           {/* Row 1: Fabric and Feel */}
           <div className="flex items-center justify-between py-3.5">
             <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-bg text-ink shrink-0">
-                <Layers className="h-4 w-4 text-[#17201B]" />
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#F6EAF3] text-[#6B2E5F] border border-[#E8D4E4] shrink-0">
+                <Layers className="h-4 w-4 text-[#6B2E5F]" />
               </span>
               <div className="text-xs">
                 <strong className="block font-bold text-ink text-sm">Fabric and Feel</strong>
@@ -492,8 +492,8 @@ export function DomainTrustCard({
           {/* Row 2: Size */}
           <div className="flex items-center justify-between py-3.5">
             <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-bg text-ink shrink-0">
-                <Ruler className="h-4 w-4 text-[#17201B]" />
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#F6EAF3] text-[#6B2E5F] border border-[#E8D4E4] shrink-0">
+                <Ruler className="h-4 w-4 text-[#6B2E5F]" />
               </span>
               <div className="text-xs">
                 <strong className="block font-bold text-ink text-sm">Size</strong>
@@ -516,8 +516,8 @@ export function DomainTrustCard({
           {/* Row 3: Fit */}
           <div className="flex items-center justify-between py-3.5">
             <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-bg text-ink shrink-0">
-                <Shirt className="h-4 w-4 text-[#17201B]" />
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#F6EAF3] text-[#6B2E5F] border border-[#E8D4E4] shrink-0">
+                <Shirt className="h-4 w-4 text-[#6B2E5F]" />
               </span>
               <div className="text-xs">
                 <strong className="block font-bold text-ink text-sm">Fit</strong>
@@ -540,8 +540,8 @@ export function DomainTrustCard({
           {/* Row 4: Colour */}
           <div className="flex items-center justify-between py-3.5">
             <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-bg text-ink shrink-0">
-                <Palette className="h-4 w-4 text-[#17201B]" />
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#F6EAF3] text-[#6B2E5F] border border-[#E8D4E4] shrink-0">
+                <Palette className="h-4 w-4 text-[#6B2E5F]" />
               </span>
               <div className="text-xs">
                 <strong className="block font-bold text-ink text-sm">Colour</strong>
@@ -564,8 +564,8 @@ export function DomainTrustCard({
           {/* Row 5: Availability */}
           <div className="flex items-center justify-between py-3.5">
             <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-bg text-ink shrink-0">
-                <Package className="h-4 w-4 text-[#17201B]" />
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#F6EAF3] text-[#6B2E5F] border border-[#E8D4E4] shrink-0">
+                <Package className="h-4 w-4 text-[#6B2E5F]" />
               </span>
               <div className="text-xs">
                 <strong className="block font-bold text-ink text-sm">Availability</strong>
@@ -588,8 +588,8 @@ export function DomainTrustCard({
           {/* Row 6: Rent this item */}
           <div className="flex items-center justify-between py-3.5">
             <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-bg text-ink shrink-0">
-                <Calendar className="h-4 w-4 text-[#17201B]" />
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#F6EAF3] text-[#6B2E5F] border border-[#E8D4E4] shrink-0">
+                <Calendar className="h-4 w-4 text-[#6B2E5F]" />
               </span>
               <div className="text-xs">
                 <strong className="block font-bold text-ink text-sm">Rent this item</strong>
@@ -614,8 +614,8 @@ export function DomainTrustCard({
           {/* Row 7: Easy Returns & Exchanges */}
           <div className="flex items-center justify-between py-3.5">
             <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-bg text-ink shrink-0">
-                <RotateCcw className="h-4 w-4 text-[#17201B]" />
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#F6EAF3] text-[#6B2E5F] border border-[#E8D4E4] shrink-0">
+                <RotateCcw className="h-4 w-4 text-[#6B2E5F]" />
               </span>
               <div className="text-xs">
                 <strong className="block font-bold text-ink text-sm">Easy Returns &amp; Exchanges</strong>

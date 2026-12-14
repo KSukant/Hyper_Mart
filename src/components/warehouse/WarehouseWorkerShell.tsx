@@ -1,8 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { LogOut } from "lucide-react";
+import { WarehouseRoleLoginView } from "./WarehouseRoleLoginView";
+import { workerRoleToSlug, workerRoleToWarehouseRole } from "@/lib/warehouseAuth";
 import {
   Barcode,
   Battery,
@@ -21,7 +24,6 @@ import {
   ClipboardList,
   Target,
   QrCode,
-  ShoppingCart,
   Menu,
   ChevronDown,
   ChevronLeft,
@@ -34,6 +36,7 @@ import {
   Bell,
 } from "lucide-react";
 import { useWarehouseStore } from "@/store/warehouseStore";
+import { Logo } from "@/components/layout/Logo";
 import { cn } from "@/lib/cn";
 
 export interface WorkerStep {
@@ -116,12 +119,25 @@ export function WarehouseWorkerShell({
   const effectiveStepIndex = currentStepIndex !== undefined ? currentStepIndex : (currentStep ? currentStep - 1 : 0);
   const effectiveRoleTitle = roleTitle || title || (role ? role.replace(/_/g, " ") : "Worker Terminal");
   const pathname = usePathname();
-  const { currentUser, activeFacility } = useWarehouseStore();
+  const router = useRouter();
+  const { currentUser, authenticatedRole, logoutWarehouse } = useWarehouseStore();
+  const [mounted, setMounted] = useState(false);
   const [showScanDialog, setShowScanDialog] = useState(false);
   const [scanInput, setScanInput] = useState("");
   const [showRefModal, setShowRefModal] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const expectedSlug = workerRoleToSlug(normalizedRole);
+  const expectedWarehouseRole = workerRoleToWarehouseRole(normalizedRole);
+
+  if (mounted && authenticatedRole !== expectedWarehouseRole) {
+    return <WarehouseRoleLoginView roleSlug={expectedSlug} inlineGate />;
+  }
 
   const handleScanSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -132,16 +148,24 @@ export function WarehouseWorkerShell({
     }
   };
 
-  const displayName = workerName || "Sukant K.";
-  const displayRoleLabel = role
-    ? role
-        .replace(/_/g, " ")
-        .toLowerCase()
-        .replace(/\b\w/g, (c) => c.toUpperCase())
-    : "Picker";
+  const displayName = currentUser?.name || workerName || "Staff Member";
+  const displayAvatar = currentUser?.avatar || displayName.slice(0, 2).toUpperCase();
+  const displayRoleLabel =
+    currentUser?.roleLabel ||
+    (role
+      ? role
+          .replace(/_/g, " ")
+          .toLowerCase()
+          .replace(/\b\w/g, (c) => c.toUpperCase())
+      : "Picker");
+
+  const handleSignOut = () => {
+    logoutWarehouse();
+    router.push(`/warehouse/login/${expectedSlug}`);
+  };
 
   return (
-    <div className="h-screen w-screen overflow-hidden bg-[#F0F2F5] text-[#17231E] flex font-sans select-none">
+    <div className="h-screen w-full overflow-hidden bg-[#F0F2F5] text-[#17231E] flex font-sans select-none">
       {/* ── 1. Full-Height Dark Green Sidebar (Matches Reference 1:1) ── */}
       <aside
         className={cn(
@@ -153,21 +177,17 @@ export function WarehouseWorkerShell({
       >
         {/* Top Brand Banner */}
         <div className="px-4 py-4 border-b border-white/10 flex items-center justify-between">
-          <Link href="/warehouse/worker/picker" className="flex items-center gap-3 truncate group">
-            <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center text-[#033129] shadow-sm flex-shrink-0 group-hover:scale-105 transition-transform">
-              <ShoppingCart className="w-5 h-5 stroke-[2.4]" />
-            </div>
-            {!collapsed && (
-              <div className="truncate">
-                <span className="font-display font-black text-base tracking-tight text-white block leading-none">
-                  HyperMart
-                </span>
-                <span className="text-[10px] text-white/70 font-medium block mt-1 truncate">
-                  Warehouse Workspace
-                </span>
-              </div>
-            )}
-          </Link>
+          {!collapsed ? (
+            <Logo
+              light
+              size="md"
+              variant="compact"
+              href={`/warehouse/worker/${expectedSlug}`}
+              subtitle="Warehouse Workspace"
+            />
+          ) : (
+            <Logo light size="sm" variant="mark" href={`/warehouse/worker/${expectedSlug}`} className="mx-auto" />
+          )}
 
           <button
             onClick={() => setMobileOpen(false)}
@@ -222,7 +242,7 @@ export function WarehouseWorkerShell({
             <div className="flex items-center justify-between px-1">
               <div className="flex items-center gap-2.5 truncate">
                 <div className="w-8 h-8 rounded-full bg-white/20 text-white font-bold flex items-center justify-center text-xs flex-shrink-0 border border-white/20">
-                  SK
+                  {displayAvatar}
                 </div>
                 <div className="truncate">
                   <p className="text-xs font-bold text-white truncate leading-tight">
@@ -234,13 +254,14 @@ export function WarehouseWorkerShell({
                 </div>
               </div>
 
-              <Link
-                href="/warehouse/dashboard"
-                className="p-1 rounded-lg text-white/50 hover:text-white hover:bg-white/10 transition"
-                title="Switch to Manager Dashboard"
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="p-1.5 rounded-lg text-white/60 hover:text-white hover:bg-white/10 transition cursor-pointer"
+                title="Sign out / Switch role login"
               >
-                <ArrowLeft className="w-4 h-4" />
-              </Link>
+                <LogOut className="w-4 h-4" />
+              </button>
             </div>
           ) : (
             <div className="flex flex-col items-center gap-2">
@@ -273,7 +294,7 @@ export function WarehouseWorkerShell({
             </button>
 
             <Link
-              href="/warehouse/worker/picker"
+              href={`/warehouse/worker/${expectedSlug}`}
               className="text-gray-400 hover:text-gray-700 flex items-center gap-1"
               title="Worker Workspace"
             >
@@ -314,9 +335,27 @@ export function WarehouseWorkerShell({
               <Bell className="w-4 h-4" />
             </button>
 
+            {/* Switch Role Login */}
+            <Link
+              href="/warehouse/login"
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[#E1E8E3] bg-white hover:bg-gray-50 text-xs font-bold text-[#033129] transition"
+            >
+              Switch Role
+            </Link>
+
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition cursor-pointer"
+              title="Sign out of terminal"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">Sign Out</span>
+            </button>
+
             {/* User Avatar Circle */}
-            <div className="w-8 h-8 rounded-full bg-gray-400 text-white font-bold flex items-center justify-center text-xs flex-shrink-0 shadow-xs">
-              SK
+            <div className="w-8 h-8 rounded-full bg-[#033129] text-[#C6F04A] font-bold flex items-center justify-center text-xs flex-shrink-0 shadow-xs">
+              {displayAvatar}
             </div>
           </div>
         </header>

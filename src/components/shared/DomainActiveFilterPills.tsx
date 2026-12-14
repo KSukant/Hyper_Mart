@@ -19,7 +19,7 @@ export function DomainActiveFilterPills({
   pills,
   onRemove,
   onClearAll,
-  pillClassName = "bg-[#EAF5E5] text-[#075B36] border-[#C9E8B1]",
+  pillClassName = "bg-[#E4F3DC] text-[#0B5132] border-[#D4E8CD]",
 }: DomainActiveFilterPillsProps) {
   if (pills.length === 0) return null;
 

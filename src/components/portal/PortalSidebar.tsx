@@ -27,9 +27,9 @@ import {
   Users,
   Shield,
   Layers,
-  Sparkles,
   Package,
 } from 'lucide-react';
+import { Logo } from '@/components/layout/Logo';
 import { usePortalContextStore } from '@/store/portalContextStore';
 import type { EnterprisePortal } from '@/types/security';
 
@@ -171,23 +171,11 @@ export const PortalSidebar: React.FC = () => {
     >
       {/* Brand Header */}
       <div className="pt-6 px-6 pb-5 border-b border-[#0C412B]">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#C6F04A] flex items-center justify-center text-[#053221] font-black text-xl shadow-md flex-shrink-0">
-            <Sparkles className="w-6 h-6 fill-[#053221]" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-lg tracking-tight text-white leading-none">
-                HyperMart
-              </span>
-              <span className="text-[9.5px] uppercase font-black tracking-wider px-1.5 py-0.5 rounded bg-[#C6F04A]/20 text-[#C6F04A] border border-[#C6F04A]/30">
-                {portalInfo.badge}
-              </span>
-            </div>
-            <p className="text-[11px] font-medium text-[#88B89F] tracking-wide mt-1 truncate max-w-[190px]">
-              {portalInfo.name}
-            </p>
-          </div>
+        <div className="flex items-start justify-between gap-2">
+          <Logo light size="md" href="/portal" subtitle={portalInfo.name} />
+          <span className="shrink-0 text-[9.5px] uppercase font-black tracking-wider px-1.5 py-0.5 rounded bg-[#C6F04A]/20 text-[#C6F04A] border border-[#C6F04A]/30">
+            {portalInfo.badge}
+          </span>
         </div>
 
         {/* Workspace Quick Indicator */}

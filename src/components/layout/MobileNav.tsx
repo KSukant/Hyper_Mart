@@ -33,14 +33,17 @@ export function MobileNav({
     },
     {
       label: "Categories",
-      href: "/category",
+      href: "/category/food",
       icon: Layers,
       isActive: pathname.startsWith("/category"),
-      onClick: onOpenCategories
-        ? (e: React.MouseEvent) => {
-            // Optional custom handler if desired
-          }
-        : undefined,
+      onClick: (e: React.MouseEvent) => {
+        e.preventDefault();
+        if (onOpenCategories) {
+          onOpenCategories();
+        } else if (typeof window !== "undefined") {
+          window.dispatchEvent(new Event("hypermart:open-mobile-categories"));
+        }
+      },
     },
     {
       label: "Deals",

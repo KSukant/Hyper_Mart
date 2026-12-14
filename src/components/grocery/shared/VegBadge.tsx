@@ -33,16 +33,16 @@ export function VegBadge({
       <div className={cn("inline-flex items-center gap-1.5", className)}>
         <span
           className={cn(
-            "inline-flex items-center justify-center rounded-xs border-1.5 border-[#07834B] bg-white shadow-2xs",
+            "inline-flex items-center justify-center rounded-xs border-1.5 border-[#10B981] bg-white shadow-2xs",
             sizeClasses[size]
           )}
           title="100% Vegetarian"
           aria-label="Vegetarian"
         >
-          <span className={cn("rounded-full bg-[#07834B]", dotClasses[size])} />
+          <span className={cn("rounded-full bg-[#10B981]", dotClasses[size])} />
         </span>
         {showLabel && (
-          <span className="text-[11px] font-bold text-[#075B36]">VEG</span>
+          <span className="text-[11px] font-bold text-[#0B5132]">VEG</span>
         )}
       </div>
     );

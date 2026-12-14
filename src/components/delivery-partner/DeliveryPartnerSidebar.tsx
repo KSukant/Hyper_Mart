@@ -12,8 +12,8 @@ import {
   CreditCard,
   PackageSearch,
   UserCircle,
-  Leaf,
 } from 'lucide-react';
+import { Logo } from '@/components/layout/Logo';
 import { cn } from '@/lib/cn';
 
 interface NavItem {
@@ -52,20 +52,8 @@ export function DeliveryPartnerSidebar() {
   return (
     <aside className="w-[240px] min-w-[240px] h-screen bg-[#073922] flex flex-col select-none shadow-xl z-40 relative flex-shrink-0">
       {/* Brand Header */}
-      <div className="px-5 pt-5 pb-4 border-b border-[#0E4A2E]">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-[#C6F04A] flex items-center justify-center flex-shrink-0">
-            <Leaf className="w-5 h-5 text-[#073922] fill-[#073922]" />
-          </div>
-          <div>
-            <p className="font-display font-extrabold text-white text-[15px] leading-none tracking-tight">
-              HyperMart
-            </p>
-            <p className="text-[10px] font-semibold text-[#88B89F] mt-0.5 tracking-wide">
-              Delivery Partner Portal
-            </p>
-          </div>
-        </div>
+      <div className="px-4 pt-5 pb-4 border-b border-[#0E4A2E]">
+        <Logo light size="md" variant="compact" href="/delivery-partner/dashboard" subtitle="Delivery Partner Portal" />
       </div>
 
       {/* Nav Links */}

@@ -1,8 +1,8 @@
 "use client";
 
+import React, { useEffect } from "react";
 import { X, Shirt, Ruler, Palette, Bell, Sparkles, CheckCircle2, ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { cn } from "@/lib/cn";
 
 export type FashionFeatureType = "fabric" | "fit" | "color" | "alerts";
 
@@ -15,17 +15,32 @@ interface FashionFeatureModalProps {
 export function FashionFeatureModal({
   type,
   onClose,
-  onSelectRentable,
 }: FashionFeatureModalProps) {
+  useEffect(() => {
+    if (!type) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [type, onClose]);
+
   if (!type) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="relative flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
+    <div
+      role="dialog"
+      aria-modal="true"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
+    >
+      <div className="relative flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl bg-white border border-[#E8D4E4] shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-line px-5 py-4 sm:px-6">
+        <div className="flex items-center justify-between border-b border-[#E8D4E4] bg-[#FDF9FC] px-5 py-4 sm:px-6">
           <div className="flex items-center gap-2">
-            <span className="grid h-8 w-8 place-items-center rounded-xl bg-[#085A2E]/10 text-[#085A2E]">
+            <span className="grid h-8 w-8 place-items-center rounded-xl bg-[#F6EAF3] text-[#6B2E5F]">
               {type === "fabric" && <Shirt className="h-4 w-4" />}
               {type === "fit" && <Ruler className="h-4 w-4" />}
               {type === "color" && <Palette className="h-4 w-4" />}
@@ -53,9 +68,9 @@ export function FashionFeatureModal({
         <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5 text-xs text-ink">
           {type === "fabric" && (
             <div className="space-y-4">
-              <div className="rounded-2xl bg-[#F0F8EC] p-4 border border-[#DCEDD2] space-y-1.5">
-                <h4 className="font-extrabold text-sm text-[#14532D]">Tactile Quality You Can Trust</h4>
-                <p className="text-xs text-[#085A2E] leading-relaxed">
+              <div className="rounded-2xl bg-[#F6EAF3] p-4 border border-[#E8D4E4] space-y-1.5">
+                <h4 className="font-extrabold text-sm text-[#6B2E5F]">Tactile Quality You Can Trust</h4>
+                <p className="text-xs text-[#532149] leading-relaxed">
                   Every fashion piece at HyperMart undergoes tactile lab testing to verify yarn composition, weave density, and skin-contact softness before it reaches our catalog.
                 </p>
               </div>
@@ -90,8 +105,8 @@ export function FashionFeatureModal({
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 rounded-xl bg-emerald-50 p-3 border border-emerald-200 text-emerald-900">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
+              <div className="flex items-center gap-2 rounded-xl bg-[#F6EAF3]/70 p-3 border border-[#E8D4E4] text-[#532149]">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#6B2E5F]" />
                 <span className="text-[11px] font-semibold">
                   Zero synthetic polyester blends masked as natural cotton or silk. Verified laboratory tested.
                 </span>
@@ -101,9 +116,9 @@ export function FashionFeatureModal({
 
           {type === "fit" && (
             <div className="space-y-4">
-              <div className="rounded-2xl bg-[#F0F8EC] p-4 border border-[#DCEDD2] space-y-1.5">
-                <h4 className="font-extrabold text-sm text-[#14532D]">Personalized Fit Calibration</h4>
-                <p className="text-xs text-[#085A2E] leading-relaxed">
+              <div className="rounded-2xl bg-[#F6EAF3] p-4 border border-[#E8D4E4] space-y-1.5">
+                <h4 className="font-extrabold text-sm text-[#6B2E5F]">Personalized Fit Calibration</h4>
+                <p className="text-xs text-[#532149] leading-relaxed">
                   Avoid guesswork. Every HyperMart fashion product card and detail page connects to our precision Fit Assistant tailored to its exact garment geometry.
                 </p>
               </div>
@@ -112,28 +127,28 @@ export function FashionFeatureModal({
                 <h5 className="font-bold text-ink">4 Sizing Systems Supported</h5>
                 <div className="space-y-2">
                   <div className="rounded-xl border border-line bg-bg p-3 flex items-start gap-3">
-                    <span className="font-mono text-xs font-bold text-[#085A2E] shrink-0 w-16">Alpha:</span>
+                    <span className="font-mono text-xs font-bold text-[#6B2E5F] shrink-0 w-16">Alpha:</span>
                     <div>
                       <strong className="block text-ink font-bold">XS to 4XL (Apparel)</strong>
                       <span className="text-[11px] text-muted">Chest &amp; torso calibrated with relaxed and regular fit tolerances.</span>
                     </div>
                   </div>
                   <div className="rounded-xl border border-line bg-bg p-3 flex items-start gap-3">
-                    <span className="font-mono text-xs font-bold text-[#085A2E] shrink-0 w-16">Waist:</span>
+                    <span className="font-mono text-xs font-bold text-[#6B2E5F] shrink-0 w-16">Waist:</span>
                     <div>
                       <strong className="block text-ink font-bold">30 to 38 (Denim &amp; Trousers)</strong>
                       <span className="text-[11px] text-muted">True waist circumference in inches with inseam length specs.</span>
                     </div>
                   </div>
                   <div className="rounded-xl border border-line bg-bg p-3 flex items-start gap-3">
-                    <span className="font-mono text-xs font-bold text-[#085A2E] shrink-0 w-16">Shoe:</span>
+                    <span className="font-mono text-xs font-bold text-[#6B2E5F] shrink-0 w-16">Shoe:</span>
                     <div>
                       <strong className="block text-ink font-bold">UK 6 to UK 11 (Footwear)</strong>
                       <span className="text-[11px] text-muted">Exact millimeter foot-length mapping for sports and running shoes.</span>
                     </div>
                   </div>
                   <div className="rounded-xl border border-line bg-bg p-3 flex items-start gap-3">
-                    <span className="font-mono text-xs font-bold text-[#085A2E] shrink-0 w-16">Free Size:</span>
+                    <span className="font-mono text-xs font-bold text-[#6B2E5F] shrink-0 w-16">Free Size:</span>
                     <div>
                       <strong className="block text-ink font-bold">5.5m Sarees with 0.8m Blouse</strong>
                       <span className="text-[11px] text-muted">Universal draping for all heights (4&apos;10&quot; to 6&apos;0&quot;) with unstitched blouse fabric.</span>
@@ -221,7 +236,7 @@ export function FashionFeatureModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl bg-ink text-white px-5 py-2 text-xs font-bold hover:bg-neutral-800 transition cursor-pointer"
+            className="rounded-xl bg-[#6B2E5F] hover:bg-[#532149] text-white px-5 py-2 text-xs font-bold transition cursor-pointer"
           >
             Got it, close
           </button>

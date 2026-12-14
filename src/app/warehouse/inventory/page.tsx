@@ -1,5 +1,6 @@
 "use client";
 
+import { WarehouseStockStrip } from "@/components/hub/LiveStrips";
 import React, { useState } from "react";
 import Link from "next/link";
 import {
@@ -63,6 +64,7 @@ export default function InventoryDashboardPage() {
           </div>
         </div>
 
+        <WarehouseStockStrip />
         {/* ── 2. Top 6 Metric KPI Cards (Matches Page 04) ── */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
           {/* KPI 1: Total Items */}

@@ -1,5 +1,6 @@
 'use client';
 
+import { FinanceLiveStrip } from '@/components/hub/LiveStrips';
 import React, { useState } from 'react';
 import {
   CheckCircle2,
@@ -106,6 +107,7 @@ export default function PaymentLedgerPage() {
       </div>
 
       {/* 4 KPI Cards */}
+      <FinanceLiveStrip />
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricCard
           label="GROSS PAYMENTS"

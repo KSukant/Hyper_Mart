@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminLiveStrip } from "@/components/hub/LiveStrips";
 import Link from "next/link";
 import {
   Package,
@@ -109,6 +110,7 @@ export default function AdminBusinessDashboardPage() {
         </div>
       </div>
 
+      <AdminLiveStrip />
       {/* ── 2. Top Metric Cards Grid ── */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6 lg:gap-4">
         {businessKpis.map((kpi) => {

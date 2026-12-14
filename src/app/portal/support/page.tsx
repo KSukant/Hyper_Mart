@@ -1,5 +1,6 @@
 'use client';
 
+import { SupportLiveStrip } from '@/components/hub/LiveStrips';
 import React, { useState } from 'react';
 import {
   Download,
@@ -116,6 +117,7 @@ export default function SupportDashboardPage() {
       </div>
 
       {/* 4 KPI Cards */}
+      <SupportLiveStrip />
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricCard
           label="OPEN CASES"

@@ -1,5 +1,12 @@
 {
-  "photoPending": true,
-  "reason": "The photo showed an old Samsung feature phone, not the Galaxy M35 5G.",
-  "images": []
+  "images": [
+    {
+      "file": "1.jpg",
+      "author": "Maksdroider",
+      "licence": "CC BY-SA 4.0",
+      "source": "Wikimedia Commons",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Galaxy_M35_front.jpg",
+      "changes": "Cropped to the phone and placed on a white square"
+    }
+  ]
 }

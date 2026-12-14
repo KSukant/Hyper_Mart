@@ -25,6 +25,7 @@ All product images and photographic hero banners across HyperMart are genuine, a
 | **Apple 20W USB-C Adapter** | `products/apple-20w-usb-c-charger/1.jpg` | Tony Webster | CC BY 2.0 | [View Source](https://commons.wikimedia.org/wiki/File:USB_Type-C_Cable_-_iPad_USB-C_Charger_(45640822114).jpg) | Replaced (Authentic Apple Charger) |
 | **Xiaomi Power Bank** | `products/mi-10000mah-power-bank/1.jpg` | Santeri Viinamäki | CC BY-SA 4.0 | [View Source](https://commons.wikimedia.org/wiki/File:Portable_power_bank.jpg) | Replaced (Authentic Power Bank) |
 | **Apple iPhone 12** | `products/refurbished-iphone-12-64gb/1.jpg` | KeySpace | CC BY-SA 4.0 | [View Source](https://commons.wikimedia.org/wiki/File:IPhone-12-Pro-Max(Blue).jpg) | Replaced (Authentic iPhone 12) |
+| **Samsung Galaxy M35 5G** | `products/samsung-galaxy-m35-5g/1.jpg` | Maksdroider | CC BY-SA 4.0 (cropped) | [View Source](https://commons.wikimedia.org/wiki/File:Galaxy_M35_front.jpg) | Replaced (Authentic Galaxy M35) |
 | **Dove Hair Fall Shampoo** | `products/dove-hair-fall-rescue-shampoo-340ml/1.jpg` | Ranjima np | CC0 | [View Source](https://commons.wikimedia.org/wiki/File:Dove_shampoo_bottle.jpg) | Replaced (Authentic Dove Bottle) |
 | **Maybelline Foundation** | `products/maybelline-fit-me-foundation/1.jpg` | Jen | CC BY-SA 3.0 | [View Source](https://commons.wikimedia.org/wiki/File:Foundation_(cosmetics).jpg) | Replaced (Authentic Foundation Bottle) |
 | **Lakme Matte Lipstick** | `products/lakme-9to5-matte-lipstick/1.jpg` | Vanilla and lace | CC BY 2.0 | [View Source](https://commons.wikimedia.org/wiki/File:Lipstick-_My_top_5!_-_18697835891.jpg) | Replaced (Authentic Lipstick Tube) |
@@ -44,5 +45,4 @@ These products show "Photo coming soon" until a correct, licensed photo is added
 - `products/nivea-body-lotion-400ml/`
 - `products/lakme-sun-expert-spf50-100ml/`
 - `products/boat-airdopes-141/`
-- `products/samsung-galaxy-m35-5g/`
 - `products/fortune-sunflower-oil-5l/`

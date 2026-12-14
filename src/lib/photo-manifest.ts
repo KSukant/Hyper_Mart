@@ -27,6 +27,7 @@ export const PHOTOS = new Set<string>([
   "/products/roadster-winter-jacket/1.jpg",
   "/products/robusta-bananas/1.jpg",
   "/products/samsung-32-hd-smart-tv/1.jpg",
+  "/products/samsung-galaxy-m35-5g/1.jpg",
   "/hero/earbuds.jpg",
   "/hero/fresh-veg.jpg",
   "/hero/rewards.jpg",

@@ -4,6 +4,7 @@ import React from 'react';
 import { DeliveryPartnerSidebar } from './DeliveryPartnerSidebar';
 import { DeliveryPartnerTopbar } from './DeliveryPartnerTopbar';
 import { DeliveryToastContainer } from './DeliveryToastContainer';
+import { StaffGate } from '@/components/hub/StaffGate';
 
 interface DeliveryPartnerShellProps {
   children: React.ReactNode;
@@ -11,6 +12,7 @@ interface DeliveryPartnerShellProps {
 
 export function DeliveryPartnerShell({ children }: DeliveryPartnerShellProps) {
   return (
+    <StaffGate portal="delivery">
     <div className="flex h-screen w-full overflow-hidden bg-[#F9FAFB] font-sans text-gray-900 antialiased">
       {/* Sidebar — 240px, forest green */}
       <DeliveryPartnerSidebar />
@@ -27,6 +29,7 @@ export function DeliveryPartnerShell({ children }: DeliveryPartnerShellProps) {
 
       <DeliveryToastContainer />
     </div>
+    </StaffGate>
   );
 }
 

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import type { ReactNode } from "react";
+import { StaffGate } from "@/components/hub/StaffGate";
 import { AdminSidebar } from "./AdminSidebar";
 import { AdminTopBar } from "./AdminTopBar";
 import { useAdminStore } from "@/store/adminStore";
@@ -9,29 +9,10 @@ import { cn } from "@/lib/cn";
 import { CheckCircle2, AlertTriangle, Info, XCircle, X } from "lucide-react";
 
 export function AdminShell({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
-  const router = useRouter();
-  const { sidebarCollapsed, toasts, removeToast, signedIn } = useAdminStore();
-  const [mounted, setMounted] = useState(false);
-
-  // Route 1 (Login) has its own independent minimalist layout
-  const isLoginPage = pathname === "/admin/login";
-
-  // The admin portal needs a sign-in, like the warehouse portal.
-  useEffect(() => setMounted(true), []);
-  useEffect(() => {
-    if (mounted && !isLoginPage && !signedIn) router.replace("/admin/login?portal=admin");
-  }, [mounted, isLoginPage, signedIn, router]);
-
-  if (isLoginPage) {
-    return <main className="min-h-screen bg-[#F4F6F4]">{children}</main>;
-  }
-
-  if (!mounted || !signedIn) {
-    return <div className="min-h-screen bg-[#F7F8F7]" aria-busy="true" />;
-  }
+  const { sidebarCollapsed, toasts, removeToast } = useAdminStore();
 
   return (
+    <StaffGate portal="admin">
     <div
       className="min-h-screen bg-[#F7F8F7] text-neutral-900 transition-colors duration-200"
     >
@@ -97,5 +78,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </div>
       )}
     </div>
+    </StaffGate>
   );
 }

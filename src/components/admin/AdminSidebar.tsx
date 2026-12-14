@@ -18,6 +18,7 @@ import {
   LogOut,
   HelpCircle,
 } from "lucide-react";
+import { StaffBadge } from "@/components/hub/StaffGate";
 import { useAdminStore } from "@/store/adminStore";
 import { Logo } from "@/components/layout/Logo";
 import { cn } from "@/lib/cn";
@@ -75,7 +76,7 @@ const NAV_GROUPS: NavGroup[] = [
 
 export function AdminSidebar() {
   const pathname = usePathname();
-  const { sidebarCollapsed, toggleSidebar, currentUser, signOut } = useAdminStore();
+  const { sidebarCollapsed, toggleSidebar } = useAdminStore();
 
   const isRouteActive = (href: string) => {
     if (href === "/admin") {
@@ -188,49 +189,12 @@ export function AdminSidebar() {
         </div>
       </div>
 
-      {/* User Footer Profile & Portal State */}
-      <div className="shrink-0 border-t border-[#0C4A2C] bg-[#052818] p-3">
-        {!sidebarCollapsed ? (
-          <div className="flex items-center justify-between gap-2">
-            <Link href="/admin/users" className="flex items-center gap-2.5 overflow-hidden hover:opacity-90 transition">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent font-bold text-accent-text text-xs shadow-xs">
-                {currentUser.avatarText}
-              </span>
-              <div className="flex flex-col min-w-0">
-                <span className="truncate text-xs font-bold text-white leading-tight">
-                  {currentUser.name}
-                </span>
-                <span className="truncate text-[10px] text-emerald-300/70 font-medium">
-                  {currentUser.roleLabel}
-                </span>
-              </div>
-            </Link>
-
-            <Link
-              href="/"
-              onClick={signOut}
-              title="Sign Out to Workspace Gateway"
-              className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/5 text-emerald-200/80 transition hover:bg-danger/20 hover:text-danger cursor-pointer"
-            >
-              <LogOut className="h-4 w-4" />
-            </Link>
-          </div>
-        ) : (
-          <div className="flex flex-col items-center gap-2">
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-accent font-bold text-accent-text text-xs">
-              {currentUser.avatarText}
-            </span>
-            <Link
-              href="/"
-              onClick={signOut}
-              title="Sign Out to Workspace Gateway"
-              className="grid h-7 w-7 place-items-center rounded-md text-emerald-200/80 hover:text-danger"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-        )}
-      </div>
+      {/* Signed-in staff member */}
+      {!sidebarCollapsed && (
+        <div className="shrink-0 border-t border-[#0C4A2C] bg-[#052818] p-3">
+          <StaffBadge portal="admin" dark />
+        </div>
+      )}
     </aside>
   );
 }

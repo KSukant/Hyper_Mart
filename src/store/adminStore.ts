@@ -3,17 +3,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-export interface AdminUser {
-  id: string;
-  name: string;
-  email: string;
-  role: "super_admin" | "operations_manager" | "warehouse_manager" | "catalogue_editor" | "support_agent" | "restricted_operator";
-  roleLabel: string;
-  avatarText: string;
-  twoFactorEnabled: boolean;
-  lastLogin: string;
-  allowedPortals: string[];
-}
 
 export interface AdminNotification {
   id: string;
@@ -41,63 +30,6 @@ export interface AdminToast {
   type?: "success" | "info" | "warning" | "error";
 }
 
-export const ADMIN_USERS: AdminUser[] = [
-  {
-    id: "usr-01",
-    name: "Priya S.",
-    email: "priya.s@hypermart.com",
-    role: "operations_manager",
-    roleLabel: "Operations Manager",
-    avatarText: "P",
-    twoFactorEnabled: true,
-    lastLogin: "Today, 10:24 AM",
-    allowedPortals: ["operations", "catalog", "inventory", "orders", "reports"],
-  },
-  {
-    id: "usr-02",
-    name: "Dev K.",
-    email: "dev.k@hypermart.com",
-    role: "super_admin",
-    roleLabel: "Super Admin",
-    avatarText: "DK",
-    twoFactorEnabled: true,
-    lastLogin: "Today, 12:41 PM",
-    allowedPortals: ["operations", "catalog", "inventory", "orders", "finance", "governance", "reports"],
-  },
-  {
-    id: "usr-03",
-    name: "Arjun M.",
-    email: "arjun.m@hypermart.com",
-    role: "warehouse_manager",
-    roleLabel: "Warehouse Manager",
-    avatarText: "AM",
-    twoFactorEnabled: true,
-    lastLogin: "Today, 08:17 AM",
-    allowedPortals: ["operations", "inventory", "orders"],
-  },
-  {
-    id: "usr-04",
-    name: "Riya A.",
-    email: "riya.a@hypermart.com",
-    role: "support_agent",
-    roleLabel: "Support Agent",
-    avatarText: "RA",
-    twoFactorEnabled: false,
-    lastLogin: "Yesterday, 19:06 PM",
-    allowedPortals: ["orders", "support", "refunds"],
-  },
-  {
-    id: "usr-05",
-    name: "Jordan Diaz",
-    email: "jordan.d@hypermart.com",
-    role: "restricted_operator",
-    roleLabel: "Operations Team",
-    avatarText: "JD",
-    twoFactorEnabled: false,
-    lastLogin: "Today, 07:45 AM",
-    allowedPortals: ["assigned_workspace_only"],
-  },
-];
 
 export const INITIAL_NOTIFICATIONS: AdminNotification[] = [
   {
@@ -139,13 +71,8 @@ export const INITIAL_NOTIFICATIONS: AdminNotification[] = [
 ];
 
 interface AdminState {
-  currentUser: AdminUser;
-  /** True after the admin login flow; the admin shell sends signed-out visitors to /admin/login. */
-  signedIn: boolean;
-  signOut: () => void;
   activeFacility: "Coimbatore DC" | "Chennai FC" | "All Facilities";
   currentFacility: "Coimbatore DC" | "Chennai FC" | "All Facilities";
-  currentRole: string;
   sidebarCollapsed: boolean;
   notifications: AdminNotification[];
   settings: OperationalSettings;
@@ -153,7 +80,6 @@ interface AdminState {
   toasts: AdminToast[];
 
   // Actions
-  setCurrentUser: (user: AdminUser) => void;
   setActiveFacility: (facility: "Coimbatore DC" | "Chennai FC" | "All Facilities") => void;
   setFacility: (facility: "Coimbatore DC" | "Chennai FC" | "All Facilities") => void;
   setSidebarCollapsed: (collapsed: boolean) => void;
@@ -169,12 +95,8 @@ interface AdminState {
 export const useAdminStore = create<AdminState>()(
   persist(
     (set) => ({
-      currentUser: ADMIN_USERS[0], // Default: Priya S.
-      signedIn: false,
-      signOut: () => set({ signedIn: false }),
       activeFacility: "Coimbatore DC",
       currentFacility: "Coimbatore DC",
-      currentRole: "operations_manager",
       sidebarCollapsed: false,
       notifications: INITIAL_NOTIFICATIONS,
       settings: {
@@ -188,7 +110,6 @@ export const useAdminStore = create<AdminState>()(
       searchOpen: false,
       toasts: [],
 
-      setCurrentUser: (user) => set({ currentUser: user, currentRole: user.role, signedIn: true }),
       setActiveFacility: (facility) => set({ activeFacility: facility, currentFacility: facility }),
       setFacility: (facility) => set({ activeFacility: facility, currentFacility: facility }),
       setSidebarCollapsed: (collapsed) => set({ sidebarCollapsed: collapsed }),

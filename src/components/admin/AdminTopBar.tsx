@@ -15,15 +15,14 @@ import {
   Package,
   ShoppingBag,
 } from "lucide-react";
-import { useAdminStore, ADMIN_USERS } from "@/store/adminStore";
+import { useAdminStore } from "@/store/adminStore";
+import { StaffBadge } from "@/components/hub/StaffGate";
 import { ADMIN_PRODUCTS, ADMIN_ORDERS } from "@/mocks/adminData";
 import { cn } from "@/lib/cn";
 
 export function AdminTopBar() {
   const router = useRouter();
   const {
-    currentUser,
-    setCurrentUser,
     activeFacility,
     setActiveFacility,
     notifications,
@@ -284,94 +283,7 @@ export function AdminTopBar() {
           )}
         </div>
 
-        {/* User Persona & Role Selector */}
-        <div ref={userMenuRef} className="relative">
-          <button
-            type="button"
-            onClick={() => setUserMenuOpen(!userMenuOpen)}
-            className="flex items-center gap-2.5 rounded-xl border border-neutral-200/90 bg-white p-1.5 pl-2 transition hover:bg-neutral-50 cursor-pointer"
-          >
-            <span className="grid h-7 w-7 place-items-center rounded-lg bg-emerald-800 text-xs font-bold text-white shadow-xs">
-              {currentUser.avatarText}
-            </span>
-            <div className="hidden text-left sm:block">
-              <p className="text-xs font-bold leading-none text-neutral-900">
-                {currentUser.name}
-              </p>
-              <p className="mt-0.5 text-[10px] font-medium text-neutral-500">
-                {currentUser.roleLabel}
-              </p>
-            </div>
-            <ChevronDown className="h-3.5 w-3.5 text-neutral-400" />
-          </button>
-
-          {userMenuOpen && (
-            <div className="absolute right-0 top-12 z-50 w-64 rounded-2xl border border-neutral-200 bg-white p-2 shadow-2xl animate-fade-up">
-              <div className="border-b border-neutral-100 p-2">
-                <p className="text-xs font-bold text-neutral-900">{currentUser.name}</p>
-                <p className="text-[11px] text-neutral-500">{currentUser.email}</p>
-                <div className="mt-1.5 inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
-                  <Shield className="h-3 w-3" />
-                  <span>{currentUser.roleLabel}</span>
-                </div>
-              </div>
-
-              {/* Persona Switcher for Testing Different Roles */}
-              <div className="p-2">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1">
-                  Switch Active Persona
-                </p>
-                <div className="space-y-1">
-                  {ADMIN_USERS.map((u) => (
-                    <button
-                      key={u.id}
-                      onClick={() => {
-                        setCurrentUser(u);
-                        setUserMenuOpen(false);
-                        if (u.role === "restricted_operator") {
-                          router.push("/admin/access-denied");
-                        }
-                      }}
-                      className={cn(
-                        "flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs transition cursor-pointer",
-                        currentUser.id === u.id
-                          ? "bg-emerald-50 font-bold text-emerald-800"
-                          : "text-neutral-700 hover:bg-neutral-50"
-                      )}
-                    >
-                      <div className="flex items-center gap-2">
-                        <span className="grid h-5 w-5 place-items-center rounded bg-neutral-200 text-[10px] font-bold text-neutral-700">
-                          {u.avatarText}
-                        </span>
-                        <span>{u.name}</span>
-                      </div>
-                      <span className="text-[10px] text-neutral-400">{u.roleLabel}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="border-t border-neutral-100 pt-1 mt-1 space-y-0.5">
-                <Link
-                  href="/admin/settings"
-                  onClick={() => setUserMenuOpen(false)}
-                  className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-neutral-700 hover:bg-neutral-50 transition"
-                >
-                  <Settings className="h-3.5 w-3.5 text-neutral-500" />
-                  <span>Admin Settings</span>
-                </Link>
-                <Link
-                  href="/"
-                  onClick={() => { setUserMenuOpen(false); useAdminStore.getState().signOut(); }}
-                  className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-danger hover:bg-danger/10 transition"
-                >
-                  <LogOut className="h-3.5 w-3.5" />
-                  <span>Sign Out</span>
-                </Link>
-              </div>
-            </div>
-          )}
-        </div>
+        <StaffBadge portal="admin" />
       </div>
     </header>
   );

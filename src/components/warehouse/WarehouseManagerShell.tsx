@@ -4,9 +4,8 @@ import { Users as StaffAssignIcon } from "lucide-react";
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { LogOut } from "lucide-react";
-import { WarehouseRoleLoginView } from "./WarehouseRoleLoginView";
+import { usePathname } from "next/navigation";
+import { StaffGate, StaffBadge } from "@/components/hub/StaffGate";
 import {
   LayoutDashboard,
   Truck,
@@ -18,7 +17,6 @@ import {
   Search,
   ChevronLeft,
   ChevronRight,
-  Barcode,
   Menu,
   X,
   SlidersHorizontal,
@@ -26,7 +24,8 @@ import {
   BarChart3,
 } from "lucide-react";
 import { Logo } from "@/components/layout/Logo";
-import { useWarehouseStore } from "@/store/warehouseStore";
+import { useStaffUser } from "@/store/staffSession";
+import { getWarehouse } from "@/lib/catalog";
 import { cn } from "@/lib/cn";
 
 interface NavSubItem {
@@ -43,40 +42,18 @@ interface NavSection {
 }
 
 const NAV_SECTIONS: NavSection[] = [
-  {
-    id: "dashboard",
-    label: "Dashboard",
-    icon: LayoutDashboard,
-    href: "/warehouse/dashboard",
-  },
-  {
-    id: "assignments",
-    label: "Staff Assignments",
-    icon: StaffAssignIcon,
-    href: "/warehouse/assignments",
-  },
+  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, href: "/warehouse/dashboard" },
+  { id: "fulfilment", label: "Fulfilment Board", icon: SlidersHorizontal, href: "/warehouse/fulfilment" },
+  { id: "team", label: "Team & Roles", icon: StaffAssignIcon, href: "/warehouse/assignments" },
   {
     id: "inventory",
     label: "Inventory",
     icon: Layers,
     subItems: [
       { label: "Overview", href: "/warehouse/inventory" },
+      { label: "Stock Adjustments", href: "/warehouse/inventory/adjustments" },
       { label: "Stock Movements", href: "/warehouse/inventory/movements" },
-      { label: "Adjustments", href: "/warehouse/inventory/adjustments" },
       { label: "Stock Take", href: "/warehouse/inventory/stock-take" },
-    ],
-  },
-  {
-    id: "picking-packing",
-    label: "Picking & Packing",
-    icon: SlidersHorizontal,
-    subItems: [
-      { label: "Overview", href: "/warehouse/picking-packing" },
-      { label: "Picking Queue", href: "/warehouse/picking/queue" },
-      { label: "Packing Queue", href: "/warehouse/packing/queue" },
-      { label: "Pick List", href: "/warehouse/picking/lists" },
-      { label: "Packing List", href: "/warehouse/packing/lists" },
-      { label: "Picking & Packing Monitor", href: "/warehouse/picking-packing/detail" },
     ],
   },
   {
@@ -84,7 +61,7 @@ const NAV_SECTIONS: NavSection[] = [
     label: "Quality",
     icon: ShieldCheck,
     subItems: [
-      { label: "Overview", href: "/warehouse/quality" },
+      { label: "QC Queue", href: "/warehouse/quality" },
       { label: "Rejected Items", href: "/warehouse/quality/rejected" },
       { label: "Quality Reports", href: "/warehouse/quality/reports" },
     ],
@@ -94,9 +71,19 @@ const NAV_SECTIONS: NavSection[] = [
     label: "Returns",
     icon: RotateCcw,
     subItems: [
-      { label: "Inspect & Approve", href: "/warehouse/returns/inspect-approve" },
-      { label: "Refund & Replacement", href: "/warehouse/returns/refund-replacement" },
+      { label: "Inspect Returns", href: "/warehouse/returns/inspect-approve" },
       { label: "Return Reports", href: "/warehouse/returns/reports" },
+    ],
+  },
+  {
+    id: "courier",
+    label: "Courier Handover",
+    icon: Truck,
+    subItems: [
+      { label: "Handover", href: "/warehouse/courier" },
+      { label: "Delivery Partners", href: "/warehouse/courier/partners" },
+      { label: "Courier Performance", href: "/warehouse/courier/performance" },
+      { label: "Handover Reports", href: "/warehouse/courier/reports" },
     ],
   },
   {
@@ -107,18 +94,6 @@ const NAV_SECTIONS: NavSection[] = [
       { label: "Open Exceptions", href: "/warehouse/exceptions/open" },
       { label: "Exception Triage", href: "/warehouse/exceptions" },
       { label: "Exception Reports", href: "/warehouse/exceptions/reports" },
-    ],
-  },
-  {
-    id: "courier",
-    label: "Courier Handover",
-    icon: Truck,
-    subItems: [
-      { label: "Courier Handover", href: "/warehouse/courier" },
-      { label: "Handover Queue", href: "/warehouse/courier/queue" },
-      { label: "Dispatched Orders", href: "/warehouse/courier/dispatched" },
-      { label: "Courier Partners", href: "/warehouse/courier/partners" },
-      { label: "Handover Reports", href: "/warehouse/courier/reports" },
     ],
   },
   {
@@ -137,10 +112,10 @@ const NAV_SECTIONS: NavSection[] = [
     label: "Reports",
     icon: BarChart3,
     subItems: [
-      { label: "Operational Reports", href: "/warehouse/reports/operational" },
       { label: "Reports Overview", href: "/warehouse/reports" },
+      { label: "Operational Reports", href: "/warehouse/reports/operational" },
       { label: "Performance Reports", href: "/warehouse/reports/performance" },
-      { label: "Audit Logs", href: "/warehouse/reports/audit-logs" },
+      { label: "Audit Log", href: "/warehouse/reports/audit-logs" },
     ],
   },
 ];
@@ -160,14 +135,8 @@ export function WarehouseManagerShell({
 }) {
   const displayTitle = pageTitle || title;
   const pathname = usePathname();
-  const router = useRouter();
-  const [mounted, setMounted] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   // Accordion state: automatically expand the section that matches current pathname
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(() => {
@@ -196,27 +165,11 @@ export function WarehouseManagerShell({
     }));
   };
 
-  const {
-    activeFacility,
-    currentUser,
-    authenticatedRole,
-    availableFacilities,
-    switchFacility,
-    logoutWarehouse,
-  } = useWarehouseStore();
-
-  const isCourierRoute = Boolean(pathname?.startsWith("/warehouse/courier"));
-  const isAllowedManagerOrCourier = isCourierRoute
-    ? authenticatedRole === "courier_operator" ||
-      authenticatedRole === "manager" ||
-      authenticatedRole === "supervisor"
-    : authenticatedRole === "manager" || authenticatedRole === "supervisor";
-
-  if (mounted && !isAllowedManagerOrCourier) {
-    return <WarehouseRoleLoginView roleSlug={isCourierRoute ? "courier" : "manager"} inlineGate />;
-  }
+  const me = useStaffUser("warehouse");
+  const warehouseName = getWarehouse(me?.warehouseId ?? "wh-cbe-01")?.name ?? "Warehouse";
 
   return (
+    <StaffGate portal="warehouse">
     <div className="h-screen w-full overflow-hidden bg-[#F0F2F5] text-[#17231E] flex font-sans">
       {/* ── 1. Full-Height Dark Green Sidebar (Matches Reference 1:1) ── */}
       <aside
@@ -360,19 +313,7 @@ export function WarehouseManagerShell({
         <div className="p-3 border-t border-white/10 bg-[#022620]">
           {!collapsed ? (
             <div className="flex items-center justify-between px-1">
-              <div className="flex items-center gap-2.5 truncate">
-                <div className="w-8 h-8 rounded-full bg-white/20 text-white font-bold flex items-center justify-center text-xs flex-shrink-0 border border-white/20">
-                  {currentUser.avatar}
-                </div>
-                <div className="truncate">
-                  <p className="text-xs font-bold text-white truncate leading-tight">
-                    {currentUser.name}
-                  </p>
-                  <p className="text-[10px] text-white/70 truncate leading-tight mt-0.5">
-                    {currentUser.role}
-                  </p>
-                </div>
-              </div>
+              <p className="truncate text-[11px] font-semibold text-white/70">{warehouseName}</p>
 
               <button
                 onClick={() => setCollapsed(true)}
@@ -384,9 +325,6 @@ export function WarehouseManagerShell({
             </div>
           ) : (
             <div className="flex flex-col items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-white/20 text-white font-bold flex items-center justify-center text-xs border border-white/20">
-                {currentUser.avatar}
-              </div>
               <button
                 onClick={() => setCollapsed(false)}
                 className="p-1 rounded-lg text-white/50 hover:text-white hover:bg-white/10 transition"
@@ -437,20 +375,10 @@ export function WarehouseManagerShell({
               />
             </div>
 
-            {/* Facility Selector */}
-            <div className="hidden sm:block">
-              <select
-                value={activeFacility.id}
-                onChange={(e) => switchFacility(e.target.value)}
-                className="text-xs font-bold text-[#033129] bg-[#EAF7EF] border border-[#C5F0DA] rounded-xl px-2.5 py-1.5 cursor-pointer focus:outline-none"
-              >
-                {availableFacilities.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.code} • {f.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {/* The manager's own warehouse (set on their staff account) */}
+            <span className="hidden sm:inline-flex text-xs font-bold text-[#033129] bg-[#EAF7EF] border border-[#C5F0DA] rounded-xl px-2.5 py-1.5">
+              {warehouseName}
+            </span>
 
             {/* Notification Bell with Badge 3 */}
             <button className="relative p-2 text-gray-500 hover:text-gray-800 rounded-xl hover:bg-gray-100 transition">
@@ -464,33 +392,7 @@ export function WarehouseManagerShell({
 
 
 
-            {/* Switch Role Login Hub */}
-            <Link
-              href="/warehouse/login"
-              className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold rounded-xl bg-[#033129] text-[#C6F04A] hover:bg-[#07563F] transition shadow-xs"
-              title="Open Separate Role Logins (Picker, Packer, QC, Inventory)"
-            >
-              <Barcode className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Role Logins</span>
-            </Link>
-
-            <button
-              type="button"
-              onClick={() => {
-                logoutWarehouse();
-                router.push("/warehouse/login");
-              }}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition cursor-pointer"
-              title="Sign out"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">Sign Out</span>
-            </button>
-
-            {/* User Avatar Circle */}
-            <div className="w-8 h-8 rounded-full bg-[#087A4A] text-white font-bold flex items-center justify-center text-xs flex-shrink-0 shadow-xs">
-              {currentUser.avatar}
-            </div>
+            <StaffBadge portal="warehouse" />
           </div>
         </header>
 
@@ -504,5 +406,6 @@ export function WarehouseManagerShell({
       </div>
 
     </div>
+    </StaffGate>
   );
 }

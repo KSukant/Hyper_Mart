@@ -302,7 +302,7 @@ export default function FulfilmentControlTowerPage() {
               <tr className="hover:bg-[#F7F7F0]/60">
                 <td className="py-3 px-4 font-mono text-[#6B756F]">14:22:10</td>
                 <td className="py-3 px-4 font-bold text-[#07563B]">
-                  <Link href="/portal/orders/ord-88219" className="hover:underline">
+                  <Link href="/portal/orders/HM-2026-10-000201" className="hover:underline">
                     HM-88219
                   </Link>
                 </td>
@@ -319,7 +319,7 @@ export default function FulfilmentControlTowerPage() {
               <tr className="hover:bg-[#F7F7F0]/60">
                 <td className="py-3 px-4 font-mono text-[#6B756F]">14:19:45</td>
                 <td className="py-3 px-4 font-bold text-[#07563B]">
-                  <Link href="/portal/orders/ord-1003287" className="hover:underline">
+                  <Link href="/portal/orders/HM-2026-10-000202" className="hover:underline">
                     HM1003287
                   </Link>
                 </td>
@@ -336,7 +336,7 @@ export default function FulfilmentControlTowerPage() {
               <tr className="hover:bg-[#F7F7F0]/60">
                 <td className="py-3 px-4 font-mono text-[#6B756F]">14:15:02</td>
                 <td className="py-3 px-4 font-bold text-[#07563B]">
-                  <Link href="/portal/orders/ord-1003286" className="hover:underline">
+                  <Link href="/portal/orders/HM-2026-10-000203" className="hover:underline">
                     HM1003286
                   </Link>
                 </td>

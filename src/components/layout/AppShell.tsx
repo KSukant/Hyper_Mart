@@ -14,6 +14,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isLandingOrEnterprise =
     pathname === "/" ||
     pathname?.startsWith("/admin") ||
+    pathname?.startsWith("/login") ||
     pathname?.startsWith("/portal") ||
     pathname?.startsWith("/delivery-partner") ||
     pathname?.startsWith("/warehouse");

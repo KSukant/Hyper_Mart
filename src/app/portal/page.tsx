@@ -16,12 +16,11 @@ import {
   TrendingUp,
   Calendar,
 } from "lucide-react";
-import { useAdminStore } from "@/store/adminStore";
 import { usePortalStore } from "@/store/portalStore";
+import { LiveFlowStrip } from "@/components/hub/LiveFlowStrip";
 import { cn } from "@/lib/cn";
 
 export default function OperationsDashboardPage() {
-  const { currentUser } = useAdminStore();
   const { activeFacility } = usePortalStore();
 
   const kpis = [
@@ -101,6 +100,8 @@ export default function OperationsDashboardPage() {
           </div>
         </div>
       </div>
+
+      <LiveFlowStrip />
 
       {/* ── 2. Top KPI Cards Grid (6 Metric Cards) ── */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6 lg:gap-4">

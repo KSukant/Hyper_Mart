@@ -228,7 +228,7 @@ export default function CustomerProfilePage() {
                 </td>
                 <td className="py-3 px-4 text-right">
                   <Link
-                    href="/portal/orders/ord-88219"
+                    href="/portal/orders/HM-2026-10-000201"
                     className="text-[#07563B] hover:underline font-semibold"
                   >
                     Inspect
@@ -248,7 +248,7 @@ export default function CustomerProfilePage() {
                 </td>
                 <td className="py-3 px-4 text-right">
                   <Link
-                    href="/portal/orders/ord-88219"
+                    href="/portal/orders/HM-2026-10-000201"
                     className="text-[#07563B] hover:underline font-semibold"
                   >
                     Inspect

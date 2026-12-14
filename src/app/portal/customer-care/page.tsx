@@ -474,7 +474,7 @@ export default function CustomerCareDeskPage() {
                 Active Order Context
               </h4>
               <Link
-                href="/portal/orders/ord-1003287"
+                href="/portal/orders/HM-2026-10-000202"
                 className="text-[#07563B] hover:underline font-mono font-bold text-[11px]"
               >
                 {activeTicket.orderNumber}

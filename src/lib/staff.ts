@@ -163,3 +163,22 @@ export const can = (member: StaffMember | null | undefined, permission: Permissi
   !!member && member.active && ROLES[member.role].permissions.includes(permission);
 
 export const portalOf = (member: StaffMember) => ROLES[member.role].portal;
+
+/** Which pages inside its own portal a role may open. Anything not listed is open to every role of that portal. */
+const ROUTE_RULES: { prefix: string; roles: StaffRole[] }[] = [
+  // Admin: the catalogue manager runs the catalogue; only the super admin manages staff, settings and audit.
+  { prefix: "/admin/users", roles: ["super_admin"] },
+  { prefix: "/admin/settings", roles: ["super_admin"] },
+  { prefix: "/admin/audit", roles: ["super_admin"] },
+  { prefix: "/admin/reports", roles: ["super_admin"] },
+  // Warehouse: floor staff work only in their own workspace; the manager runs everything else.
+  { prefix: "/warehouse/worker", roles: ["picker", "packer", "quality_checker", "inventory_officer"] },
+  { prefix: "/warehouse", roles: ["warehouse_manager"] },
+];
+
+export function canOpen(member: StaffMember, pathname: string): boolean {
+  const rule = ROUTE_RULES.find((r) => pathname === r.prefix || pathname.startsWith(`${r.prefix}/`));
+  return !rule || rule.roles.includes(member.role);
+}
+
+export const staffOfPortal = (staff: StaffMember[], portal: StaffPortal) => staff.filter((s) => ROLES[s.role].portal === portal);

@@ -10,10 +10,12 @@ import {
   LogOut,
 } from 'lucide-react';
 import { useDeliveryStore } from '@/store/deliveryStore';
+import { useStaffUser } from '@/store/staffSession';
 import { MOCK_PARTNER } from '@/mocks/deliveryData';
 
 export default function ProfileAndHelpPage() {
   const { partnerStatus, route, tasks } = useDeliveryStore();
+  const me = useStaffUser('delivery');
   const completedCount = tasks.filter((t) => t.status === 'delivered').length;
 
   return (
@@ -34,12 +36,12 @@ export default function ProfileAndHelpPage() {
         </div>
         <div className="flex-1 text-center sm:text-left">
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-            <h2 className="font-display font-black text-xl text-gray-900">{MOCK_PARTNER.name}</h2>
+            <h2 className="font-display font-black text-xl text-gray-900">{me?.name}</h2>
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
               Verified Partner
             </span>
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-mono">
-              {MOCK_PARTNER.employeeId}
+              {me?.employeeId}
             </span>
           </div>
           <p className="text-xs text-gray-500 mt-1">

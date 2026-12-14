@@ -13,7 +13,6 @@ import {
   RotateCcw,
   FileText,
   Repeat,
-  FastForward,
   XCircle,
   HelpCircle,
   ShieldCheck,
@@ -34,6 +33,7 @@ import {
 } from "lucide-react";
 import type { OrderStatus } from "@/types";
 import { TaskPage } from "@/components/layout/TaskPage";
+import { OrderLiveStatus } from "@/components/hub/OrderLiveStatus";
 import { ProductArt } from "@/components/product/ProductArt";
 import {
   Pill,
@@ -322,6 +322,7 @@ function OrderView() {
           )}
         </div>
       )}
+      <OrderLiveStatus o={o} />
 
       {isElectronicsDemo && electronicsProduct && electronicsLine ? (
         /* Screen 9 Electronics Order View */
@@ -1295,6 +1296,7 @@ function OrderView() {
             </span>
           )}
               </div>
+              <OrderLiveStatus o={o} />
 
               {/* Cancelled Alert Banner */}
               {o.status === "cancelled" && (

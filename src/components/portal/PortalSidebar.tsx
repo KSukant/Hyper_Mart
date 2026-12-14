@@ -27,6 +27,9 @@ import {
 } from 'lucide-react';
 import { Logo } from '@/components/layout/Logo';
 import { usePortalContextStore } from '@/store/portalContextStore';
+import { useHub } from '@/store/hub';
+import { useStaffUser } from '@/store/staffSession';
+import { ROLES } from '@/lib/staff';
 import type { EnterprisePortal } from '@/types/security';
 
 interface NavItem {
@@ -117,6 +120,22 @@ const OPERATIONS_NAV_GROUPS: NavGroup[] = [
   },
 ];
 
+/** Sidebar counts that come from the shared hub; an empty string hides the badge. */
+function useLiveBadges(): Record<string, string> {
+  const returns = useHub((s) => s.returns);
+  const refunds = useHub((s) => s.refunds);
+  const cod = useHub((s) => s.cod);
+  const orders = useHub((s) => s.orders);
+  const n = (x: number) => (x ? String(x) : '');
+  return {
+    'returns-refunds': n(returns.filter((r) => r.status === 'requested' || r.status === 'approved').length),
+    'refund-processing': n(refunds.filter((r) => r.status === 'pending').length),
+    'cod-settlement': n(cod.filter((c) => c.status === 'deposited').length),
+    'orders-stream': n(orders.filter((o) => o.fulfilment.stage === 'awaiting_release').length),
+    'returns-movement': n(returns.filter((r) => !['rejected', 'inspected_fail', 'refunded'].includes(r.status)).length),
+  };
+}
+
 export const PortalSidebar: React.FC = () => {
   const pathname = usePathname();
   const { activePortal, session } = usePortalContextStore();
@@ -147,6 +166,8 @@ export const PortalSidebar: React.FC = () => {
 
   const portalInfo = getPortalTitle();
   const navGroups = getNavGroups();
+  const me = useStaffUser(activePortal);
+  const liveBadges = useLiveBadges();
 
   return (
     <aside
@@ -214,7 +235,7 @@ export const PortalSidebar: React.FC = () => {
                         <span className="truncate">{item.label}</span>
                       </div>
 
-                      {item.badge && (
+                      {(item.id in liveBadges ? liveBadges[item.id] : item.badge) && (
                         <span
                           className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-tight flex-shrink-0 ${
                             isActive
@@ -222,7 +243,7 @@ export const PortalSidebar: React.FC = () => {
                               : item.badgeColor || 'bg-[#0C4A30] text-[#A6CDB6]'
                           }`}
                         >
-                          {item.badge}
+                          {item.id in liveBadges ? liveBadges[item.id] : item.badge}
                         </span>
                       )}
                     </Link>
@@ -244,7 +265,7 @@ export const PortalSidebar: React.FC = () => {
           <span className="text-[10px] text-emerald-400 font-mono">v3.4.1</span>
         </div>
         <p className="text-[10px] leading-relaxed text-[#81AB95]">
-          Active Context: <strong className="text-white">{portalInfo.role}</strong>
+          Active Context: <strong className="text-white">{me ? ROLES[me.role].label : portalInfo.role}</strong>
         </p>
         <div className="flex items-center justify-between pt-1 text-[9px] text-[#5C856F] uppercase tracking-wider font-mono">
           <span>TLS 1.3 256-BIT</span>

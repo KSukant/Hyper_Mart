@@ -4,6 +4,7 @@ import React from "react";
 import { PackageSearch, RotateCcw } from "lucide-react";
 import type { Product } from "@/types";
 import { GroceryProductCard } from "./GroceryProductCard";
+import { RevealGrid } from "@/components/shared/RevealGrid";
 
 interface GroceryProductGridProps {
   products: Product[];
@@ -40,11 +41,11 @@ export function GroceryProductGrid({
   }
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-4">
+    <RevealGrid columns={5} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3 sm:gap-4">
       {products.map((product) => (
         <GroceryProductCard key={product.id} product={product} />
       ))}
-    </div>
+    </RevealGrid>
   );
 }
 

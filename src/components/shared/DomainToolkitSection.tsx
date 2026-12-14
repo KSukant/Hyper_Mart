@@ -1,11 +1,12 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
 import * as Icons from "lucide-react";
-import { ArrowRight, Info, Sparkles } from "lucide-react";
+import { ArrowRight, ChevronRight, Info } from "lucide-react";
+import { motion } from "framer-motion";
 import type { Department } from "@/types";
 import { DOMAIN_COLOR_SETS } from "@/lib/domainThemes";
+import { DomainFeatureCard, type SidebarFeatureCard } from "./DomainFacetSidebar";
 
 export interface PromiseToolItem {
   readonly icon: string;
@@ -23,186 +24,158 @@ interface DomainToolkitSectionProps {
   domain: Department;
   heading: string;
   items: readonly PromiseToolItem[];
+  /** @deprecated repeated the promise items; no longer rendered. */
   highlights?: readonly DomainHighlightPillar[];
   infoNote?: string;
   onItemClick?: (title: string) => void;
-  sideCard: {
-    badge: string;
-    title: string;
-    text: string;
-    ctaLabel: string;
-    ctaHref?: string;
-    onCtaClick?: () => void;
-  };
+  /** Rendered once, inside this section. Omit when the card lives elsewhere on the page. */
+  sideCard?: SidebarFeatureCard;
+  /** checklist = Food, fitting = Fashion, rituals = Beauty. */
+  variant: "checklist" | "fitting" | "rituals";
+  eyebrow?: string;
 }
 
 const iconFor = (name: string) =>
   (Icons as unknown as Record<string, Icons.LucideIcon>)[name] ?? Icons.ShieldCheck;
 
-/**
- * Interactive Domain Guarantee Studio & Highlights anchored neatly across the main catalog column.
- * On desktop, spans full main column width smoothly (since sideCard lives in the Left Facet Sidebar);
- * on mobile/tablet, renders sideCard right underneath for full parity.
- */
+const rise = (i: number) => ({
+  initial: { opacity: 0, y: 12 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true, margin: "0px 0px -40px 0px" },
+  transition: { duration: 0.35, delay: i * 0.05 },
+});
+
+/** The department's tools and promises, shown once, after the products. */
 export function DomainToolkitSection({
   domain,
   heading,
   items,
-  highlights,
   infoNote,
   onItemClick,
   sideCard,
+  variant,
+  eyebrow,
 }: DomainToolkitSectionProps) {
   const palette = DOMAIN_COLOR_SETS[domain];
 
-  return (
-    <div id="tools" className="scroll-mt-[calc(var(--header-h)+14px)] space-y-4">
-      <div
-        className="rounded-2xl border p-4 sm:p-5 shadow-2xs flex flex-col gap-3.5"
-        style={{
-          backgroundColor: palette.bandBg,
-          borderColor: palette.cardBorder,
-          borderTopWidth: "4px",
-          borderTopColor: palette.secondary,
-        }}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3
-            className="font-display font-black text-base"
-            style={{ color: palette.darkSurface }}
-          >
+  if (variant === "checklist") {
+    return (
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="rounded-2xl border bg-white p-4 sm:p-5" style={{ borderColor: palette.cardBorder }}>
+          <h2 className="text-base font-display font-black sm:text-lg" style={{ color: palette.darkSurface }}>
             {heading}
-          </h3>
-          <span
-            className="rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider"
-            style={{ backgroundColor: palette.tertiary, color: palette.tertiaryText }}
-          >
-            Interactive Guides
-          </span>
+          </h2>
+          <ul className="mt-3 grid grid-cols-1 gap-1 sm:grid-cols-2">
+            {items.map((item, i) => {
+              const Icon = iconFor(item.icon);
+              return (
+                <motion.li key={item.title} {...rise(i)}>
+                  <button
+                    type="button"
+                    onClick={() => onItemClick?.(item.title)}
+                    className="group flex w-full cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 text-left transition hover:bg-neutral-50"
+                  >
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full" style={{ backgroundColor: palette.primaryTint, color: palette.primary }}>
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-extrabold text-ink">{item.title}</span>
+                      <span className="block text-xs text-muted">{item.text}</span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-neutral-400 transition-transform group-hover:translate-x-0.5" />
+                  </button>
+                </motion.li>
+              );
+            })}
+          </ul>
+          {infoNote && (
+            <p className="mt-3 flex items-start gap-2 border-t pt-3 text-xs font-medium text-muted" style={{ borderColor: palette.cardBorder }}>
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" style={{ color: palette.secondary }} />
+              {infoNote}
+            </p>
+          )}
         </div>
+        {sideCard && <DomainFeatureCard domain={domain} card={sideCard} className="p-5 sm:p-6" />}
+      </div>
+    );
+  }
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
-          {items.map((item) => {
+  if (variant === "fitting") {
+    return (
+      <div className="border-t pt-8" style={{ borderColor: palette.cardBorder }}>
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            {eyebrow && (
+              <span className="text-[11px] font-black uppercase tracking-[0.2em]" style={{ color: palette.secondary }}>
+                {eyebrow}
+              </span>
+            )}
+            <h2 className="mt-1 text-2xl font-display font-black tracking-tight sm:text-3xl" style={{ color: palette.darkSurface }}>
+              {heading}
+            </h2>
+          </div>
+          {infoNote && <p className="max-w-md text-xs italic text-muted">{infoNote}</p>}
+        </div>
+        <ol className="mt-6 grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-3 lg:grid-cols-5">
+          {items.map((item, i) => (
+            <motion.li key={item.title} {...rise(i)}>
+              <button type="button" onClick={() => onItemClick?.(item.title)} className="group flex w-full cursor-pointer flex-col gap-1.5 border-t-2 pt-3 text-left" style={{ borderColor: palette.primary }}>
+                <span className="text-xs font-black tabular-nums" style={{ color: palette.tertiary }}>
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <span className="text-base font-display font-extrabold leading-tight text-ink">{item.title}</span>
+                <span className="text-xs text-muted">{item.text}</span>
+                <span className="mt-1 inline-flex items-center gap-1 text-xs font-extrabold" style={{ color: palette.primary }}>
+                  Open
+                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+                </span>
+              </button>
+            </motion.li>
+          ))}
+        </ol>
+      </div>
+    );
+  }
+
+  // rituals
+  return (
+    <div className="flex flex-col gap-4">
+      <h2 className="text-center text-xl font-display font-black sm:text-2xl" style={{ color: palette.primary }}>
+        {heading}
+      </h2>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)]">
+        {sideCard && <DomainFeatureCard domain={domain} card={sideCard} className="rounded-3xl p-5 sm:p-6" />}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {items.map((item, i) => {
             const Icon = iconFor(item.icon);
             return (
-              <button
+              <motion.button
                 key={item.title}
                 type="button"
                 onClick={() => onItemClick?.(item.title)}
-                className="group flex flex-col justify-between gap-2 rounded-xl border p-3 text-left transition hover:-translate-y-0.5 hover:shadow-xs cursor-pointer"
-                style={{
-                  backgroundColor: palette.cardBg,
-                  borderColor: palette.cardBorder,
-                }}
+                {...rise(i)}
+                className="group flex cursor-pointer flex-col items-center gap-2 rounded-3xl border bg-white px-3 py-4 text-center transition-shadow hover:shadow-md"
+                style={{ borderColor: palette.cardBorder }}
               >
                 <span
-                  className="grid h-8 w-8 place-items-center rounded-lg transition-transform group-hover:scale-105"
-                  style={{ backgroundColor: palette.primaryTint, color: palette.primary }}
+                  className="grid h-12 w-12 place-items-center rounded-full transition-transform duration-300 group-hover:rotate-6 group-hover:scale-110"
+                  style={{ background: `linear-gradient(135deg, ${palette.tertiaryTint}, ${palette.primaryTint})`, color: palette.primary }}
                 >
-                  <Icon className="h-4 w-4" />
+                  <Icon className="h-5 w-5" />
                 </span>
-                <div>
-                  <span className="block text-xs font-extrabold text-ink leading-snug">
-                    {item.title}
-                  </span>
-                  <span className="block text-[11px] text-muted leading-tight mt-0.5">
-                    {item.text}
-                  </span>
-                </div>
-              </button>
+                <span className="text-xs font-extrabold leading-tight text-ink">{item.title}</span>
+                <span className="text-[11px] leading-tight text-muted">{item.text}</span>
+              </motion.button>
             );
           })}
         </div>
-
-        {highlights && highlights.length > 0 && (
-          <div
-            className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl p-3 border"
-            style={{
-              backgroundColor: palette.railBg,
-              borderColor: palette.cardBorder,
-            }}
-          >
-            {highlights.map((pillar) => {
-              const PIcon = iconFor(pillar.icon);
-              return (
-                <div key={pillar.title} className="flex items-center gap-2.5">
-                  <span
-                    className="grid h-8 w-8 place-items-center rounded-lg shrink-0"
-                    style={{
-                      backgroundColor: palette.primary,
-                      color: "#FFFFFF",
-                    }}
-                  >
-                    <PIcon className="w-4 h-4 stroke-[2.2]" />
-                  </span>
-                  <div>
-                    <p className="text-xs font-extrabold" style={{ color: palette.primary }}>
-                      {pillar.title}
-                    </p>
-                    <p className="text-[11px] text-muted">{pillar.subtitle}</p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {infoNote && (
-          <div
-            className="flex items-start gap-2 rounded-xl px-3 py-2 text-xs font-medium border"
-            style={{
-              backgroundColor: palette.softBg,
-              borderColor: palette.cardBorder,
-              color: palette.primary,
-            }}
-          >
-            <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: palette.secondary }} />
-            <span>{infoNote}</span>
-          </div>
-        )}
       </div>
-
-      {/* Mobile/Tablet Highlight CTA Card (desktop renders this in the Left Sidebar Workbench) */}
-      <div
-        className="lg:hidden flex flex-col justify-between gap-3 rounded-2xl p-5 text-white shadow-sm border"
-        style={{
-          backgroundColor: palette.darkSurface,
-          borderColor: palette.primary,
-        }}
-      >
-        <div>
-          <span
-            className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider"
-            style={{ backgroundColor: "rgba(255,255,255,0.12)", color: palette.tertiary }}
-          >
-            <Sparkles className="w-3 h-3" />
-            {sideCard.badge}
-          </span>
-          <h3 className="mt-2.5 text-base font-display font-extrabold">{sideCard.title}</h3>
-          <p className="mt-1 text-xs text-white/85 leading-relaxed">{sideCard.text}</p>
-        </div>
-
-        {sideCard.ctaHref ? (
-          <Link
-            href={sideCard.ctaHref}
-            className="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black transition hover:opacity-95"
-            style={{ backgroundColor: palette.tertiary, color: palette.tertiaryText }}
-          >
-            <span>{sideCard.ctaLabel}</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        ) : (
-          <button
-            type="button"
-            onClick={sideCard.onCtaClick}
-            className="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black transition hover:opacity-95 cursor-pointer"
-            style={{ backgroundColor: palette.tertiary, color: palette.tertiaryText }}
-          >
-            <span>{sideCard.ctaLabel}</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        )}
-      </div>
+      {infoNote && (
+        <p className="mx-auto flex max-w-2xl items-start gap-2 text-center text-xs font-medium text-muted">
+          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" style={{ color: palette.secondary }} />
+          {infoNote}
+        </p>
+      )}
     </div>
   );
 }

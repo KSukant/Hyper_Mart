@@ -1,12 +1,9 @@
 "use client";
 
 import React, { useMemo, useState, useEffect } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   SlidersHorizontal,
-  Sparkles,
-  Ruler,
   SearchX,
   ChevronDown,
 } from "lucide-react";
@@ -28,9 +25,12 @@ import { DomainActiveFilterPills } from "@/components/shared/DomainActiveFilterP
 import { DomainStoreLayout } from "@/components/shared/DomainStoreLayout";
 import { DomainAisleNavigator } from "@/components/shared/DomainAisleNavigator";
 import { DomainBrandsBar } from "@/components/shared/DomainBrandsBar";
-import { DomainCompactHeaderBanner } from "@/components/shared/DomainCompactHeaderBanner";
 import { DomainToolkitSection } from "@/components/shared/DomainToolkitSection";
-import { DomainFacetSidebar, type FacetGroup } from "@/components/shared/DomainFacetSidebar";
+import type { FacetGroup } from "@/components/shared/DomainFacetSidebar";
+import { DomainFacetDropdownBar } from "@/components/shared/DomainFacetDropdownBar";
+import { FashionMasthead } from "@/components/shared/DomainMastheads";
+import { RevealGrid } from "@/components/shared/RevealGrid";
+import { getProductPhotoSrc } from "@/components/product/ProductArt";
 import { scrollToSectionId } from "@/lib/scroll";
 import { useDomainParams } from "@/lib/useDomainParams";
 import { FashionProductCard } from "./FashionProductCard";
@@ -318,106 +318,92 @@ export function FashionAtelierView() {
     }));
   }, [contextualForOptions, allFashion, swatchLookup, getParam, setParam]);
 
+  const collage = useMemo(() => {
+    const withPhoto = allFashion.filter((p) => getProductPhotoSrc(p));
+    const seen = new Set<string>();
+    const picks: Product[] = [];
+    for (const p of withPhoto) {
+      const top = topCategoryOf(p)?.id ?? p.categoryId;
+      if (seen.has(top)) continue;
+      seen.add(top);
+      picks.push(p);
+      if (picks.length === 3) break;
+    }
+    for (const p of withPhoto) {
+      if (picks.length === 3) break;
+      if (!picks.includes(p)) picks.push(p);
+    }
+    return picks;
+  }, [allFashion]);
+
+  const rentableActive = getParam("rentable") === "1";
+
   return (
     <DomainStoreLayout
       domain="fashion"
-      totalCount={allFashion.length}
       heroSlot={
-        <DomainCompactHeaderBanner
-          domain="fashion"
+        <FashionMasthead
           deliveryNote={`2–3 days · ${city.name}`}
-          searchPlaceholder="Filter kurta, silk saree, denim, footwear..."
-          searchQuery={q}
-          onSearchChange={(val) => {
-            setQ(val);
-            if (!val.trim() && getParam("q")) setParam("q", null);
+          collage={collage}
+          search={{
+            placeholder: "Search kurta, silk saree, denim, footwear...",
+            value: q,
+            onChange: (val) => {
+              setQ(val);
+              if (!val.trim() && getParam("q")) setParam("q", null);
+            },
+            onSubmit: (val) => {
+              setParam("q", val.trim() || null);
+              scrollToSectionId("catalog");
+            },
+            onClear: () => {
+              if (getParam("q")) setParam("q", null);
+            },
+            suggestions: SUGGESTED_SEARCHES,
+            onSuggestionPick: (term) => {
+              setParam("q", term);
+              scrollToSectionId("catalog");
+            },
           }}
-          onSearchSubmit={(val) => {
-            setParam("q", val.trim() || null);
-            scrollToSectionId("catalog");
-          }}
-          onClearSearch={() => {
-            if (getParam("q")) setParam("q", null);
-          }}
-          suggestions={SUGGESTED_SEARCHES}
-          onSuggestionPick={(term) => {
-            setParam("q", term);
-            scrollToSectionId("catalog");
-          }}
-          actionsSlot={
-            <>
-              <button
-                type="button"
-                onClick={() => {
-                  setParam("rentable", getParam("rentable") === "1" ? null : "1");
-                  scrollToSectionId("catalog");
-                }}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-black transition cursor-pointer shadow-xs",
-                  getParam("rentable") === "1"
-                    ? "bg-[#FDF4E3] text-[#4A2B09] ring-2 ring-[#D99B26]"
-                    : "bg-[#D99B26] hover:bg-[#eab03e] text-[#4A2B09]"
-                )}
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Rentable Outfits</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setFashionModal("fit")}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 px-3 py-2 text-xs font-bold text-white transition cursor-pointer"
-              >
-                <Ruler className="w-3.5 h-3.5 text-[#D99B26]" />
-                <span>Check Fit</span>
-              </button>
-            </>
-          }
-        />
-      }
-      aislesSlot={
-        <DomainAisleNavigator
-          domain="fashion"
-          categories={fashionCategories}
-          products={allFashion}
-          selectedCategoryId={selCat}
-          onSelectCategory={(id) => setParam("c", id)}
-          countsByCategory={countsByCategory}
-          scrollToCatalogOnSelect
-        />
-      }
-      sidebarSlot={
-        <DomainFacetSidebar
-          domain="fashion"
-          groups={fashionSidebarGroups}
-          activeCount={activePills.length}
-          onClearAll={clearAllParams}
-          totalMatching={filteredProducts.length}
-          totalCatalog={allFashion.length}
-          unitLabel="styles"
-          featureCard={{
+          feature={{
             badge: "Occasion Rental",
             title: page.sidePanel.title,
             text: page.sidePanel.text,
             ctaLabel: page.sidePanel.cta.label,
-            onCtaClick: () => {
-              setParam("rentable", "1");
+            active: rentableActive,
+            onCta: () => {
+              setParam("rentable", rentableActive ? null : "1");
               scrollToSectionId("catalog");
             },
           }}
         />
       }
+      aislesSlot={
+        <div className="mx-auto w-full max-w-[1680px] px-4 sm:px-6 lg:px-8 pt-5">
+          <DomainAisleNavigator
+            domain="fashion"
+            variant="tiles"
+            categories={fashionCategories}
+            products={allFashion}
+            selectedCategoryId={selCat}
+            onSelectCategory={(id) => setParam("c", id)}
+            countsByCategory={countsByCategory}
+            scrollToCatalogOnSelect
+          />
+        </div>
+      }
       catalogSlot={
         <div id="fashion-catalog" className="flex flex-col gap-3">
-          <div className="sticky top-[calc(var(--header-h)+8px)] z-20 flex flex-wrap items-center justify-between gap-2 py-2 px-3.5 rounded-xl border border-[#D9B6D3] bg-[#F3E2F0]/95 backdrop-blur-md shadow-2xs">
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0">
+          <div className="sticky top-[calc(var(--header-h)+8px)] z-20 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#D9B6D3] bg-[#FCF7FB]/95 px-3 py-2 shadow-2xs backdrop-blur-md">
+            <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto no-scrollbar lg:overflow-visible">
               <button
                 type="button"
                 onClick={() => setIsFilterOpen(true)}
                 className={cn(
-                  "lg:hidden inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold border transition cursor-pointer",
+                  "lg:hidden inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold border transition cursor-pointer",
                   activeDefs.length > 0
                     ? "bg-[#6B2E5F] text-white border-[#6B2E5F]"
-                    : "bg-[#FCF7FB] text-[#1C1917] border-[#D9B6D3] hover:border-[#6B2E5F]/50"
+                    : "bg-white text-[#1C1917] border-[#D9B6D3] hover:border-[#6B2E5F]/50"
                 )}
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -429,7 +415,7 @@ export function FashionAtelierView() {
                 )}
               </button>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 lg:hidden">
                 {["women", "men", "kids"].map((g) => {
                   const active = getParam("gender") === g;
                   return (
@@ -438,41 +424,31 @@ export function FashionAtelierView() {
                       type="button"
                       onClick={() => setParam("gender", active ? null : g)}
                       className={cn(
-                        "rounded-lg px-2.5 py-1.5 text-xs font-bold border capitalize transition cursor-pointer whitespace-nowrap",
+                        "rounded-full px-3 py-1.5 text-xs font-bold border capitalize transition cursor-pointer whitespace-nowrap",
                         active
                           ? "bg-[#6B2E5F] text-white border-[#6B2E5F]"
-                          : "bg-[#FCF7FB] text-[#1C1917] border-[#D9B6D3] hover:border-[#6B2E5F]/50"
+                          : "bg-white text-[#1C1917] border-[#D9B6D3] hover:border-[#6B2E5F]/50"
                       )}
                     >
                       {g}
                     </button>
                   );
                 })}
-                <button
-                  type="button"
-                  onClick={() => setParam("rentable", getParam("rentable") === "1" ? null : "1")}
-                  className={cn(
-                    "rounded-lg px-2.5 py-1.5 text-xs font-bold border transition cursor-pointer whitespace-nowrap",
-                    getParam("rentable") === "1"
-                      ? "bg-[#6B2E5F] text-white border-[#6B2E5F]"
-                      : "bg-[#FCF7FB] text-[#1C1917] border-[#D9B6D3] hover:border-[#6B2E5F]/50"
-                  )}
-                >
-                  Rentable Only
-                </button>
               </div>
+
+              <DomainFacetDropdownBar domain="fashion" groups={fashionSidebarGroups} className="hidden lg:flex" />
             </div>
 
             <div className="flex items-center gap-2 shrink-0 ml-auto">
               <span className="text-xs font-bold text-[#6B2E5F] hidden sm:inline whitespace-nowrap">
-                Showing {filteredProducts.length} of {allFashion.length} styles
+                {filteredProducts.length} of {allFashion.length} styles
               </span>
               <label className="relative shrink-0">
                 <span className="sr-only">Sort by</span>
                 <select
                   value={sortParam}
                   onChange={(e) => setParam("sort", e.target.value === "featured" ? null : e.target.value)}
-                  className="h-8 appearance-none rounded-lg border border-[#D9B6D3] bg-[#FCF7FB] pl-2.5 pr-7 text-xs font-bold text-[#1C1917] outline-none cursor-pointer"
+                  className="h-8 appearance-none rounded-full border border-[#D9B6D3] bg-white pl-3 pr-7 text-xs font-bold text-[#1C1917] outline-none cursor-pointer"
                 >
                   {SORT_OPTIONS.map((s) => (
                     <option key={s.value} value={s.value}>
@@ -503,42 +479,29 @@ export function FashionAtelierView() {
               }
             />
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-4">
+            <RevealGrid columns={4} className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3 sm:gap-5">
               {filteredProducts.map((p) => (
                 <FashionProductCard key={p.id} product={p} />
               ))}
-            </div>
+            </RevealGrid>
           )}
         </div>
       }
       toolsSlot={
         <DomainToolkitSection
           domain="fashion"
-          heading="Fit, Fabric & True-Colour Tools"
+          variant="fitting"
+          eyebrow="The fitting room"
+          heading="Fit, fabric & true colour"
           items={page.promiseStrip}
-          highlights={[
-            { icon: "Palette", title: "True-Colour Proof", subtitle: "Daylight studio accuracy" },
-            { icon: "Shirt", title: "Fabric & GSM Spec", subtitle: "Softness & weave listed" },
-            { icon: "Ruler", title: "7-Day Size Swap", subtitle: "Free size & colour exchange" },
-          ]}
           infoNote={page.infoBar}
           onItemClick={handlePromiseClick}
-          sideCard={{
-            badge: "Occasion Rental",
-            title: page.sidePanel.title,
-            text: page.sidePanel.text,
-            ctaLabel: page.sidePanel.cta.label,
-            onCtaClick: () => {
-              setParam("rentable", "1");
-              scrollToSectionId("catalog");
-            },
-          }}
         />
       }
       brandsSlot={
         <DomainBrandsBar
           domain="fashion"
-          title="Houses"
+          title="Shop by house"
           exploreHref="/search?department=fashion"
           brands={brands.map((b) => b.name)}
           selectedBrand={getParam("brand")}

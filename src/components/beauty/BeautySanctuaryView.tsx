@@ -1,12 +1,9 @@
 "use client";
 
 import React, { useMemo, useState, useEffect } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   SlidersHorizontal,
-  Sparkles,
-  Droplet,
   SearchX,
   ChevronDown,
 } from "lucide-react";
@@ -16,7 +13,6 @@ import {
   productsInCity,
   topCategoryOf,
   brandName,
-  brandsInDepartment,
   getStock,
   getProductById,
   countDepartmentCategories,
@@ -28,10 +24,11 @@ import { EmptyState, btn } from "@/components/ui/primitives";
 import { DomainActiveFilterPills } from "@/components/shared/DomainActiveFilterPills";
 import { DomainStoreLayout } from "@/components/shared/DomainStoreLayout";
 import { DomainAisleNavigator } from "@/components/shared/DomainAisleNavigator";
-import { DomainBrandsBar } from "@/components/shared/DomainBrandsBar";
-import { DomainCompactHeaderBanner } from "@/components/shared/DomainCompactHeaderBanner";
 import { DomainToolkitSection } from "@/components/shared/DomainToolkitSection";
-import { DomainFacetSidebar, type FacetGroup } from "@/components/shared/DomainFacetSidebar";
+import type { FacetGroup } from "@/components/shared/DomainFacetSidebar";
+import { DomainFacetPanel } from "@/components/shared/DomainFacetPanel";
+import { BeautyMasthead } from "@/components/shared/DomainMastheads";
+import { RevealGrid } from "@/components/shared/RevealGrid";
 import { scrollToSectionId } from "@/lib/scroll";
 import { useDomainParams } from "@/lib/useDomainParams";
 import { BeautyProductCard } from "./BeautyProductCard";
@@ -245,7 +242,6 @@ export function BeautySanctuaryView() {
     return pills;
   }, [selCat, beautyCategories, getParam, activeDefs, contextualForOptions, allBeauty]);
 
-  const brands = brandsInDepartment("beauty").slice(0, 8);
   const repProduct = allBeauty[0] || getProductById("p-beau-001");
 
   const handlePromiseClick = (title: string) => {
@@ -257,111 +253,76 @@ export function BeautySanctuaryView() {
 
   const beautySidebarGroups: FacetGroup[] = useMemo(() => {
     const ps = contextualForOptions.length > 0 ? contextualForOptions : allBeauty;
-    return BEAUTY_FILTERS.filter((f) => f.key !== "brand").map((f) => ({
+    return BEAUTY_FILTERS.map((f) => ({
       key: f.key,
       label: f.label,
       options: f.options(ps),
       activeValue: getParam(f.key) ?? undefined,
-      onSelect: (val) => setParam(f.key, val ?? null),
+      onSelect: (val: string | undefined) => setParam(f.key, val ?? null),
+      footerLink:
+        f.key === "brand" ? { label: "All beauty brands", href: "/search?department=beauty" } : undefined,
     }));
   }, [contextualForOptions, allBeauty, getParam, setParam]);
 
   return (
     <DomainStoreLayout
       domain="beauty"
-      totalCount={allBeauty.length}
       heroSlot={
-        <DomainCompactHeaderBanner
-          domain="beauty"
+        <BeautyMasthead
           deliveryNote={`1–2 days · ${city.name}`}
-          searchPlaceholder="Filter lipstick, serum, sunscreen, minis..."
-          searchQuery={q}
-          onSearchChange={(val) => {
-            setQ(val);
-            if (!val.trim() && getParam("q")) setParam("q", null);
+          search={{
+            placeholder: "Search lipstick, serum, sunscreen, minis...",
+            value: q,
+            onChange: (val) => {
+              setQ(val);
+              if (!val.trim() && getParam("q")) setParam("q", null);
+            },
+            onSubmit: (val) => {
+              setParam("q", val.trim() || null);
+              scrollToSectionId("catalog");
+            },
+            onClear: () => {
+              if (getParam("q")) setParam("q", null);
+            },
+            suggestions: SUGGESTED_SEARCHES,
+            onSuggestionPick: (term) => {
+              setParam("q", term);
+              scrollToSectionId("catalog");
+            },
           }}
-          onSearchSubmit={(val) => {
-            setParam("q", val.trim() || null);
-            scrollToSectionId("catalog");
-          }}
-          onClearSearch={() => {
-            if (getParam("q")) setParam("q", null);
-          }}
-          suggestions={SUGGESTED_SEARCHES}
-          onSuggestionPick={(term) => {
-            setParam("q", term);
-            scrollToSectionId("catalog");
-          }}
-          actionsSlot={
-            <>
-              <button
-                type="button"
-                onClick={() => {
-                  setParam("sample", getParam("sample") === "y" ? null : "y");
-                  scrollToSectionId("catalog");
-                }}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-black transition cursor-pointer shadow-xs",
-                  getParam("sample") === "y"
-                    ? "bg-white text-[#9C2F55] ring-2 ring-[#F3B7A0]"
-                    : "bg-[#F3B7A0] hover:bg-[#f6c4b0] text-[#4F182C]"
-                )}
-              >
-                <Droplet className="w-3.5 h-3.5" />
-                <span>Mini Trials</span>
-              </button>
-              <Link
-                href={page.sidePanel.cta.href}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 px-3 py-2 text-xs font-bold text-white transition"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-[#F3B7A0]" />
-                <span>My Routine</span>
-              </Link>
-            </>
-          }
-        />
-      }
-      aislesSlot={
-        <DomainAisleNavigator
-          domain="beauty"
-          categories={beautyCategories}
-          products={allBeauty}
-          selectedCategoryId={selCat}
-          onSelectCategory={(id) => setParam("c", id)}
-          countsByCategory={countsByCategory}
-          scrollToCatalogOnSelect
-        />
-      }
-      sidebarSlot={
-        <DomainFacetSidebar
-          domain="beauty"
-          groups={beautySidebarGroups}
-          activeCount={activePills.length}
-          onClearAll={clearAllParams}
-          totalMatching={filteredProducts.length}
-          totalCatalog={allBeauty.length}
-          unitLabel="formulas"
-          featureCard={{
-            badge: "Routine Conflict Guard",
-            title: page.sidePanel.title,
-            text: page.sidePanel.text,
-            ctaLabel: page.sidePanel.cta.label,
-            ctaHref: page.sidePanel.cta.href,
-          }}
-        />
+        >
+          <DomainAisleNavigator
+            domain="beauty"
+            variant="bubbles"
+            categories={beautyCategories}
+            products={allBeauty}
+            selectedCategoryId={selCat}
+            onSelectCategory={(id) => setParam("c", id)}
+            countsByCategory={countsByCategory}
+            scrollToCatalogOnSelect
+          />
+        </BeautyMasthead>
       }
       catalogSlot={
         <div id="beauty-catalog" className="flex flex-col gap-3">
-          <div className="sticky top-[calc(var(--header-h)+8px)] z-20 flex flex-wrap items-center justify-between gap-2 py-2 px-3.5 rounded-xl border border-[#ECB5C7] bg-[#FCE3EC]/95 backdrop-blur-md shadow-2xs">
+          <DomainFacetPanel
+            domain="beauty"
+            groups={beautySidebarGroups}
+            activeCount={activeDefs.length}
+            onClearAll={clearAllParams}
+            className="hidden lg:block"
+          />
+
+          <div className="sticky top-[calc(var(--header-h)+8px)] z-20 flex flex-wrap items-center justify-between gap-2 py-2 px-3.5 rounded-2xl lg:rounded-full border border-[#ECB5C7] bg-[#FFF7FA]/95 backdrop-blur-md shadow-2xs">
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0">
               <button
                 type="button"
                 onClick={() => setIsFilterOpen(true)}
                 className={cn(
-                  "lg:hidden inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold border transition cursor-pointer",
+                  "lg:hidden inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold border transition cursor-pointer",
                   activeDefs.length > 0
                     ? "bg-[#9C2F55] text-white border-[#9C2F55]"
-                    : "bg-[#FFF7FA] text-[#2A1829] border-[#ECB5C7] hover:border-[#9C2F55]/50"
+                    : "bg-white text-[#2A1829] border-[#ECB5C7] hover:border-[#9C2F55]/50"
                 )}
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -373,7 +334,7 @@ export function BeautySanctuaryView() {
                 )}
               </button>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 lg:hidden">
                 {[
                   { key: "shade", val: "y", label: "Has Shades" },
                   { key: "sample", val: "y", label: "Mini Trials" },
@@ -386,10 +347,10 @@ export function BeautySanctuaryView() {
                       type="button"
                       onClick={() => setParam(chip.key, active ? null : chip.val)}
                       className={cn(
-                        "rounded-lg px-2.5 py-1.5 text-xs font-bold border transition cursor-pointer whitespace-nowrap",
+                        "rounded-full px-3 py-1.5 text-xs font-bold border transition cursor-pointer whitespace-nowrap",
                         active
                           ? "bg-[#9C2F55] text-white border-[#9C2F55]"
-                          : "bg-[#FFF7FA] text-[#2A1829] border-[#ECB5C7] hover:border-[#9C2F55]/50"
+                          : "bg-white text-[#2A1829] border-[#ECB5C7] hover:border-[#9C2F55]/50"
                       )}
                     >
                       {chip.label}
@@ -397,18 +358,22 @@ export function BeautySanctuaryView() {
                   );
                 })}
               </div>
+
+              <span className="hidden lg:inline text-xs font-bold text-[#9C2F55] whitespace-nowrap">
+                {filteredProducts.length} of {allBeauty.length} formulas
+              </span>
             </div>
 
             <div className="flex items-center gap-2 shrink-0 ml-auto">
-              <span className="text-xs font-bold text-[#9C2F55] hidden sm:inline whitespace-nowrap">
-                Showing {filteredProducts.length} of {allBeauty.length} formulas
+              <span className="text-xs font-bold text-[#9C2F55] hidden sm:inline lg:hidden whitespace-nowrap">
+                {filteredProducts.length} of {allBeauty.length} formulas
               </span>
               <label className="relative shrink-0">
                 <span className="sr-only">Sort by</span>
                 <select
                   value={sortParam}
                   onChange={(e) => setParam("sort", e.target.value === "featured" ? null : e.target.value)}
-                  className="h-8 appearance-none rounded-lg border border-[#ECB5C7] bg-[#FFF7FA] pl-2.5 pr-7 text-xs font-bold text-[#2A1829] outline-none cursor-pointer"
+                  className="h-8 appearance-none rounded-full border border-[#ECB5C7] bg-white pl-3 pr-7 text-xs font-bold text-[#2A1829] outline-none cursor-pointer"
                 >
                   {SORT_OPTIONS.map((s) => (
                     <option key={s.value} value={s.value}>
@@ -439,24 +404,20 @@ export function BeautySanctuaryView() {
               }
             />
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-4">
+            <RevealGrid columns={5} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3 sm:gap-4">
               {filteredProducts.map((p) => (
                 <BeautyProductCard key={p.id} product={p} />
               ))}
-            </div>
+            </RevealGrid>
           )}
         </div>
       }
       toolsSlot={
         <DomainToolkitSection
           domain="beauty"
-          heading="Ingredient, Shade & Sample Tools"
+          variant="rituals"
+          heading="Shade, ingredient & sample rituals"
           items={page.promiseStrip}
-          highlights={[
-            { icon: "BadgeCheck", title: "Direct Sourced", subtitle: "Authorised batch proof" },
-            { icon: "Palette", title: "Full INCI & Shade", subtitle: "Allergens & undertones listed" },
-            { icon: "ShieldCheck", title: "Sealed Cool Transit", subtitle: "Temp-protected formulas" },
-          ]}
           infoNote={page.infoBar}
           onItemClick={handlePromiseClick}
           sideCard={{
@@ -466,16 +427,6 @@ export function BeautySanctuaryView() {
             ctaLabel: page.sidePanel.cta.label,
             ctaHref: page.sidePanel.cta.href,
           }}
-        />
-      }
-      brandsSlot={
-        <DomainBrandsBar
-          domain="beauty"
-          title="Brands"
-          exploreHref="/search?department=beauty"
-          brands={brands.map((b) => b.name)}
-          selectedBrand={getParam("brand")}
-          onSelectBrand={(b) => setParam("brand", b ?? null)}
         />
       }
       modalsSlot={

@@ -1,8 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, RotateCcw, SlidersHorizontal, Sparkles } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowRight, Check, ChevronDown, RotateCcw, SlidersHorizontal, Sparkles } from "lucide-react";
 import type { Department } from "@/types";
 import { DOMAIN_COLOR_SETS } from "@/lib/domainThemes";
 import { cn } from "@/lib/cn";
@@ -19,6 +20,8 @@ export interface FacetGroup {
   options: FacetOption[];
   activeValue?: string;
   onSelect: (val: string | undefined) => void;
+  /** Optional link shown under the group's options (e.g. "All brands"). */
+  footerLink?: { label: string; href: string };
 }
 
 export interface SidebarFeatureCard {
@@ -35,196 +38,189 @@ interface DomainFacetSidebarProps {
   groups: FacetGroup[];
   activeCount: number;
   onClearAll: () => void;
-  totalMatching: number;
-  totalCatalog: number;
-  unitLabel: string;
+  /** @deprecated the result count lives in the catalogue toolbar. */
+  totalMatching?: number;
+  /** @deprecated the result count lives in the catalogue toolbar. */
+  totalCatalog?: number;
+  /** @deprecated */
+  unitLabel?: string;
   featureCard?: SidebarFeatureCard;
+  /** How many groups start expanded. */
+  openGroups?: number;
 }
 
 /**
- * Interactive Left Sticky Facet Workbench utilizing wide desktop space across all 4 domains.
- * Renders domain-specific filters live without requiring extra modal clicks, plus the domain's dark feature card.
+ * Spec-sheet style filter rail: collapsible groups with check-list options.
+ * Used by the Electronics front page.
  */
 export function DomainFacetSidebar({
   domain,
   groups,
   activeCount,
   onClearAll,
-  totalMatching,
-  totalCatalog,
-  unitLabel,
   featureCard,
+  openGroups = 2,
 }: DomainFacetSidebarProps) {
   const palette = DOMAIN_COLOR_SETS[domain];
   const visibleGroups = groups.filter((g) => g.options.length > 0);
+  const [open, setOpen] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(visibleGroups.map((g, i) => [g.key, i < openGroups]))
+  );
 
   return (
-    <div className="flex flex-col gap-4 w-full">
-      {/* Main Interactive Facet Workbench */}
-      <div
-        className="overflow-hidden rounded-2xl border shadow-2xs"
-        style={{
-          backgroundColor: palette.railBg,
-          borderColor: palette.cardBorder,
-        }}
-      >
-        {/* Colored Header Bar */}
-        <div
-          className="flex items-center justify-between px-4 py-3 text-white"
-          style={{ backgroundColor: palette.primary }}
-        >
-          <div className="flex items-center gap-2">
-            <SlidersHorizontal className="w-4 h-4" style={{ color: palette.tertiary }} />
-            <span className="text-xs font-extrabold uppercase tracking-wider">
-              Filter {palette.shortName}
-            </span>
+    <div className="flex w-full flex-col gap-4">
+      <div className="overflow-hidden rounded-2xl border bg-white shadow-2xs" style={{ borderColor: palette.cardBorder }}>
+        <div className="flex items-center justify-between border-b px-4 py-3" style={{ borderColor: palette.cardBorder }}>
+          <div className="flex items-center gap-2" style={{ color: palette.darkSurface }}>
+            <SlidersHorizontal className="h-4 w-4" style={{ color: palette.primary }} />
+            <span className="text-sm font-display font-black">Spec filters</span>
             {activeCount > 0 && (
               <span
-                className="grid min-w-5 h-5 px-1.5 place-items-center rounded-full text-[10px] font-black"
+                className="grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[10px] font-black"
                 style={{ backgroundColor: palette.tertiary, color: palette.tertiaryText }}
               >
                 {activeCount}
               </span>
             )}
           </div>
-
           {activeCount > 0 && (
             <button
               type="button"
               onClick={onClearAll}
-              className="inline-flex items-center gap-1 rounded-lg bg-white/15 hover:bg-white/25 px-2 py-1 text-[10px] font-bold text-white transition cursor-pointer"
+              className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-bold hover:underline"
+              style={{ color: palette.primary }}
             >
-              <RotateCcw className="w-3 h-3" />
-              <span>Reset</span>
+              <RotateCcw className="h-3 w-3" />
+              Reset
             </button>
           )}
         </div>
 
-        {/* Live Match Summary Strip */}
-        <div
-          className="px-4 py-2 text-[11px] font-bold border-b flex items-center justify-between"
-          style={{
-            backgroundColor: palette.bandBg,
-            borderColor: palette.cardBorder,
-            color: palette.primary,
-          }}
-        >
-          <span>Catalog Match</span>
-          <span>
-            {totalMatching} / {totalCatalog} {unitLabel}
-          </span>
-        </div>
-
-        {/* Facet Groups */}
         <div className="divide-y" style={{ borderColor: palette.cardBorder }}>
-          {visibleGroups.map((group) => (
-            <div key={group.key} className="px-4 py-3 flex flex-col gap-2">
-              <div className="flex items-center justify-between">
-                <span
-                  className="text-[11px] font-extrabold uppercase tracking-wider"
-                  style={{ color: palette.primary }}
+          {visibleGroups.map((group) => {
+            const isOpen = open[group.key] ?? false;
+            const active = group.options.find((o) => o.value === group.activeValue);
+            return (
+              <div key={group.key} style={{ borderColor: palette.cardBorder }}>
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => setOpen((s) => ({ ...s, [group.key]: !isOpen }))}
+                  className="flex w-full cursor-pointer items-center justify-between gap-2 px-4 py-2.5 text-left"
                 >
-                  {group.label}
-                </span>
-                {group.activeValue && (
-                  <button
-                    type="button"
-                    onClick={() => group.onSelect(undefined)}
-                    className="text-[10px] font-bold hover:underline cursor-pointer"
-                    style={{ color: palette.primary }}
-                  >
-                    Clear
-                  </button>
-                )}
-              </div>
-
-              <div className="flex flex-wrap gap-1.5">
-                {group.options.map((opt) => {
-                  const isActive = group.activeValue === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => group.onSelect(isActive ? undefined : opt.value)}
-                      className={cn(
-                        "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer text-left",
-                        isActive ? "shadow-2xs" : "hover:shadow-2xs"
-                      )}
-                      style={
-                        isActive
-                          ? {
-                              backgroundColor: palette.primary,
-                              borderColor: palette.primary,
-                              color: "#FFFFFF",
-                            }
-                          : {
-                              backgroundColor: palette.cardBg,
-                              borderColor: palette.cardBorder,
-                              color: "#1F2937",
-                            }
-                      }
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider" style={{ color: palette.darkSurface }}>
+                    {group.label}
+                  </span>
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    {active && (
+                      <span className="truncate rounded-md px-1.5 py-0.5 text-[10px] font-bold" style={{ backgroundColor: palette.primaryTint, color: palette.primary }}>
+                        {active.label}
+                      </span>
+                    )}
+                    <ChevronDown className={cn("h-4 w-4 shrink-0 text-neutral-500 transition-transform duration-200", isOpen && "rotate-180")} />
+                  </span>
+                </button>
+                <AnimatePresence initial={false}>
+                  {isOpen && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.2, ease: "easeOut" }}
+                      className="overflow-hidden"
                     >
-                      {opt.swatchHex && (
-                        <span
-                          className="h-2.5 w-2.5 rounded-full border border-black/20 shrink-0"
-                          style={{ backgroundColor: opt.swatchHex }}
-                        />
+                      <ul className="flex flex-col gap-0.5 px-2 pb-2.5">
+                        {group.options.map((opt) => {
+                          const isActive = group.activeValue === opt.value;
+                          return (
+                            <li key={opt.value}>
+                              <button
+                                type="button"
+                                role="checkbox"
+                                aria-checked={isActive}
+                                onClick={() => group.onSelect(isActive ? undefined : opt.value)}
+                                className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-xs font-semibold text-ink transition hover:bg-neutral-50"
+                              >
+                                <span
+                                  className="grid h-4 w-4 shrink-0 place-items-center rounded border transition"
+                                  style={isActive ? { backgroundColor: palette.primary, borderColor: palette.primary } : { borderColor: palette.cardBorder }}
+                                >
+                                  {isActive && <Check className="h-3 w-3 text-white" />}
+                                </span>
+                                <span className={cn(isActive && "font-extrabold")} style={isActive ? { color: palette.primary } : undefined}>
+                                  {opt.label}
+                                </span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                      {group.footerLink && (
+                        <Link
+                          href={group.footerLink.href}
+                          className="mx-4 mb-3 inline-flex items-center gap-1 text-[11px] font-extrabold hover:underline"
+                          style={{ color: palette.primary }}
+                        >
+                          {group.footerLink.label}
+                          <ArrowRight className="h-3 w-3" />
+                        </Link>
                       )}
-                      <span>{opt.label}</span>
-                      {isActive && <Check className="w-3 h-3 shrink-0" />}
-                    </button>
-                  );
-                })}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
-      {/* Domain Highlight Action Card Anchored Cleanly in Left Column */}
-      {featureCard && (
-        <div
-          className="flex flex-col justify-between gap-3 rounded-2xl p-4 text-white shadow-sm border"
-          style={{
-            backgroundColor: palette.darkSurface,
-            borderColor: palette.primary,
-          }}
-        >
-          <div>
-            <span
-              className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider"
-              style={{ backgroundColor: "rgba(255,255,255,0.12)", color: palette.tertiary }}
-            >
-              <Sparkles className="w-3 h-3" />
-              {featureCard.badge}
-            </span>
-            <h3 className="mt-2 text-sm font-display font-extrabold">{featureCard.title}</h3>
-            <p className="mt-1 text-xs text-white/80 leading-relaxed">{featureCard.text}</p>
-          </div>
-
-          {featureCard.ctaHref ? (
-            <Link
-              href={featureCard.ctaHref}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-black transition hover:opacity-95"
-              style={{ backgroundColor: palette.tertiary, color: palette.tertiaryText }}
-            >
-              <span>{featureCard.ctaLabel}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          ) : (
-            <button
-              type="button"
-              onClick={featureCard.onCtaClick}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-black transition hover:opacity-95 cursor-pointer"
-              style={{ backgroundColor: palette.tertiary, color: palette.tertiaryText }}
-            >
-              <span>{featureCard.ctaLabel}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
-      )}
+      {featureCard && <DomainFeatureCard domain={domain} card={featureCard} />}
     </div>
   );
 }
 
+/** Dark promotional card for the department's signature service. */
+export function DomainFeatureCard({
+  domain,
+  card,
+  className,
+}: {
+  domain: Department;
+  card: SidebarFeatureCard;
+  className?: string;
+}) {
+  const palette = DOMAIN_COLOR_SETS[domain];
+  const ctaClass =
+    "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-black transition hover:opacity-95";
+  const ctaStyle = { backgroundColor: palette.tertiary, color: palette.tertiaryText };
+
+  return (
+    <div
+      className={cn("flex flex-col justify-between gap-3 rounded-2xl p-4 text-white shadow-sm", className)}
+      style={{ background: `linear-gradient(150deg, ${palette.darkSurface} 0%, ${palette.primary} 100%)` }}
+    >
+      <div>
+        <span
+          className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider"
+          style={{ backgroundColor: "rgba(255,255,255,0.12)", color: palette.tertiary }}
+        >
+          <Sparkles className="h-3 w-3" />
+          {card.badge}
+        </span>
+        <h3 className="mt-2 text-sm font-display font-extrabold">{card.title}</h3>
+        <p className="mt-1 text-xs leading-relaxed text-white/80">{card.text}</p>
+      </div>
+      {card.ctaHref ? (
+        <Link href={card.ctaHref} className={ctaClass} style={ctaStyle}>
+          {card.ctaLabel}
+          <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
+      ) : (
+        <button type="button" onClick={card.onCtaClick} className={ctaClass} style={ctaStyle}>
+          {card.ctaLabel}
+          <ArrowRight className="h-3.5 w-3.5" />
+        </button>
+      )}
+    </div>
+  );
+}

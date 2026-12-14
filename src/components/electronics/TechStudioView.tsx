@@ -1,15 +1,13 @@
 "use client";
 
 import React, { useMemo, useState, useEffect } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   SlidersHorizontal,
   SearchX,
   ChevronDown,
-  Sliders,
-  RefreshCw,
   Wrench,
+  ShieldCheck,
 } from "lucide-react";
 import type { Category, Product } from "@/types";
 import { useNow, useShopper } from "@/lib/hooks";
@@ -17,7 +15,6 @@ import {
   productsInCity,
   topCategoryOf,
   brandName,
-  brandsInDepartment,
   getStock,
   getProductById,
   countDepartmentCategories,
@@ -29,10 +26,9 @@ import { EmptyState, btn } from "@/components/ui/primitives";
 import { DomainActiveFilterPills } from "@/components/shared/DomainActiveFilterPills";
 import { DomainStoreLayout } from "@/components/shared/DomainStoreLayout";
 import { DomainAisleNavigator } from "@/components/shared/DomainAisleNavigator";
-import { DomainBrandsBar } from "@/components/shared/DomainBrandsBar";
-import { DomainCompactHeaderBanner } from "@/components/shared/DomainCompactHeaderBanner";
-import { DomainToolkitSection } from "@/components/shared/DomainToolkitSection";
-import { DomainFacetSidebar, type FacetGroup } from "@/components/shared/DomainFacetSidebar";
+import { DomainFacetSidebar, DomainFeatureCard, type FacetGroup } from "@/components/shared/DomainFacetSidebar";
+import { ElectronicsMasthead, ServiceDesk } from "@/components/shared/DomainMastheads";
+import { RevealGrid } from "@/components/shared/RevealGrid";
 import { scrollToSectionId } from "@/lib/scroll";
 import { useDomainParams } from "@/lib/useDomainParams";
 import { ElectronicsProductCard } from "./ElectronicsProductCard";
@@ -331,7 +327,6 @@ export function TechStudioView() {
     return pills;
   }, [selCat, elecCategories, getParam, activeDefs, contextualForOptions, allElec]);
 
-  const brands = brandsInDepartment("electronics").slice(0, 8);
 
   const openToolModal = (title: string) => {
     const rep = allElec[0] || getProductById("p-elec-001") || null;
@@ -345,75 +340,69 @@ export function TechStudioView() {
 
   const elecSidebarGroups: FacetGroup[] = useMemo(() => {
     const ps = contextualForOptions.length > 0 ? contextualForOptions : allElec;
-    return ELEC_FILTERS.filter((f) => f.key !== "brand").map((f) => ({
+    return ELEC_FILTERS.map((f) => ({
       key: f.key,
       label: f.label,
       options: f.options(ps),
       activeValue: getParam(f.key) ?? undefined,
-      onSelect: (val) => setParam(f.key, val ?? null),
+      onSelect: (val: string | undefined) => setParam(f.key, val ?? null),
+      footerLink:
+        f.key === "brand" ? { label: "All electronics brands", href: "/search?department=electronics" } : undefined,
     }));
   }, [contextualForOptions, allElec, getParam, setParam]);
+
+  const tradeInCard = {
+    badge: "Device Trade-In",
+    title: page.sidePanel.title,
+    text: page.sidePanel.text,
+    ctaLabel: page.sidePanel.cta.label,
+    ctaHref: page.sidePanel.cta.href,
+  };
 
   return (
     <DomainStoreLayout
       domain="electronics"
-      totalCount={allElec.length}
       heroSlot={
-        <DomainCompactHeaderBanner
-          domain="electronics"
+        <ElectronicsMasthead
           deliveryNote={`Free install · ${city.name}`}
-          searchPlaceholder="Filter 4K TV, laptop, earbuds, fridge..."
-          searchQuery={q}
-          onSearchChange={(val) => {
-            setQ(val);
-            if (!val.trim() && getParam("q")) setParam("q", null);
+          search={{
+            placeholder: "Search 4K TV, laptop, earbuds, fridge...",
+            value: q,
+            onChange: (val) => {
+              setQ(val);
+              if (!val.trim() && getParam("q")) setParam("q", null);
+            },
+            onSubmit: (val) => {
+              setParam("q", val.trim() || null);
+              scrollToSectionId("catalog");
+            },
+            onClear: () => {
+              if (getParam("q")) setParam("q", null);
+            },
+            suggestions: SUGGESTED_SEARCHES,
+            onSuggestionPick: (term) => {
+              setParam("q", term);
+              scrollToSectionId("catalog");
+            },
           }}
-          onSearchSubmit={(val) => {
-            setParam("q", val.trim() || null);
-            scrollToSectionId("catalog");
+          onCompare={() => {
+            setSelectedProductForModal(allElec[0] ?? null);
+            setElecModal("compare");
           }}
-          onClearSearch={() => {
-            if (getParam("q")) setParam("q", null);
-          }}
-          suggestions={SUGGESTED_SEARCHES}
-          onSuggestionPick={(term) => {
-            setParam("q", term);
-            scrollToSectionId("catalog");
-          }}
-          actionsSlot={
-            <>
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedProductForModal(allElec[0] ?? null);
-                  setElecModal("compare");
-                }}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#F59E0B] hover:bg-[#fbbf24] px-3 py-2 text-xs font-black text-[#1E293B] transition cursor-pointer shadow-xs"
-              >
-                <Sliders className="w-3.5 h-3.5" />
-                <span>Compare Models</span>
-              </button>
-              <Link
-                href={page.sidePanel.cta.href}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 px-3 py-2 text-xs font-bold text-white transition"
-              >
-                <RefreshCw className="w-3.5 h-3.5 text-[#0EA5E9]" />
-                <span>Trade-In</span>
-              </Link>
-            </>
-          }
-        />
-      }
-      aislesSlot={
-        <DomainAisleNavigator
-          domain="electronics"
-          categories={elecCategories}
-          products={allElec}
-          selectedCategoryId={selCat}
-          onSelectCategory={(id) => setParam("c", id)}
-          countsByCategory={countsByCategory}
-          scrollToCatalogOnSelect
-        />
+          tools={page.promiseStrip}
+          onToolClick={openToolModal}
+        >
+          <DomainAisleNavigator
+            domain="electronics"
+            variant="segments"
+            categories={elecCategories}
+            products={allElec}
+            selectedCategoryId={selCat}
+            onSelectCategory={(id) => setParam("c", id)}
+            countsByCategory={countsByCategory}
+            scrollToCatalogOnSelect
+          />
+        </ElectronicsMasthead>
       }
       sidebarSlot={
         <DomainFacetSidebar
@@ -421,21 +410,12 @@ export function TechStudioView() {
           groups={elecSidebarGroups}
           activeCount={activePills.length}
           onClearAll={clearAllParams}
-          totalMatching={filteredProducts.length}
-          totalCatalog={allElec.length}
-          unitLabel="devices"
-          featureCard={{
-            badge: "Device Trade-In",
-            title: page.sidePanel.title,
-            text: page.sidePanel.text,
-            ctaLabel: page.sidePanel.cta.label,
-            ctaHref: page.sidePanel.cta.href,
-          }}
+          featureCard={tradeInCard}
         />
       }
       catalogSlot={
         <div id="electronics-catalog" className="flex flex-col gap-3">
-          <div className="sticky top-[calc(var(--header-h)+8px)] z-20 flex flex-wrap items-center justify-between gap-2 py-2 px-3.5 rounded-xl border border-[#ADC9EB] bg-[#E3EEFB]/95 backdrop-blur-md shadow-2xs">
+          <div className="sticky top-[calc(var(--header-h)+8px)] z-20 flex flex-wrap items-center justify-between gap-2 py-2 px-3 rounded-xl border border-[#ADC9EB] bg-white/95 backdrop-blur-md shadow-2xs">
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0">
               <button
                 type="button"
@@ -456,7 +436,7 @@ export function TechStudioView() {
                 )}
               </button>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 lg:hidden">
                 <button
                   type="button"
                   onClick={() => setParam("installation", getParam("installation") === "free" ? null : "free")}
@@ -502,11 +482,16 @@ export function TechStudioView() {
                   <span>Certified Refurbished</span>
                 </button>
               </div>
+
+              <span className="hidden lg:inline text-xs font-bold text-[#0F1E36]">
+                {filteredProducts.length} of {allElec.length} devices
+                {selCat && elecCategories.find((c) => c.id === selCat) ? ` in ${elecCategories.find((c) => c.id === selCat)!.name}` : ""}
+              </span>
             </div>
 
             <div className="flex items-center gap-2 shrink-0 ml-auto">
-              <span className="text-xs font-bold text-[#1D4E89] hidden sm:inline whitespace-nowrap">
-                Showing {filteredProducts.length} of {allElec.length} devices
+              <span className="text-xs font-bold text-[#1D4E89] hidden sm:inline lg:hidden whitespace-nowrap">
+                {filteredProducts.length} of {allElec.length} devices
               </span>
               <label className="relative shrink-0">
                 <span className="sr-only">Sort by</span>
@@ -544,7 +529,7 @@ export function TechStudioView() {
               }
             />
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-4">
+            <RevealGrid columns={4} className="grid grid-cols-2 sm:grid-cols-3 2xl:grid-cols-4 gap-3.5 sm:gap-4">
               {filteredProducts.map((p) => (
                 <ElectronicsProductCard
                   key={p.id}
@@ -555,40 +540,18 @@ export function TechStudioView() {
                   }}
                 />
               ))}
-            </div>
+            </RevealGrid>
           )}
+
+          <p className="flex items-start gap-2 rounded-xl border border-[#ADC9EB] bg-white px-3 py-2 text-xs font-medium text-[#1D4E89]">
+            <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0EA5E9]" />
+            {page.infoBar}
+          </p>
+
+          <ServiceDesk tools={page.promiseStrip} onToolClick={openToolModal} tone="onLight" className="lg:hidden" />
+
+          <DomainFeatureCard domain="electronics" card={tradeInCard} className="lg:hidden" />
         </div>
-      }
-      toolsSlot={
-        <DomainToolkitSection
-          domain="electronics"
-          heading="Compatibility, Home-Fit & Warranty Tools"
-          items={page.promiseStrip}
-          highlights={[
-            { icon: "ShieldCheck", title: "Serial Warranty", subtitle: "Digital vault invoice link" },
-            { icon: "Wrench", title: "Free Pro Install", subtitle: "TV & large appliances" },
-            { icon: "RefreshCw", title: "Trade-In & Fit", subtitle: "Home-fit & old device swap" },
-          ]}
-          infoNote={page.infoBar}
-          onItemClick={openToolModal}
-          sideCard={{
-            badge: "Device Trade-In",
-            title: page.sidePanel.title,
-            text: page.sidePanel.text,
-            ctaLabel: page.sidePanel.cta.label,
-            ctaHref: page.sidePanel.cta.href,
-          }}
-        />
-      }
-      brandsSlot={
-        <DomainBrandsBar
-          domain="electronics"
-          title="Brands"
-          exploreHref="/search?department=electronics"
-          brands={brands.map((b) => b.name)}
-          selectedBrand={getParam("brand")}
-          onSelectBrand={(b) => setParam("brand", b ?? null)}
-        />
       }
       modalsSlot={
         <>

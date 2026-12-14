@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Filter, SlidersHorizontal, ArrowUpDown, ChevronDown, Check, X } from "lucide-react";
+import Link from "next/link";
 import { cn } from "@/lib/cn";
 
 export interface FilterState {
@@ -50,12 +51,12 @@ export function GroceryFilterBar({
       <div className="sticky top-[calc(var(--header-h)+8px)] z-20 w-full flex flex-wrap items-center justify-between gap-2 py-2 px-3.5 rounded-xl border border-[#B8DBAD] bg-[#E3F2DD]/95 backdrop-blur-md shadow-2xs">
         {/* Left: Quick Filter Toggles & Mobile Filter Drawer Button */}
         <div className="flex flex-wrap items-center gap-1.5">
-          {/* Main Filter Drawer Toggle (mobile / tablet where sidebar is collapsed) */}
+          {/* Main filter drawer toggle (the Food page has no sidebar, so this shows at every size) */}
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
             className={cn(
-              "lg:hidden inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition border cursor-pointer",
+              "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition border cursor-pointer",
               activeCount > 0
                 ? "bg-[#0B5132] text-white border-[#083D25]"
                 : "bg-[#F7FCF5] text-[#17251D] border-[#B8DBAD] hover:border-[#0B5132]/60"
@@ -395,6 +396,12 @@ export function GroceryFilterBar({
                       </button>
                     ))}
                   </div>
+                  <Link
+                    href="/search?department=food"
+                    className="self-start text-[11px] font-extrabold text-[#0B5132] hover:underline"
+                  >
+                    Explore all food brands →
+                  </Link>
                 </div>
               )}
             </div>

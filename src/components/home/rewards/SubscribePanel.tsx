@@ -191,6 +191,7 @@ export function SubscribePanel({
                       src={t.src}
                       alt={t.name}
                       fill
+                      quality={100}
                       sizes="56px"
                       className="object-cover rounded-xl group-hover/thumb:scale-105 transition-transform"
                     />
@@ -274,6 +275,7 @@ export function SubscribePanel({
               alt="HyperMart Recurring Grocery Delivery Subscription Box and Calendar"
               width={190}
               height={307}
+              quality={100}
               className="w-full h-auto object-contain drop-shadow-[0_14px_28px_rgba(8,90,46,0.15)]"
               priority
             />

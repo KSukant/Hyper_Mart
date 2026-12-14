@@ -56,48 +56,13 @@
   --fresh-border: #DFE9DC;
 }
 
-/* ──────────────── PDP Responsive Layout (1180px and up) ──────────────── */
-@media (min-width: 1180px) {
-  .pdp-grid {
-    display: grid !important;
-    grid-template-columns: 76px minmax(0, 1.15fr) minmax(0, 1fr) 340px !important;
-    gap: 24px !important;
-    align-items: start !important;
-  }
-  .pdp-gallery-col {
-    grid-column: span 2 !important;
-    position: sticky !important;
-    top: calc(var(--header-h) + 16px) !important;
-    align-self: start !important;
-  }
-  .pdp-panel-col {
-    display: block !important;
-    position: sticky !important;
-    top: calc(var(--header-h) + 16px) !important;
-    align-self: start !important;
-    max-height: calc(100vh - var(--header-h) - 32px) !important;
-    overflow-y: auto !important;
-  }
-  .pdp-accordion-col {
-    display: none !important;
-  }
-}
-
-@media (max-width: 1179px) {
-  .pdp-panel-col {
-    display: none !important;
-  }
-  .pdp-accordion-col {
-    display: block !important;
-  }
-}
-
 html {
   -webkit-text-size-adjust: 100%;
   scroll-padding-top: var(--header-h);
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
-body { @apply bg-bg text-ink font-sans antialiased; }
+body { @apply bg-bg text-ink font-sans antialiased; overflow-x: clip; }
 h1, h2, h3, .font-display { font-family: "Plus Jakarta Sans", "Inter Variable", sans-serif; letter-spacing: -0.02em; }
 .tabular { font-variant-numeric: tabular-nums; }
 
@@ -119,19 +84,15 @@ h1, h2, h3, .font-display { font-family: "Plus Jakarta Sans", "Inter Variable", 
 
 @media (min-width: 1024px) {
   html:has(#home) {
-    scroll-snap-type: y proximity;
+    scroll-behavior: smooth;
   }
   html:has(#home) .snap-section {
     scroll-margin-top: var(--header-h);
     min-height: var(--section-h);
     padding-block: clamp(16px, 3vh, 40px);
-    scroll-snap-align: start;
-    scroll-snap-stop: normal;
   }
   html:has(#home) .snap-section-end {
     scroll-margin-top: var(--header-h);
-    scroll-snap-align: end;
-    scroll-snap-stop: normal;
   }
   .snap-section {
     scroll-margin-top: var(--header-h);

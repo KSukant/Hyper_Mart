@@ -49,7 +49,7 @@ export const PortalShell: React.FC<PortalShellProps> = ({ children }) => {
   }, [pathname, session]);
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-[#F7F8F7] font-sans text-gray-900 antialiased">
+    <div className="flex h-screen w-full overflow-hidden bg-[#F7F8F7] font-sans text-gray-900 antialiased">
       {/* 1. Left Fixed Deep Forest Green Sidebar (310px) */}
       <PortalSidebar />
 
@@ -59,7 +59,7 @@ export const PortalShell: React.FC<PortalShellProps> = ({ children }) => {
         <PortalTopbar />
 
         {/* Scrollable Work Area */}
-        <main className="flex-1 overflow-y-auto px-8 py-6 custom-scrollbar">
+        <main className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6 custom-scrollbar">
           <div className="max-w-[1600px] mx-auto space-y-6">
             {accessState.checked && !accessState.allowed && accessState.requiredPortal ? (
               <PortalAccessDenied

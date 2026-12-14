@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { FooterNewsletterBar } from "./footer/FooterNewsletterBar";
 import { FooterMainContent } from "./footer/FooterMainContent";
 import { FooterLegalAndApps } from "./footer/FooterLegalAndApps";
 import { FooterCitySkyline } from "./footer/FooterCitySkyline";
@@ -88,14 +87,6 @@ export function Footer({ compact = false }: { compact?: boolean }) {
       ref={footerRef}
       className="relative w-full bg-[#002C1E] text-white overflow-hidden"
     >
-      {/* ── REGION A: Upper Promotional Scene / Newsletter Bar ── */}
-      {!compact && (
-        <FooterNewsletterBar
-          isVisible={isVisible}
-          prefersReducedMotion={prefersReducedMotion}
-        />
-      )}
-
       {/* ── REGION B: Main Dark-Green Footer Navigation & 3D Showcase ── */}
       <FooterMainContent
         isVisible={isVisible}

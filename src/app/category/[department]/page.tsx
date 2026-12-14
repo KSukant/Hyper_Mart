@@ -1,8 +1,10 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { departments } from "@/mocks";
-import { DepartmentView } from "./DepartmentView";
 import { FreshJourneyView } from "@/components/grocery/FreshJourneyView";
+import { FashionAtelierView } from "@/components/fashion/FashionAtelierView";
+import { TechStudioView } from "@/components/electronics/TechStudioView";
+import { BeautySanctuaryView } from "@/components/beauty/BeautySanctuaryView";
 
 export function generateStaticParams() { return departments.map((d) => ({ department: d.id })); }
 export async function generateMetadata({ params }: { params: Promise<{ department: string }> }) {
@@ -24,11 +26,31 @@ export default async function Page({ params }: { params: Promise<{ department: s
 
   if (department === "food") {
     return (
-      <Suspense fallback={<div className="min-h-screen bg-[#FFF9EB] animate-pulse" />}>
+      <Suspense fallback={<div className="min-h-screen bg-[#FAFDF8] animate-pulse" />}>
         <FreshJourneyView />
       </Suspense>
     );
   }
 
-  return <Suspense><DepartmentView department={department as "fashion" | "electronics" | "beauty"} /></Suspense>;
+  if (department === "fashion") {
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-[#FDFBF7] animate-pulse" />}>
+        <FashionAtelierView />
+      </Suspense>
+    );
+  }
+
+  if (department === "electronics") {
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-[#F7FAFC] animate-pulse" />}>
+        <TechStudioView />
+      </Suspense>
+    );
+  }
+
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#FCF8FC] animate-pulse" />}>
+      <BeautySanctuaryView />
+    </Suspense>
+  );
 }

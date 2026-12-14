@@ -63,6 +63,12 @@ export function CompatibilityModal({
 
   const handleAddAccessoryToCart = (item: CompatibleAccessoryItem) => {
     if (!item.price) return;
+    const targetProductId = (item as any).productId || (item.id.startsWith("p-") ? item.id : "p-elec-005");
+    cart.add({
+      productId: targetProductId,
+      variantKey: "default",
+      qty: 1,
+    });
     toast(`Added ${item.name} (${formatINR(item.price)}) to your cart`);
   };
 

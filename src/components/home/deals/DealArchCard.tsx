@@ -114,12 +114,13 @@ export function DealArchCard({
               delay: cardDelay + 0.08,
               ease: "easeOut",
             }}
-            className="relative w-full aspect-[171/156] flex items-center justify-center overflow-hidden rounded-t-[60px]"
+            className="relative w-full aspect-square flex items-center justify-center overflow-hidden rounded-t-[60px]"
           >
             <Image
               src={deal.imageStage}
               alt={deal.title}
               fill
+              quality={100}
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
               className="object-contain transition-transform duration-300 ease-out group-hover:scale-105 pointer-events-none select-none"
               priority={index < 2}
@@ -149,17 +150,21 @@ export function DealArchCard({
             delay: cardDelay + 0.12,
             ease: "easeOut",
           }}
-          whileHover={!prefersReducedMotion ? { scale: 1.15 } : undefined}
+          whileHover={!prefersReducedMotion ? { scale: 1.12 } : undefined}
           whileTap={!prefersReducedMotion ? { scale: 0.88 } : undefined}
-          className="absolute top-[28%] right-[8%] sm:top-[30%] sm:right-[9%] grid h-7 w-7 sm:h-8 sm:w-8 place-items-center rounded-full bg-transparent hover:bg-white/40 transition-colors cursor-pointer z-20"
+          className="absolute top-[12%] right-[6%] sm:top-[13%] sm:right-[7%] grid h-8 w-8 sm:h-9 sm:w-9 place-items-center rounded-full bg-white/95 border border-[#DCE8D8] shadow-sm hover:bg-white hover:border-[#087C32]/40 transition-colors cursor-pointer z-20"
         >
           <motion.div
             animate={heartBounced ? { scale: [1, 1.3, 1] } : { scale: 1 }}
             transition={{ duration: 0.3 }}
           >
-            {isWishlisted && (
-              <Heart className="h-4 w-4 fill-[#087C32] text-[#087C32]" />
-            )}
+            <Heart
+              className={
+                isWishlisted
+                  ? "h-4 w-4 fill-[#E11D48] text-[#E11D48]"
+                  : "h-4 w-4 text-[#087C32]"
+              }
+            />
           </motion.div>
         </motion.button>
 

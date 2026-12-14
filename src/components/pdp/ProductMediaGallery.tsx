@@ -1,9 +1,12 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
 import Image from "next/image";
-import { ZoomIn, Play, ChevronLeft, ChevronRight } from "lucide-react";
+import { ZoomIn, Play, Heart } from "lucide-react";
 import type { Product } from "@/types";
 import { ProductArt, getProductPhotoSrc } from "@/components/product/ProductArt";
+import { useDomainTheme } from "./DomainThemeProvider";
+import { useWish } from "@/store";
+import { toast } from "@/components/ui/primitives";
 import { LightboxModal } from "./modals/LightboxModal";
 import { cn } from "@/lib/cn";
 
@@ -18,6 +21,9 @@ export function ProductMediaGallery({
   colourHex,
   isNew,
 }: ProductMediaGalleryProps) {
+  const { theme } = useDomainTheme();
+  const wish = useWish();
+  const isWished = wish.ids.includes(product.id);
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const carouselRef = useRef<HTMLDivElement>(null);
@@ -69,11 +75,12 @@ export function ProductMediaGallery({
                   onClick={() => setSelectedIdx(idx)}
                   aria-label={item.label}
                   className={cn(
-                    "relative h-[76px] w-[76px] shrink-0 overflow-hidden rounded-xl bg-white transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700",
+                    "relative h-[76px] w-[76px] shrink-0 overflow-hidden rounded-2xl bg-white transition-all duration-150 focus-visible:outline-none cursor-pointer",
                     active
-                      ? "border-2 border-brand-700 shadow-sm"
-                      : "border border-neutral-200 opacity-80 hover:opacity-100 hover:border-neutral-400"
+                      ? "border-2 shadow-sm"
+                      : "border border-neutral-200 opacity-75 hover:opacity-100 hover:border-neutral-400"
                   )}
+                  style={active ? { borderColor: theme.primaryColor } : undefined}
                 >
                   <ProductArt
                     product={product}
@@ -95,16 +102,44 @@ export function ProductMediaGallery({
           </div>
 
           {/* Main Display Image */}
-          <div className="relative flex-1 min-w-0 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-xs">
-            {/* Real product photograph on neutral light background — NO colour tinting */}
+          <div
+            className="relative flex-1 min-w-0 overflow-hidden rounded-3xl bg-white shadow-sm border"
+            style={{ borderColor: theme.cardBorder }}
+          >
+            {/* Top-left New badge + Top-right Wishlist Heart */}
+            {isNew && (
+              <span
+                className="absolute left-4 top-4 z-10 rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-wider shadow-2xs"
+                style={{ backgroundColor: theme.tintBg, color: theme.primaryColor }}
+              >
+                New Arrival
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                wish.toggle(product.id);
+                toast(isWished ? "Removed from wishlist" : "Saved to wishlist");
+              }}
+              aria-label={isWished ? "Remove from wishlist" : "Add to wishlist"}
+              className="absolute right-4 top-4 z-10 grid h-10 w-10 place-items-center rounded-full bg-white/95 border shadow-xs hover:scale-105 transition cursor-pointer"
+              style={{ borderColor: theme.cardBorder }}
+            >
+              <Heart
+                className="h-4 w-4"
+                style={isWished ? { fill: theme.primaryColor, color: theme.primaryColor } : { color: "#525252" }}
+              />
+            </button>
+
             <div className="relative aspect-square w-full bg-white flex items-center justify-center p-6">
               {primarySrc ? (
                 <Image
                   src={primarySrc}
                   alt={`${product.name} — view ${selectedIdx + 1}`}
                   fill
+                  quality={95}
                   priority
-                  sizes="(max-width: 1180px) 50vw, 480px"
+                  sizes="(max-width: 1180px) 50vw, 560px"
                   className="object-contain p-4 transition-transform duration-300 hover:scale-105"
                 />
               ) : (

@@ -15,7 +15,7 @@ export default function UnifiedLandingPage() {
   const row2Portals = PORTAL_REGISTRY.filter((p) => p.row === 2);
 
   return (
-    <div className="h-screen w-full bg-[#F4F6F2] text-[#19271E] font-sans selection:bg-[#C6F04A] selection:text-[#053221] flex flex-col justify-between overflow-hidden relative">
+    <div className="min-h-screen lg:h-screen w-full bg-[#F4F6F2] text-[#19271E] font-sans selection:bg-[#C6F04A] selection:text-[#053221] flex flex-col justify-between overflow-y-auto lg:overflow-hidden relative">
       {/* ── 1. Top Unified Header (Spans across entire viewport) ── */}
       <header className="relative z-30 w-full px-4 sm:px-6 lg:px-8 py-2 sm:py-2.5 flex items-center justify-between border-b border-black/5 bg-white/90 backdrop-blur-md shadow-2xs flex-shrink-0">
         {/* Left: Brand Logo & Tagline */}
@@ -58,12 +58,12 @@ export default function UnifiedLandingPage() {
         </div>
       </header>
 
-      {/* ── 2. Main Two-Zone Continuous Composition (Zero Scroll, Fits 100vh) ── */}
-      <main className="relative flex-1 w-full flex flex-col lg:flex-row items-stretch overflow-hidden">
+      {/* ── 2. Main Two-Zone Continuous Composition (Scrolls on mobile, fits 100vh on desktop) ── */}
+      <main className="relative flex-1 w-full flex flex-col lg:flex-row items-stretch overflow-visible lg:overflow-hidden">
         {/* ── LEFT: Retail Hero Environment (~40% on Desktop) ── */}
         <section
           aria-label="HyperMart Brand Experience"
-          className="relative w-full lg:w-[40%] xl:w-[38%] flex-shrink-0 flex flex-col justify-between p-4 sm:p-6 lg:p-7 h-full z-10 overflow-hidden"
+          className="relative w-full lg:w-[40%] xl:w-[38%] flex-shrink-0 flex flex-col justify-between p-4 sm:p-6 lg:p-7 min-h-[340px] lg:h-full z-10 overflow-hidden"
         >
           {/* Background Supermarket Photography */}
           <div
@@ -102,7 +102,7 @@ export default function UnifiedLandingPage() {
         {/* ── RIGHT: Unified Workspace Selection Gateway (~60% on Desktop) ── */}
         <section
           aria-label="Unified Workspace Selection"
-          className="relative flex-1 bg-[#F4F6F2] px-6 sm:px-8 lg:px-12 pt-3 sm:pt-4 lg:pt-5 pb-5 sm:pb-6 lg:pb-8 flex flex-col justify-start h-full z-20"
+          className="relative flex-1 bg-[#F4F6F2] px-6 sm:px-8 lg:px-12 pt-4 sm:pt-5 pb-8 flex flex-col justify-start lg:h-full lg:overflow-y-auto z-20"
         >
           {/* Organic Wave Transition SVG on Left Edge (Desktop Only) */}
           <div

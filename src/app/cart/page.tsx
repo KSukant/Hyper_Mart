@@ -258,9 +258,7 @@ function CartPageContent() {
     if (modal === "compatibility") setCompatibilityOpen(true);
     if (modal === "homeFit") setHomeFitOpen(true);
     if (modal === "warranty") setWarrantyOpen(true);
-    if (modal === "installation") {
-      toast("Installation scheduled: Certified HyperMart technician will arrive with delivery");
-    }
+    if (modal === "installation") setHomeFitOpen(true);
   };
 
   /* ───────────── Modal Save Handlers ───────────── */

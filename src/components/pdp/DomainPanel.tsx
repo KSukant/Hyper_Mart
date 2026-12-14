@@ -1,8 +1,9 @@
 "use client";
-import { ChevronRight, ExternalLink, Sparkles, Scale } from "lucide-react";
+import { ChevronRight, Sparkles } from "lucide-react";
 import type { Product } from "@/types";
 import type { StockInfo } from "@/lib/catalog";
 import type { PdpSelection } from "./types";
+import { useDomainTheme } from "./DomainThemeProvider";
 import { formatDate, formatINR } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import {
@@ -76,6 +77,7 @@ export function DomainPanel({
   onOpenBeautyDelivery,
   isAccordion = false,
 }: DomainPanelProps) {
+  const { theme } = useDomainTheme();
   const a = product.attrs;
 
   // Domain Panel Title
@@ -381,27 +383,33 @@ export function DomainPanel({
   }
 
   const content = (
-    <div className="space-y-1">
+    <div className={cn(isAccordion ? "space-y-1.5" : "grid grid-cols-1 sm:grid-cols-2 gap-2.5")}>
       {rows.map((row, idx) => (
         <button
           key={idx}
           type="button"
           onClick={row.onClick}
-          className="group w-full py-2.5 px-3 text-left transition hover:bg-neutral-50 rounded-xl flex items-start justify-between gap-3 border-b border-neutral-100 last:border-b-0"
+          className="group w-full p-3.5 text-left transition-all rounded-2xl border bg-white hover:shadow-xs flex flex-col justify-between gap-2 cursor-pointer"
+          style={{ borderColor: theme.cardBorder }}
         >
-          <div className="min-w-0 flex-1">
-            <span className="block text-[11px] font-bold uppercase tracking-wider text-muted">
+          <div className="flex items-center justify-between gap-2 w-full">
+            <span
+              className="text-[10px] font-extrabold uppercase tracking-wider"
+              style={{ color: theme.primaryColor }}
+            >
               {row.label}
             </span>
-            <span className="block text-xs font-semibold text-ink truncate mt-0.5">
-              {row.value}
+            <span
+              className="inline-flex items-center gap-0.5 text-[11px] font-bold group-hover:underline shrink-0"
+              style={{ color: theme.primaryColor }}
+            >
+              <span>View details</span>
+              <ChevronRight className="h-3 w-3" strokeWidth={2} />
             </span>
           </div>
-
-          <div className="flex items-center gap-1 shrink-0 pt-0.5 text-brand-700 font-bold text-xs group-hover:underline">
-            <span>View details</span>
-            <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-          </div>
+          <span className="block text-xs font-semibold text-ink leading-snug">
+            {row.value}
+          </span>
         </button>
       ))}
     </div>
@@ -447,23 +455,24 @@ export function DomainPanel({
   return (
     <aside
       aria-label={panelTitles[domain]}
-      className="relative rounded-2xl border border-neutral-200 bg-white shadow-xs overflow-hidden flex flex-col"
+      className="relative rounded-3xl border bg-white shadow-xs overflow-hidden flex flex-col"
+      style={{ borderColor: theme.cardBorder }}
     >
       {/* Domain Panel Top Accent Line */}
-      <div className="h-1.5 w-full bg-brand-700 shrink-0" />
+      <div className="h-1.5 w-full shrink-0" style={{ backgroundColor: theme.primaryColor }} />
 
       {/* Header */}
-      <div className="p-4 pb-2 border-b border-neutral-100 shrink-0">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-extrabold text-ink tracking-tight">
-            {panelTitles[domain]}
-          </h2>
-          {isFood && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
-              <Sparkles className="h-3 w-3 text-emerald-600" /> Graded Fresh
-            </span>
-          )}
-        </div>
+      <div className="px-5 py-3.5 border-b shrink-0 flex items-center justify-between" style={{ borderColor: theme.cardBorder }}>
+        <h2 className="text-sm font-extrabold text-ink tracking-tight">
+          {panelTitles[domain]}
+        </h2>
+        <span
+          className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold"
+          style={{ backgroundColor: theme.tintBg, color: theme.primaryColor }}
+        >
+          <Sparkles className="h-3 w-3" />
+          {isFood ? "Graded Fresh" : theme.label}
+        </span>
       </div>
 
       {/* For Food: Compact Current Selection Summary & Estimated Total Breakdown */}
@@ -495,8 +504,8 @@ export function DomainPanel({
         </div>
       )}
 
-      {/* Scrollable list of rows */}
-      <div className="p-2 overflow-y-auto">{content}</div>
+      {/* Interactive Domain Details Cards */}
+      <div className="p-4" style={{ backgroundColor: theme.soft }}>{content}</div>
     </aside>
   );
 }

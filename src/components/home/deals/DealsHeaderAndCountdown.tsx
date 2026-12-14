@@ -229,6 +229,7 @@ export function DealsHeaderAndCountdown({
             alt="HyperMart Deals Shopping Trolley"
             width={215}
             height={195}
+            quality={100}
             className="w-full h-auto object-contain"
             priority
           />

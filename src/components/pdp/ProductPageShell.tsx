@@ -27,6 +27,7 @@ import type { Product, CartItem } from "@/types";
 import { useNow, useShopper } from "@/lib/hooks";
 import { useCart } from "@/store";
 import { getProductDomain, DOMAIN_THEMES, type PdpSelection } from "./types";
+import { DomainThemeProvider } from "./DomainThemeProvider";
 import { getProducePieceCount } from "@/lib/groceryDescriptions";
 import { ProductMediaGallery } from "./ProductMediaGallery";
 import { DomainPanel } from "./DomainPanel";
@@ -35,8 +36,10 @@ import { StickyBuyBar } from "./StickyBuyBar";
 import { SpecificationAccordion } from "./SpecificationAccordion";
 import { ReviewsPanel } from "./ReviewsPanel";
 import { LocationPanel } from "@/components/layout/LocationPanel";
-import { ProductCard } from "@/components/product/ProductCard";
-import { CardRow } from "@/components/product/CardRow";
+import { GroceryProductCard } from "@/components/grocery/products/GroceryProductCard";
+import { FashionProductCard } from "@/components/fashion/FashionProductCard";
+import { ElectronicsProductCard } from "@/components/electronics/ElectronicsProductCard";
+import { BeautyProductCard } from "@/components/beauty/BeautyProductCard";
 
 // Modals / Drawers
 import { FreshnessModal } from "./modals/FreshnessModal";
@@ -60,6 +63,8 @@ import { HomeFitModal } from "./modals/HomeFitModal";
 import { WarrantyModal } from "./modals/WarrantyModal";
 import { RepairAndExchangeModal } from "./modals/RepairAndExchangeModal";
 import { DeviceExchangePrepModal } from "./modals/DeviceExchangePrepModal";
+import { ProductOwnershipModal } from "./modals/ProductOwnershipModal";
+import { CompareDevicesModal } from "./modals/CompareDevicesModal";
 
 import {
   getCategory,
@@ -150,6 +155,8 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
   const [warrantyOpen, setWarrantyOpen] = useState(false);
   const [repairOpen, setRepairOpen] = useState(false);
   const [exchangePrepOpen, setExchangePrepOpen] = useState(false);
+  const [ownershipOpen, setOwnershipOpen] = useState(false);
+  const [compareOpen, setCompareOpen] = useState(false);
 
   // Price & Stock Calculation
   const priceInfo = getPrice(product, cityId, isMember, now, selection.grade);
@@ -218,117 +225,251 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
   // Real sales rank check for honest "Bestseller" badge
   const hasRealSalesRank = Boolean((product as any).salesRank && (product as any).salesRank <= 10);
 
+  const domainPillText =
+    domainKey === "food"
+      ? "HyperMart Fresh · Graded Produce"
+      : domainKey === "fashion"
+      ? "HyperMart Style Atelier · True Colour"
+      : domainKey === "electronics"
+      ? "HyperMart Tech Studio · Serial Warranty"
+      : "HyperMart Beauty Sanctuary · Batch Verified";
+
+  const trustHighlights =
+    domainKey === "food"
+      ? [
+          { title: "Graded Fresh", sub: "Quality checked at harvest depot" },
+          { title: "Cold-Chain Ready", sub: "Temperature monitored transit" },
+          { title: "6-Hr Guarantee", sub: "Instant photo-claim refund" },
+        ]
+      : domainKey === "fashion"
+      ? [
+          { title: "Verified Fabric", sub: "Lab-tested weave & softness" },
+          { title: "7-Day Exchange", sub: "Free size & colour swap" },
+          { title: "Daylight True Colour", sub: "Natural-light photography" },
+        ]
+      : domainKey === "electronics"
+      ? [
+          { title: "Digital Warranty", sub: "Serial-linked in your account" },
+          { title: "Expert Install", sub: "Certified HyperMart technicians" },
+          { title: "Exchange Ready", sub: "Instant trade-in valuation" },
+        ]
+      : [
+          { title: "Authorised Source", sub: "Brand & distributor verified" },
+          { title: "Full INCI List", sub: "Allergens & patch guidance" },
+          { title: "Sealed & Cool", sub: "Tamper-evident hygiene seal" },
+        ];
+
   return (
-    <div data-domain={domainKey} className="min-h-screen bg-bg text-ink pb-24">
-      {/* ──────────────── BREADCRUMB NAVIGATION ──────────────── */}
-      <nav aria-label="Breadcrumb" className="border-b border-neutral-200/80 bg-white">
-        <div className="mx-auto flex max-w-[1280px] items-center gap-1.5 overflow-x-auto no-scrollbar px-4 sm:px-6 py-2.5 sm:py-3 text-xs text-muted whitespace-nowrap">
-          <Link href="/" className="hover:text-brand-700 transition">
-            Home
-          </Link>
-          <ChevronRight className="h-3 w-3 shrink-0" strokeWidth={1.75} />
-          <Link
-            href={`/category/${dept.id}`}
-            className="hover:text-brand-700 whitespace-nowrap transition"
-          >
-            {dept.name}
-          </Link>
-          {topCat && (
-            <>
+    <DomainThemeProvider domain={domain}>
+      <div
+        data-domain={domainKey}
+        className="min-h-screen text-ink pb-24 transition-colors duration-200"
+        style={{ backgroundColor: theme.soft }}
+      >
+        {/* ──────────────── BREADCRUMB & DOMAIN STRIP ──────────────── */}
+        <nav
+          aria-label="Breadcrumb"
+          className="border-b bg-white/95 backdrop-blur-xs"
+          style={{ borderColor: theme.cardBorder }}
+        >
+          <div className="mx-auto flex max-w-[1320px] items-center justify-between gap-3 px-4 sm:px-6 py-2.5 sm:py-3">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs text-muted whitespace-nowrap">
+              <Link href="/shop" className="hover:text-ink hover:underline transition">
+                Home
+              </Link>
               <ChevronRight className="h-3 w-3 shrink-0" strokeWidth={1.75} />
               <Link
-                href={`/category/${dept.id}?c=${topCat.id}`}
-                className="hover:text-brand-700 whitespace-nowrap transition"
+                href={`/category/${dept.id}`}
+                className="font-semibold whitespace-nowrap transition hover:underline"
+                style={{ color: theme.primaryColor }}
               >
-                {topCat.name}
+                {dept.name}
               </Link>
-            </>
-          )}
-          {currentCat && currentCat.id !== topCat?.id && (
-            <>
-              <ChevronRight className="h-3 w-3 shrink-0" strokeWidth={1.75} />
-              <span className="whitespace-nowrap">{currentCat.name}</span>
-            </>
-          )}
-          <ChevronRight className="h-3 w-3 shrink-0" strokeWidth={1.75} />
-          <span className="font-bold text-ink truncate max-w-[200px] sm:max-w-none">
-            {product.name}
-          </span>
-        </div>
-      </nav>
-
-      {/* ──────────────── MAIN 4-COLUMN PRODUCT SHOWCASE ──────────────── */}
-      <main className="mx-auto max-w-[1280px] px-4 sm:px-6 py-6 pb-28 lg:pb-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 pdp-grid gap-6 items-start">
-          {/* Columns 1 & 2: Gallery (76px Rail + Main Image) — STICKY ON DESKTOP */}
-          <div className="pdp-gallery-col">
-            <ProductMediaGallery
-              product={product}
-              colourHex={colourHex}
-              isNew={product.isNew}
-            />
-          </div>
-
-          {/* Column 3: Buy Box (Scrolls normally, strict hierarchy, NO duplicates) */}
-          <section
-            aria-label="Product options and purchase"
-            className="min-w-0 space-y-4 rounded-2xl bg-white p-6 border border-neutral-200/80 shadow-xs"
-          >
-            {/* 1. Brand Row with conditional Bestseller badge */}
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-muted">
-                {brandName(product)}
-              </span>
-              {hasRealSalesRank && (
-                <span className="rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[11px] font-bold text-amber-800">
-                  Bestseller
-                </span>
-              )}
-            </div>
-
-            {/* 2. Title (H1, rendered ONCE) */}
-            <h1 className="text-2xl font-black text-ink sm:text-3xl tracking-tight leading-tight">
-              {product.name}
-            </h1>
-
-            {/* 3. Rating row (rendered ONCE, honest data, linking to reviews) */}
-            <div>
-              {product.ratingCount > 0 ? (
-                <div className="flex items-center gap-1.5 text-xs text-muted">
-                  <span className="inline-flex items-center gap-1 rounded bg-brand-50 px-1.5 py-0.5 font-bold text-brand-700">
-                    <Star className="h-3 w-3 fill-brand-700 text-brand-700" strokeWidth={1.75} />
-                    {product.rating}
-                  </span>
-                  <span>·</span>
-                  <a
-                    href="#reviews"
-                    className="font-medium text-brand-700 hover:underline"
+              {topCat && (
+                <>
+                  <ChevronRight className="h-3 w-3 shrink-0" strokeWidth={1.75} />
+                  <Link
+                    href={`/category/${dept.id}?c=${topCat.id}`}
+                    className="hover:text-ink hover:underline whitespace-nowrap transition"
                   >
-                    {product.ratingCount.toLocaleString("en-IN")} ratings
-                  </a>
-                </div>
-              ) : (
-                <p className="text-xs text-muted">No reviews yet</p>
+                    {topCat.name}
+                  </Link>
+                </>
               )}
+              {currentCat && currentCat.id !== topCat?.id && (
+                <>
+                  <ChevronRight className="h-3 w-3 shrink-0" strokeWidth={1.75} />
+                  <Link
+                    href={`/category/${dept.id}?c=${currentCat.id}`}
+                    className="hover:text-ink hover:underline whitespace-nowrap transition"
+                  >
+                    {currentCat.name}
+                  </Link>
+                </>
+              )}
+              <ChevronRight className="h-3 w-3 shrink-0" strokeWidth={1.75} />
+              <span className="font-bold text-ink truncate max-w-[180px] sm:max-w-none">
+                {product.name}
+              </span>
             </div>
 
-            {/* 4. Price block (rendered ONCE, with single discount chip in brand-50/brand-900) */}
-            <div className="space-y-2 pt-1 border-t border-neutral-100">
-              <div className="flex items-baseline gap-2.5">
-                <span className="font-display text-3xl font-black text-ink tabular sm:text-4xl">
-                  ₹ {priceInfo.finalPrice.toLocaleString("en-IN")}
+            <span
+              className="hidden md:inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold shrink-0"
+              style={{ backgroundColor: theme.tintBg, color: theme.primaryColor }}
+            >
+              <Sparkles className="h-3 w-3" />
+              {domainPillText}
+            </span>
+          </div>
+        </nav>
+
+        {/* ──────────────── MAIN 2-ZONE EDITORIAL PRODUCT SHOWCASE ──────────────── */}
+        <main className="mx-auto max-w-[1320px] px-4 sm:px-6 py-6 sm:py-8 pb-28 lg:pb-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 xl:gap-9 items-start">
+            {/* Left 6 Cols: Media Gallery + 3-Pillar Domain Trust Strip + Full DomainPanel (Desktop) */}
+            <div className="lg:col-span-6 space-y-5">
+              <ProductMediaGallery
+                product={product}
+                colourHex={colourHex}
+                isNew={product.isNew}
+              />
+
+              {/* Domain 3-Pillar Trust Strip */}
+              <div className="grid grid-cols-3 gap-2.5">
+                {trustHighlights.map((item) => (
+                  <div
+                    key={item.title}
+                    className="rounded-2xl border bg-white p-3 shadow-2xs"
+                    style={{ borderColor: theme.cardBorder }}
+                  >
+                    <span
+                      className="block text-xs font-extrabold"
+                      style={{ color: theme.primaryColor }}
+                    >
+                      {item.title}
+                    </span>
+                    <span className="block text-[11px] text-muted leading-snug mt-0.5">
+                      {item.sub}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Domain Panel (Full 6-Col Width, Zero Truncation) */}
+              <div className="hidden lg:block">
+                <DomainPanel
+                  product={product}
+                  domain={domainKey}
+                  selection={selection}
+                  qty={qty}
+                  stock={stock}
+                  availableQty={availableQty}
+                  policy={policy}
+                  isAccordion={false}
+                  onOpenFreshness={() => setFreshnessOpen(true)}
+                  onOpenWeighing={() => setWeighingOpen(true)}
+                  onOpenShelfLife={() => setShelfLifeOpen(true)}
+                  onOpenSubstitution={() => setSubstitutionOpen(true)}
+                  onOpenSubscribe={() => setSubscribeOpen(true)}
+                  onOpenFit={() => setFitOpen(true)}
+                  onOpenMatrix={() => setMatrixOpen(true)}
+                  onOpenRental={() => setRentalOpen(true)}
+                  onOpenSuitability={() => setSuitabilityOpen(true)}
+                  onOpenCompatibility={() => setCompatibilityOpen(true)}
+                  onOpenHomeFit={() => setHomeFitOpen(true)}
+                  onOpenWarranty={() => setWarrantyOpen(true)}
+                  onOpenRepair={() => setRepairOpen(true)}
+                  onOpenOwnership={() => setOwnershipOpen(true)}
+                  onOpenBeautyTrust={() => setBeautyTrustOpen(true)}
+                  onOpenIngredients={() => setIngredientsOpen(true)}
+                  onOpenShade={() => setShadeModalOpen(true)}
+                  onOpenSample={() => setSampleModalOpen(true)}
+                  onOpenRoutine={() => setRoutineModalOpen(true)}
+                  onOpenBatchExpiry={() => setBatchExpiryOpen(true)}
+                  onOpenBeautyDelivery={() => setBeautyDeliveryOpen(true)}
+                />
+              </div>
+            </div>
+
+            {/* Right 6 Cols: Spacious Buy Box */}
+            <section
+              aria-label="Product options and purchase"
+              className="lg:col-span-6 min-w-0 space-y-5 rounded-3xl bg-white p-5 sm:p-7 border shadow-sm"
+              style={{ borderColor: theme.cardBorder }}
+            >
+              {/* 1. Brand Row with conditional Bestseller badge */}
+              <div className="flex items-center justify-between gap-2">
+                <span
+                  className="rounded-lg px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider"
+                  style={{ backgroundColor: theme.tintBg, color: theme.primaryColor }}
+                >
+                  {brandName(product)}
                 </span>
-                {product.mrp > priceInfo.finalPrice && (
-                  <span className="text-sm font-semibold text-muted line-through">
-                    ₹ {product.mrp.toLocaleString("en-IN")}
-                  </span>
-                )}
-                {priceInfo.discountPct > 0 && (
-                  <span className="rounded bg-brand-50 border border-brand-100 px-2 py-0.5 text-xs font-black text-brand-900">
-                    {priceInfo.discountPct}% OFF
+                {hasRealSalesRank && (
+                  <span className="rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+                    Bestseller
                   </span>
                 )}
               </div>
+
+              {/* 2. Title (H1, rendered ONCE) */}
+              <h1 className="text-2xl font-display font-black text-ink sm:text-3xl tracking-tight leading-tight">
+                {product.name}
+              </h1>
+
+              {/* 3. Rating row */}
+              <div>
+                {product.ratingCount > 0 ? (
+                  <div className="flex items-center gap-2 text-xs text-muted">
+                    <span
+                      className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 font-extrabold"
+                      style={{ backgroundColor: theme.tintBg, color: theme.primaryColor }}
+                    >
+                      <Star
+                        className="h-3.5 w-3.5"
+                        style={{ fill: theme.primaryColor, color: theme.primaryColor }}
+                        strokeWidth={1.75}
+                      />
+                      {product.rating}
+                    </span>
+                    <span>·</span>
+                    <a
+                      href="#reviews"
+                      className="font-semibold hover:underline"
+                      style={{ color: theme.primaryColor }}
+                    >
+                      {product.ratingCount.toLocaleString("en-IN")} verified ratings
+                    </a>
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted">No reviews yet</p>
+                )}
+              </div>
+
+              {/* 4. Price block */}
+              <div className="space-y-2.5 pt-2 border-t" style={{ borderColor: theme.cardBorder }}>
+                <div className="flex flex-wrap items-baseline gap-2.5">
+                  <span className="font-display text-3xl font-black text-ink tabular sm:text-4xl">
+                    ₹ {priceInfo.finalPrice.toLocaleString("en-IN")}
+                  </span>
+                  {product.mrp > priceInfo.finalPrice && (
+                    <span className="text-sm font-semibold text-muted line-through">
+                      ₹ {product.mrp.toLocaleString("en-IN")}
+                    </span>
+                  )}
+                  {priceInfo.discountPct > 0 && (
+                    <span
+                      className="rounded-lg border px-2.5 py-0.5 text-xs font-black"
+                      style={{
+                        backgroundColor: theme.tintBg,
+                        borderColor: theme.cardBorder,
+                        color: theme.primaryColor,
+                      }}
+                    >
+                      {priceInfo.discountPct}% OFF
+                    </span>
+                  )}
+                </div>
 
               {/* Weight-based grocery pricing & estimated total */}
               {a.department === "food" && a.soldByWeight && (
@@ -906,6 +1047,18 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
                         </button>
                       </div>
                     )}
+                    <div className="pt-1.5 flex items-center justify-between text-[11px] border-t border-neutral-200/60 mt-1">
+                      <span className="text-muted">
+                        Looking for alternative models?
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setCompareOpen(true)}
+                        className="font-bold text-brand-700 hover:underline flex items-center gap-1 cursor-pointer"
+                      >
+                        <span>Compare devices &rarr;</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}
@@ -990,13 +1143,14 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
               </span>
             </div>
 
-            {/* 10. Add to Cart (Brand-700 fill) & 11. Buy now (Brand-700 outline) */}
-            <div className="space-y-2.5 pt-2">
+            {/* 10. Add to Cart & 11. Buy now (Domain-themed) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
               <button
                 type="button"
                 onClick={() => handleAddToCart(false)}
                 disabled={isOutOfStock}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-700 py-3.5 px-6 text-sm font-bold text-white shadow-xs transition hover:opacity-95 active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 px-6 text-sm font-bold text-white shadow-sm transition hover:opacity-95 active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                style={{ backgroundColor: theme.primaryColor }}
               >
                 <ShoppingCart className="h-4 w-4" strokeWidth={1.75} />
                 <span>
@@ -1014,7 +1168,8 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
                 type="button"
                 onClick={() => handleAddToCart(true)}
                 disabled={isOutOfStock}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-brand-700 bg-white py-3.5 px-6 text-sm font-bold text-brand-700 transition hover:bg-brand-50 active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 bg-white py-3.5 px-6 text-sm font-bold transition hover:bg-neutral-50 active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                style={{ borderColor: theme.primaryColor, color: theme.primaryColor }}
               >
                 <Zap className="h-4 w-4" strokeWidth={1.75} />
                 <span>{isOutOfStock ? "Out of Stock" : "Buy Now"}</span>
@@ -1026,8 +1181,8 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
               {policy.label} · {policy.conditions?.[0] ?? "Original condition required"}
             </p>
 
-            {/* BELOW 1180px: The Domain Panel moves UNDER the buy box as an accordion */}
-            <div className="pdp-accordion-col pt-4 border-t border-neutral-100">
+            {/* Mobile / Tablet (< lg): Domain Panel moves UNDER the buy box as an accordion */}
+            <div className="lg:hidden pt-4 border-t border-neutral-100">
               <DomainPanel
                 product={product}
                 domain={domainKey}
@@ -1050,7 +1205,7 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
                 onOpenHomeFit={() => setHomeFitOpen(true)}
                 onOpenWarranty={() => setWarrantyOpen(true)}
                 onOpenRepair={() => setRepairOpen(true)}
-                onOpenOwnership={() => setExchangePrepOpen(true)}
+                onOpenOwnership={() => setOwnershipOpen(true)}
                 onOpenBeautyTrust={() => setBeautyTrustOpen(true)}
                 onOpenIngredients={() => setIngredientsOpen(true)}
                 onOpenShade={() => setShadeModalOpen(true)}
@@ -1061,54 +1216,19 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
               />
             </div>
           </section>
-
-          {/* Column 4: Domain Panel (Sticky on >= 1180px, Title never sits under header) */}
-          <div className="pdp-panel-col">
-            <DomainPanel
-              product={product}
-              domain={domainKey}
-              selection={selection}
-              qty={qty}
-              stock={stock}
-              availableQty={availableQty}
-              policy={policy}
-              isAccordion={false}
-              onOpenFreshness={() => setFreshnessOpen(true)}
-              onOpenWeighing={() => setWeighingOpen(true)}
-              onOpenShelfLife={() => setShelfLifeOpen(true)}
-              onOpenSubstitution={() => setSubstitutionOpen(true)}
-              onOpenSubscribe={() => setSubscribeOpen(true)}
-              onOpenFit={() => setFitOpen(true)}
-              onOpenMatrix={() => setMatrixOpen(true)}
-              onOpenRental={() => setRentalOpen(true)}
-              onOpenSuitability={() => setSuitabilityOpen(true)}
-              onOpenCompatibility={() => setCompatibilityOpen(true)}
-              onOpenHomeFit={() => setHomeFitOpen(true)}
-              onOpenWarranty={() => setWarrantyOpen(true)}
-              onOpenRepair={() => setRepairOpen(true)}
-              onOpenOwnership={() => setExchangePrepOpen(true)}
-              onOpenBeautyTrust={() => setBeautyTrustOpen(true)}
-              onOpenIngredients={() => setIngredientsOpen(true)}
-              onOpenShade={() => setShadeModalOpen(true)}
-              onOpenSample={() => setSampleModalOpen(true)}
-              onOpenRoutine={() => setRoutineModalOpen(true)}
-              onOpenBatchExpiry={() => setBatchExpiryOpen(true)}
-              onOpenBeautyDelivery={() => setBeautyDeliveryOpen(true)}
-            />
-          </div>
         </div>
 
         {/* ──────────────── BOTTOM SECTIONS: SPECS & REVIEWS ──────────────── */}
         <div className="mt-12 space-y-10">
           {/* Specifications */}
-          <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-xs">
-            <h2 className="text-xl font-black text-ink mb-4">Specifications & Details</h2>
+          <div className="rounded-3xl border bg-white p-6 sm:p-7 shadow-xs" style={{ borderColor: theme.cardBorder }}>
+            <h2 className="text-xl font-display font-black text-ink mb-4">Specifications & Details</h2>
             <SpecificationAccordion product={product} domain={domain} theme={theme} />
           </div>
 
           {/* Reviews */}
-          <div id="reviews" className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-xs">
-            <h2 className="text-xl font-black text-ink mb-4">Customer Ratings & Reviews</h2>
+          <div id="reviews" className="rounded-3xl border bg-white p-6 sm:p-7 shadow-xs" style={{ borderColor: theme.cardBorder }}>
+            <h2 className="text-xl font-display font-black text-ink mb-4">Customer Ratings & Reviews</h2>
             <ReviewsPanel
               rating={product.rating}
               ratingCount={product.ratingCount}
@@ -1117,14 +1237,31 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
             />
           </div>
 
-          {/* Similar Products */}
+          {/* Similar Products — Domain-Specific Cards */}
           {similarProducts.length > 0 && (
             <div className="space-y-4">
-              <h2 className="text-xl font-black text-ink">Similar in {dept.name}</h2>
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                {similarProducts.map((p) => (
-                  <ProductCard key={p.id} product={p} />
-                ))}
+              <div className="flex items-center justify-between">
+                <h2 className="text-xl font-display font-black text-ink">Similar in {dept.name}</h2>
+                <Link
+                  href={`/category/${dept.id}`}
+                  className="text-xs font-bold hover:underline"
+                  style={{ color: theme.primaryColor }}
+                >
+                  Explore all in {dept.name} →
+                </Link>
+              </div>
+              <div className="grid grid-cols-2 gap-3.5 sm:gap-4 sm:grid-cols-4">
+                {similarProducts.map((p) =>
+                  p.department === "food" ? (
+                    <GroceryProductCard key={p.id} product={p} />
+                  ) : p.department === "fashion" ? (
+                    <FashionProductCard key={p.id} product={p} />
+                  ) : p.department === "electronics" ? (
+                    <ElectronicsProductCard key={p.id} product={p} />
+                  ) : (
+                    <BeautyProductCard key={p.id} product={p} />
+                  )
+                )}
               </div>
             </div>
           )}
@@ -1135,15 +1272,7 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
       <StickyBuyBar
         price={priceInfo.finalPrice}
         mrp={product.mrp}
-        domainColor={
-          domainKey === "food"
-            ? "#0E5E3A"
-            : domainKey === "fashion"
-            ? "#6B2E5F"
-            : domainKey === "electronics"
-            ? "#085A2E"
-            : "#9C2F55"
-        }
+        domainColor={theme.primaryColor}
         selection={selection}
         isOutOfStock={isOutOfStock}
         onAddToCart={handleAddToCart}
@@ -1264,6 +1393,10 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
         product={product}
         selection={selection}
         onSave={handleSelect}
+        onOpenCompare={() => {
+          setSuitabilityOpen(false);
+          setCompareOpen(true);
+        }}
       />
       <CompatibilityModal
         open={compatibilityOpen}
@@ -1282,6 +1415,16 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
       <WarrantyModal
         open={warrantyOpen}
         onClose={() => setWarrantyOpen(false)}
+        product={product}
+      />
+      <ProductOwnershipModal
+        open={ownershipOpen}
+        onClose={() => setOwnershipOpen(false)}
+        product={product}
+      />
+      <CompareDevicesModal
+        open={compareOpen}
+        onClose={() => setCompareOpen(false)}
         product={product}
       />
       <RepairAndExchangeModal
@@ -1305,6 +1448,7 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
           setRepairOpen(true);
         }}
       />
-    </div>
+      </div>
+    </DomainThemeProvider>
   );
 }

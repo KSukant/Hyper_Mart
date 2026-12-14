@@ -38,7 +38,9 @@ export function SectionDots() {
     const headerOffset = 72;
     const elementPosition = el.getBoundingClientRect().top + window.scrollY;
     const offsetPosition =
-      id === "footer"
+      id === "home"
+        ? 0
+        : id === "footer"
         ? Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
         : Math.max(0, elementPosition - headerOffset);
 
@@ -148,7 +150,7 @@ export function SnapPage({ children, dataDomain }: { children: ReactNode; dataDo
         return;
       }
 
-      if (e.key === "ArrowDown" || e.key === "PageDown") {
+      if (e.key === "PageDown") {
         const currentIdx = SECTION_DEFS.findIndex((s) => s.id === activeId);
         const nextIdx = Math.min(SECTION_DEFS.length - 1, currentIdx + 1);
         const target = SECTION_DEFS[nextIdx];
@@ -159,14 +161,16 @@ export function SnapPage({ children, dataDomain }: { children: ReactNode; dataDo
             const headerOffset = 72;
             const elementPosition = el.getBoundingClientRect().top + window.scrollY;
             const offsetPosition =
-              target.id === "footer"
+              target.id === "home"
+                ? 0
+                : target.id === "footer"
                 ? Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
                 : Math.max(0, elementPosition - headerOffset);
             window.scrollTo({ top: offsetPosition, behavior: "smooth" });
             history.replaceState(null, "", `#${target.id}`);
           }
         }
-      } else if (e.key === "ArrowUp" || e.key === "PageUp") {
+      } else if (e.key === "PageUp") {
         const currentIdx = SECTION_DEFS.findIndex((s) => s.id === activeId);
         const prevIdx = Math.max(0, currentIdx - 1);
         const target = SECTION_DEFS[prevIdx];
@@ -177,7 +181,9 @@ export function SnapPage({ children, dataDomain }: { children: ReactNode; dataDo
             const headerOffset = 72;
             const elementPosition = el.getBoundingClientRect().top + window.scrollY;
             const offsetPosition =
-              target.id === "footer"
+              target.id === "home"
+                ? 0
+                : target.id === "footer"
                 ? Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
                 : Math.max(0, elementPosition - headerOffset);
             window.scrollTo({ top: offsetPosition, behavior: "smooth" });

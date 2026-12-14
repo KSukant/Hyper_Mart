@@ -48,13 +48,13 @@ export function CategoryExplorer({
     <div className="w-full flex flex-col gap-3">
       {/* Breadcrumbs */}
       <nav className="flex items-center gap-1.5 text-xs text-[#64756A] font-medium" aria-label="Breadcrumb">
-        <Link href="/" className="hover:text-[#075B36] transition">
+        <Link href="/shop" className="hover:text-[#075B36] hover:underline transition">
           Home
         </Link>
         <ChevronRight className="w-3.5 h-3.5 text-[#DFE9DC]" />
         <Link
           href="/category"
-          className="hover:text-[#075B36] transition"
+          className="hover:text-[#075B36] hover:underline transition"
         >
           Categories
         </Link>

@@ -72,7 +72,7 @@ const FILTERS: Record<Department, FilterDef[]> = {
     brandF,
   ],
   electronics: [
-    { key: "type", label: "Category", options: () => topCategories("electronics").map((c) => ({ value: c.id, label: c.name })), test: (p, v) => topCategoryOf(p)?.id === v },
+    { key: "c", label: "Category", options: () => topCategories("electronics").map((c) => ({ value: c.id, label: c.name })), test: (p, v) => topCategoryOf(p)?.id === v },
     brandF,
     { key: "price", label: "Price", options: () => [{ value: "lt2", label: "Under ₹2,000" }, { value: "2to20", label: "₹2,000–₹20,000" }, { value: "gt20", label: "Above ₹20,000" }], test: (_p, v, c) => (v === "lt2" ? c.price < 2000 : v === "2to20" ? c.price >= 2000 && c.price <= 20000 : c.price > 20000) },
     {
@@ -230,12 +230,18 @@ export function DepartmentView({ department }: { department: Department }) {
   useEffect(() => { const t = setInterval(() => setRot((r) => (r + 1) % page.deliveryStrip.length), 4000); return () => clearInterval(t); }, [page.deliveryStrip.length]);
   const Icon = DEPT_ICON[department];
   const cats = topCategories(department);
-  const selCat = sp.get("c");
+  const selCat = sp.get("c") || sp.get("type");
   const all = useMemo(() => productsInCity(warehouseId).filter((p) => p.department === department), [warehouseId, department]);
   const defs = FILTERS[department];
-  const active = defs.filter((f) => sp.get(f.key));
+  const active = defs.filter((f) => f.key !== "c" && sp.get(f.key));
   const setParam = (k: string, v: string | null) => {
-    const n = new URLSearchParams(sp.toString()); if (v) n.set(k, v); else n.delete(k);
+    const n = new URLSearchParams(sp.toString());
+    if (k === "c" || k === "type") {
+      n.delete("type");
+      if (v) n.set("c", v); else n.delete("c");
+    } else {
+      if (v) n.set(k, v); else n.delete(k);
+    }
     router.replace(`${path}${n.toString() ? "?" + n : ""}`, { scroll: false });
   };
   const sortParam = sp.get("sort") ?? "featured";
@@ -261,11 +267,11 @@ export function DepartmentView({ department }: { department: Department }) {
   const activeFiltersMap = useMemo(() => {
     const map: Record<string, string> = {};
     defs.forEach((f) => {
-      const v = sp.get(f.key);
+      const v = f.key === "c" ? (selCat ?? undefined) : sp.get(f.key);
       if (v) map[f.key] = v;
     });
     return map;
-  }, [defs, sp]);
+  }, [defs, sp, selCat]);
 
   const handleApplyFilters = (newFilters: Record<string, string>) => {
     const n = new URLSearchParams(sp.toString());
@@ -276,6 +282,7 @@ export function DepartmentView({ department }: { department: Department }) {
         n.delete(f.key);
       }
     });
+    n.delete("type");
     router.replace(`${path}${n.toString() ? "?" + n : ""}`, { scroll: false });
   };
 
@@ -691,17 +698,36 @@ export function DepartmentView({ department }: { department: Department }) {
                 <Icons.ChevronDown className={cn("pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2", sortParam !== "featured" ? "text-white" : "text-muted")} />
               </label>
 
-              {defs.map((f) => (
-                <label key={f.key} className="relative shrink-0">
-                  <span className="sr-only">{f.label}</span>
-                  <select value={sp.get(f.key) ?? ""} onChange={(e) => setParam(f.key, e.target.value || null)}
-                    className={cn("h-10 appearance-none rounded-full pl-4 pr-9 text-sm font-semibold outline-none transition", sp.get(f.key) ? "bg-primary text-white" : "bg-white ring-1 ring-line hover:ring-primary/50")}>
-                    <option value="">{f.label}</option>
-                    {f.options(contextualForOptions.length > 0 ? contextualForOptions : all).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                  </select>
-                  <Icons.ChevronDown className={cn("pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2", sp.get(f.key) ? "text-white" : "text-muted")} />
-                </label>
-              ))}
+              {defs.map((f) => {
+                const isSelected = f.key === "c" ? !!selCat : !!sp.get(f.key);
+                const currentVal = f.key === "c" ? (selCat ?? "") : (sp.get(f.key) ?? "");
+                return (
+                  <label key={f.key} className="relative shrink-0">
+                    <span className="sr-only">{f.label}</span>
+                    <select
+                      value={currentVal}
+                      onChange={(e) => setParam(f.key, e.target.value || null)}
+                      className={cn(
+                        "h-10 appearance-none rounded-full pl-4 pr-9 text-sm font-semibold outline-none transition",
+                        isSelected ? "bg-primary text-white" : "bg-white ring-1 ring-line hover:ring-primary/50"
+                      )}
+                    >
+                      <option value="">{f.label}</option>
+                      {f.options(contextualForOptions.length > 0 ? contextualForOptions : all).map((o) => (
+                        <option key={o.value} value={o.value}>
+                          {o.label}
+                        </option>
+                      ))}
+                    </select>
+                    <Icons.ChevronDown
+                      className={cn(
+                        "pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2",
+                        isSelected ? "text-white" : "text-muted"
+                      )}
+                    />
+                  </label>
+                );
+              })}
               {(active.length > 0 || selCat || sortParam !== "featured") && (
                 <button onClick={() => router.replace(path, { scroll: false })} className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-primary hover:underline cursor-pointer">
                   <X className="h-4 w-4" />Clear all

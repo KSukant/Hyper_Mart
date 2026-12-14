@@ -137,6 +137,9 @@ h1, h2, h3, .font-display { font-family: "Plus Jakarta Sans", "Inter Variable", 
 .tabular { font-variant-numeric: tabular-nums; }
 
 /* Section layout: min-height: var(--section-h) on desktop (>= 1024px) */
+/* Small inline links (breadcrumbs): a 36px+ tap area without changing the line height. */
+.hit-target { display: inline-block; padding: 10px 6px; margin: -10px -6px; }
+
 .snap-section {
   display: flex;
   flex-direction: column;

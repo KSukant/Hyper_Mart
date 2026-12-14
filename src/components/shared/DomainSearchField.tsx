@@ -88,7 +88,7 @@ export function DomainSearchField({
       <button
         type="submit"
         className={cn(
-          "inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl font-black transition hover:opacity-90",
+          "inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1 rounded-xl font-black transition hover:opacity-90",
           size === "lg" ? "px-4 py-2.5 text-sm" : "px-3.5 py-2 text-xs"
         )}
         style={{ backgroundColor: palette.primary, color: "#FFFFFF" }}

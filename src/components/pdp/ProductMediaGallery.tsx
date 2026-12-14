@@ -210,18 +210,17 @@ export function ProductMediaGallery({
           </div>
 
           {/* Carousel Dots */}
-          <div className="flex items-center justify-center gap-1.5 pt-3">
+          <div className="flex items-center justify-center pt-1">
             {mediaItems.map((_, idx) => (
               <button
                 key={idx}
                 type="button"
                 onClick={() => scrollToIdx(idx)}
                 aria-label={`Slide ${idx + 1}`}
-                className={cn(
-                  "h-2 rounded-full transition-all duration-200",
-                  selectedIdx === idx ? "w-6 bg-brand-700" : "w-2 bg-neutral-300"
-                )}
-              />
+                className="grid h-9 min-w-9 place-items-center"
+              >
+                <span className={cn("h-2 rounded-full transition-all duration-200", selectedIdx === idx ? "w-6 bg-brand-700" : "w-2 bg-neutral-300")} />
+              </button>
             ))}
           </div>
         </div>

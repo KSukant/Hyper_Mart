@@ -269,14 +269,14 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
           style={{ borderColor: theme.cardBorder }}
         >
           <div className="mx-auto flex max-w-[1320px] items-center justify-between gap-3 px-4 sm:px-6 py-2.5 sm:py-3">
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs text-muted whitespace-nowrap">
-              <Link href="/shop" className="hover:text-ink hover:underline transition">
+            <div className="-my-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar py-2.5 text-xs text-muted whitespace-nowrap">
+              <Link href="/shop" className="hit-target hover:text-ink hover:underline transition">
                 Home
               </Link>
               <ChevronRight className="h-3 w-3 shrink-0" strokeWidth={1.75} />
               <Link
                 href={`/category/${dept.id}`}
-                className="font-semibold whitespace-nowrap transition hover:underline"
+                className="hit-target font-semibold whitespace-nowrap transition hover:underline"
                 style={{ color: theme.primaryColor }}
               >
                 {dept.name}
@@ -286,7 +286,7 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
                   <ChevronRight className="h-3 w-3 shrink-0" strokeWidth={1.75} />
                   <Link
                     href={`/category/${dept.id}?c=${topCat.id}`}
-                    className="hover:text-ink hover:underline whitespace-nowrap transition"
+                    className="hit-target hover:text-ink hover:underline whitespace-nowrap transition"
                   >
                     {topCat.name}
                   </Link>
@@ -297,7 +297,7 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
                   <ChevronRight className="h-3 w-3 shrink-0" strokeWidth={1.75} />
                   <Link
                     href={`/category/${dept.id}?c=${currentCat.id}`}
-                    className="hover:text-ink hover:underline whitespace-nowrap transition"
+                    className="hit-target hover:text-ink hover:underline whitespace-nowrap transition"
                   >
                     {currentCat.name}
                   </Link>

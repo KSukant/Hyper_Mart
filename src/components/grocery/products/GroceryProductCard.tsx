@@ -105,7 +105,7 @@ export function GroceryProductCard({ product, className }: GroceryProductCardPro
           type="button"
           onClick={handleToggleWish}
           className={cn(
-            "absolute top-2.5 right-2.5 z-10 grid h-8 w-8 place-items-center rounded-full bg-white/95 backdrop-blur-xs shadow-2xs border border-[#B8DBAD] transition hover:scale-105 cursor-pointer",
+            "absolute top-2 right-2 z-10 grid h-9 w-9 place-items-center rounded-full bg-white/95 backdrop-blur-xs shadow-2xs border border-[#B8DBAD] transition hover:scale-105 cursor-pointer",
             isWished ? "text-[#C62828]" : "text-[#64756A] hover:text-[#17251D]"
           )}
           aria-label={isWished ? "Remove from wishlist" : "Add to wishlist"}

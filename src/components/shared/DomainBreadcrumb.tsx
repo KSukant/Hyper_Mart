@@ -26,11 +26,11 @@ export function DomainBreadcrumb({
       aria-label="Breadcrumb"
       className={cn("flex items-center gap-1.5 whitespace-nowrap text-[11px] font-semibold", className)}
     >
-      <Link href="/shop" className={cn("transition", muted)}>
+      <Link href="/shop" className={cn("hit-target transition", muted)}>
         Home
       </Link>
       <ChevronRight className={cn("h-3 w-3 shrink-0", sep)} />
-      <Link href="/shop#departments" className={cn("transition", muted)}>
+      <Link href="/shop#departments" className={cn("hit-target transition", muted)}>
         Departments
       </Link>
       <ChevronRight className={cn("h-3 w-3 shrink-0", sep)} />

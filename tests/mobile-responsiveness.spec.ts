@@ -59,8 +59,8 @@ for (const vp of VIEWPORTS) {
           await expect(header).toBeVisible();
           const headerBox = await header.boundingBox();
           expect(headerBox).not.toBeNull();
-          // Header sticky bar should be 56px (h-14)
-          expect(Math.abs(headerBox!.height - 56)).toBeLessThanOrEqual(1);
+          // Sticky header = 56px bar (h-14) + 40px "Deliver to" location row = 96px
+          expect(Math.abs(headerBox!.height - 96)).toBeLessThanOrEqual(1);
 
           // Location row (40px) exists directly under header on mobile
           const locationRow = page.locator("text=Deliver to").first();

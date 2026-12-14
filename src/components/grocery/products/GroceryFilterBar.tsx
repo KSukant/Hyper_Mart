@@ -56,7 +56,7 @@ export function GroceryFilterBar({
             type="button"
             onClick={() => setDrawerOpen(true)}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition border cursor-pointer",
+              "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 min-h-9 text-xs font-bold transition border cursor-pointer",
               activeCount > 0
                 ? "bg-[#0B5132] text-white border-[#083D25]"
                 : "bg-[#F7FCF5] text-[#17251D] border-[#B8DBAD] hover:border-[#0B5132]/60"
@@ -78,7 +78,7 @@ export function GroceryFilterBar({
               onChangeFilter("grade", filters.grade === "A" ? undefined : "A")
             }
             className={cn(
-              "rounded-xl px-3 py-1.5 text-xs font-bold transition border cursor-pointer",
+              "rounded-xl px-3 py-1.5 min-h-9 text-xs font-bold transition border cursor-pointer",
               filters.grade === "A"
                 ? "bg-[#0B5132] text-white border-[#083D25]"
                 : "bg-[#F7FCF5] text-[#17251D] border-[#B8DBAD] hover:border-[#0B5132]/50"
@@ -94,7 +94,7 @@ export function GroceryFilterBar({
               onChangeFilter("diet", filters.diet === "veg" ? undefined : "veg")
             }
             className={cn(
-              "rounded-xl px-3 py-1.5 text-xs font-bold transition border cursor-pointer",
+              "rounded-xl px-3 py-1.5 min-h-9 text-xs font-bold transition border cursor-pointer",
               filters.diet === "veg"
                 ? "bg-[#10B981] text-white border-[#083D25]"
                 : "bg-[#F7FCF5] text-[#17251D] border-[#B8DBAD] hover:border-[#0B5132]/50"
@@ -113,7 +113,7 @@ export function GroceryFilterBar({
               )
             }
             className={cn(
-              "rounded-xl px-3 py-1.5 text-xs font-bold transition border cursor-pointer",
+              "rounded-xl px-3 py-1.5 min-h-9 text-xs font-bold transition border cursor-pointer",
               filters.storage === "chilled"
                 ? "bg-[#0B5132] text-[#C5E84F] border-[#083D25] font-extrabold"
                 : "bg-[#F7FCF5] text-[#17251D] border-[#B8DBAD] hover:border-[#0B5132]/50"
@@ -129,7 +129,7 @@ export function GroceryFilterBar({
               onChangeFilter("stock", filters.stock === "in" ? undefined : "in")
             }
             className={cn(
-              "rounded-xl px-3 py-1.5 text-xs font-bold transition border cursor-pointer hidden sm:inline-flex",
+              "rounded-xl px-3 py-1.5 min-h-9 text-xs font-bold transition border cursor-pointer hidden sm:inline-flex",
               filters.stock === "in"
                 ? "bg-[#0B5132] text-white border-[#083D25]"
                 : "bg-[#F7FCF5] text-[#17251D] border-[#B8DBAD] hover:border-[#0B5132]/50"

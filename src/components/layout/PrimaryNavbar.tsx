@@ -285,7 +285,7 @@ export function PrimaryNavbar({
       {/* Mobile Navigation Header Tier 2: Direct 1-Tap 4-Domain Horizontal Strip */}
       <nav
         aria-label="Mobile Domain Switcher"
-        className="flex lg:hidden items-center gap-1.5 overflow-x-auto no-scrollbar border-b px-3 py-1.5"
+        className="flex h-10 lg:hidden items-center gap-1.5 overflow-x-auto no-scrollbar border-b px-3 py-0.5"
         style={{
           backgroundColor: activeDomainPalette ? activeDomainPalette.railBg : "#F2F7EF",
           borderColor: activeDomainPalette ? activeDomainPalette.cardBorder : "#D4E8CD",
@@ -294,7 +294,7 @@ export function PrimaryNavbar({
         <Link
           href="/shop"
           className={cn(
-            "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-extrabold whitespace-nowrap shrink-0 transition",
+            "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 min-h-9 text-[11px] font-extrabold whitespace-nowrap shrink-0 transition",
             isHomePage ? "bg-[#0B5132] text-white" : "bg-white/85 text-ink border border-black/10"
           )}
         >
@@ -310,7 +310,7 @@ export function PrimaryNavbar({
             <Link
               key={deptId}
               href={pal.href}
-              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-extrabold whitespace-nowrap shrink-0 border transition"
+              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 min-h-9 text-[11px] font-extrabold whitespace-nowrap shrink-0 border transition"
               style={
                 isActive
                   ? {
@@ -334,7 +334,7 @@ export function PrimaryNavbar({
         <Link
           href="/deals"
           onClick={handleDealsClick}
-          className="inline-flex items-center gap-1 rounded-lg bg-[#ECF7BE] border border-[#C5E84F] px-2.5 py-1 text-[11px] font-extrabold text-[#0B3D26] whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1 rounded-lg bg-[#ECF7BE] border border-[#C5E84F] px-2.5 py-1 min-h-9 text-[11px] font-extrabold text-[#0B3D26] whitespace-nowrap shrink-0"
         >
           <BadgePercent className="h-3 w-3" />
           <span>Deals</span>

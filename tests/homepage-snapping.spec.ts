@@ -9,6 +9,11 @@ const VIEWPORTS = [
 
 const SECTIONS = ["home", "departments", "deals", "rewards", "footer"] as const;
 
+// Labels of the section dots on the right edge (the rewards section is called "Member Benefits").
+const DOT_LABEL: Record<(typeof SECTIONS)[number], string> = {
+  home: "Home", departments: "Departments", deals: "Deals", rewards: "Member Benefits", footer: "Footer",
+};
+
 for (const vp of VIEWPORTS) {
   test.describe(`Viewport ${vp.name}`, () => {
     test.use({ viewport: { width: vp.width, height: vp.height } });
@@ -37,7 +42,7 @@ for (const vp of VIEWPORTS) {
 
       for (const sectionId of SECTIONS) {
         // Scroll to section by clicking section dot or using scrollIntoView
-        const dot = page.locator(`button[aria-label="Go to ${sectionId === "home" ? "Home" : sectionId.charAt(0).toUpperCase() + sectionId.slice(1)} section"]`);
+        const dot = page.locator(`button[aria-label="Go to ${DOT_LABEL[sectionId]} section"]`);
         if (await dot.isVisible()) {
           await dot.click();
         } else {

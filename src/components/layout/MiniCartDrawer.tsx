@@ -289,7 +289,7 @@ export function CartButton({ onClick, className }: { onClick: () => void; classN
       onClick={onClick}
       aria-label={`Shopping cart with ${count} items`}
       className={cn(
-        "relative flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold text-ink transition hover:bg-primary-tint hover:text-primary",
+        "relative flex min-h-9 items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold text-ink transition hover:bg-primary-tint hover:text-primary",
         className
       )}
     >

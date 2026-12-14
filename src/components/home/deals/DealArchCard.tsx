@@ -91,6 +91,7 @@ export function DealArchCard({
             }
           : undefined
       }
+      data-testid="deal-card"
       className="group relative flex flex-col justify-between rounded-t-[72px] sm:rounded-t-[84px] rounded-b-3xl bg-[#FFFDF6] border-2 border-[#C8F27D] p-3 sm:p-4 shadow-[0_8px_28px_rgba(184,243,74,0.18)] transition-all overflow-hidden"
     >
       {/* ── Upper Arch Product Display Stage Area (1000–1850ms) ── */}
@@ -249,7 +250,7 @@ export function DealArchCard({
               : undefined
           }
           whileTap={!prefersReducedMotion ? { scale: 0.97 } : undefined}
-          className="mt-3 flex w-full items-center justify-center gap-2 rounded-full bg-[#087C32] py-2 sm:py-2.5 px-3 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-[#066127] transition-all cursor-pointer select-none"
+          className="mt-3 flex min-h-10 w-full items-center justify-center gap-2 rounded-full bg-[#087C32] py-2 sm:py-2.5 px-3 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-[#066127] transition-all cursor-pointer select-none"
         >
           <ShoppingCart className="h-4 w-4" />
           <span>Add to cart</span>

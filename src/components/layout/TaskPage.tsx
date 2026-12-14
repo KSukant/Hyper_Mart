@@ -14,7 +14,7 @@ export function TaskPage({ children, crumbs, wide = true }: { children: ReactNod
             {crumbs.map((c, i) => (
               <span key={i} className="flex items-center gap-1">
                 {i > 0 && <ChevronRight className="h-3.5 w-3.5" />}
-                {c.href ? <Link href={c.href} className="hover:text-primary">{c.label}</Link> : <span className="font-semibold text-ink">{c.label}</span>}
+                {c.href ? <Link href={c.href} className="hit-target hover:text-primary">{c.label}</Link> : <span className="font-semibold text-ink">{c.label}</span>}
               </span>
             ))}
           </nav>

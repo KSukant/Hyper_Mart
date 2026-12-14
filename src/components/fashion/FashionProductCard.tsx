@@ -77,7 +77,7 @@ export function FashionProductCard({ product, className }: { product: Product; c
           type="button"
           onClick={handleWish}
           aria-label={isWished ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
-          className="absolute top-2.5 right-2.5 z-10 grid h-8 w-8 place-items-center rounded-full bg-white/95 border border-[#D9B6D3] shadow-xs hover:scale-105 transition cursor-pointer"
+          className="absolute top-2 right-2 z-10 grid h-9 w-9 place-items-center rounded-full bg-white/95 border border-[#D9B6D3] shadow-xs hover:scale-105 transition cursor-pointer"
         >
           <Heart className={cn("w-4 h-4", isWished ? "fill-[#6B2E5F] text-[#6B2E5F]" : "text-[#57534E]")} />
         </button>

@@ -59,3 +59,9 @@ Staff portals are listed in `docs/ARCHITECTURE.md`. Admin sign-in is pre-filled 
 2. Download this repo (green **Code** button → **Download ZIP**, then unzip) or `git clone` it.
 3. Double-click **`start-hypermart.bat`** inside the folder. It installs everything the first time, starts the app and opens http://localhost:3000.
 4. Keep that black window open while you use the site.
+
+## Open in the browser with nothing installed (GitHub Codespaces)
+
+1. On the GitHub page of this repo click the green **Code** button → **Codespaces** tab → **Create codespace on main**.
+2. Wait 2–4 minutes. Packages install and the app starts by itself.
+3. A new browser tab opens with HyperMart. If it doesn't, open the **Ports** tab at the bottom and click the globe icon next to port 3000.

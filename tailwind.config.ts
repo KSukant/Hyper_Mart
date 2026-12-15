@@ -1,7 +1,7 @@
 import type { Config } from "tailwindcss";
 const v = (n: string) => `rgb(var(--${n}) / <alpha-value>)`;
 export default {
-  content: ["./src/**/*.{ts,tsx}"],
+  content: ["./index.html", "./src/**/*.{ts,tsx}"],
   safelist: [{ pattern: /^(bg|text|ring|border)-(food|fashion|beauty|electronics)(-tint)?$/ }],
   theme: {
     extend: {

@@ -229,13 +229,17 @@ async def _upsert_returning_id(
     conflict_cols: list[str],
     update_cols: list[str],
 ) -> UUID:
-    stmt = pg_insert(table).values(**values)
-    stmt = stmt.on_conflict_do_update(
-        index_elements=conflict_cols,
-        set_={col: getattr(stmt.excluded, col) for col in update_cols},
-    ).returning(table.id)
+    stmt = (
+        pg_insert(table)
+        .values(**values)
+        .on_conflict_do_update(
+            index_elements=conflict_cols,
+            set_={col: getattr(pg_insert(table).excluded, col) for col in update_cols},
+        )
+        .returning(table.id)
+    )
     res = await session.execute(stmt)
-    return res.scalar_one()
+    return UUID(str(res.scalar_one()))
 
 
 async def load_master_data(
@@ -815,7 +819,7 @@ async def verify_master_data(
         if counts.get(k) != exp:
             errors.append(f"{k}: expected {exp}, got {counts.get(k)}")
 
-    # Invariants: every SKU has a Coimbatore stock row, valid barcode, price >= 0, product >= 1 image
+    # Invariants: every SKU has Coimbatore stock, valid barcode, price >= 0, product >= 1 image
     missing_stock = (
         (
             await session.execute(

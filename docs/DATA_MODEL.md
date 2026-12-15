@@ -57,6 +57,24 @@ All monetary columns store integer **paise** (`BIGINT`, `1 INR = 100 paise`). Al
 - **`audit_log`** *(APPEND-ONLY)*: `id uuid PK`, `audit_code UNIQUE`, `source`, `actor_id`, `actor_role`, `action`, `entity`, `entity_code`, `before_state`, `after_state`, `reason`, `at timestamptz`. Index: `(entity, entity_code, at DESC)`.
 - **`notifications`, `settings`, `id_counters`**: Notification inbox per `target_role`/`target_staff_id`, operational settings (`cod_max_order_paise`, `free_delivery_threshold_paise`, `allow_worker_self_claim`, `enforce_2fa`), and atomic daily counter rows `(counter_key PK, last_seq int)`.
 
+### 1.7 Implemented Table Inventory (65 Tables across 16 Modules)
+- **Identity (10):** `customers`, `customer_addresses`, `staff`, `roles`, `permissions`, `role_permissions`, `staff_permission_overrides`, `sessions`, `otp_codes`, `login_attempts`
+- **Locations (4):** `cities`, `warehouses`, `pincodes` (`city_code` nullable for unserviceable pincodes), `delivery_slots`
+- **Catalogue (9):** `categories`, `brands`, `return_policies`, `tax_rates`, `products`, `product_images`, `skus`, `prices`, `offers`
+- **Inventory (6):** `bins`, `stock_levels`, `stock_batches`, `stock_movements` *(append-only)*, `stock_adjustments`, `stock_reservations`
+- **Shopping (3):** `carts`, `cart_items`, `wishlists`
+- **Orders (4):** `orders` (`status` excludes `"packed"`, transitions `packing -> qc_pending`), `order_items`, `order_status_history` *(append-only)*, `delivery_codes`
+- **Payments (3):** `payments`, `payment_attempts`, `webhook_events`
+- **Fulfilment (7):** `picking_tasks`, `picking_lines`, `packing_tasks`, `packages`, `package_items`, `qc_inspections`, `qc_results`
+- **Delivery (4):** `delivery_assignments`, `delivery_attempts`, `proof_of_delivery`, `handover_ledger`
+- **COD (3):** `cod_collections`, `cod_deposits`, `cod_deposit_orders`
+- **Wallet (1):** `wallet_ledger` *(append-only)*
+- **Returns (3):** `returns`, `return_items`, `return_inspections`
+- **Refunds (1):** `refunds`
+- **Support (2):** `support_cases`, `case_messages`
+- **Operations (1):** `exceptions`
+- **Governance (4):** `audit_log` *(append-only)*, `notifications`, `settings`, `id_sequences` (`next_daily_order_code`, `next_business_code`)
+
 ---
 
 ## 2. Concurrency, Append-Only, PII & Sequences

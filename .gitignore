@@ -3,6 +3,8 @@ node_modules
 dist
 out
 .env*
+!.env.example
+!backend/.env.example
 *.tsbuildinfo
 next-env.d.ts
 test-results/

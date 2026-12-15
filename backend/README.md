@@ -17,9 +17,23 @@ cd ..
 docker compose up -d
 cd backend
 .\.venv\Scripts\python.exe -m alembic upgrade head
+cd ..
+npm run backend:seed
+npm run backend:seed:verify
 ```
 
 > **Note:** On Windows, if `.\.venv\Scripts\Activate.ps1` is blocked by PowerShell execution policy, invoke executables directly via `.\.venv\Scripts\python.exe -m ...` or allow local scripts for the current session: `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`.
+
+## Database Reset & GUI Inspection
+- **Reset local database:**
+  ```powershell
+  docker compose exec postgres psql -U hypermart -d postgres -c "DROP DATABASE IF EXISTS hypermart WITH (FORCE); CREATE DATABASE hypermart OWNER hypermart;"
+  npm run backend:migrate
+  npm run backend:seed
+  npm run backend:seed:verify
+  ```
+- **Inspect with pgAdmin or DBeaver:**
+  - Host: `127.0.0.1` · Port: `5433` · Database: `hypermart` · Username/Password: read `DATABASE_URL` or `MIGRATION_DATABASE_URL` in `backend/.env` *(never commit credentials)*.
 
 ## Daily Commands (PowerShell)
 - **Start PostgreSQL & Redis:** `docker compose up -d` (from repo root, or `npm run backend:db`)

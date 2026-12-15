@@ -18,13 +18,12 @@ async def test_health_ready_ok_with_docker_services(client: AsyncClient) -> None
     res = await client.get("/api/v1/health/ready")
     assert res.status_code == 200
     body = res.json()
-    assert body == {
-        "ok": True,
-        "data": {
-            "status": "ready",
-            "components": {"postgres": "ok", "redis": "ok"},
-        },
-    }
+    assert body["ok"] is True
+    assert body["data"]["status"] == "ready"
+    assert body["data"]["components"] == {"postgres": "ok", "redis": "ok"}
+    assert body["data"]["migrations"]["upToDate"] is True
+    assert body["data"]["seed"]["loaded"] is True
+    assert body["data"]["seed"]["products"] == 33
 
 
 async def test_health_ready_returns_503_when_dependency_fails(

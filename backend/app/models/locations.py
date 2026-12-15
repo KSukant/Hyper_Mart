@@ -32,8 +32,8 @@ class Warehouse(Base, UUIDTimestampMixin):
 
     code: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
     business_code: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
-    city_code: Mapped[str | None] = mapped_column(
-        String(16), ForeignKey("cities.code", ondelete="RESTRICT"), nullable=True
+    city_code: Mapped[str] = mapped_column(
+        String(16), ForeignKey("cities.code", ondelete="RESTRICT"), nullable=False
     )
     name: Mapped[str] = mapped_column(String(180), nullable=False)
     city_label: Mapped[str] = mapped_column(String(120), nullable=False)

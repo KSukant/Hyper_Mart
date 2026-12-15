@@ -1,5 +1,4 @@
-"use client";
-import Link from "next/link";
+import { Link } from "react-router";
 import { Heart, Star, Truck } from "lucide-react";
 import type { Product } from "@/types";
 import { getPrice } from "@/lib/pricing";
@@ -49,7 +48,7 @@ export function ProductCard({
       )}
     >
       {/* Product Image on Neutral Background — NO fake badges or overlays */}
-      <Link href={`/product/${product.slug}`} className="relative block bg-white" aria-label={product.name}>
+      <Link to={`/product/${product.slug}`} className="relative block bg-white" aria-label={product.name}>
         <ProductArt
           product={product}
           className={cn(
@@ -86,7 +85,7 @@ export function ProductCard({
 
         {/* ONE Title */}
         <Link
-          href={`/product/${product.slug}`}
+          to={`/product/${product.slug}`}
           className="line-clamp-2 min-h-[2.5rem] text-sm font-bold leading-snug text-ink hover:text-brand-700 transition mt-0.5"
         >
           {product.name}
@@ -154,7 +153,7 @@ export function ProductCardCompact({ product }: { product: Product }) {
 
   return (
     <article className="flex h-full gap-3 rounded-2xl bg-white p-3 border border-neutral-200/80 shadow-xs transition hover:shadow-md">
-      <Link href={`/product/${product.slug}`} className="relative shrink-0" aria-label={product.name}>
+      <Link to={`/product/${product.slug}`} className="relative shrink-0" aria-label={product.name}>
         <ProductArt product={product} className="h-28 w-28 rounded-xl bg-white" />
       </Link>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -162,7 +161,7 @@ export function ProductCardCompact({ product }: { product: Product }) {
           {brandName(product)}
         </p>
         <Link
-          href={`/product/${product.slug}`}
+          to={`/product/${product.slug}`}
           className="line-clamp-2 text-sm font-bold leading-5 hover:text-brand-700 transition"
         >
           {product.name}

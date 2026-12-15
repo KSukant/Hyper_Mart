@@ -1,5 +1,5 @@
 import React from "react";
-import Link from "next/link";
+import { Link } from "react-router";
 import { cn } from "@/lib/cn";
 
 export interface LogoProps {
@@ -118,7 +118,7 @@ export function Logo({
   }
 
   return (
-    <Link href={href} aria-label="HyperMart home" className="inline-flex shrink-0 items-center">
+    <Link to={href} aria-label="HyperMart home" className="inline-flex shrink-0 items-center">
       {content}
     </Link>
   );

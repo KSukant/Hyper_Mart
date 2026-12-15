@@ -1,4 +1,3 @@
-"use client";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { RotateCcw, Truck } from "lucide-react";

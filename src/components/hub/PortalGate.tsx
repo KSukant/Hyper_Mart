@@ -1,4 +1,3 @@
-"use client";
 import type { ReactNode } from "react";
 import { usePortalContextStore } from "@/store/portalContextStore";
 import { StaffGate } from "./StaffGate";

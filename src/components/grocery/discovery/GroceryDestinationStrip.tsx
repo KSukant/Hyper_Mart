@@ -1,7 +1,4 @@
-"use client";
-
 import React from "react";
-import Image from "next/image";
 import { ArrowRight, Leaf, Milk, Wheat, Cookie } from "lucide-react";
 import { cn } from "@/lib/cn";
 
@@ -119,13 +116,7 @@ export function GroceryDestinationStrip({
               {/* Middle: Visual Preview Thumbnail + Title */}
               <div className="my-3 flex items-center gap-3">
                 <div className="relative w-16 h-16 rounded-xl overflow-hidden bg-white shrink-0 border border-[#D4E8CD]/70 shadow-2xs">
-                  <Image
-                    src={dest.image}
-                    alt={dest.title}
-                    fill
-                    sizes="64px"
-                    className="object-cover group-hover:scale-105 transition duration-300"
-                  />
+                  <img src={dest.image} alt={dest.title} sizes="64px" className="absolute inset-0 h-full w-full object-cover group-hover:scale-105 transition duration-300" loading="lazy" decoding="async" />
                 </div>
                 <div>
                   <h3 className="text-base font-extrabold text-[#17251D] group-hover:text-[#0B5132] transition leading-tight">

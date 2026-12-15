@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "react-router";
 import { Lock, RotateCcw, ShieldCheck, Shield, ChevronRight } from "lucide-react";
 import type { Charges } from "@/lib/delivery";
 import { formatINR } from "@/lib/format";
@@ -226,7 +224,7 @@ export function CartCheckoutSidebar({
               <span>{activePolicy.title}</span>
             </div>
             <Link
-              href={activePolicy.link}
+              to={activePolicy.link}
               className="text-xs font-bold text-muted hover:text-ink flex items-center gap-0.5"
             >
               <span>View policy</span>
@@ -241,7 +239,7 @@ export function CartCheckoutSidebar({
         {/* Primary Continue to Payment Button & Security */}
         <div className="space-y-3 pt-1">
           <Link
-            href="/checkout"
+            to="/checkout"
             className={cn(
               "w-full rounded-2xl bg-ink hover:bg-black text-white font-extrabold py-3.5 px-4 shadow-md flex items-center justify-center gap-2 text-sm sm:text-base transition cursor-pointer text-center",
               charges.belowMinimum > 0 && "pointer-events-none opacity-40"

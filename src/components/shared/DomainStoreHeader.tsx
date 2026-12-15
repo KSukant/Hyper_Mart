@@ -1,7 +1,5 @@
-"use client";
-
 import React from "react";
-import Link from "next/link";
+import { Link } from "react-router";
 import { ChevronRight, ShieldCheck } from "lucide-react";
 import type { Department } from "@/types";
 import { DOMAIN_COLOR_SETS } from "@/lib/domainThemes";
@@ -29,11 +27,11 @@ export function DomainStoreHeader({ activeDomain }: DomainStoreHeaderProps) {
           aria-label="Breadcrumb"
           className="flex items-center gap-1.5 text-xs font-medium text-white/70 whitespace-nowrap"
         >
-          <Link href="/shop" className="hover:text-white transition">
+          <Link to="/shop" className="hover:text-white transition">
             Home
           </Link>
           <ChevronRight className="w-3.5 h-3.5 text-white/40 shrink-0" />
-          <Link href="/shop#departments" className="hover:text-white transition">
+          <Link to="/shop#departments" className="hover:text-white transition">
             Departments
           </Link>
           <ChevronRight className="w-3.5 h-3.5 text-white/40 shrink-0" />

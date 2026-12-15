@@ -1,6 +1,5 @@
-"use client";
 import { useShallow } from "zustand/react/shallow";
-import Link from "next/link";
+import { Link } from "react-router";
 import { useEffect } from "react";
 import { ShoppingCart, X, Trash2, ArrowRight, Truck, Sparkles } from "lucide-react";
 import { useCart, lineKey } from "@/store";
@@ -252,7 +251,7 @@ export function MiniCartDrawer({ open, onClose }: MiniCartDrawerProps) {
 
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <Link
-                  href="/cart"
+                  to="/cart"
                   onClick={onClose}
                   className="flex items-center justify-center rounded-xl border border-line bg-white py-2.5 text-xs font-extrabold text-ink shadow-xs transition hover:bg-bg hover:border-primary"
                 >
@@ -260,7 +259,7 @@ export function MiniCartDrawer({ open, onClose }: MiniCartDrawerProps) {
                 </Link>
 
                 <Link
-                  href="/checkout"
+                  to="/checkout"
                   onClick={onClose}
                   className="flex items-center justify-center gap-1.5 rounded-xl bg-primary py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-primary-dark"
                 >

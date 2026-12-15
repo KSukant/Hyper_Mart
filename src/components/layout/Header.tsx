@@ -1,4 +1,3 @@
-"use client";
 import { Apple, Shirt, Tv, ShoppingBag } from "lucide-react";
 export const DEPT_ICON = { food: Apple, fashion: Shirt, electronics: Tv, beauty: ShoppingBag } as const;
 

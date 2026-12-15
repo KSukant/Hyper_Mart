@@ -1,5 +1,3 @@
-"use client";
-
 import React from "react";
 import { Check, SlidersHorizontal } from "lucide-react";
 import type { Department } from "@/types";

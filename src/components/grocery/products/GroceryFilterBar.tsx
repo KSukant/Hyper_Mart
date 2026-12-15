@@ -1,5 +1,3 @@
-"use client";
-
 import React, { useState } from "react";
 import { Filter, SlidersHorizontal, ArrowUpDown, ChevronDown, Check, X } from "lucide-react";
 import { cn } from "@/lib/cn";

@@ -1,8 +1,5 @@
-"use client";
-
 import React from "react";
-import Link from "next/link";
-import Image from "next/image";
+import { Link } from "react-router";
 import { motion } from "framer-motion";
 
 interface CollectionCompartmentProps {
@@ -23,7 +20,7 @@ export function CollectionCompartment({
   const delaySec = delayMs / 1000;
 
   return (
-    <Link href={href} className="group relative block flex-1 h-full min-h-[220px] sm:min-h-[280px] lg:min-h-[340px]">
+    <Link to={href} className="group relative block flex-1 h-full min-h-[220px] sm:min-h-[280px] lg:min-h-[340px]">
       <motion.div
         initial={{ opacity: 0, scale: 0.92, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -49,13 +46,7 @@ export function CollectionCompartment({
           transition={{ duration: 0.4, delay: delaySec + 0.2, ease: "easeOut" }}
           className="relative w-full h-full"
         >
-          <Image
-            src={imgSrc}
-            alt={title}
-            fill
-            className="object-contain object-bottom group-hover:scale-105 transition-transform duration-300"
-            sizes="(max-width: 768px) 25vw, 160px"
-          />
+          <img src={imgSrc} alt={title} sizes="(max-width: 768px) 25vw, 160px" className="absolute inset-0 h-full w-full object-contain object-bottom group-hover:scale-105 transition-transform duration-300" loading="lazy" decoding="async" />
         </motion.div>
 
         {/* Subtle Bottom Shelf Shadow */}

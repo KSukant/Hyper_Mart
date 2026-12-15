@@ -1,8 +1,5 @@
-"use client";
-
 import React, { useState } from "react";
-import Link from "next/link";
-import Image from "next/image";
+import { Link } from "react-router";
 import { motion } from "framer-motion";
 import type { DepartmentShowcaseItem } from "./types";
 
@@ -43,7 +40,7 @@ export function DepartmentPanel({
       className="relative z-10 flex-1 min-w-[210px] sm:min-w-[240px] max-w-[310px] aspect-[1/1.42] select-none group"
     >
       <Link
-        href={dept.href}
+        to={dept.href}
         aria-label={`Shop ${dept.name}`}
         className="relative block w-full h-full rounded-[28px] sm:rounded-[34px] transition-all duration-300 ease-out drop-shadow-[0_12px_28px_rgba(7,91,53,0.12)] hover:drop-shadow-[0_20px_40px_rgba(7,91,53,0.22)] hover:-translate-y-2 hover:scale-[1.03] active:scale-[0.98] cursor-pointer"
         onMouseEnter={() => setIsHovered(true)}
@@ -51,14 +48,7 @@ export function DepartmentPanel({
       >
         {/* Master 3D Department Artwork Panel */}
         <div className="relative w-full h-full overflow-hidden rounded-[28px] sm:rounded-[34px]">
-          <Image
-            src={dept.panelImage}
-            alt={dept.name}
-            fill
-            quality={80}
-            sizes="(max-width: 768px) 50vw, (max-width: 1280px) 25vw, 310px"
-            className="object-cover pointer-events-none select-none transition-transform duration-300 group-hover:scale-[1.03]"
-          />
+          <img src={dept.panelImage} alt={dept.name} sizes="(max-width: 768px) 50vw, (max-width: 1280px) 25vw, 310px" className="absolute inset-0 h-full w-full object-cover pointer-events-none select-none transition-transform duration-300 group-hover:scale-[1.03]" loading="lazy" decoding="async" />
         </div>
       </Link>
     </motion.div>

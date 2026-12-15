@@ -1,6 +1,5 @@
-"use client";
 import { useState, useRef, useEffect, useDeferredValue, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import { useNavigate } from "react-router";
 import { Search, X, Mic, ArrowUpRight, TrendingUp, History, Sparkles, AlertCircle } from "lucide-react";
 import { useShopper, useNow } from "@/lib/hooks";
 import { searchProducts } from "@/lib/search";
@@ -37,7 +36,7 @@ export function GlobalSearch({
   autoFocus?: boolean;
   onClose?: () => void;
 }) {
-  const router = useRouter();
+  const navigate = useNavigate();
   const { warehouseId, cityId, isMember } = useShopper();
   const now = useNow();
 
@@ -86,7 +85,7 @@ export function GlobalSearch({
     setOpen(false);
     setQ("");
     if (onClose) onClose();
-    router.push(path);
+    navigate(path);
   };
 
   const handleVoiceSearch = () => {

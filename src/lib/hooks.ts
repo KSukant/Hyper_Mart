@@ -1,4 +1,3 @@
-"use client";
 import { useShallow } from "zustand/react/shallow";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useLocation, useMember } from "@/store";
@@ -9,7 +8,7 @@ import { getCity, getPincodeArea } from "./catalog";
  * (next.config.mjs). Pages render with it on the server and on the first client
  * render, so the HTML always hydrates cleanly; the real clock takes over after mount.
  */
-const RENDER_EPOCH = Number(process.env.NEXT_PUBLIC_RENDER_EPOCH) || 1_767_225_600_000;
+const RENDER_EPOCH = Number(import.meta.env.VITE_RENDER_EPOCH) || 1_767_225_600_000;
 
 /** Current time, refreshed every `everyMs`. Hydration-safe (see RENDER_EPOCH). */
 export function useNow(everyMs = 30_000) {

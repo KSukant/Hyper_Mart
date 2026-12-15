@@ -1,7 +1,4 @@
-"use client";
-
 import { useState } from "react";
-import Image from "next/image";
 import { ArrowLeft, X, Check, Bell, AlertCircle } from "lucide-react";
 import type { Product } from "@/types";
 import type { PdpSelection } from "../types";
@@ -132,17 +129,12 @@ export function AvailabilityMatrixModal({
                       activeImageIdx === i ? "border-primary ring-2 ring-primary/20" : "border-line hover:border-ink/40"
                     )}
                   >
-                    <Image
-                      src={img.src}
-                      alt=""
-                      fill
-                      className="object-contain p-0.5"
-                    />
+                    <img src={img.src} alt="" className="absolute inset-0 h-full w-full object-contain p-0.5" loading="lazy" decoding="async" />
                   </button>
                 ))}
               </div>
               <div className="relative aspect-3/4 flex-1 overflow-hidden rounded-2xl bg-bg border border-line shadow-xs">
-                <Image src={currentPreviewSrc} alt={p.name} fill className="object-contain p-2" />
+                <img src={currentPreviewSrc} alt={p.name} className="absolute inset-0 h-full w-full object-contain p-2" loading="lazy" decoding="async" />
               </div>
             </div>
 
@@ -260,7 +252,7 @@ export function AvailabilityMatrixModal({
             <div className="lg:col-span-3 space-y-4">
               <div className="rounded-3xl border border-line bg-white p-5 shadow-xs space-y-4">
                 <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-bg border border-line/60">
-                  <Image src={currentPreviewSrc} alt="" fill className="object-contain p-2" />
+                  <img src={currentPreviewSrc} alt="" className="absolute inset-0 h-full w-full object-contain p-2" loading="lazy" decoding="async" />
                 </div>
                 <p className="text-[11px] text-muted text-center">
                   Photographed in calibrated natural daylight (5500K).

@@ -1,7 +1,4 @@
-"use client";
-
 import { useState } from "react";
-import Image from "next/image";
 import {
   X,
   ArrowLeft,
@@ -71,12 +68,7 @@ export function BatchAndExpiryModal({
             {/* Left Column: Product Artwork */}
             <div className="space-y-4 lg:col-span-4">
               <div className="relative aspect-3/4 w-full overflow-hidden rounded-2xl bg-bg border border-line/60">
-                <Image
-                  src={imageSrc}
-                  alt={p.name}
-                  fill
-                  className="object-contain p-4"
-                />
+                <img src={imageSrc} alt={p.name} className="absolute inset-0 h-full w-full object-contain p-4" loading="lazy" decoding="async" />
               </div>
 
               <div>

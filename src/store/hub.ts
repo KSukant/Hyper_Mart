@@ -1,4 +1,3 @@
-"use client";
 /**
  * The shared order pipeline that links the shop and every staff portal:
  *

@@ -1,6 +1,5 @@
-"use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { usePathname } from "next/navigation";
+import { useLocation } from "react-router";
 import { MotionConfig, motion } from "framer-motion";
 import { rehydrateAll, useOrders } from "@/store";
 import { syncAcrossTabs } from "@/store/persistStorage";
@@ -11,7 +10,7 @@ import { Toaster } from "@/components/ui/primitives";
 
 /** Restores saved cart/location/member state, then renders the page. Isolates /admin and /portal from customer storefront chrome. */
 export function AppShell({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
+  const pathname = useLocation().pathname;
   const isLandingOrEnterprise =
     pathname === "/" ||
     pathname?.startsWith("/admin") ||
@@ -29,6 +28,32 @@ export function AppShell({ children }: { children: ReactNode }) {
     // Order status changes made by staff in another tab show up here at once.
     return syncAcrossTabs([useOrders]);
   }, []);
+
+  // Keep document.title synchronized with the deepest React 19 <title> on route changes.
+  useEffect(() => {
+    const syncTitle = () => {
+      const titles = Array.from(document.head.querySelectorAll("title"));
+      const fallback = titles.find((t) => t.hasAttribute("data-default-title"));
+      const routeTitles = titles.filter((t) => !t.hasAttribute("data-default-title"));
+      const active = routeTitles[routeTitles.length - 1];
+      if (active?.textContent) {
+        document.title = active.textContent;
+        if (fallback && fallback.textContent !== active.textContent) {
+          fallback.textContent = active.textContent;
+        }
+      } else {
+        const def = "HyperMart — Fresh food, fashion, electronics and beauty";
+        document.title = def;
+        if (fallback) fallback.textContent = def;
+      }
+    };
+    const raf = requestAnimationFrame(syncTitle);
+    const t = setTimeout(syncTitle, 120);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(t);
+    };
+  }, [pathname]);
 
   // Immediate scroll-to-top on route changes when no hash target is present; smooth scroll to hash when present
   useEffect(() => {

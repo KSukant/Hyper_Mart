@@ -1,5 +1,4 @@
-"use client";
-import Link from "next/link";
+import { Link } from "react-router";
 import { create } from "zustand";
 import { useEffect, useRef, type ReactNode, type ButtonHTMLAttributes } from "react";
 import { X, CheckCircle2, Info, AlertTriangle, Tag } from "lucide-react";
@@ -23,7 +22,7 @@ export function Button({ variant = "primary", size = "md", className, ...rest }:
   return <button {...rest} className={btn(variant, size, className)} />;
 }
 export function LinkButton({ href, variant = "primary", size = "md", className, children }: { href: string; variant?: Variant; size?: keyof typeof SIZE; className?: string; children: ReactNode }) {
-  return <Link href={href} className={btn(variant, size, className)}>{children}</Link>;
+  return <Link to={href} className={btn(variant, size, className)}>{children}</Link>;
 }
 
 /* ── Pills & chips ── */
@@ -99,7 +98,7 @@ export function Toaster() {
       {list.map((t) => (
         <div key={t.id} className="pointer-events-auto flex items-center gap-3 rounded-2xl bg-ink px-4 py-3 text-sm text-white shadow-pop animate-fade-up">
           <CheckCircle2 className="h-4 w-4 text-accent" aria-hidden />{t.text}
-          {t.href && <Link href={t.href} className="font-semibold text-accent underline-offset-2 hover:underline">{t.linkLabel ?? "View"}</Link>}
+          {t.href && <Link to={t.href} className="font-semibold text-accent underline-offset-2 hover:underline">{t.linkLabel ?? "View"}</Link>}
         </div>
       ))}
     </div>

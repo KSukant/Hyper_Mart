@@ -1,7 +1,4 @@
-"use client";
-
 import { useState, useMemo } from "react";
-import Image from "next/image";
 import {
   X,
   ArrowLeft,
@@ -146,7 +143,7 @@ export function SuitabilityModal({
               {/* Left Column: Product Thumbnail & Specs (4 cols) */}
               <div className="space-y-4 lg:col-span-4 rounded-2xl border border-line/80 bg-[#F8FAF6] p-4 text-center">
                 <div className="relative mx-auto aspect-square w-36 overflow-hidden rounded-xl bg-white border border-line p-2">
-                  <Image src={imageSrc} alt={p.name} fill className="object-contain p-1" />
+                  <img src={imageSrc} alt={p.name} className="absolute inset-0 h-full w-full object-contain p-1" loading="lazy" decoding="async" />
                 </div>
 
                 <div className="text-left space-y-1">
@@ -174,7 +171,7 @@ export function SuitabilityModal({
                             : "border-line opacity-70 hover:opacity-100"
                         )}
                       >
-                        <Image src={img.src} alt="" fill className="object-contain" />
+                        <img src={img.src} alt="" className="absolute inset-0 h-full w-full object-contain" loading="lazy" decoding="async" />
                       </button>
                     ))}
                   </div>

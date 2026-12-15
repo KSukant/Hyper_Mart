@@ -1,5 +1,4 @@
-"use client";
-import Link from "next/link";
+import { Link } from "react-router";
 import { ArrowUpRight, TrendingUp, History, Sparkles, AlertCircle } from "lucide-react";
 import type { Product, Brand, Category } from "@/types";
 import { ProductArt } from "@/components/product/ProductArt";
@@ -99,7 +98,7 @@ export function SearchSuggestions({
             {departments.map((d) => (
               <Link
                 key={d.id}
-                href={`/category/${d.id}`}
+                to={`/category/${d.id}`}
                 className="rounded-lg bg-bg px-2.5 py-1 text-xs font-semibold text-ink transition hover:bg-primary-tint hover:text-primary"
               >
                 {d.name}
@@ -190,7 +189,7 @@ export function SearchSuggestions({
             {departments.map((d) => (
               <Link
                 key={d.id}
-                href={`/category/${d.id}`}
+                to={`/category/${d.id}`}
                 className="rounded-full border border-line bg-bg px-3 py-1.5 text-xs font-bold text-ink hover:border-primary hover:bg-primary-tint hover:text-primary"
               >
                 {d.name}

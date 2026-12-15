@@ -1,7 +1,4 @@
-"use client";
-
 import { useState, useMemo } from "react";
-import Image from "next/image";
 import { ArrowLeft, X, Minus, Plus, RefreshCw, Info, Scale, Check } from "lucide-react";
 import type { Product } from "@/types";
 import { formatINR } from "@/lib/format";
@@ -94,7 +91,7 @@ export function QuantityAndWeighingModal({
           {/* Product Mini Row */}
           <div className="flex items-center gap-3.5 rounded-2xl border border-neutral-200 p-3 bg-neutral-50/60">
             <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-white border border-neutral-200">
-              <Image src={imageSrc} alt={p.name} fill className="object-contain p-1" />
+              <img src={imageSrc} alt={p.name} className="absolute inset-0 h-full w-full object-contain p-1" loading="lazy" decoding="async" />
             </div>
             <div className="min-w-0 flex-1">
               <p className="font-extrabold text-sm text-neutral-900 truncate">{p.name}</p>

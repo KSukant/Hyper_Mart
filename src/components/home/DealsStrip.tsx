@@ -1,5 +1,3 @@
-"use client";
-
 import React from "react";
 import type { Offer } from "@/types";
 import { DealsSection } from "./deals/DealsSection";

@@ -1,7 +1,5 @@
-"use client";
-
 import React from "react";
-import Link from "next/link";
+import { Link } from "react-router";
 import { ChevronRight } from "lucide-react";
 import type { Department } from "@/types";
 import { DOMAIN_COLOR_SETS } from "@/lib/domainThemes";
@@ -23,7 +21,7 @@ export function DomainBreadcrumb({ domain, tone = "onDark", className }: DomainB
       <ol className="flex items-center gap-1 whitespace-nowrap">
         <li>
           <Link
-            href="/shop"
+            to="/shop"
             className={cn(
               "inline-flex min-h-9 items-center transition",
               onDark ? "text-white/70 hover:text-white" : "hover:underline"

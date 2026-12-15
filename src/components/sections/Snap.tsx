@@ -1,7 +1,5 @@
-"use client";
-
 import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
-import { usePathname } from "next/navigation";
+import { useLocation } from "react-router";
 import { motion, useReducedMotion } from "framer-motion";
 import { Footer } from "@/components/layout/Footer";
 import { useActiveSection } from "@/lib/active-section";
@@ -77,7 +75,7 @@ export function SectionDots() {
 }
 
 export function SnapPage({ children, dataDomain }: { children: ReactNode; dataDomain?: string }) {
-  const pathname = usePathname();
+  const pathname = useLocation().pathname;
   const isHomePage = pathname === "/shop";
   const activeId = useActiveSection((s) => s.activeId);
   const setActiveId = useActiveSection((s) => s.setActiveId);
@@ -207,7 +205,7 @@ export function SnapSection({
 }
 
 export function FooterSection() {
-  const pathname = usePathname();
+  const pathname = useLocation().pathname;
   // The creative footer is strictly for the home customer page (/shop)
   if (pathname !== "/shop") {
     return null;

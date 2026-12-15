@@ -1,4 +1,3 @@
-"use client";
 import { ShoppingCart, Zap, Bell, Check } from "lucide-react";
 import type { DomainTheme } from "./types";
 import { toast } from "@/components/ui/primitives";

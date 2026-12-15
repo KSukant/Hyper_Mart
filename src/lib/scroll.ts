@@ -1,5 +1,3 @@
-"use client";
-
 /** Returns the live sticky header height from the <header> element or `--header-h` CSS variable. */
 export function getStickyHeaderHeight(): number {
   if (typeof window === "undefined") return 72;

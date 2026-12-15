@@ -1,7 +1,5 @@
-"use client";
-
 import React from "react";
-import Link from "next/link";
+import { Link } from "react-router";
 import { ArrowRight, Check } from "lucide-react";
 import type { Department } from "@/types";
 import { DOMAIN_COLOR_SETS } from "@/lib/domainThemes";
@@ -44,7 +42,7 @@ export function DomainBrandsBar({
         </div>
         {exploreHref && (
           <Link
-            href={exploreHref}
+            to={exploreHref}
             className="inline-flex min-h-9 shrink-0 items-center gap-1 text-xs font-extrabold hover:underline"
             style={{ color: palette.primary }}
           >

@@ -1,4 +1,3 @@
-"use client";
 import { useState } from "react";
 import { ChevronDown, ShieldCheck, Check, Info, FileText, Factory, RotateCcw } from "lucide-react";
 import type { Product } from "@/types";

@@ -1,5 +1,3 @@
-"use client";
-
 import React from "react";
 import { motion } from "framer-motion";
 import { Check, MapPin, Sliders, Sparkles, Truck, Wrench } from "lucide-react";

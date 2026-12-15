@@ -1,8 +1,5 @@
-"use client";
-
-import Link from "next/link";
+import { Link, useLocation } from "react-router";
 import { useState, useRef, useEffect } from "react";
-import { usePathname } from "next/navigation";
 import {
   ChevronDown,
   Apple,
@@ -51,7 +48,7 @@ export const MEGA_DOMAINS = MAIN_DOMAINS;
 
 export function CategoryMegaMenu() {
   const [open, setOpen] = useState(false);
-  const pathname = usePathname();
+  const pathname = useLocation().pathname;
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const itemRefs = useRef<(HTMLAnchorElement | null)[]>([]);
@@ -182,7 +179,7 @@ export function CategoryMegaMenu() {
                 return (
                   <Link
                     key={domain.id}
-                    href={domain.href}
+                    to={domain.href}
                     role="menuitem"
                     tabIndex={open ? 0 : -1}
                     ref={(el) => {

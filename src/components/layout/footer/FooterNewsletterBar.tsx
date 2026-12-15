@@ -1,7 +1,4 @@
-"use client";
-
 import React, { useState } from "react";
-import Image from "next/image";
 import { motion } from "framer-motion";
 import { Mail, ArrowRight, Lock, Tag, Check } from "lucide-react";
 import { toast } from "@/components/ui/primitives";
@@ -104,13 +101,7 @@ export function FooterNewsletterBar({
                 transition={{ duration: 4.5, repeat: Infinity, ease: "easeInOut" }}
                 className="w-16 h-16 sm:w-20 sm:h-20 relative flex items-center justify-center drop-shadow-[0_8px_16px_rgba(8,124,50,0.18)]"
               >
-                <Image
-                  src="/footer-megaphone-clean.png"
-                  alt="HyperMart Savings & City Offers Megaphone"
-                  width={86}
-                  height={74}
-                  className="w-full h-auto object-contain"
-                />
+                <img src="/footer-megaphone-clean.png" alt="HyperMart Savings & City Offers Megaphone" width={86} height={74} className="w-full h-auto object-contain" loading="lazy" decoding="async" />
               </motion.div>
             </motion.div>
 

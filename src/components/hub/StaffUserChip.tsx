@@ -1,5 +1,4 @@
-"use client";
-import { useRouter } from "next/navigation";
+import { useNavigate } from "react-router";
 import { LogOut } from "lucide-react";
 import { PORTALS, ROLES, loginPath } from "@/lib/staff";
 import { useStaffSession } from "@/store/staffSession";
@@ -10,7 +9,7 @@ import { useGateStaff } from "./StaffGate";
 /** Name, role, employee ID and a Sign out button for the signed-in staff member of this page. */
 export function StaffUserChip({ dark = false, compact = false }: { dark?: boolean; compact?: boolean }) {
   const gate = useGateStaff();
-  const router = useRouter();
+  const navigate = useNavigate();
   const signOut = useStaffSession((s) => s.signOut);
   if (!gate) return null;
   const { staff, portal } = gate;
@@ -19,7 +18,7 @@ export function StaffUserChip({ dark = false, compact = false }: { dark?: boolea
   const onSignOut = () => {
     useHub.getState().logSignIn(staff, "Signed out");
     signOut(portal);
-    router.replace(loginPath(portal));
+    navigate(loginPath(portal), { replace: true });
   };
 
   return (

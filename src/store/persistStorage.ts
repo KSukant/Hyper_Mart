@@ -1,4 +1,3 @@
-"use client";
 import { createJSONStorage, type StateStorage } from "zustand/middleware";
 
 /** localStorage that never throws (private mode, blocked storage, quota). */

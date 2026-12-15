@@ -1,4 +1,3 @@
-"use client";
 import { useShallow } from "zustand/react/shallow";
 import { useState, useEffect } from "react";
 import { MapPin, LocateFixed, Search, CheckCircle2, AlertTriangle, Building2, Home, Briefcase, Clock, X, ArrowRight } from "lucide-react";

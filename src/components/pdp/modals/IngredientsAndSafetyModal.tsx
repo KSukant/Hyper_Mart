@@ -1,7 +1,4 @@
-"use client";
-
 import { useState } from "react";
-import Image from "next/image";
 import {
   X,
   ArrowLeft,
@@ -78,12 +75,7 @@ export function IngredientsAndSafetyModal({
             {/* Left Column: Product Thumbnail & Label Preview */}
             <div className="space-y-4 lg:col-span-3">
               <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-bg border border-line/60">
-                <Image
-                  src={imageSrc}
-                  alt={p.name}
-                  fill
-                  className="object-contain p-4"
-                />
+                <img src={imageSrc} alt={p.name} className="absolute inset-0 h-full w-full object-contain p-4" loading="lazy" decoding="async" />
               </div>
 
               <div>
@@ -97,12 +89,7 @@ export function IngredientsAndSafetyModal({
                   Product label (back of pack)
                 </span>
                 <div className="relative aspect-4/3 w-full overflow-hidden rounded-xl bg-white border border-line">
-                  <Image
-                    src={labelImageSrc}
-                    alt={`${p.name} label`}
-                    fill
-                    className="object-contain p-2"
-                  />
+                  <img src={labelImageSrc} alt={`${p.name} label`} className="absolute inset-0 h-full w-full object-contain p-2" loading="lazy" decoding="async" />
                 </div>
                 <button
                   type="button"

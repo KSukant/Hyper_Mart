@@ -1,8 +1,5 @@
-'use client';
-
 import React from 'react';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { Link, useLocation } from "react-router";
 import {
   LayoutDashboard,
   Truck,
@@ -136,7 +133,7 @@ const OPERATIONS_NAV_GROUPS: NavGroup[] = [
 ];
 
 export const PortalSidebar: React.FC = () => {
-  const pathname = usePathname();
+  const pathname = useLocation().pathname;
   const contextPortal = usePortalContextStore((s) => s.activePortal);
   const gate = useGateStaff();
   const role = gate?.staff.role;
@@ -219,7 +216,7 @@ export const PortalSidebar: React.FC = () => {
                   return (
                     <Link
                       key={item.id + item.href}
-                      href={item.href}
+                      to={item.href}
                       className={`group flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition-all duration-150 ${
                         isActive
                           ? 'bg-[#C6F04A] text-[#053221] font-bold shadow-md shadow-[#C6F04A]/10 translate-x-1'

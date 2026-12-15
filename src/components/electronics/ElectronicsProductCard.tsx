@@ -1,7 +1,5 @@
-"use client";
-
 import React from "react";
-import Link from "next/link";
+import { Link } from "react-router";
 import { Heart, Star, ShieldCheck, Wrench, RefreshCw, Sliders, Truck } from "lucide-react";
 import type { Product } from "@/types";
 import { useShopper, useNow } from "@/lib/hooks";
@@ -104,7 +102,7 @@ export function ElectronicsProductCard({ product, onCompare, className }: Electr
           )}
         </div>
 
-        <Link href={`/product/${product.slug}`} className="block w-full h-full">
+        <Link to={`/product/${product.slug}`} className="block w-full h-full">
           <ProductArt
             product={product}
             className="w-full h-full bg-white group-hover:scale-105 transition-transform duration-300"
@@ -128,7 +126,7 @@ export function ElectronicsProductCard({ product, onCompare, className }: Electr
           </div>
 
           <Link
-            href={`/product/${product.slug}`}
+            to={`/product/${product.slug}`}
             className="mt-1 block line-clamp-2 text-sm font-bold leading-snug text-[#0F1E36] hover:text-[#1D4E89] transition min-h-[2.4rem]"
           >
             {product.name}

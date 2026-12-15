@@ -1,8 +1,5 @@
-"use client";
-
 import React, { useState } from "react";
-import Link from "next/link";
-import Image from "next/image";
+import { Link } from "react-router";
 import { motion } from "framer-motion";
 import {
   Phone,
@@ -254,7 +251,7 @@ export function FooterMainContent({
                         }}
                       >
                         <Link
-                          href={link.href}
+                          to={link.href}
                           className="group/link inline-flex items-center gap-1.5 text-white/80 hover:text-[#B8F34A] transition-colors py-0.5"
                         >
                           <ChevronRight className="h-3 w-3 text-white/40 group-hover/link:text-[#B8F34A] group-hover/link:translate-x-0.5 transition-all" />
@@ -287,13 +284,7 @@ export function FooterMainContent({
                 transition={{ duration: 5.5, repeat: Infinity, ease: "easeInOut" }}
                 className="w-full flex items-center justify-center"
               >
-                <Image
-                  src="/footer-grocery-bag-clean.png"
-                  alt="HyperMart Fresh Groceries & Rewards Shopping Bag"
-                  width={208}
-                  height={236}
-                  className="w-full h-auto object-contain drop-shadow-[0_16px_32px_rgba(0,0,0,0.45)]"
-                />
+                <img src="/footer-grocery-bag-clean.png" alt="HyperMart Fresh Groceries & Rewards Shopping Bag" width={208} height={236} className="w-full h-auto object-contain drop-shadow-[0_16px_32px_rgba(0,0,0,0.45)]" loading="lazy" decoding="async" />
               </motion.div>
             </motion.div>
           </div>

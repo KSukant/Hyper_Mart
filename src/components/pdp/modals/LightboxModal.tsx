@@ -1,7 +1,4 @@
-"use client";
-
 import { useState } from "react";
-import Image from "next/image";
 import { X, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
 import type { ProductImage } from "@/types";
 
@@ -90,13 +87,7 @@ export function LightboxModal({
           className="relative h-full w-full max-h-[70vh] transition-transform duration-200 ease-out cursor-grab active:cursor-grabbing"
           style={{ transform: `scale(${scale})` }}
         >
-          <Image
-            src={currentImage.src}
-            alt={currentImage.alt || productName}
-            fill
-            className="object-contain"
-            priority
-          />
+          <img src={currentImage.src} alt={currentImage.alt || productName} className="absolute inset-0 h-full w-full object-contain" loading="eager" decoding="async" />
         </div>
 
         {images.length > 1 && (
@@ -126,7 +117,7 @@ export function LightboxModal({
  index === i ? "border-primary ring-2 ring-primary" : "border-white/20 opacity-60 hover:opacity-100"
               }`}
             >
-              <Image src={img.src} alt="" fill className="object-cover bg-white" />
+              <img src={img.src} alt="" className="absolute inset-0 h-full w-full object-cover bg-white" loading="lazy" decoding="async" />
             </button>
           ))}
         </div>

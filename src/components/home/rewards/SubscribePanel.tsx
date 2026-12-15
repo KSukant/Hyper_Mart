@@ -1,8 +1,5 @@
-"use client";
-
 import React from "react";
-import Image from "next/image";
-import Link from "next/link";
+import { Link } from "react-router";
 import { motion } from "framer-motion";
 import { Repeat, Milk, ArrowRight } from "lucide-react";
 import { toast } from "@/components/ui/primitives";
@@ -183,18 +180,11 @@ export function SubscribePanel({
                   className="group/thumb"
                 >
                   <Link
-                    href={t.href}
+                    to={t.href}
                     className={`block relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl overflow-hidden p-1 shadow-xs border ${t.bgTint} transition-shadow`}
                     title={`Subscribe to ${t.name}`}
                   >
-                    <Image
-                      src={t.src}
-                      alt={t.name}
-                      fill
-                      quality={80}
-                      sizes="56px"
-                      className="object-cover rounded-xl group-hover/thumb:scale-105 transition-transform"
-                    />
+                    <img src={t.src} alt={t.name} sizes="56px" className="absolute inset-0 h-full w-full object-cover rounded-xl group-hover/thumb:scale-105 transition-transform" loading="lazy" decoding="async" />
                   </Link>
                 </motion.div>
               ))}
@@ -219,7 +209,7 @@ export function SubscribePanel({
             className="w-full sm:w-auto"
           >
             <Link
-              href="/product/amul-toned-milk-1l"
+              to="/product/amul-toned-milk-1l"
               onClick={() => {
                 toast("Opening Daily Milk Subscription setup...");
               }}
@@ -270,14 +260,7 @@ export function SubscribePanel({
             }}
             className="w-full flex items-center justify-center"
           >
-            <Image
-              src="/subscription-art-final.png"
-              alt="HyperMart Recurring Grocery Delivery Subscription Box and Calendar"
-              width={190}
-              height={307}
-              quality={80}
-              className="w-full h-auto object-contain drop-shadow-[0_14px_28px_rgba(8,90,46,0.15)]"
-            />
+            <img src="/subscription-art-final.png" alt="HyperMart Recurring Grocery Delivery Subscription Box and Calendar" width={190} height={307} className="w-full h-auto object-contain drop-shadow-[0_14px_28px_rgba(8,90,46,0.15)]" loading="lazy" decoding="async" />
           </motion.div>
         </motion.div>
       </div>

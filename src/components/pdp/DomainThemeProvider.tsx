@@ -1,5 +1,3 @@
-"use client";
-
 import React, { createContext, useContext } from "react";
 import { type ProductDomain, type DomainTheme, DOMAIN_THEMES } from "./types";
 

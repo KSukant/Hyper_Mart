@@ -1,5 +1,3 @@
-"use client";
-
 import React, { useState, useEffect, useRef } from "react";
 import { useSnapRegister } from "@/components/sections/Snap";
 import { RewardsBackground } from "./RewardsBackground";

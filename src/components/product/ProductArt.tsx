@@ -1,5 +1,3 @@
-"use client";
-import Image from "next/image";
 import type { Product } from "@/types";
 import { PHOTOS } from "@/lib/photo-manifest";
 import { cn } from "@/lib/cn";
@@ -51,18 +49,10 @@ export function ProductArt({
   return (
     <div className={cn("relative overflow-hidden bg-white flex items-center justify-center", className)}>
       {photoSrc ? (
-        <Image
-          src={photoSrc}
-          alt={altText}
-          fill
-          quality={80}
-          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 400px"
-          priority={priority}
-          className={cn(
+        <img src={photoSrc} alt={altText} sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 400px" className={`absolute inset-0 h-full w-full ${cn(
             "transition duration-300",
             fit === "contain" ? "object-contain p-2" : "object-cover"
-          )}
-        />
+          )}`} loading="eager" decoding="async" />
       ) : (
         <div className="flex h-full w-full items-center justify-center bg-neutral-100 p-2 text-center text-xs font-semibold text-neutral-400">
           Photo coming soon

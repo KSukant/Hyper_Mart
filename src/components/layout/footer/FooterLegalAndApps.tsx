@@ -1,7 +1,5 @@
-"use client";
-
 import React from "react";
-import Link from "next/link";
+import { Link } from "react-router";
 import { motion } from "framer-motion";
 import { Instagram, Facebook, Youtube, Twitter } from "lucide-react";
 import { site } from "@/mocks";
@@ -34,24 +32,24 @@ export function FooterLegalAndApps({
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3 text-[11px] sm:text-xs">
-            <Link href="/legal/terms" className="hover:text-[#B8F34A] transition-colors py-0.5">
+            <Link to="/legal/terms" className="hover:text-[#B8F34A] transition-colors py-0.5">
               Terms of Use
             </Link>
             <span className="text-white/30">|</span>
-            <Link href="/legal/privacy" className="hover:text-[#B8F34A] transition-colors py-0.5">
+            <Link to="/legal/privacy" className="hover:text-[#B8F34A] transition-colors py-0.5">
               Privacy Policy
             </Link>
             <span className="text-white/30">|</span>
-            <Link href="/legal/returns" className="hover:text-[#B8F34A] transition-colors py-0.5">
+            <Link to="/legal/returns" className="hover:text-[#B8F34A] transition-colors py-0.5">
               Return Policy
             </Link>
             <span className="text-white/30">|</span>
-            <Link href="/legal/grievance" className="hover:text-[#B8F34A] transition-colors py-0.5">
+            <Link to="/legal/grievance" className="hover:text-[#B8F34A] transition-colors py-0.5">
               Grievance Officer
             </Link>
             <span className="text-white/30">|</span>
             <Link
-              href="/login"
+              to="/login"
               className="text-[#FFD84A] font-bold hover:text-white transition-colors py-0.5"
             >
               Staff Portal Login

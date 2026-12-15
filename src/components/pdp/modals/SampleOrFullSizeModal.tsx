@@ -1,7 +1,4 @@
-"use client";
-
 import { useState } from "react";
-import Image from "next/image";
 import {
   X,
   ArrowLeft,
@@ -91,12 +88,7 @@ export function SampleOrFullSizeModal({
             {/* Left Product Hero */}
             <div className="lg:col-span-3 space-y-3">
               <div className="relative aspect-3/4 w-full overflow-hidden rounded-2xl bg-bg border border-line/60">
-                <Image
-                  src={imageSrc}
-                  alt={p.name}
-                  fill
-                  className="object-contain p-4"
-                />
+                <img src={imageSrc} alt={p.name} className="absolute inset-0 h-full w-full object-contain p-4" loading="lazy" decoding="async" />
               </div>
               <div>
                 <h3 className="font-extrabold text-sm text-ink">{p.name}</h3>
@@ -123,12 +115,7 @@ export function SampleOrFullSizeModal({
                   </div>
 
                   <div className="relative aspect-4/3 w-full overflow-hidden rounded-xl bg-bg/60 border border-line/40">
-                    <Image
-                      src="/products/beauty/minimalist-niacinamide-serum-10ml-mini-1.jpg"
-                      alt="Sample miniature"
-                      fill
-                      className="object-contain p-2"
-                    />
+                    <img src="/products/beauty/minimalist-niacinamide-serum-10ml-mini-1.jpg" alt="Sample miniature" className="absolute inset-0 h-full w-full object-contain p-2" loading="lazy" decoding="async" />
                   </div>
 
                   <div className="text-center pt-1">
@@ -205,12 +192,7 @@ export function SampleOrFullSizeModal({
                   </div>
 
                   <div className="relative aspect-4/3 w-full overflow-hidden rounded-xl bg-bg/60 border border-line/40">
-                    <Image
-                      src={imageSrc}
-                      alt="Full size product"
-                      fill
-                      className="object-contain p-2"
-                    />
+                    <img src={imageSrc} alt="Full size product" className="absolute inset-0 h-full w-full object-contain p-2" loading="lazy" decoding="async" />
                   </div>
 
                   <div className="text-center pt-1">

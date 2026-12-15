@@ -1,8 +1,5 @@
-"use client";
-
-import Link from "next/link";
+import { Link, useNavigate } from "react-router";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   ChevronRight,
   ShoppingCart,
@@ -85,7 +82,7 @@ interface ProductPageShellProps {
 }
 
 export function ProductPageShell({ product }: ProductPageShellProps) {
-  const router = useRouter();
+  const navigate = useNavigate();
   const { cityId, warehouseId, city, area, isMember } = useShopper();
   const now = useNow();
   const addToCartAction = useCart((s) => s.add);
@@ -213,7 +210,7 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
     addToCartAction(cartItem);
     toast("Added to cart", "/cart", "View cart");
     if (buyNow) {
-      router.push("/cart");
+      navigate("/cart");
     }
   };
 
@@ -274,12 +271,12 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
         >
           <div className="mx-auto flex max-w-[1320px] items-center justify-between gap-3 px-4 sm:px-6 py-2.5 sm:py-3">
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs text-muted whitespace-nowrap">
-              <Link href="/shop" className="hover:text-ink hover:underline transition">
+              <Link to="/shop" className="hover:text-ink hover:underline transition">
                 Home
               </Link>
               <ChevronRight className="h-3 w-3 shrink-0" strokeWidth={1.75} />
               <Link
-                href={`/category/${dept.id}`}
+                to={`/category/${dept.id}`}
                 className="font-semibold whitespace-nowrap transition hover:underline"
                 style={{ color: theme.primaryColor }}
               >
@@ -289,7 +286,7 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
                 <>
                   <ChevronRight className="h-3 w-3 shrink-0" strokeWidth={1.75} />
                   <Link
-                    href={`/category/${dept.id}?c=${topCat.id}`}
+                    to={`/category/${dept.id}?c=${topCat.id}`}
                     className="hover:text-ink hover:underline whitespace-nowrap transition"
                   >
                     {topCat.name}
@@ -300,7 +297,7 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
                 <>
                   <ChevronRight className="h-3 w-3 shrink-0" strokeWidth={1.75} />
                   <Link
-                    href={`/category/${dept.id}?c=${currentCat.id}`}
+                    to={`/category/${dept.id}?c=${currentCat.id}`}
                     className="hover:text-ink hover:underline whitespace-nowrap transition"
                   >
                     {currentCat.name}
@@ -885,7 +882,7 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
                       </span>
                       {a.sampleProductId && (
                         <Link
-                          href={`/product/${a.sampleProductId === "p-beau-009" ? "minimalist-niacinamide-serum-10ml-mini" : a.sampleProductId}`}
+                          to={`/product/${a.sampleProductId === "p-beau-009" ? "minimalist-niacinamide-serum-10ml-mini" : a.sampleProductId}`}
                           className="font-bold text-brand-700 hover:underline flex items-center gap-1"
                         >
                           <span>Try 10 ml Mini (₹229)</span>
@@ -894,7 +891,7 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
                       )}
                       {a.fullSizeProductId && (
                         <Link
-                          href="/product/minimalist-niacinamide-serum-30ml"
+                          to="/product/minimalist-niacinamide-serum-30ml"
                           className="font-bold text-brand-700 hover:underline flex items-center gap-1"
                         >
                           <span>Full 30 ml Bottle (₹569)</span>
@@ -1243,7 +1240,7 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
               <div className="flex items-center justify-between">
                 <h2 className="text-xl font-display font-black text-ink">Similar in {dept.name}</h2>
                 <Link
-                  href={`/category/${dept.id}`}
+                  to={`/category/${dept.id}`}
                   className="text-xs font-bold hover:underline"
                   style={{ color: theme.primaryColor }}
                 >

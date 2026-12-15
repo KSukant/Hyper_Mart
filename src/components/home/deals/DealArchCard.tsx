@@ -1,8 +1,5 @@
-"use client";
-
 import React, { useState } from "react";
-import Image from "next/image";
-import Link from "next/link";
+import { Link } from "react-router";
 import { motion } from "framer-motion";
 import { Heart, Star, ShoppingCart } from "lucide-react";
 import { MasterDeal } from "./dealsData";
@@ -95,7 +92,7 @@ export function DealArchCard({
     >
       {/* ── Upper Arch Product Display Stage Area (1000–1850ms) ── */}
       <div className="relative w-full pt-1 pb-2">
-        <Link href={deal.href} className="block relative w-full">
+        <Link to={deal.href} className="block relative w-full">
           <motion.div
             initial={
               prefersReducedMotion
@@ -116,14 +113,7 @@ export function DealArchCard({
             }}
             className="relative w-full aspect-square flex items-center justify-center overflow-hidden rounded-t-[60px]"
           >
-            <Image
-              src={deal.imageStage}
-              alt={deal.title}
-              fill
-              quality={80}
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-              className="object-contain transition-transform duration-300 ease-out group-hover:scale-105 pointer-events-none select-none"
-            />
+            <img src={deal.imageStage} alt={deal.title} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw" className="absolute inset-0 h-full w-full object-contain transition-transform duration-300 ease-out group-hover:scale-105 pointer-events-none select-none" loading="lazy" decoding="async" />
           </motion.div>
         </Link>
 
@@ -202,7 +192,7 @@ export function DealArchCard({
           </div>
 
           {/* Product Title */}
-          <Link href={deal.href}>
+          <Link to={deal.href}>
             <h3 className="line-clamp-2 text-xs sm:text-sm font-bold text-[#102F25] leading-snug hover:text-[#087C32] transition-colors min-h-[36px]">
               {deal.title}
             </h3>

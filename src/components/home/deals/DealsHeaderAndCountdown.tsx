@@ -1,7 +1,4 @@
-"use client";
-
 import React, { useState, useEffect } from "react";
-import Image from "next/image";
 import { motion } from "framer-motion";
 import { Clock } from "lucide-react";
 
@@ -224,14 +221,7 @@ export function DealsHeaderAndCountdown({
           }}
           className="w-full"
         >
-          <Image
-            src="/deals-trolley.png"
-            alt="HyperMart Deals Shopping Trolley"
-            width={215}
-            height={195}
-            quality={80}
-            className="w-full h-auto object-contain"
-          />
+          <img src="/deals-trolley.png" alt="HyperMart Deals Shopping Trolley" width={215} height={195} className="w-full h-auto object-contain" loading="lazy" decoding="async" />
         </motion.div>
       </motion.div>
     </div>

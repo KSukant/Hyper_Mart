@@ -1,8 +1,6 @@
-"use client";
-
 import React, { useEffect } from "react";
 import { X, Shirt, Ruler, Palette, Bell, Sparkles, CheckCircle2, ArrowRight } from "lucide-react";
-import Link from "next/link";
+import { Link } from "react-router";
 
 export type FashionFeatureType = "fabric" | "fit" | "color" | "alerts";
 

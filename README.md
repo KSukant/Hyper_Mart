@@ -1,25 +1,22 @@
 # HyperMart — customer website (frontend)
 
-Next.js 15 + Tailwind + framer-motion. All data comes from `src/mocks` (built from `seed/`), so it runs with no backend.
+Vite + React 19 + React Router v7 + Tailwind CSS + framer-motion. All data comes from `src/mocks` (built from `seed/`), so it runs with no backend.
 
 ## Run it
 
 ```bash
 npm install
-npm run dev          # http://localhost:3000
-npm run build && npm start   # production check
-npm run start:fast   # same: build + start. Use this to judge real speed.
+npm run dev                  # http://localhost:3000 (Vite dev server)
+npm run build                # tsc --noEmit && vite build -> dist/
+npm run preview              # serve production build on http://localhost:3000
+npm run start:fast           # build + preview to judge real production speed
 npm run typecheck
+npm run validate:mocks
 ```
 
-**`npm run dev` is not the real speed.** The dev server compiles each page the
-first time you open it, so the first click on every page takes a few seconds.
-Turbopack (`next dev --turbo`) makes this faster but never instant. To see how fast
-the site really is, run `npm run start:fast` and open http://localhost:3000.
+Vite serves instant ESM modules in `dev` without route-by-route Next.js server compilation. To test the production bundle directly, run `npm run start:fast` and open http://localhost:3000. In `vite.config.ts`, a commented `/api` → `http://localhost:8000` proxy placeholder is ready for the upcoming FastAPI backend (checkout validation currently runs locally via `src/lib/api/checkout.ts`).
 
-Images: `npm run images:optimize` (re)creates the WebP versions of the large
-photos in `public/` (see `scripts/optimize-images.mjs`). `next/image` optimisation is
-on, so product photos are resized per device automatically.
+Images: `npm run images:optimize` (re)creates the WebP versions of the large photos in `public/` (see `scripts/optimize-images.mjs`). Images render as native HTML `<img>` elements with `loading="lazy"` / `decoding="async"` (and `loading="eager"` on priority above-the-fold hero images).
 
 Node 18.18+ (20 recommended).
 
@@ -59,7 +56,7 @@ Images are optional — every product has a drawn illustration until a photo exi
 
 ## Design rules (see DESIGN.md / PROJECT.md)
 
-- Colours are CSS variables in `src/app/globals.css`, mapped in `tailwind.config.ts`. Lime (`accent`) always takes dark text.
+- Colours are CSS variables in `src/globals.css`, mapped in `tailwind.config.ts`. Lime (`accent`) always takes dark text.
 - Snap pages use `SnapPage` / `SnapSection` (`src/components/sections/Snap.tsx`). Each section is at least one screen tall; content is sized to fit at 1920×1080 down to 360×740. The `short:` / `tiny:` / `phone-short:` Tailwind variants handle short laptop and phone screens. Snapping turns off below 600 px height.
 - Prices, delivery fees and COD rules live in `src/lib/pricing.ts` and `src/lib/delivery.ts` — screens never calculate money themselves.
 

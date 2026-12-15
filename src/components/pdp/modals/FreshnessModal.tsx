@@ -1,7 +1,4 @@
-"use client";
-
 import { useState, useMemo } from "react";
-import Image from "next/image";
 import { ArrowLeft, X, ShieldCheck, Info, Scale, Check, Sparkles } from "lucide-react";
 import type { Product } from "@/types";
 import type { PdpSelection } from "../types";
@@ -122,7 +119,7 @@ export function FreshnessModal({
             {/* Left Column: Product Photo, Quality Promise & Pricing Breakdown */}
             <div className="space-y-4 lg:col-span-5">
               <div className="relative aspect-square max-h-60 sm:max-h-72 w-full overflow-hidden rounded-2xl bg-neutral-50 p-4 border border-neutral-200 flex items-center justify-center">
-                <Image src={imageSrc} alt={p.name} fill className="object-contain p-4" priority />
+                <img src={imageSrc} alt={p.name} className="absolute inset-0 h-full w-full object-contain p-4" loading="eager" decoding="async" />
               </div>
 
               {/* Price & Weight Breakdown Card */}

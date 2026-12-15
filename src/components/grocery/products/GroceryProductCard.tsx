@@ -1,9 +1,6 @@
-"use client";
-
 import { useShallow } from "zustand/react/shallow";
 import React from "react";
-import Image from "next/image";
-import Link from "next/link";
+import { Link } from "react-router";
 import { Plus, Minus, Heart, Star, Sparkles, Scale, Clock, ShieldCheck } from "lucide-react";
 import type { Product } from "@/types";
 import { useShopper, useNow } from "@/lib/hooks";
@@ -118,17 +115,9 @@ export function GroceryProductCard({ product, className, eager = false }: Grocer
         </button>
 
         {/* Image Link */}
-        <Link href={`/product/${product.slug}`} className="block w-full h-full">
+        <Link to={`/product/${product.slug}`} className="block w-full h-full">
           <div className="relative w-full h-full">
-            <Image
-              src={product.images[0]?.src ?? "/products/food/fresh-tomatoes-1.jpg"}
-              alt={product.name}
-              fill
-              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-              loading={eager ? "eager" : "lazy"}
-              fetchPriority={eager ? "high" : undefined}
-              className="object-contain p-3 group-hover:scale-105 transition duration-500"
-            />
+            <img src={product.images[0]?.src ?? "/products/food/fresh-tomatoes-1.jpg"} alt={product.name} sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} className="absolute inset-0 h-full w-full object-contain p-3 group-hover:scale-105 transition duration-500" decoding="async" />
           </div>
         </Link>
 
@@ -156,7 +145,7 @@ export function GroceryProductCard({ product, className, eager = false }: Grocer
 
           {/* Product Title */}
           <Link
-            href={`/product/${product.slug}`}
+            to={`/product/${product.slug}`}
             className="text-sm sm:text-base font-extrabold text-[#17251D] group-hover:text-[#0B5132] transition leading-tight line-clamp-2"
           >
             {product.name}

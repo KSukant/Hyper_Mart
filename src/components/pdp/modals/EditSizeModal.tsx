@@ -1,7 +1,4 @@
-"use client";
-
 import { useState } from "react";
-import Image from "next/image";
 import { X, ArrowRight, Info } from "lucide-react";
 import type { Product } from "@/types";
 import { toast } from "@/components/ui/primitives";
@@ -107,7 +104,7 @@ export function EditSizeModal({
           {/* Mini Product Card */}
           <div className="flex items-center gap-3.5 rounded-2xl border border-line/60 bg-white p-3.5 shadow-xs">
             <div className="relative h-14 w-12 shrink-0 overflow-hidden rounded-xl bg-bg border border-line">
-              <Image src={imageSrc} alt="" fill className="object-contain p-0.5" />
+              <img src={imageSrc} alt="" className="absolute inset-0 h-full w-full object-contain p-0.5" loading="lazy" decoding="async" />
             </div>
             <div className="text-xs">
               <strong className="font-bold text-ink block">{p.name}</strong>

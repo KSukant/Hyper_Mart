@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "react-router";
 import {
   Trash2,
   Heart,
@@ -99,7 +97,7 @@ export function FashionCartItem({
           {/* Left Product Image */}
           <div className="sm:col-span-5 lg:col-span-4">
             <Link
-              href={`/product/${p.slug}`}
+              to={`/product/${p.slug}`}
               className="block relative aspect-[3/4] min-h-[320px] w-full overflow-hidden rounded-2xl bg-[#FAFAFA] border border-line/60 p-2 transition hover:opacity-95"
             >
               <ProductArt product={p} className="h-full w-full object-contain" />
@@ -115,7 +113,7 @@ export function FashionCartItem({
                   {brand}
                 </span>
                 <Link
-                  href={`/product/${p.slug}`}
+                  to={`/product/${p.slug}`}
                   className="block text-xl font-extrabold text-ink hover:text-primary transition sm:text-2xl leading-tight"
                 >
                   {p.name}

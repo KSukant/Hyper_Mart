@@ -1,7 +1,4 @@
-"use client";
-
 import { useState } from "react";
-import Image from "next/image";
 import {
   X,
   ArrowLeft,
@@ -114,7 +111,7 @@ export function RepairAndExchangeModal({
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-line/60 pb-5">
             <div className="flex items-center gap-3">
               <div className="relative h-14 w-14 rounded-xl border border-line bg-[#F8FAF7] p-1 shrink-0 overflow-hidden">
-                <Image src={imageSrc} alt={p.name} fill className="object-contain p-1" />
+                <img src={imageSrc} alt={p.name} className="absolute inset-0 h-full w-full object-contain p-1" loading="lazy" decoding="async" />
               </div>
               <div>
                 <h2 className="text-base font-extrabold text-ink sm:text-lg line-clamp-1">

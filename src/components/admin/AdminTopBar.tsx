@@ -1,9 +1,7 @@
-"use client";
 import { useShallow } from "zustand/react/shallow";
 
 import { useState, useRef, useEffect } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link } from "react-router";
 import {
   Search,
   Bell,
@@ -26,8 +24,7 @@ import { ADMIN_PRODUCTS, ADMIN_ORDERS } from "@/mocks/adminData";
 import { cn } from "@/lib/cn";
 
 export function AdminTopBar() {
-  const router = useRouter();
-  const { currentUser, setCurrentUser, activeFacility, setActiveFacility, notifications, markNotificationAsRead, markAllNotificationsAsRead } = useAdminStore(useShallow((s) => ({ currentUser: s.currentUser, setCurrentUser: s.setCurrentUser, activeFacility: s.activeFacility, setActiveFacility: s.setActiveFacility, notifications: s.notifications, markNotificationAsRead: s.markNotificationAsRead, markAllNotificationsAsRead: s.markAllNotificationsAsRead })));
+    const { currentUser, setCurrentUser, activeFacility, setActiveFacility, notifications, markNotificationAsRead, markAllNotificationsAsRead } = useAdminStore(useShallow((s) => ({ currentUser: s.currentUser, setCurrentUser: s.setCurrentUser, activeFacility: s.activeFacility, setActiveFacility: s.setActiveFacility, notifications: s.notifications, markNotificationAsRead: s.markNotificationAsRead, markAllNotificationsAsRead: s.markAllNotificationsAsRead })));
 
   const [searchQuery, setSearchQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
@@ -118,7 +115,7 @@ export function AdminTopBar() {
                     {filteredProducts.map((p) => (
                       <Link
                         key={p.id}
-                        href={`/admin/products/${p.id}`}
+                        to={`/admin/products/${p.id}`}
                         onClick={() => {
                           setSearchFocused(false);
                           setSearchQuery("");
@@ -151,7 +148,7 @@ export function AdminTopBar() {
                     {filteredOrders.map((o) => (
                       <Link
                         key={o.id}
-                        href={`/admin/orders/${o.id}`}
+                        to={`/admin/orders/${o.id}`}
                         onClick={() => {
                           setSearchFocused(false);
                           setSearchQuery("");
@@ -258,7 +255,7 @@ export function AdminTopBar() {
                 {notifications.map((n) => (
                   <Link
                     key={n.id}
-                    href={n.href}
+                    to={n.href}
                     onClick={() => {
                       markNotificationAsRead(n.id);
                       setNotifOpen(false);

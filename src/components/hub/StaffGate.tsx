@@ -1,7 +1,5 @@
-"use client";
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { Link, useLocation, useNavigate } from "react-router";
 import { Lock, Loader2 } from "lucide-react";
 import {
   PORTALS,
@@ -43,8 +41,8 @@ type Decision =
  *  - signed in but the role may not open this page: a "no access" card.
  */
 export function StaffGate({ children, prefer }: { children: ReactNode; prefer?: StaffPortal }) {
-  const pathname = usePathname() || "/";
-  const router = useRouter();
+  const pathname = useLocation().pathname || "/";
+  const navigate = useNavigate();
   const ready = useStaffReady();
   const sessions = useStaffSession((s) => s.sessions);
   const overrides = useStaffSession((s) => s.overrides);
@@ -71,11 +69,11 @@ export function StaffGate({ children, prefer }: { children: ReactNode; prefer?: 
   useEffect(() => {
     if (decision.kind === "inactive") {
       signOut(decision.portal, INACTIVE);
-      router.replace(loginPath(decision.portal));
+      navigate(loginPath(decision.portal), { replace: true });
     } else if (decision.kind === "login") {
-      router.replace(loginPath(decision.portal, pathname + window.location.search));
+      navigate(loginPath(decision.portal, pathname + window.location.search), { replace: true });
     }
-  }, [decision, pathname, router, signOut]);
+  }, [decision, pathname, navigate, signOut]);
 
   switch (decision.kind) {
     case "public":
@@ -115,7 +113,7 @@ function NoAccess({ staff }: { staff: StaffMember }) {
           This page is not part of your role.
         </p>
         <Link
-          href={role.home}
+          to={role.home}
           className="mt-5 inline-flex h-11 items-center justify-center rounded-xl px-5 text-sm font-bold text-white"
           style={{ backgroundColor: portal.color }}
         >

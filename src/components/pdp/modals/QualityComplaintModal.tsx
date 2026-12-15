@@ -1,7 +1,4 @@
-"use client";
-
 import { useState } from "react";
-import Image from "next/image";
 import { X, Minus, Plus, Camera, Copy, CheckCircle2, ShieldCheck, Banknote } from "lucide-react";
 import { formatINR } from "@/lib/format";
 import { toast } from "@/components/ui/primitives";
@@ -76,7 +73,7 @@ export function QualityComplaintModal({
           {/* Product Mini Header */}
           <div className="mb-6 flex items-center gap-3.5 rounded-2xl bg-bg/60 p-3.5 border border-line">
             <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-white border border-line/60">
-              <Image src={productImage} alt={productName} fill className="object-contain p-1" />
+              <img src={productImage} alt={productName} className="absolute inset-0 h-full w-full object-contain p-1" loading="lazy" decoding="async" />
             </div>
             <div>
               <p className="font-extrabold text-sm text-ink">{productName}</p>
@@ -159,7 +156,7 @@ export function QualityComplaintModal({
                       key={idx}
                       className="relative h-20 w-20 overflow-hidden rounded-2xl border border-line bg-bg shadow-xs"
                     >
-                      <Image src={src} alt="Defect proof" fill className="object-cover" />
+                      <img src={src} alt="Defect proof" className="absolute inset-0 h-full w-full object-cover" loading="lazy" decoding="async" />
                       <button
                         type="button"
                         onClick={() => setPhotos((prev) => prev.filter((_, i) => i !== idx))}

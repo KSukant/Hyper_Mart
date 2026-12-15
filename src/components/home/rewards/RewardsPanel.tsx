@@ -1,7 +1,4 @@
-"use client";
-
 import React from "react";
-import Image from "next/image";
 import { motion } from "framer-motion";
 import { Gift, Check, ArrowRight, BadgeCheck } from "lucide-react";
 import { useMember } from "@/store";
@@ -272,14 +269,7 @@ export function RewardsPanel({
             }}
             className="w-full flex items-center justify-center"
           >
-            <Image
-              src="/rewards-art-clean.png"
-              alt="HyperMart Rewards 3D Membership and Gift Showcase"
-              width={241}
-              height={344}
-              quality={80}
-              className="w-full h-auto object-contain drop-shadow-[0_12px_28px_rgba(0,0,0,0.38)]"
-            />
+            <img src="/rewards-art-clean.png" alt="HyperMart Rewards 3D Membership and Gift Showcase" width={241} height={344} className="w-full h-auto object-contain drop-shadow-[0_12px_28px_rgba(0,0,0,0.38)]" loading="lazy" decoding="async" />
           </motion.div>
         </motion.div>
       </div>

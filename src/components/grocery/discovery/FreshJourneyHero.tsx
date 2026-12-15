@@ -1,7 +1,5 @@
-"use client";
-
 import React, { useEffect, useState } from "react";
-import Link from "next/link";
+import { Link } from "react-router";
 import { Repeat, Tag } from "lucide-react";
 import { useShopper } from "@/lib/hooks";
 import { DomainCompactHeaderBanner } from "@/components/shared/DomainCompactHeaderBanner";
@@ -44,7 +42,7 @@ export function FreshJourneyHero({
             <span>Fresh Harvest</span>
           </button>
           <Link
-            href="/account/subscriptions"
+            to="/account/subscriptions"
             className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 px-3 py-2 text-xs font-bold text-white transition"
           >
             <Repeat className="w-3.5 h-3.5 text-[#C5E84F]" />

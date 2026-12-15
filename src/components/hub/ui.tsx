@@ -1,4 +1,3 @@
-"use client";
 import { useCallback, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import type { Result } from "@/store/hub";

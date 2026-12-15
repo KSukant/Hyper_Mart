@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "react-router";
 import { useState, useEffect } from "react";
 import {
   Gift,
@@ -160,7 +158,7 @@ export function MemberBenefitsSection() {
 
         {/* Right-aligned Primary Action: Explore Benefits */}
         <Link
-          href="/account/rewards"
+          to="/account/rewards"
           className="inline-flex items-center gap-1.5 rounded-lg bg-[#064E3B] px-3.5 py-1.5 text-xs sm:text-sm font-bold text-white shadow-xs transition hover:bg-[#043327] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-[#064E3B] whitespace-nowrap"
         >
           <span>Explore Benefits</span>
@@ -293,7 +291,7 @@ export function MemberBenefitsSection() {
           {/* Primary Action Button */}
           <div className="pt-5">
             <Link
-              href="/product/amul-toned-milk-1l"
+              to="/product/amul-toned-milk-1l"
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#064E3B] px-6 py-2.5 text-sm sm:text-base font-extrabold text-white shadow-md transition hover:bg-[#043327] hover:shadow-lg active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-[#064E3B]"
             >
               <Milk className="h-4 w-4" />

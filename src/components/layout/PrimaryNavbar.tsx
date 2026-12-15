@@ -1,8 +1,5 @@
-"use client";
-
 import { useState } from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Link, useLocation } from "react-router";
 import {
   Menu,
   Heart,
@@ -59,7 +56,7 @@ export function NavLink({
 }) {
   return (
     <Link
-      href={href}
+      to={href}
       className={cn(
         "relative py-2 text-[14px] font-bold transition",
         active ? "text-primary" : "text-ink/80 hover:text-ink"
@@ -85,7 +82,7 @@ export function PrimaryNavbar({
   onOpenMobileMenu,
 }: PrimaryNavbarProps) {
   const [searchOpen, setSearchOpen] = useState(false);
-  const pathname = usePathname();
+  const pathname = useLocation().pathname;
   const wishCount = useWish((s) => s.ids.length);
   const activeId = useActiveSection((s) => s.activeId);
 
@@ -124,7 +121,7 @@ export function PrimaryNavbar({
 
         <div className="flex items-center gap-1.5 xl:gap-2.5 shrink-0">
           <Link
-            href="/account/wishlist"
+            to="/account/wishlist"
             aria-label={`Wishlist with ${wishCount} items`}
             className="relative inline-flex items-center gap-1.5 h-9 px-2.5 rounded-full text-xs font-bold text-ink/80 transition hover:bg-primary-tint hover:text-primary"
           >
@@ -155,7 +152,7 @@ export function PrimaryNavbar({
         <div className="mx-auto flex h-[42px] max-w-[1680px] items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0">
             <Link
-              href="/shop"
+              to="/shop"
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-extrabold whitespace-nowrap transition shrink-0",
                 isHomePage
@@ -177,7 +174,7 @@ export function PrimaryNavbar({
               return (
                 <Link
                   key={deptId}
-                  href={pal.href}
+                  to={pal.href}
                   aria-label={pal.name}
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-extrabold whitespace-nowrap transition shrink-0 border",
@@ -214,7 +211,7 @@ export function PrimaryNavbar({
           {/* Right: Deals & Order Tracking */}
           <div className="flex items-center gap-1.5 shrink-0 ml-2">
             <Link
-              href="/deals"
+              to="/deals"
               onClick={handleDealsClick}
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-extrabold whitespace-nowrap transition border",
@@ -228,7 +225,7 @@ export function PrimaryNavbar({
             </Link>
 
             <Link
-              href="/orders"
+              to="/orders"
               className={cn(
                 "hidden xl:inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold whitespace-nowrap transition",
                 isOrdersActive
@@ -267,7 +264,7 @@ export function PrimaryNavbar({
             <Search className="h-5 w-5" />
           </button>
           <Link
-            href="/account/wishlist"
+            to="/account/wishlist"
             aria-label={`Wishlist with ${wishCount} items`}
             className="relative grid min-h-[44px] min-w-[44px] place-items-center rounded-xl text-ink hover:bg-neutral-100 transition"
           >
@@ -292,7 +289,7 @@ export function PrimaryNavbar({
         }}
       >
         <Link
-          href="/shop"
+          to="/shop"
           className={cn(
             "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-extrabold whitespace-nowrap shrink-0 transition",
             isHomePage ? "bg-[#0B5132] text-white" : "bg-white/85 text-ink border border-black/10"
@@ -309,7 +306,7 @@ export function PrimaryNavbar({
           return (
             <Link
               key={deptId}
-              href={pal.href}
+              to={pal.href}
               className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-extrabold whitespace-nowrap shrink-0 border transition"
               style={
                 isActive
@@ -332,7 +329,7 @@ export function PrimaryNavbar({
         })}
 
         <Link
-          href="/deals"
+          to="/deals"
           onClick={handleDealsClick}
           className="inline-flex items-center gap-1 rounded-lg bg-[#ECF7BE] border border-[#C5E84F] px-2.5 py-1 text-[11px] font-extrabold text-[#0B3D26] whitespace-nowrap shrink-0"
         >

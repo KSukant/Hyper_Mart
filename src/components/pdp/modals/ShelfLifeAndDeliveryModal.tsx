@@ -1,7 +1,4 @@
-"use client";
-
 import { useState } from "react";
-import Image from "next/image";
 import { ArrowLeft, X, Clock, Calendar, Barcode, Thermometer, Snowflake, Truck, Check } from "lucide-react";
 import type { Product } from "@/types";
 import { formatDay, addDays, isoDay } from "@/lib/format";
@@ -81,7 +78,7 @@ export function ShelfLifeAndDeliveryModal({
             {/* Left Column: Product Showcase */}
             <div className="space-y-4 lg:col-span-4">
               <div className="relative aspect-square overflow-hidden rounded-2xl bg-bg p-4 border border-line/60 flex items-center justify-center">
-                <Image src={imageSrc} alt={p.name} fill className="object-contain p-4" />
+                <img src={imageSrc} alt={p.name} className="absolute inset-0 h-full w-full object-contain p-4" loading="lazy" decoding="async" />
               </div>
               <div>
                 <h3 className="font-extrabold text-base text-ink">{p.name}</h3>

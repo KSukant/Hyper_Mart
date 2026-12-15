@@ -1,4 +1,3 @@
-"use client";
 import { useState } from "react";
 import { Star, ShieldCheck, ThumbsUp, ChevronDown } from "lucide-react";
 import type { Review } from "@/types";

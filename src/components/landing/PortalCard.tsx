@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "react-router";
 import {
   ShoppingCart,
   Shield,
@@ -127,7 +125,7 @@ export function PortalCard({ portal, className = "" }: PortalCardProps) {
 
   if (isActive) {
     return (
-      <Link href={portal.destination} className="block h-full">
+      <Link to={portal.destination} className="block h-full">
         {cardContent}
       </Link>
     );

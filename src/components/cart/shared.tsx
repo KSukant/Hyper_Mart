@@ -1,6 +1,5 @@
-"use client";
 import { useShallow } from "zustand/react/shallow";
-import Link from "next/link";
+import { Link } from "react-router";
 import { Truck, AlertTriangle, BadgePercent } from "lucide-react";
 import type { CartItem, Product } from "@/types";
 import { ProductArt } from "@/components/product/ProductArt";

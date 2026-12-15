@@ -1,4 +1,3 @@
-"use client";
 import { useShallow } from "zustand/react/shallow";
 import { Sparkles } from "lucide-react";
 import type { PriceInfo } from "@/lib/pricing";

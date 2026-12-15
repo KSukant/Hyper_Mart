@@ -1,8 +1,5 @@
-"use client";
-
 import { useState, useMemo } from "react";
-import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { useNavigate } from "react-router";
 import { ArrowLeft, X, Sparkles, Shield, Package, Calendar, Info, CheckCircle2, ShoppingBag } from "lucide-react";
 import type { Product } from "@/types";
 import { toast } from "@/components/ui/primitives";
@@ -58,7 +55,7 @@ export function RentalEnquiryModal({
   const [returnDate, setReturnDate] = useState(defaultReturnStr);
   const [submitted, setSubmitted] = useState(false);
   const cart = { add: useCart((s) => s.add) };
-  const router = useRouter();
+  const navigate = useNavigate();
 
   if (!open) return null;
 
@@ -140,17 +137,12 @@ export function RentalEnquiryModal({
                       key={img.src || i}
                       className="relative h-12 w-10 overflow-hidden rounded-lg bg-bg border border-line"
                     >
-                      <Image
-                        src={img.src}
-                        alt=""
-                        fill
-                        className="object-contain p-0.5"
-                      />
+                      <img src={img.src} alt="" className="absolute inset-0 h-full w-full object-contain p-0.5" loading="lazy" decoding="async" />
                     </div>
                   ))}
                 </div>
                 <div className="relative aspect-3/4 flex-1 overflow-hidden rounded-2xl bg-bg border border-line shadow-xs">
-                  <Image src={imageSrc} alt={p.name} fill className="object-contain p-2" />
+                  <img src={imageSrc} alt={p.name} className="absolute inset-0 h-full w-full object-contain p-2" loading="lazy" decoding="async" />
                 </div>
               </div>
               <div>
@@ -317,7 +309,7 @@ export function RentalEnquiryModal({
                       type="button"
                       onClick={() => {
                         onClose();
-                        router.push("/cart");
+                        navigate("/cart");
                       }}
                       className="flex-1 rounded-xl bg-[#085A2E] hover:bg-[#064825] py-2.5 text-xs font-extrabold text-white transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
                     >

@@ -1,4 +1,3 @@
-"use client";
 import { ShoppingCart, Zap } from "lucide-react";
 import type { PdpSelection } from "./types";
 import { formatINR } from "@/lib/format";

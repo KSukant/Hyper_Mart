@@ -1,5 +1,3 @@
-"use client";
-
 import React from "react";
 import { ArrowUpRight, CheckCircle2, Info, ShieldCheck } from "lucide-react";
 import { iconByName, type LucideIcon } from "@/lib/iconRegistry";

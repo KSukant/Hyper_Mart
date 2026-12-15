@@ -1,7 +1,4 @@
-"use client";
-
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Link, useLocation } from "react-router";
 import { Home, Layers, Flame, ShoppingBag, User } from "lucide-react";
 import { useCart } from "@/store";
 import { cn } from "@/lib/cn";
@@ -11,7 +8,7 @@ export function MobileNav({
 }: {
   onOpenCategories?: () => void;
 }) {
-  const pathname = usePathname();
+  const pathname = useLocation().pathname;
   const cartItemsCount = useCart((s) =>
     s.items.reduce((sum, item) => sum + item.qty, 0)
   );
@@ -80,7 +77,7 @@ export function MobileNav({
           return (
             <Link
               key={tab.label}
-              href={tab.href}
+              to={tab.href}
               onClick={tab.onClick}
               aria-current={tab.isActive ? "page" : undefined}
               className={cn(

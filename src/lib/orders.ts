@@ -1,4 +1,3 @@
-"use client";
 import { demoOrders, demoCustomers, deliverySlots } from "@/mocks";
 import { useOrders, type PlacedOrder } from "@/store";
 import { getProductById } from "./catalog";

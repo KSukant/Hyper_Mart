@@ -1,7 +1,5 @@
-"use client";
-
 import React from "react";
-import Link from "next/link";
+import { Link } from "react-router";
 import { Sparkles, ArrowRight, Star, Truck } from "lucide-react";
 import type { Department, Product } from "@/types";
 import { DOMAIN_COLOR_SETS } from "@/lib/domainThemes";
@@ -109,7 +107,7 @@ export function DomainQuickPicksRow({
             >
               <div className="flex items-center gap-3">
                 <Link
-                  href={`/product/${product.slug}`}
+                  to={`/product/${product.slug}`}
                   className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border bg-white"
                   style={{ borderColor: palette.cardBorder }}
                 >
@@ -131,7 +129,7 @@ export function DomainQuickPicksRow({
                     )}
                   </div>
                   <Link
-                    href={`/product/${product.slug}`}
+                    to={`/product/${product.slug}`}
                     className="block text-xs font-bold text-neutral-900 hover:underline line-clamp-2 mt-0.5 leading-snug"
                   >
                     {product.name}

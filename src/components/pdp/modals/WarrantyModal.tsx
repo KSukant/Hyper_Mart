@@ -1,7 +1,4 @@
-"use client";
-
 import { useState } from "react";
-import Image from "next/image";
 import {
   X,
   Check,
@@ -107,7 +104,7 @@ export function WarrantyModal({ open, onClose, product: p }: WarrantyModalProps)
             <div className="space-y-4 lg:col-span-3">
               <div className="rounded-2xl border border-[#DCEDD2] bg-[#F0F8EC]/40 p-4 text-center">
                 <div className="relative mx-auto aspect-square w-32 overflow-hidden rounded-xl border border-line bg-white p-2">
-                  <Image src={imageSrc} alt={p.name} fill className="object-contain p-2" />
+                  <img src={imageSrc} alt={p.name} className="absolute inset-0 h-full w-full object-contain p-2" loading="lazy" decoding="async" />
                 </div>
                 <div className="mt-3 text-left">
                   <h3 className="text-sm font-extrabold text-ink leading-snug line-clamp-2">

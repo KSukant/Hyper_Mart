@@ -1,5 +1,3 @@
-'use client';
-
 import React from 'react';
 import { DeliveryPartnerSidebar } from './DeliveryPartnerSidebar';
 import { DeliveryPartnerTopbar } from './DeliveryPartnerTopbar';

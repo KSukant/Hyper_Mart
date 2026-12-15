@@ -1,4 +1,3 @@
-"use client";
 import { useEffect, useState } from "react";
 import { Clock, Truck, RotateCcw, Minus, Plus, ShoppingCart, Bell } from "lucide-react";
 import type { Product, CartItem } from "@/types";

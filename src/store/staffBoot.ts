@@ -1,4 +1,3 @@
-"use client";
 import { useEffect } from "react";
 import { useStaffSession } from "./staffSession";
 import { useHub } from "./hub";

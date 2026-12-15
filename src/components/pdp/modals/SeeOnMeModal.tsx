@@ -1,7 +1,4 @@
-"use client";
-
 import { useState, useRef } from "react";
-import Image from "next/image";
 import { ArrowLeft, X, UploadCloud, User, Check, Info, AlertCircle, RefreshCw } from "lucide-react";
 import type { Product } from "@/types";
 import type { PdpSelection } from "../types";
@@ -103,13 +100,7 @@ export function SeeOnMeModal({
             {/* Left: Preview Artwork */}
             <div className="lg:col-span-7 flex flex-col items-center">
               <div className="relative aspect-3/4 w-full max-w-md overflow-hidden rounded-3xl bg-bg border border-line shadow-sm">
-                <Image
-                  src={previewImage}
-                  alt={p.name}
-                  fill
-                  className="object-contain p-2"
-                  sizes="(max-width: 768px) 100vw, 400px"
-                />
+                <img src={previewImage} alt={p.name} sizes="(max-width: 768px) 100vw, 400px" className="absolute inset-0 h-full w-full object-contain p-2" loading="lazy" decoding="async" />
               </div>
               {mode === "custom" && (
                 <button

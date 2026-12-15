@@ -1,7 +1,4 @@
-"use client";
-
-import Link from "next/link";
-import Image from "next/image";
+import { Link } from "react-router";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -248,7 +245,7 @@ export function DepartmentCard({
       {/* Preload next image to eliminate blank frames */}
       {nextItem?.image && (
         <div className="hidden" aria-hidden="true">
-          <Image src={nextItem.image} alt="" width={300} height={225} priority={false} />
+          <img src={nextItem.image} alt="" width={300} height={225} loading="lazy" decoding="async" />
         </div>
       )}
 
@@ -273,7 +270,7 @@ export function DepartmentCard({
 
           {/* Department Name - Clean, prominent, full card width */}
           <Link
-            href={`/category/${dept.id}`}
+            to={`/category/${dept.id}`}
             className="block mt-2 font-display text-base xl:text-lg font-extrabold text-ink transition-colors group-hover:text-primary leading-tight"
           >
             {dept.name}
@@ -288,7 +285,7 @@ export function DepartmentCard({
             {subcats.map((sc) => (
               <Link
                 key={sc.label}
-                href={sc.href}
+                to={sc.href}
                 className="shrink-0 whitespace-nowrap rounded-full border border-line/80 px-2.5 py-0.5 text-[10px] font-semibold text-ink/70 transition hover:border-ink/40 hover:text-ink hover:bg-neutral-50"
               >
                 {sc.label}
@@ -301,7 +298,7 @@ export function DepartmentCard({
         <div className="my-3.5 relative w-full aspect-[4/3] rounded-2xl bg-[#F6F6F3] overflow-hidden flex items-center justify-center p-3">
           {currentItem && (
             <Link
-              href={`/product/${currentItem.slug}`}
+              to={`/product/${currentItem.slug}`}
               className="relative h-full w-full block focus-visible:outline-2 focus-visible:outline-primary"
               aria-label={`${currentItem.name} — ${formatINR(currentItem.price)}`}
             >
@@ -314,13 +311,7 @@ export function DepartmentCard({
                   transition={{ duration: prefersReducedMotion ? 0 : 0.28, ease: "easeOut" }}
                   className="relative h-full w-full"
                 >
-                  <Image
-                    src={currentItem.image}
-                    alt={currentItem.name}
-                    fill
-                    sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                    className="object-contain p-2 transition duration-300 group-hover:scale-105"
-                  />
+                  <img src={currentItem.image} alt={currentItem.name} sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw" className="absolute inset-0 h-full w-full object-contain p-2 transition duration-300 group-hover:scale-105" loading="lazy" decoding="async" />
                 </motion.div>
               </AnimatePresence>
             </Link>
@@ -363,7 +354,7 @@ export function DepartmentCard({
             <>
               <div className="flex items-baseline justify-between gap-2">
                 <Link
-                  href={`/product/${currentItem.slug}`}
+                  to={`/product/${currentItem.slug}`}
                   className="truncate text-xs font-bold text-ink hover:text-primary transition"
                   title={currentItem.name}
                 >
@@ -397,7 +388,7 @@ export function DepartmentCard({
 
         {/* 4. One Clear Department Exploration Button */}
         <Link
-          href={`/category/${dept.id}`}
+          to={`/category/${dept.id}`}
           className="flex w-full h-11 items-center justify-center gap-1.5 rounded-xl border-2 px-3 text-xs xl:text-[13px] font-extrabold transition focus-visible:outline-2 focus-visible:outline-primary cursor-pointer shadow-2xs whitespace-nowrap"
           style={{
             borderColor: domainColor,
@@ -481,7 +472,7 @@ export function DepartmentCompactTile({
 
   return (
     <Link
-      href={`/category/${dept.id}`}
+      to={`/category/${dept.id}`}
       data-domain={dept.id}
       onTouchStart={() => setIsTouching(true)}
       onTouchEnd={() => setIsTouching(false)}
@@ -520,13 +511,7 @@ export function DepartmentCompactTile({
               transition={{ duration: 0.25 }}
               className="relative h-full w-full"
             >
-              <Image
-                src={currentItem.image}
-                alt={currentItem.name}
-                fill
-                sizes="(max-width: 768px) 50vw, 25vw"
-                className="object-contain p-1"
-              />
+              <img src={currentItem.image} alt={currentItem.name} sizes="(max-width: 768px) 50vw, 25vw" className="absolute inset-0 h-full w-full object-contain p-1" loading="lazy" decoding="async" />
             </motion.div>
           </AnimatePresence>
         ) : null}
@@ -657,7 +642,7 @@ export function DepartmentSpotlightSection() {
           {departments.flatMap((d) => DEPT_SUBCATS[d.id] || []).map((sc) => (
             <Link
               key={sc.label}
-              href={sc.href}
+              to={sc.href}
               className="shrink-0 whitespace-nowrap rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink/80 transition hover:border-primary hover:text-primary min-h-[36px] flex items-center"
             >
               {sc.label}

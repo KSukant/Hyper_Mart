@@ -1,7 +1,5 @@
-"use client";
-
 import { useState } from "react";
-import Link from "next/link";
+import { Link } from "react-router";
 import {
   Wrench,
   RefreshCw,
@@ -117,7 +115,7 @@ export function ElectronicsServicesView({
 
           <div className="flex items-center gap-3">
             <Link
-              href="/category/electronics"
+              to="/category/electronics"
               className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-4 py-2 text-xs font-bold text-ink hover:bg-neutral-50 shadow-2xs transition"
             >
               <span>Browse Electronics</span>
@@ -363,7 +361,7 @@ export function ElectronicsServicesView({
 
                 <div className="space-y-2 pt-2 border-t border-line/60">
                   <Link
-                    href="/category/electronics?exchange=eligible"
+                    to="/category/electronics?exchange=eligible"
                     className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#085A2E] hover:bg-[#064825] text-white py-3.5 text-xs font-black shadow-md transition active:scale-98"
                   >
                     <span>Browse Exchange-Eligible Electronics</span>
@@ -630,7 +628,7 @@ export function ElectronicsServicesView({
               </div>
 
               <Link
-                href="/category/electronics?c=elec-refurbished"
+                to="/category/electronics?c=elec-refurbished"
                 className="inline-flex items-center gap-2 rounded-2xl bg-blue-700 hover:bg-blue-800 text-white px-5 py-2.5 text-xs font-bold transition shadow-xs"
               >
                 <span>Browse Refurbished Stock</span>

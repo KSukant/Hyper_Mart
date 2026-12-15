@@ -1,9 +1,7 @@
-"use client";
 import { useShallow } from "zustand/react/shallow";
 
 import React, { useState, useEffect } from "react";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { Link, useLocation, useNavigate } from "react-router";
 import { LogOut } from "lucide-react";
 import { useGateStaff } from "@/components/hub/StaffGate";
 import { StaffUserChip } from "@/components/hub/StaffUserChip";
@@ -120,8 +118,8 @@ export function WarehouseWorkerShell({
   ];
   const effectiveStepIndex = currentStepIndex !== undefined ? currentStepIndex : (currentStep ? currentStep - 1 : 0);
   const effectiveRoleTitle = roleTitle || title || (role ? role.replace(/_/g, " ") : "Worker Terminal");
-  const pathname = usePathname();
-  const router = useRouter();
+  const pathname = useLocation().pathname;
+  const navigate = useNavigate();
   const { currentUser, authenticatedRole, logoutWarehouse } = useWarehouseStore(useShallow((s) => ({ currentUser: s.currentUser, authenticatedRole: s.authenticatedRole, logoutWarehouse: s.logoutWarehouse })));
   const [mounted, setMounted] = useState(false);
   const [showScanDialog, setShowScanDialog] = useState(false);
@@ -164,7 +162,7 @@ export function WarehouseWorkerShell({
 
   const handleSignOut = () => {
     logoutWarehouse();
-    router.push("/login/warehouse");
+    navigate("/login/warehouse");
   };
 
   return (
@@ -209,7 +207,7 @@ export function WarehouseWorkerShell({
             return (
               <Link
                 key={st.href}
-                href={st.href}
+                to={st.href}
                 onClick={() => setMobileOpen(false)}
                 className={cn(
                   "group flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all duration-150",
@@ -242,7 +240,7 @@ export function WarehouseWorkerShell({
         {/* Sidebar Footer: back to the task page + collapse */}
         <div className="p-3 border-t border-white/10 bg-[#022620] flex items-center justify-between gap-2">
           {!collapsed && (
-            <Link href="/warehouse/worker" className="text-xs font-bold text-[#C6F04A] hover:underline">
+            <Link to="/warehouse/worker" className="text-xs font-bold text-[#C6F04A] hover:underline">
               My task page
             </Link>
           )}
@@ -270,7 +268,7 @@ export function WarehouseWorkerShell({
             </button>
 
             <Link
-              href={`/warehouse/worker/${expectedSlug}`}
+              to={`/warehouse/worker/${expectedSlug}`}
               className="text-gray-400 hover:text-gray-700 flex items-center gap-1"
               title="Worker Workspace"
             >

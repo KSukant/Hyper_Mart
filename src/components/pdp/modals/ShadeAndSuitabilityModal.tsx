@@ -1,7 +1,4 @@
-"use client";
-
 import { useState, useRef } from "react";
-import Image from "next/image";
 import {
   X,
   ArrowLeft,
@@ -218,12 +215,7 @@ export function ShadeAndSuitabilityModal({
             {/* Left Column: Product & Selected Shade Overview */}
             <div className="space-y-4 lg:col-span-3">
               <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-bg border border-line/60">
-                <Image
-                  src={imageSrc}
-                  alt={p.name}
-                  fill
-                  className="object-contain p-4"
-                />
+                <img src={imageSrc} alt={p.name} className="absolute inset-0 h-full w-full object-contain p-4" loading="lazy" decoding="async" />
               </div>
 
               {/* Selected Shade Card */}
@@ -444,12 +436,7 @@ export function ShadeAndSuitabilityModal({
                 <div className="relative aspect-3/4 w-full overflow-hidden rounded-xl bg-bg border border-line flex flex-col items-center justify-center p-4 text-center">
                   {userPhoto ? (
                     <>
-                      <Image
-                        src={userPhoto}
-                        alt="Local preview"
-                        fill
-                        className="object-cover"
-                      />
+                      <img src={userPhoto} alt="Local preview" className="absolute inset-0 h-full w-full object-cover" loading="lazy" decoding="async" />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex flex-col justify-end p-3 text-left">
                         <span className="text-[11px] text-white font-bold">
                           {currentShade.code} · Live local preview

@@ -1,7 +1,4 @@
-"use client";
-
 import { useState } from "react";
-import Image from "next/image";
 import { X, Check, ArrowLeft, Ruler, User, Sparkles, Shirt, Info, Footprints, Baby } from "lucide-react";
 import type { Product } from "@/types";
 import { formatINR } from "@/lib/format";
@@ -157,13 +154,7 @@ export function FitAndFabricModal({
             {/* Left Column: Product Photo & Fabric & Feel (5 cols) */}
             <div className="space-y-6 lg:col-span-5">
               <div className="relative flex aspect-3/4 max-h-[280px] w-full items-center justify-center overflow-hidden rounded-2xl bg-bg p-2 border border-line/60">
-                <Image
-                  src={imageSrc}
-                  alt={p.name}
-                  width={240}
-                  height={320}
-                  className="h-full w-full object-contain"
-                />
+                <img src={imageSrc} alt={p.name} width={240} height={320} className="h-full w-full object-contain" loading="lazy" decoding="async" />
               </div>
 
               <div>
@@ -307,7 +298,7 @@ export function FitAndFabricModal({
                       <div className="grid gap-3 rounded-2xl bg-bg p-4 sm:grid-cols-12 sm:items-center">
                         <div className="flex items-center gap-3 sm:col-span-7">
                           <div className="relative h-16 w-14 shrink-0 overflow-hidden rounded-xl bg-white border border-line">
-                            <Image src={imageSrc} alt="" fill className="object-contain p-0.5" />
+                            <img src={imageSrc} alt="" className="absolute inset-0 h-full w-full object-contain p-0.5" loading="lazy" decoding="async" />
                           </div>
                           <div className="text-[11px] text-muted space-y-0.5">
                             <p className="font-bold text-ink">Traditional Garment Profile</p>
@@ -458,7 +449,7 @@ export function FitAndFabricModal({
                       <div className="grid gap-3 rounded-2xl bg-bg p-4 sm:grid-cols-12 sm:items-center">
                         <div className="flex items-center gap-3 sm:col-span-7">
                           <div className="relative h-16 w-14 shrink-0 overflow-hidden rounded-xl bg-white border border-line">
-                            <Image src={imageSrc} alt="" fill className="object-contain p-0.5" />
+                            <img src={imageSrc} alt="" className="absolute inset-0 h-full w-full object-contain p-0.5" loading="lazy" decoding="async" />
                           </div>
                           <div className="text-[11px] text-muted space-y-0.5">
                             <p className="font-bold text-ink">Model measurements</p>

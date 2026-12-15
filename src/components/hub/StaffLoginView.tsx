@@ -1,7 +1,5 @@
-"use client";
 import { useEffect, useState, type FormEvent } from "react";
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { ArrowRight, KeyRound, Loader2, UserRound } from "lucide-react";
 import { Logo } from "@/components/layout/Logo";
 import {
@@ -22,8 +20,8 @@ import { useStaffReady } from "@/store/staffBoot";
 
 export function StaffLoginView({ portal }: { portal: StaffPortal }) {
   const info = PORTALS[portal];
-  const router = useRouter();
-  const params = useSearchParams();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
   const next = params.get("next");
   const ready = useStaffReady();
   const overrides = useStaffSession((s) => s.overrides);
@@ -42,9 +40,9 @@ export function StaffLoginView({ portal }: { portal: StaffPortal }) {
     if (!ready || !existing || busy) return;
     const staff = findStaff(existing.employeeId, overrides);
     if (staff?.active && ROLES[staff.role].portal === portal) {
-      router.replace(safeNext(staff.role, next) ?? ROLES[staff.role].home);
+      navigate(safeNext(staff.role, next) ?? ROLES[staff.role].home, { replace: true });
     }
-  }, [ready, existing, overrides, portal, next, router, busy]);
+  }, [ready, existing, overrides, portal, next, navigate, busy]);
 
   const accounts = staffList(overrides).filter((s) => ROLES[s.role].portal === portal);
 
@@ -58,7 +56,7 @@ export function StaffLoginView({ portal }: { portal: StaffPortal }) {
     }
     setBusy(true);
     useHub.getState().logSignIn(res.staff, "Signed in");
-    router.replace(res.redirect);
+    navigate(res.redirect, { replace: true });
   };
 
   const shownNotice = notice && notice.portal === portal ? notice.message : null;
@@ -68,7 +66,7 @@ export function StaffLoginView({ portal }: { portal: StaffPortal }) {
       <div className="mx-auto w-full max-w-4xl">
         <div className="mb-6 flex items-center justify-between">
           <Logo size="sm" variant="compact" href="/" />
-          <Link href="/login" className="text-xs font-semibold text-gray-600 hover:text-gray-900">
+          <Link to="/login" className="text-xs font-semibold text-gray-600 hover:text-gray-900">
             Choose another portal
           </Link>
         </div>
@@ -138,7 +136,7 @@ export function StaffLoginView({ portal }: { portal: StaffPortal }) {
                     {error?.portal && (
                       <>
                         {" "}
-                        <Link href={loginPath(error.portal, undefined)} onClick={clearNotice} className="underline">
+                        <Link to={loginPath(error.portal, undefined)} onClick={clearNotice} className="underline">
                           Go to the {PORTALS[error.portal].label} login
                         </Link>
                       </>
@@ -201,7 +199,7 @@ export function PortalChooser({ unknown }: { unknown?: string }) {
             return (
               <li key={id}>
                 <Link
-                  href={`/login/${id}`}
+                  to={`/login/${id}`}
                   className="flex h-full items-start gap-3 rounded-2xl border border-gray-200 bg-white p-4 transition hover:border-gray-400"
                 >
                   <span className="mt-1 h-3 w-3 flex-shrink-0 rounded-full" style={{ backgroundColor: p.color }} aria-hidden />

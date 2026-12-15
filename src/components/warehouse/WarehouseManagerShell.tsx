@@ -1,10 +1,7 @@
-"use client";
-
 import { Users as StaffAssignIcon } from "lucide-react";
 
 import React, { useState, useEffect } from "react";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { Link, useLocation } from "react-router";
 import { LogOut } from "lucide-react";
 import { useGateStaff } from "@/components/hub/StaffGate";
 import { StaffUserChip } from "@/components/hub/StaffUserChip";
@@ -189,9 +186,8 @@ export function WarehouseManagerShell({
   currentPath?: string;
 }) {
   const displayTitle = pageTitle || title;
-  const pathname = usePathname();
-  const router = useRouter();
-  const [mounted, setMounted] = useState(false);
+  const pathname = useLocation().pathname;
+    const [mounted, setMounted] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [showRefModal, setShowRefModal] = useState(false);
@@ -289,7 +285,7 @@ export function WarehouseManagerShell({
               return (
                 <Link
                   key={section.id}
-                  href={section.href}
+                  to={section.href}
                   onClick={() => setMobileOpen(false)}
                   className={cn(
                     "group flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all duration-150",
@@ -354,7 +350,7 @@ export function WarehouseManagerShell({
                       return (
                         <Link
                           key={subItem.href}
-                          href={subItem.href}
+                          to={subItem.href}
                           onClick={() => setMobileOpen(false)}
                           className={cn(
                             "group flex items-center justify-between px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150",
@@ -410,7 +406,7 @@ export function WarehouseManagerShell({
             </button>
 
             <Link
-              href="/warehouse/dashboard"
+              to="/warehouse/dashboard"
               className="text-gray-400 hover:text-gray-700 flex items-center gap-1"
               title="Dashboard"
             >

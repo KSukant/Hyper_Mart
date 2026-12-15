@@ -1,6 +1,5 @@
-"use client";
 import { useShallow } from "zustand/react/shallow";
-import Link from "next/link";
+import { Link } from "react-router";
 import { useState } from "react";
 import { Star, ShieldCheck, Heart, Share2, Check, Copy } from "lucide-react";
 import type { Product } from "@/types";
@@ -38,7 +37,7 @@ export function ProductIdentity({ product, theme }: ProductIdentityProps) {
       <div className="flex items-center justify-between text-xs">
         <div className="flex items-center gap-2">
           <Link
-            href={`/search?q=${encodeURIComponent(brand)}`}
+            to={`/search?q=${encodeURIComponent(brand)}`}
             className="font-extrabold hover:underline transition"
             style={{ color: theme.primary }}
           >

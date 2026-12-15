@@ -1,7 +1,5 @@
-"use client";
-
 import React, { useState, useEffect, useRef } from "react";
-import Link from "next/link";
+import { Link } from "react-router";
 import { FooterMainContent } from "./footer/FooterMainContent";
 import { FooterLegalAndApps } from "./footer/FooterLegalAndApps";
 import { FooterCitySkyline } from "./footer/FooterCitySkyline";
@@ -20,23 +18,23 @@ export function Footer({ compact = false }: { compact?: boolean }) {
         <div className="mx-auto flex max-w-[1280px] flex-col items-center justify-between gap-3 px-4 sm:flex-row sm:px-6 lg:px-8">
           <p>© 2026 HyperMart Retail Pvt. Ltd. (demo). All rights reserved. All prices include GST.</p>
           <div className="flex flex-wrap items-center justify-center gap-4 text-xs font-medium">
-            <Link href="/legal/terms" className="hover:text-[#087C32] transition">
+            <Link to="/legal/terms" className="hover:text-[#087C32] transition">
               Terms of Use
             </Link>
             <span>·</span>
-            <Link href="/legal/privacy" className="hover:text-[#087C32] transition">
+            <Link to="/legal/privacy" className="hover:text-[#087C32] transition">
               Privacy Policy
             </Link>
             <span>·</span>
-            <Link href="/legal/returns" className="hover:text-[#087C32] transition">
+            <Link to="/legal/returns" className="hover:text-[#087C32] transition">
               Return Policy
             </Link>
             <span>·</span>
-            <Link href="/legal/grievance" className="hover:text-[#087C32] transition">
+            <Link to="/legal/grievance" className="hover:text-[#087C32] transition">
               Grievance Officer
             </Link>
             <span>·</span>
-            <Link href="/login" className="font-bold text-[#087C32] hover:underline transition">
+            <Link to="/login" className="font-bold text-[#087C32] hover:underline transition">
               Staff Portal Login
             </Link>
           </div>

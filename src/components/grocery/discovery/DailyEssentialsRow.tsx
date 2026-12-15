@@ -1,9 +1,6 @@
-"use client";
-
 import { useShallow } from "zustand/react/shallow";
 import React from "react";
-import Image from "next/image";
-import Link from "next/link";
+import { Link } from "react-router";
 import { Plus, Minus, Check, Clock, ShoppingCart, Repeat, Sparkles } from "lucide-react";
 import type { Product } from "@/types";
 import { useCart, lineKey } from "@/store";
@@ -46,7 +43,7 @@ export function DailyEssentialsRow({ products }: DailyEssentialsRowProps) {
           </div>
         </div>
         <Link
-          href="/account/subscriptions"
+          to="/account/subscriptions"
           className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B5132] hover:text-[#083D25] transition underline underline-offset-2 self-start sm:self-auto"
         >
           <Repeat className="w-3.5 h-3.5 text-[#10B981]" />
@@ -97,16 +94,10 @@ export function DailyEssentialsRow({ products }: DailyEssentialsRowProps) {
             >
               {/* Product Thumbnail */}
               <Link
-                href={`/product/${product.slug}`}
+                to={`/product/${product.slug}`}
                 className="relative w-16 h-16 rounded-lg overflow-hidden bg-[#F4F9F2] shrink-0 border border-[#D4E8CD]/60"
               >
-                <Image
-                  src={product.images[0]?.src ?? "/products/food/fresh-tomatoes-1.jpg"}
-                  alt={product.name}
-                  fill
-                  sizes="64px"
-                  className="object-cover"
-                />
+                <img src={product.images[0]?.src ?? "/products/food/fresh-tomatoes-1.jpg"} alt={product.name} sizes="64px" className="absolute inset-0 h-full w-full object-cover" loading="lazy" decoding="async" />
               </Link>
 
               {/* Product Details */}
@@ -118,7 +109,7 @@ export function DailyEssentialsRow({ products }: DailyEssentialsRowProps) {
                   )}
                 </div>
                 <Link
-                  href={`/product/${product.slug}`}
+                  to={`/product/${product.slug}`}
                   className="text-xs font-extrabold text-[#17251D] hover:text-[#0B5132] transition line-clamp-1 block leading-tight"
                 >
                   {product.name}

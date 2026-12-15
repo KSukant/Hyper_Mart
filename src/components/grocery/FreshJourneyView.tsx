@@ -1,7 +1,5 @@
-"use client";
-
 import React, { useState, useMemo, useEffect } from "react";
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { useShopper, useNow } from "@/lib/hooks";
 import {
   productsInCity,
@@ -26,9 +24,9 @@ import { ActiveFilterPills, type ActiveFilter } from "./products/ActiveFilterPil
 import { GroceryProductGrid } from "./products/GroceryProductGrid";
 
 export function FreshJourneyView() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const pathname = usePathname();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const pathname = useLocation().pathname;
   const { warehouseId, cityId, isMember, city, area } = useShopper();
   const now = useNow();
 
@@ -92,7 +90,7 @@ export function FreshJourneyView() {
     if (newFilters.brand) params.set("brand", newFilters.brand);
 
     const query = params.toString();
-    router.replace(`${pathname}${query ? `?${query}` : ""}`, { scroll: false });
+    navigate(`${pathname}${query ? `?${query}` : ""}`, { replace: true, preventScrollReset: true });
   };
 
   const allFoodProducts = useMemo(
@@ -292,7 +290,7 @@ export function FreshJourneyView() {
       handleChangeFilter("diet", filters.diet === "veg" ? undefined : "veg");
       scrollToSectionId("catalog");
     } else if (title === "Substitution choice") {
-      router.push("/account/subscriptions");
+      navigate("/account/subscriptions");
     } else {
       toast("Every packaged and fresh item lists batch best-before & depot grading.");
     }

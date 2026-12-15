@@ -1,4 +1,3 @@
-"use client";
 import { useShallow } from "zustand/react/shallow";
 import { useState, useRef, useEffect } from "react";
 import { MapPin } from "lucide-react";

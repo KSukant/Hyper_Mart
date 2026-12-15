@@ -1,6 +1,4 @@
-"use client";
 import { useState, useRef, useEffect } from "react";
-import Image from "next/image";
 import { ZoomIn, Play, Heart } from "lucide-react";
 import type { Product } from "@/types";
 import { ProductArt, getProductPhotoSrc } from "@/components/product/ProductArt";
@@ -138,15 +136,7 @@ export function ProductMediaGallery({
 
             <div className="relative aspect-square w-full bg-white flex items-center justify-center p-6">
               {primarySrc ? (
-                <Image
-                  src={primarySrc}
-                  alt={`${product.name} — view ${selectedIdx + 1}`}
-                  fill
-                  quality={85}
-                  priority
-                  sizes="(max-width: 1180px) 50vw, 560px"
-                  className="object-contain p-4 transition-transform duration-300 hover:scale-105"
-                />
+                <img src={primarySrc} alt={`${product.name} — view ${selectedIdx + 1}`} sizes="(max-width: 1180px) 50vw, 560px" className="absolute inset-0 h-full w-full object-contain p-4 transition-transform duration-300 hover:scale-105" loading="eager" decoding="async" />
               ) : (
                 <div className="flex h-full w-full items-center justify-center bg-neutral-100 text-neutral-400 text-sm font-medium">
                   Photo coming soon
@@ -190,13 +180,7 @@ export function ProductMediaGallery({
                 className="relative aspect-square w-full shrink-0 snap-center bg-white flex items-center justify-center p-4"
               >
                 {primarySrc ? (
-                  <Image
-                    src={primarySrc}
-                    alt={`${product.name} — view ${idx + 1}`}
-                    fill
-                    sizes="100vw"
-                    className="object-contain p-4"
-                  />
+                  <img src={primarySrc} alt={`${product.name} — view ${idx + 1}`} sizes="100vw" className="absolute inset-0 h-full w-full object-contain p-4" loading="lazy" decoding="async" />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center bg-neutral-100 text-neutral-400 text-sm font-medium">
                     Photo coming soon

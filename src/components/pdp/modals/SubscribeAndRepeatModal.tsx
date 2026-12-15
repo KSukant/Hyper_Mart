@@ -1,7 +1,4 @@
-"use client";
-
 import { useState } from "react";
-import Image from "next/image";
 import { ArrowLeft, X, Minus, Plus, Calendar, RefreshCw, Pause, FastForward, Play, XCircle, Check } from "lucide-react";
 import type { Product } from "@/types";
 import { formatINR, formatDay, addDays, isoDay } from "@/lib/format";
@@ -76,7 +73,7 @@ export function SubscribeAndRepeatModal({
             {/* Left Column: Product Snippet */}
             <div className="space-y-4 lg:col-span-4">
               <div className="relative aspect-square overflow-hidden rounded-2xl bg-bg p-4 border border-line/60 flex items-center justify-center">
-                <Image src={imageSrc} alt={p.name} fill className="object-contain p-4" />
+                <img src={imageSrc} alt={p.name} className="absolute inset-0 h-full w-full object-contain p-4" loading="lazy" decoding="async" />
               </div>
 
               <div>

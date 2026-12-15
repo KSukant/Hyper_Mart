@@ -1,5 +1,3 @@
-"use client";
-
 import React from "react";
 import { PackageSearch, RotateCcw } from "lucide-react";
 import type { Product } from "@/types";

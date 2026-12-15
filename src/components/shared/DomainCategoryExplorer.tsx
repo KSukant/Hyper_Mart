@@ -1,7 +1,5 @@
-"use client";
-
 import React from "react";
-import Link from "next/link";
+import { Link } from "react-router";
 import { ChevronRight, Layers, Check } from "lucide-react";
 import type { Category } from "@/types";
 import { cn } from "@/lib/cn";
@@ -70,11 +68,11 @@ export function DomainCategoryExplorer({
       {/* Breadcrumb Navigation (hidden when wrapped in unified DomainStoreLayout) */}
       {!hideBreadcrumb && (
         <nav className="flex items-center gap-1.5 text-xs text-[#64756A] font-medium" aria-label="Breadcrumb">
-          <Link href="/shop" className="hover:text-ink hover:underline transition">
+          <Link to="/shop" className="hover:text-ink hover:underline transition">
             Home
           </Link>
           <ChevronRight className="w-3.5 h-3.5 text-neutral-300" />
-          <Link href="/shop#departments" className="hover:text-ink hover:underline transition">
+          <Link to="/shop#departments" className="hover:text-ink hover:underline transition">
             Categories
           </Link>
           <ChevronRight className="w-3.5 h-3.5 text-neutral-300" />

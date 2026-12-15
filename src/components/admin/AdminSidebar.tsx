@@ -1,7 +1,4 @@
-"use client";
-
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Link, useLocation } from "react-router";
 import {
   LayoutDashboard,
   FolderKanban,
@@ -86,7 +83,7 @@ const NAV_GROUPS: NavGroup[] = [
 ];
 
 export function AdminSidebar() {
-  const pathname = usePathname();
+  const pathname = useLocation().pathname;
   const sidebarCollapsed = useAdminStore((s) => s.sidebarCollapsed);
   const toggleSidebar = useAdminStore((s) => s.toggleSidebar);
   const gate = useGateStaff();
@@ -145,7 +142,7 @@ export function AdminSidebar() {
               return (
                 <Link
                   key={item.href}
-                  href={item.href}
+                  to={item.href}
                   title={sidebarCollapsed ? item.label : undefined}
                   className={cn(
                     "group relative flex items-center gap-3 rounded-xl px-2.5 py-2 text-xs font-semibold transition-colors duration-150 cursor-pointer",
@@ -190,7 +187,7 @@ export function AdminSidebar() {
         {/* Footer Support Link */}
         <div className="pt-2 border-t border-[#0C4A2C]/60">
           <Link
-            href="/help"
+            to="/help"
             target="_blank"
             className={cn(
               "flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-semibold text-emerald-300/70 hover:bg-white/10 hover:text-white transition cursor-pointer",

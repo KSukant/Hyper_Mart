@@ -1,9 +1,7 @@
-'use client';
 import { useShallow } from "zustand/react/shallow";
 
 import React, { useState, useRef, useEffect } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { Link, useNavigate } from "react-router";
 import {
   Search,
   Bell,
@@ -31,7 +29,7 @@ import type { EnterprisePortal } from '@/types/security';
 import { StaffUserChip } from '@/components/hub/StaffUserChip';
 
 export const PortalTopbar: React.FC = () => {
-  const router = useRouter();
+  const navigate = useNavigate();
   const { activePortal, session, switchPortal, activeFacility, setActiveFacility, searchQuery, setSearchQuery, searchResults, isSearching } = usePortalContextStore(useShallow((s) => ({ activePortal: s.activePortal, session: s.session, switchPortal: s.switchPortal, activeFacility: s.activeFacility, setActiveFacility: s.setActiveFacility, searchQuery: s.searchQuery, setSearchQuery: s.setSearchQuery, searchResults: s.searchResults, isSearching: s.isSearching })));
 
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
@@ -118,7 +116,7 @@ export const PortalTopbar: React.FC = () => {
   const handleSwitchPortal = (target: EnterprisePortal) => {
     switchPortal(target);
     setIsProfileOpen(false);
-    router.push(portalConfig[target].defaultRoute);
+    navigate(portalConfig[target].defaultRoute);
   };
 
   return (
@@ -212,7 +210,7 @@ export const PortalTopbar: React.FC = () => {
               searchResults.map((item) => (
                 <Link
                   key={item.id}
-                  href={item.href}
+                  to={item.href}
                   onClick={() => setIsSearchFocused(false)}
                   className="block px-3.5 py-2 hover:bg-emerald-50 transition border-b border-gray-50 last:border-none"
                 >

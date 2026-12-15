@@ -1,7 +1,5 @@
-"use client";
-
 import React from "react";
-import Link from "next/link";
+import { Link } from "react-router";
 import { ArrowRight, Sparkles } from "lucide-react";
 import type { Department } from "@/types";
 import { DOMAIN_COLOR_SETS } from "@/lib/domainThemes";
@@ -59,7 +57,7 @@ export function DomainFeatureCard({
         <p className="mt-1 text-xs leading-relaxed text-white/80">{text}</p>
       </div>
       {ctaHref ? (
-        <Link href={ctaHref} className={cn(ctaClass, "relative")} style={ctaStyle}>
+        <Link to={ctaHref} className={cn(ctaClass, "relative")} style={ctaStyle}>
           <span>{ctaLabel}</span>
           <ArrowRight className="h-3.5 w-3.5" />
         </Link>

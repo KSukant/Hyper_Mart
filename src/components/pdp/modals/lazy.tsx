@@ -1,16 +1,14 @@
-"use client";
 /**
  * Lazy versions of every PDP modal. A modal's code is not in the page's first
  * download: it is fetched when the browser is idle (or on first open), and the
  * modal is only mounted once it has been opened.
  */
-import dynamic from "next/dynamic";
-import { useEffect, useState, type ComponentProps, type ComponentType } from "react";
+import { lazy, Suspense, useEffect, useState, type ComponentProps, type ComponentType } from "react";
 
 type Loader<C> = () => Promise<C>;
 
 function lazyModal<P extends { open: boolean }>(load: Loader<ComponentType<P>>) {
-  const Loaded = dynamic(load, { ssr: false, loading: () => null });
+  const Loaded = lazy(() => load().then((Component) => ({ default: Component })));
   function LazyModal(props: P) {
     const [opened, setOpened] = useState(false);
     if (props.open && !opened) setOpened(true);
@@ -20,7 +18,11 @@ function lazyModal<P extends { open: boolean }>(load: Loader<ComponentType<P>>) 
       if (w.requestIdleCallback) w.requestIdleCallback(prefetch);
       else setTimeout(prefetch, 2000);
     }, []);
-    return opened ? <Loaded {...props} /> : null;
+    return opened ? (
+      <Suspense fallback={null}>
+        <Loaded {...props} />
+      </Suspense>
+    ) : null;
   }
   return LazyModal;
 }

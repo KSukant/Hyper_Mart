@@ -1,7 +1,4 @@
-"use client";
-
 import { useState } from "react";
-import Image from "next/image";
 import {
   X,
   ArrowLeft,
@@ -124,7 +121,7 @@ export function BeautyRoutineModal({
               {/* Product Step Card */}
               <div className="flex items-center gap-4 rounded-2xl border border-line bg-white p-4 shadow-xs">
                 <div className="relative h-16 w-16 overflow-hidden rounded-xl bg-bg border border-line/60 shrink-0">
-                  <Image src={imageSrc} alt={p.name} fill className="object-contain p-1.5" />
+                  <img src={imageSrc} alt={p.name} className="absolute inset-0 h-full w-full object-contain p-1.5" loading="lazy" decoding="async" />
                 </div>
                 <div>
                   <span className="text-[11px] font-bold text-[#9C2F55]">Step 3 of 4</span>

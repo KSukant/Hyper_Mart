@@ -1,5 +1,3 @@
-"use client";
-
 import React, { useState } from "react";
 import { Check, ChevronDown, FileSpreadsheet } from "lucide-react";
 import type { Department } from "@/types";

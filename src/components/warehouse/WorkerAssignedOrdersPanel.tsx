@@ -1,8 +1,7 @@
-"use client";
 import { useShallow } from "zustand/react/shallow";
 
 import React, { useMemo, useState } from "react";
-import Link from "next/link";
+import { Link } from "react-router";
 import { useWarehouseStore } from "@/store/warehouseStore";
 import type { WarehouseOrder } from "@/types/warehouse";
 import {
@@ -189,14 +188,14 @@ export function WorkerAssignedOrdersPanel({ role }: WorkerAssignedOrdersPanelPro
           </div>
 
           <Link
-            href="/warehouse/assignments"
+            to="/warehouse/assignments"
             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-gray-200 hover:bg-gray-50 text-[11px] font-semibold text-gray-700 transition"
           >
             Manager Assign
           </Link>
 
           <Link
-            href={config.loginHref}
+            to={config.loginHref}
             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[11px] font-semibold text-emerald-800 transition"
           >
             <KeyRound className="w-3 h-3" />
@@ -283,7 +282,7 @@ export function WorkerAssignedOrdersPanel({ role }: WorkerAssignedOrdersPanelPro
                 {/* Role Action Row */}
                 <div className="flex flex-wrap items-center justify-between gap-1.5 pt-2 border-t border-gray-200/70">
                   <Link
-                    href={config.currentTaskHref}
+                    to={config.currentTaskHref}
                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 text-[11px] font-semibold text-gray-700"
                   >
                     Open Screen

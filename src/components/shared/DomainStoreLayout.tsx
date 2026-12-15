@@ -1,5 +1,3 @@
-"use client";
-
 import React from "react";
 import { MotionConfig } from "framer-motion";
 import type { Department } from "@/types";

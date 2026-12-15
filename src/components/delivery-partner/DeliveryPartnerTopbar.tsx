@@ -1,9 +1,8 @@
-'use client';
 import { useShallow } from "zustand/react/shallow";
 import { StaffUserChip } from '@/components/hub/StaffUserChip';
 
 import { useState, useRef, useEffect } from 'react';
-import Link from 'next/link';
+import { Link } from "react-router";
 import { Bell, ChevronDown, LogOut, CheckCircle2, User } from 'lucide-react';
 import { useDeliveryStore } from '@/store/deliveryStore';
 import { cn } from '@/lib/cn';

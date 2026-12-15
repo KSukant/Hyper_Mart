@@ -1,7 +1,4 @@
-"use client";
-
 import { useState } from "react";
-import Image from "next/image";
 import {
   X,
   ArrowLeft,
@@ -144,7 +141,7 @@ export function BeautyDeliveryModal({
           {/* Product Mini Header */}
           <div className="flex items-center gap-3.5 rounded-2xl border border-line bg-white p-3.5">
             <div className="relative h-12 w-12 overflow-hidden rounded-xl bg-bg border border-line/60 shrink-0">
-              <Image src={imageSrc} alt={p.name} fill className="object-contain p-1" />
+              <img src={imageSrc} alt={p.name} className="absolute inset-0 h-full w-full object-contain p-1" loading="lazy" decoding="async" />
             </div>
             <div>
               <strong className="block text-xs font-bold text-ink">{p.name}</strong>

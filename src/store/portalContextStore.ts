@@ -1,5 +1,3 @@
-'use client';
-
 import { create } from 'zustand';
 import type { EnterprisePortal, PortalSession } from '@/types/security';
 import { auditService } from '@/services/auditService';

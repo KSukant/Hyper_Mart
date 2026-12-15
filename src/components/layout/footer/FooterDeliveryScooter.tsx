@@ -1,5 +1,3 @@
-"use client";
-
 import React from "react";
 import { motion } from "framer-motion";
 
@@ -40,7 +38,7 @@ export function FooterDeliveryScooter({
         <ScooterGraphic isMoving={isVisible} />
       </div>
 
-      <style jsx global>{`
+      <style>{`
         @keyframes scooterDelivery {
           0% {
             transform: translateX(-130px);

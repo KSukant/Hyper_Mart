@@ -1,8 +1,5 @@
-"use client";
-
 import React from "react";
-import Image from "next/image";
-import Link from "next/link";
+import { Link } from "react-router";
 import { Sparkles, ArrowRight, Clock, ShieldCheck, Tag } from "lucide-react";
 
 interface WeeklyHarvestBannerProps {
@@ -46,31 +43,13 @@ export function WeeklyHarvestBanner({ onExploreCollection }: WeeklyHarvestBanner
         <div className="flex items-center gap-3 shrink-0">
           <div className="hidden lg:flex items-center -space-x-4">
             <div className="relative w-14 h-14 rounded-full overflow-hidden border-2 border-white shadow-md bg-white">
-              <Image
-                src="/products/food/fresh-tomatoes-1.jpg"
-                alt="Tomatoes"
-                fill
-                sizes="56px"
-                className="object-cover"
-              />
+              <img src="/products/food/fresh-tomatoes-1.jpg" alt="Tomatoes" sizes="56px" className="absolute inset-0 h-full w-full object-cover" loading="lazy" decoding="async" />
             </div>
             <div className="relative w-14 h-14 rounded-full overflow-hidden border-2 border-white shadow-md bg-white">
-              <Image
-                src="/products/food/amul-toned-milk-1l-1.jpg"
-                alt="Amul Milk"
-                fill
-                sizes="56px"
-                className="object-cover"
-              />
+              <img src="/products/food/amul-toned-milk-1l-1.jpg" alt="Amul Milk" sizes="56px" className="absolute inset-0 h-full w-full object-cover" loading="lazy" decoding="async" />
             </div>
             <div className="relative w-14 h-14 rounded-full overflow-hidden border-2 border-white shadow-md bg-white">
-              <Image
-                src="/products/food/robusta-bananas-1.jpg"
-                alt="Robusta Bananas"
-                fill
-                sizes="56px"
-                className="object-cover"
-              />
+              <img src="/products/food/robusta-bananas-1.jpg" alt="Robusta Bananas" sizes="56px" className="absolute inset-0 h-full w-full object-cover" loading="lazy" decoding="async" />
             </div>
           </div>
 

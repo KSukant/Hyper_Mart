@@ -1,7 +1,4 @@
-"use client";
-
 import { useState } from "react";
-import Image from "next/image";
 import { ArrowLeft, X, ArrowRight, CheckCircle2 } from "lucide-react";
 import type { Product } from "@/types";
 import type { PdpSelection } from "../types";
@@ -120,7 +117,7 @@ export function SubstitutionPreferenceModal({
                 <span className="text-[10px] font-bold text-muted block mb-1.5">Original item</span>
                 <div className="flex items-center gap-2">
                   <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-bg">
-                    <Image src={imageSrc} alt={p.name} fill className="object-contain p-1" />
+                    <img src={imageSrc} alt={p.name} className="absolute inset-0 h-full w-full object-contain p-1" loading="lazy" decoding="async" />
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs font-bold truncate text-ink">{p.name}</p>
@@ -137,7 +134,7 @@ export function SubstitutionPreferenceModal({
                 <span className="text-[10px] font-bold text-muted block mb-1.5">Possible substitute</span>
                 <div className="flex items-center gap-2">
                   <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-bg">
-                    <Image src={imageSrc} alt="Organic Tomatoes" fill className="object-contain p-1" />
+                    <img src={imageSrc} alt="Organic Tomatoes" className="absolute inset-0 h-full w-full object-contain p-1" loading="lazy" decoding="async" />
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs font-bold truncate text-ink">Organic Tomatoes</p>

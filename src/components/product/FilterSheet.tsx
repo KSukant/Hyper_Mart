@@ -1,5 +1,3 @@
-"use client";
-
 import { useState, useEffect } from "react";
 import { Check, X } from "lucide-react";
 import { BottomSheet } from "@/components/ui/BottomSheet";

@@ -1,8 +1,6 @@
-"use client";
 import { useShallow } from "zustand/react/shallow";
-import Link from "next/link";
+import { Link, useLocation as useRouterLocation } from "react-router";
 import { useState, useEffect, useRef } from "react";
-import { usePathname } from "next/navigation";
 import {
   X,
   ChevronDown,
@@ -34,7 +32,7 @@ interface MobileNavigationDrawerProps {
 }
 
 export function MobileNavigationDrawer({ open, onClose, onOpenLocation }: MobileNavigationDrawerProps) {
-  const pathname = usePathname();
+  const pathname = useRouterLocation().pathname;
   const { customerId, signIn } = useAuth(useShallow((s) => ({ customerId: s.customerId, signIn: s.signIn })));
   const { pincode, cityId } = useLocation(useShallow((s) => ({ pincode: s.pincode, cityId: s.cityId })));
   const city = getCity(cityId)?.name ?? "Coimbatore";
@@ -107,7 +105,7 @@ export function MobileNavigationDrawer({ open, onClose, onOpenLocation }: Mobile
                 </div>
               </div>
               <Link
-                href="/account"
+                to="/account"
                 className="text-xs font-extrabold text-primary hover:underline"
               >
                 Profile →
@@ -154,7 +152,7 @@ export function MobileNavigationDrawer({ open, onClose, onOpenLocation }: Mobile
         {/* Scrollable Navigation Body */}
         <div className="flex-1 overflow-y-auto px-4 py-3 space-y-1">
           <Link
-            href="/"
+            to="/"
             className={cn(
               "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition",
               pathname === "/" ? "bg-primary-tint text-primary" : "text-ink/80 hover:bg-bg"
@@ -196,7 +194,7 @@ export function MobileNavigationDrawer({ open, onClose, onOpenLocation }: Mobile
                   return (
                     <Link
                       key={dom.id}
-                      href={dom.href}
+                      to={dom.href}
                       onClick={onClose}
                       className={cn(
                         "flex items-center justify-between px-3.5 py-3 text-left font-bold transition",
@@ -227,7 +225,7 @@ export function MobileNavigationDrawer({ open, onClose, onOpenLocation }: Mobile
           </div>
 
           <Link
-            href="/deals"
+            to="/deals"
             className={cn(
               "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition",
               pathname.startsWith("/deals") ? "bg-primary-tint text-primary" : "text-ink/80 hover:bg-bg"
@@ -238,7 +236,7 @@ export function MobileNavigationDrawer({ open, onClose, onOpenLocation }: Mobile
           </Link>
 
           <Link
-            href="/new-arrivals"
+            to="/new-arrivals"
             className={cn(
               "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition",
               pathname.startsWith("/new-arrivals") ? "bg-primary-tint text-primary" : "text-ink/80 hover:bg-bg"
@@ -249,7 +247,7 @@ export function MobileNavigationDrawer({ open, onClose, onOpenLocation }: Mobile
           </Link>
 
           <Link
-            href="/offers"
+            to="/offers"
             className={cn(
               "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition",
               pathname.startsWith("/offers") ? "bg-primary-tint text-primary" : "text-ink/80 hover:bg-bg"
@@ -261,7 +259,7 @@ export function MobileNavigationDrawer({ open, onClose, onOpenLocation }: Mobile
 
           <div className="border-t border-line my-2 pt-2 space-y-1">
             <Link
-              href="/orders"
+              to="/orders"
               className="flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold text-ink/80 hover:bg-bg"
             >
               <ShieldCheck className="h-4 w-4 text-muted" />
@@ -269,7 +267,7 @@ export function MobileNavigationDrawer({ open, onClose, onOpenLocation }: Mobile
             </Link>
 
             <Link
-              href="/bulk"
+              to="/bulk"
               className="flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold text-ink/80 hover:bg-bg"
             >
               <Briefcase className="h-4 w-4 text-muted" />
@@ -277,7 +275,7 @@ export function MobileNavigationDrawer({ open, onClose, onOpenLocation }: Mobile
             </Link>
 
             <Link
-              href="/help"
+              to="/help"
               className="flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold text-ink/80 hover:bg-bg"
             >
               <PhoneCall className="h-4 w-4 text-muted" />

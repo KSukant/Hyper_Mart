@@ -1,4 +1,3 @@
-"use client";
 /* Hero animation: a HyperMart rider scoots through the city while products drop into the delivery box.
    Pure SVG + CSS keyframes (globals.css) + framer-motion for the dropping items. Respects reduced motion. */
 import { useEffect, useState } from "react";

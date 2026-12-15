@@ -1,8 +1,5 @@
-"use client";
-
 import React from "react";
-import Link from "next/link";
-import Image from "next/image";
+import { Link } from "react-router";
 import { motion, useReducedMotion } from "framer-motion";
 import { GoldenOrbit } from "./GoldenOrbit";
 import { SaleTag } from "./SaleTag";
@@ -176,15 +173,7 @@ export function ShoppingBagDisplay() {
             />
 
             <div className="relative w-full h-full z-10">
-              <Image
-                src="/hero-bag-ultra-hd.webp"
-                alt="HyperMart 3D Shopping Bag with 4 Illuminated Collections"
-                fill
-                quality={85}
-                priority
-                className="object-contain object-center drop-shadow-[0_20px_45px_rgba(6,67,27,0.18)]"
-                sizes="(max-width: 1024px) 95vw, 840px"
-              />
+              <img src="/hero-bag-ultra-hd.webp" alt="HyperMart 3D Shopping Bag with 4 Illuminated Collections" sizes="(max-width: 1024px) 95vw, 840px" className="absolute inset-0 h-full w-full object-contain object-center drop-shadow-[0_20px_45px_rgba(6,67,27,0.18)]" loading="eager" decoding="async" />
 
               {/* ── 4. Four Integrated Compartments: Staggered Light Reveal & Interactive Links ── */}
               {/* Reveals sequentially at 900ms, 1050ms, 1200ms, 1350ms without duplicate imagery */}
@@ -192,7 +181,7 @@ export function ShoppingBagDisplay() {
                 {compartments.map((comp) => (
                   <Link
                     key={comp.id}
-                    href={comp.href}
+                    to={comp.href}
                     title={`Shop ${comp.title}`}
                     className="relative flex-1 h-full rounded-2xl group cursor-pointer transition-all duration-300 overflow-hidden"
                   >

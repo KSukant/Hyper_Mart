@@ -1,8 +1,5 @@
-"use client";
-
 import { useState, useMemo } from "react";
-import Image from "next/image";
-import Link from "next/link";
+import { Link } from "react-router";
 import {
   X,
   ArrowLeft,
@@ -131,12 +128,7 @@ export function CompareDevicesModal({
                   Currently Viewing
                 </span>
                 <div className="relative aspect-square w-24 sm:w-28 mx-auto overflow-hidden rounded-xl bg-white border border-line p-2 mb-3">
-                  <Image
-                    src={baseProduct.images[0]?.src ?? "/products/electronics/hp-14-laptop-i5-16gb-1.jpg"}
-                    alt={baseProduct.name}
-                    fill
-                    className="object-contain p-1"
-                  />
+                  <img src={baseProduct.images[0]?.src ?? "/products/electronics/hp-14-laptop-i5-16gb-1.jpg"} alt={baseProduct.name} className="absolute inset-0 h-full w-full object-contain p-1" loading="lazy" decoding="async" />
                 </div>
                 <span className="block text-[11px] font-bold text-muted uppercase">
                   {brandName(baseProduct)}
@@ -195,12 +187,7 @@ export function CompareDevicesModal({
                 {compareProduct ? (
                   <>
                     <div className="relative aspect-square w-24 sm:w-28 mx-auto overflow-hidden rounded-xl bg-white border border-line p-2 mb-3">
-                      <Image
-                        src={compareProduct.images[0]?.src ?? "/products/electronics/hp-14-laptop-i5-16gb-1.jpg"}
-                        alt={compareProduct.name}
-                        fill
-                        className="object-contain p-1"
-                      />
+                      <img src={compareProduct.images[0]?.src ?? "/products/electronics/hp-14-laptop-i5-16gb-1.jpg"} alt={compareProduct.name} className="absolute inset-0 h-full w-full object-contain p-1" loading="lazy" decoding="async" />
                     </div>
                     <span className="block text-[11px] font-bold text-muted uppercase">
                       {brandName(compareProduct)}
@@ -237,7 +224,7 @@ export function CompareDevicesModal({
                     <span>Add to Cart</span>
                   </button>
                   <Link
-                    href={`/product/${compareProduct.slug}`}
+                    to={`/product/${compareProduct.slug}`}
                     target="_blank"
                     className="grid h-8 w-8 place-items-center rounded-xl border border-line hover:bg-bg text-muted hover:text-ink shrink-0"
                     title="Open in new tab"

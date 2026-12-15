@@ -1,5 +1,3 @@
-'use client';
-
 import React, { useEffect } from 'react';
 import { PortalSidebar } from './PortalSidebar';
 import { PortalTopbar } from './PortalTopbar';

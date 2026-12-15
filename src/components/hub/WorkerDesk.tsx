@@ -1,6 +1,5 @@
-"use client";
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import { Link } from "react-router";
 import { useShallow } from "zustand/react/shallow";
 import { Check, PackageCheck, ScanLine } from "lucide-react";
 import { WarehouseWorkerShell } from "@/components/warehouse/WarehouseWorkerShell";
@@ -28,7 +27,7 @@ export function WorkerDesk() {
     return (
       <div className="grid min-h-screen place-items-center bg-[#F0F2F5] p-4">
         <Panel title="Floor staff task page" subtitle="Pickers, packers, QC and inventory officers work here.">
-          <Link href="/warehouse/dashboard" className="font-bold text-[#087A4A] underline">
+          <Link to="/warehouse/dashboard" className="font-bold text-[#087A4A] underline">
             Back to the manager dashboard
           </Link>
         </Panel>
@@ -242,7 +241,7 @@ function QcDesk({ me }: { me: StaffMember }) {
       </Panel>
       <ReturnInspectionForm />
       <p className="text-center text-xs text-gray-500">
-        More quality tools: <Link className="font-bold underline" href="/warehouse/quality">Quality overview</Link>
+        More quality tools: <Link className="font-bold underline" to="/warehouse/quality">Quality overview</Link>
       </p>
     </>
   );
@@ -319,7 +318,7 @@ function InventoryDesk({ me }: { me: StaffMember }) {
   return (
     <>
       <Panel title="Stock desk" subtitle="Current stock at this warehouse." testId="stock-desk"
-        right={<Link href="/warehouse/inventory" className="text-xs font-bold text-[#087A4A] underline">Full inventory</Link>}>
+        right={<Link to="/warehouse/inventory" className="text-xs font-bold text-[#087A4A] underline">Full inventory</Link>}>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="text-xs text-gray-500"><tr><th className="py-1">Item</th><th>Bin</th><th className="text-right">Qty</th><th className="text-right">Counted</th></tr></thead>

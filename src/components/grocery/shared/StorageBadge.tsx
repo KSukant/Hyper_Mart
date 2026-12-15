@@ -1,5 +1,3 @@
-"use client";
-
 import React from "react";
 import { Snowflake, ThermometerSun, Sun } from "lucide-react";
 import { cn } from "@/lib/cn";

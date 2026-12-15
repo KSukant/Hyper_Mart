@@ -1,6 +1,5 @@
-"use client";
 import { useShallow } from "zustand/react/shallow";
-import Link from "next/link";
+import { Link } from "react-router";
 import { useState, useRef, useEffect } from "react";
 import {
   User,
@@ -99,7 +98,7 @@ export function AccountMenu({ className }: { className?: string }) {
               {/* Navigation Links */}
               <div className="mt-2 space-y-0.5 text-xs">
                 <Link
-                  href="/account"
+                  to="/account"
                   onClick={() => setOpen(false)}
                   className="flex items-center gap-2.5 rounded-lg px-3 py-2 font-semibold text-ink/80 transition hover:bg-bg hover:text-primary"
                 >
@@ -108,7 +107,7 @@ export function AccountMenu({ className }: { className?: string }) {
                 </Link>
 
                 <Link
-                  href="/orders"
+                  to="/orders"
                   onClick={() => setOpen(false)}
                   className="flex items-center justify-between rounded-lg px-3 py-2 font-semibold text-ink/80 transition hover:bg-bg hover:text-primary"
                 >
@@ -122,7 +121,7 @@ export function AccountMenu({ className }: { className?: string }) {
                 </Link>
 
                 <Link
-                  href="/account/addresses"
+                  to="/account/addresses"
                   onClick={() => setOpen(false)}
                   className="flex items-center gap-2.5 rounded-lg px-3 py-2 font-semibold text-ink/80 transition hover:bg-bg hover:text-primary"
                 >
@@ -131,7 +130,7 @@ export function AccountMenu({ className }: { className?: string }) {
                 </Link>
 
                 <Link
-                  href="/account/wishlist"
+                  to="/account/wishlist"
                   onClick={() => setOpen(false)}
                   className="flex items-center justify-between rounded-lg px-3 py-2 font-semibold text-ink/80 transition hover:bg-bg hover:text-primary"
                 >
@@ -147,7 +146,7 @@ export function AccountMenu({ className }: { className?: string }) {
                 </Link>
 
                 <Link
-                  href="/account/rewards"
+                  to="/account/rewards"
                   onClick={() => setOpen(false)}
                   className="flex items-center gap-2.5 rounded-lg px-3 py-2 font-semibold text-ink/80 transition hover:bg-bg hover:text-primary"
                 >
@@ -156,7 +155,7 @@ export function AccountMenu({ className }: { className?: string }) {
                 </Link>
 
                 <Link
-                  href="/help"
+                  to="/help"
                   onClick={() => setOpen(false)}
                   className="flex items-center gap-2.5 rounded-lg px-3 py-2 font-semibold text-ink/80 transition hover:bg-bg hover:text-primary"
                 >
@@ -167,7 +166,7 @@ export function AccountMenu({ className }: { className?: string }) {
                 <div className="my-1 border-t border-line/60" />
 
                 <Link
-                  href="/admin"
+                  to="/admin"
                   onClick={() => setOpen(false)}
                   className="flex items-center justify-between rounded-lg px-3 py-2 font-bold text-[#07563B] bg-[#EAF5E9] hover:bg-[#C6F04A]/30 transition"
                 >
@@ -237,7 +236,7 @@ export function AccountMenu({ className }: { className?: string }) {
 
               <div className="border-t border-line pt-2 space-y-1 text-xs">
                 <Link
-                  href="/orders"
+                  to="/orders"
                   onClick={() => setOpen(false)}
                   className="flex items-center gap-2 rounded-lg px-2 py-1.5 font-medium text-ink/80 hover:bg-bg"
                 >
@@ -245,7 +244,7 @@ export function AccountMenu({ className }: { className?: string }) {
                   <span>Track recent shipment</span>
                 </Link>
                 <Link
-                  href="/help"
+                  to="/help"
                   onClick={() => setOpen(false)}
                   className="flex items-center gap-2 rounded-lg px-2 py-1.5 font-medium text-ink/80 hover:bg-bg"
                 >
@@ -256,7 +255,7 @@ export function AccountMenu({ className }: { className?: string }) {
                 <div className="my-1 border-t border-line/60" />
 
                 <Link
-                  href="/login"
+                  to="/login"
                   onClick={() => setOpen(false)}
                   className="flex items-center justify-between rounded-lg px-2 py-1.5 font-bold text-[#07563B] bg-[#EAF5E9] hover:bg-[#C6F04A]/30 transition"
                 >

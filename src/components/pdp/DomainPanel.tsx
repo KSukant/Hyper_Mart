@@ -1,4 +1,3 @@
-"use client";
 import { ChevronRight, Sparkles } from "lucide-react";
 import type { Product } from "@/types";
 import type { StockInfo } from "@/lib/catalog";

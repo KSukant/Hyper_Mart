@@ -1,7 +1,5 @@
-"use client";
-
 import React from "react";
-import Link from "next/link";
+import { Link } from "react-router";
 import { Heart, Star, Sparkles, Shirt, Truck } from "lucide-react";
 import type { Product } from "@/types";
 import { useShopper, useNow } from "@/lib/hooks";
@@ -83,7 +81,7 @@ export function FashionProductCard({ product, className }: { product: Product; c
           <Heart className={cn("w-4 h-4", isWished ? "fill-[#6B2E5F] text-[#6B2E5F]" : "text-[#57534E]")} />
         </button>
 
-        <Link href={`/product/${product.slug}`} className="block w-full h-full">
+        <Link to={`/product/${product.slug}`} className="block w-full h-full">
           <ProductArt
             product={product}
             className="w-full h-full bg-white group-hover:scale-105 transition-transform duration-300"
@@ -124,7 +122,7 @@ export function FashionProductCard({ product, className }: { product: Product; c
           </div>
 
           <Link
-            href={`/product/${product.slug}`}
+            to={`/product/${product.slug}`}
             className="mt-1 block line-clamp-2 text-sm font-bold leading-snug text-[#1C1917] hover:text-[#6B2E5F] transition min-h-[2.4rem]"
           >
             {product.name}

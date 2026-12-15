@@ -1,4 +1,3 @@
-"use client";
 import { create } from "zustand";
 import { persist, createJSONStorage, type StateStorage } from "zustand/middleware";
 import type { CartItem, Order, SavedAddress } from "@/types";

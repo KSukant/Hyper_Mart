@@ -1,16 +1,14 @@
-"use client";
-
 import { useState, useEffect, useCallback } from "react";
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 
 /**
  * Shared optimistic query-param controller for domain storefronts.
  * Updates UI filter state synchronously in 0ms while keeping URLSearchParams synced in the background.
  */
 export function useDomainParams() {
-  const router = useRouter();
-  const path = usePathname();
-  const sp = useSearchParams();
+  const navigate = useNavigate();
+  const path = useLocation().pathname;
+  const [sp] = useSearchParams();
   const [overrides, setOverrides] = useState<Record<string, string | null>>({});
 
   useEffect(() => {
@@ -45,9 +43,9 @@ export function useDomainParams() {
       }
 
       const qs = next.toString();
-      router.replace(`${path}${qs ? `?${qs}` : ""}`, { scroll: false });
+      navigate(`${path}${qs ? `?${qs}` : ""}`, { replace: true, preventScrollReset: true });
     },
-    [overrides, path, router, sp]
+    [overrides, path, navigate, sp]
   );
 
   const applyFilterMap = useCallback(
@@ -62,9 +60,9 @@ export function useDomainParams() {
       });
       setOverrides((prev) => ({ ...prev, ...patch }));
       const qs = next.toString();
-      router.replace(`${path}${qs ? `?${qs}` : ""}`, { scroll: false });
+      navigate(`${path}${qs ? `?${qs}` : ""}`, { replace: true, preventScrollReset: true });
     },
-    [path, router, sp]
+    [path, navigate, sp]
   );
 
   const clearAllParams = useCallback(() => {
@@ -76,8 +74,8 @@ export function useDomainParams() {
       cleared[k] = null;
     });
     setOverrides(cleared);
-    router.replace(path, { scroll: false });
-  }, [overrides, path, router, sp]);
+    navigate(path, { replace: true, preventScrollReset: true });
+  }, [overrides, path, navigate, sp]);
 
   return { sp, path, getParam, setParam, applyFilterMap, clearAllParams };
 }

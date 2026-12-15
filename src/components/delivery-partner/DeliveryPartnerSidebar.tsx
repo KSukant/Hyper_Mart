@@ -1,8 +1,5 @@
-'use client';
-
 import { useState, useEffect } from 'react';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { Link, useLocation } from "react-router";
 import {
   LayoutDashboard,
   MapPin,
@@ -34,7 +31,7 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 export function DeliveryPartnerSidebar() {
-  const pathname = usePathname();
+  const pathname = useLocation().pathname;
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -64,7 +61,7 @@ export function DeliveryPartnerSidebar() {
           return (
             <Link
               key={item.href}
-              href={item.href}
+              to={item.href}
               suppressHydrationWarning
               className={cn(
                 'flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-colors duration-150',

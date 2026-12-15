@@ -1,7 +1,4 @@
-"use client";
-
 import { useState } from "react";
-import Image from "next/image";
 import { ArrowLeft, X, Mail, Smartphone, Check, Bell, ChevronRight, HelpCircle, FileText } from "lucide-react";
 import type { Product } from "@/types";
 import { toast } from "@/components/ui/primitives";
@@ -68,7 +65,7 @@ export function NotifyMeModal({
             {/* Left: Product Media (4 cols) */}
             <div className="lg:col-span-4 space-y-3">
               <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-bg border border-line">
-                <Image src={imageSrc} alt={p.name} fill className="object-contain p-2" />
+                <img src={imageSrc} alt={p.name} className="absolute inset-0 h-full w-full object-contain p-2" loading="lazy" decoding="async" />
               </div>
               <div className="grid grid-cols-3 gap-2">
                 {[0, 1, 2].map((idx) => (
@@ -76,12 +73,7 @@ export function NotifyMeModal({
                     key={idx}
                     className="relative aspect-square overflow-hidden rounded-xl bg-bg border border-line"
                   >
-                    <Image
-                      src={p.images[idx]?.src ?? imageSrc}
-                      alt=""
-                      fill
-                      className="object-contain p-1"
-                    />
+                    <img src={p.images[idx]?.src ?? imageSrc} alt="" className="absolute inset-0 h-full w-full object-contain p-1" loading="lazy" decoding="async" />
                   </div>
                 ))}
               </div>
@@ -101,7 +93,7 @@ export function NotifyMeModal({
               {/* Product Mini Preview */}
               <div className="flex items-center gap-3.5 rounded-2xl bg-bg/50 p-3.5 border border-line">
                 <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-white border border-line">
-                  <Image src={imageSrc} alt="" fill className="object-contain p-0.5" />
+                  <img src={imageSrc} alt="" className="absolute inset-0 h-full w-full object-contain p-0.5" loading="lazy" decoding="async" />
                 </div>
                 <div className="text-xs">
                   <strong className="block font-bold text-ink">{p.name}</strong>

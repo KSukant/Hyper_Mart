@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from "zustand/react/shallow";
 import { useState, useEffect } from "react";
 import { MapPin, LocateFixed, Search, CheckCircle2, AlertTriangle, Building2, Home, Briefcase, Clock, X, ArrowRight } from "lucide-react";
 import { useLocation, useAuth } from "@/store";
@@ -19,7 +20,7 @@ const SAVED_ADDRESSES = [
 ];
 
 export function LocationPanel({ open, onClose }: LocationPanelProps) {
-  const { pincode, setPincode, recent } = useLocation();
+  const { pincode, setPincode, recent } = useLocation(useShallow((s) => ({ pincode: s.pincode, setPincode: s.setPincode, recent: s.recent })));
   const signedIn = useAuth((s) => !!s.customerId);
   const [inputVal, setInputVal] = useState(pincode);
   const [detecting, setDetecting] = useState(false);
@@ -120,7 +121,7 @@ export function LocationPanel({ open, onClose }: LocationPanelProps) {
     : [];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end lg:items-center justify-center bg-black/60 p-0 lg:p-4 backdrop-blur-xs animate-fade-in" role="dialog" aria-modal="true" aria-labelledby="loc-title">
+    <div className="fixed inset-0 z-50 flex items-end lg:items-center justify-center bg-black/60 p-0 lg:p-4 animate-fade-in" role="dialog" aria-modal="true" aria-labelledby="loc-title">
       <div className="relative flex max-h-[85dvh] lg:max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl lg:rounded-3xl bg-white shadow-2xl animate-slide-up lg:animate-scale-up pb-[env(safe-area-inset-bottom,16px)] lg:pb-0">
         {/* Mobile Drag handle */}
         <div className="mx-auto mt-2.5 mb-1 h-1.5 w-12 rounded-full bg-neutral-300 lg:hidden shrink-0" aria-hidden="true" />
@@ -341,7 +342,7 @@ export function LocationPanel({ open, onClose }: LocationPanelProps) {
 }
 
 export function LocationSelector({ onClick, className }: { onClick: () => void; className?: string }) {
-  const { pincode, cityId } = useLocation();
+  const { pincode, cityId } = useLocation(useShallow((s) => ({ pincode: s.pincode, cityId: s.cityId })));
   const city = getCity(cityId)?.name ?? "Coimbatore";
 
   return (

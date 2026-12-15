@@ -119,7 +119,7 @@ export function FitAndFabricModal({
   const imageSrc = p.images[0]?.src ?? "/products/fashion/manyavar-mens-cotton-kurta-1.jpg";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/60 animate-in fade-in duration-200">
       <div className="relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-line px-5 py-4 sm:px-8">
@@ -199,7 +199,7 @@ export function FitAndFabricModal({
                           <span
                             key={dot}
                             className={`h-2.5 w-2.5 rounded-full ${
-                              dot <= metric.score ? "bg-[#085A2E]" : "bg-line"
+ dot <= metric.score ? "bg-[#085A2E]" : "bg-line"
                             }`}
                           />
                         ))}
@@ -257,8 +257,8 @@ export function FitAndFabricModal({
                       type="button"
                       onClick={() => setActiveTab(t.id)}
                       className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl p-3 text-center transition border ${
-                        active
-                          ? "border-[#085A2E] bg-[#F0F8EC] ring-2 ring-[#085A2E] text-[#14532D]"
+ active
+ ? "border-[#085A2E] bg-[#F0F8EC] ring-2 ring-[#085A2E] text-[#14532D]"
                           : "border-line bg-white hover:border-[#085A2E]/40 text-muted"
                       }`}
                     >
@@ -335,7 +335,7 @@ export function FitAndFabricModal({
                             type="button"
                             onClick={() => setUnit("cm")}
                             className={`rounded-md px-2.5 py-1 text-[11px] font-bold transition ${
-                              unit === "cm" ? "bg-white text-ink shadow-xs" : "text-muted hover:text-ink"
+ unit === "cm" ? "bg-white text-ink shadow-xs" : "text-muted hover:text-ink"
                             }`}
                           >
                             CM
@@ -344,7 +344,7 @@ export function FitAndFabricModal({
                             type="button"
                             onClick={() => setUnit("in")}
                             className={`rounded-md px-2.5 py-1 text-[11px] font-bold transition ${
-                              unit === "in" ? "bg-white text-ink shadow-xs" : "text-muted hover:text-ink"
+ unit === "in" ? "bg-white text-ink shadow-xs" : "text-muted hover:text-ink"
                             }`}
                           >
                             IN
@@ -398,7 +398,7 @@ export function FitAndFabricModal({
                             type="button"
                             onClick={() => setUnit("cm")}
                             className={`rounded-md px-2.5 py-1 text-[11px] font-bold transition ${
-                              unit === "cm" ? "bg-white text-ink shadow-xs" : "text-muted hover:text-ink"
+ unit === "cm" ? "bg-white text-ink shadow-xs" : "text-muted hover:text-ink"
                             }`}
                           >
                             CM
@@ -407,7 +407,7 @@ export function FitAndFabricModal({
                             type="button"
                             onClick={() => setUnit("in")}
                             className={`rounded-md px-2.5 py-1 text-[11px] font-bold transition ${
-                              unit === "in" ? "bg-white text-ink shadow-xs" : "text-muted hover:text-ink"
+ unit === "in" ? "bg-white text-ink shadow-xs" : "text-muted hover:text-ink"
                             }`}
                           >
                             IN
@@ -546,7 +546,7 @@ export function FitAndFabricModal({
                               key={row.size}
                               onClick={() => setSelectedSize(row.size)}
                               className={`cursor-pointer border-b border-line/60 transition ${
-                                selectedSize === row.size ? "bg-[#F0F8EC] font-bold text-[#14532D]" : "hover:bg-bg/60"
+ selectedSize === row.size ? "bg-[#F0F8EC] font-bold text-[#14532D]" : "hover:bg-bg/60"
                               }`}
                             >
                               <td className="py-2.5 px-3">{row.size}</td>
@@ -575,7 +575,7 @@ export function FitAndFabricModal({
                               key={row.size}
                               onClick={() => setSelectedSize(row.size)}
                               className={`cursor-pointer border-b border-line/60 transition ${
-                                selectedSize === row.size ? "bg-[#F0F8EC] font-bold text-[#14532D]" : "hover:bg-bg/60"
+ selectedSize === row.size ? "bg-[#F0F8EC] font-bold text-[#14532D]" : "hover:bg-bg/60"
                               }`}
                             >
                               <td className="py-2.5 px-3">{row.size}</td>
@@ -607,8 +607,8 @@ export function FitAndFabricModal({
                       type="button"
                       onClick={() => setSelectedSize(s)}
                       className={`min-w-12 rounded-xl px-4 py-2 text-xs font-extrabold transition border ${
-                        selectedSize === s
-                          ? "bg-[#085A2E] text-white border-[#085A2E] shadow-sm"
+ selectedSize === s
+ ? "bg-[#085A2E] text-white border-[#085A2E] shadow-sm"
                           : "bg-white text-ink border-line hover:border-[#085A2E]"
                       }`}
                     >

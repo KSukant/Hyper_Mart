@@ -1,4 +1,6 @@
 'use client';
+import { useShallow } from "zustand/react/shallow";
+import { AuditLogPanel } from "@/components/hub/HubPanels";
 
 import React, { useState } from 'react';
 import {
@@ -20,15 +22,7 @@ import { MotionBanner } from '@/components/portal/MotionBanner';
 import { usePortalStore } from '@/store/portalStore';
 
 export default function AuditHistoryPage() {
-  const {
-    auditHistoryEvents,
-    selectedAuditEventId,
-    setSelectedAuditEventId,
-    flagAuditEvent,
-    openConfirmation,
-    addToast,
-    searchQuery,
-  } = usePortalStore();
+  const { auditHistoryEvents, selectedAuditEventId, setSelectedAuditEventId, flagAuditEvent, openConfirmation, addToast, searchQuery } = usePortalStore(useShallow((s) => ({ auditHistoryEvents: s.auditHistoryEvents, selectedAuditEventId: s.selectedAuditEventId, setSelectedAuditEventId: s.setSelectedAuditEventId, flagAuditEvent: s.flagAuditEvent, openConfirmation: s.openConfirmation, addToast: s.addToast, searchQuery: s.searchQuery })));
 
   const [classificationFilter, setClassificationFilter] = useState<string>('All');
 
@@ -74,6 +68,7 @@ export default function AuditHistoryPage() {
 
   return (
     <div className="space-y-6">
+      <AuditLogPanel title="Staff action log (live)" />
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>

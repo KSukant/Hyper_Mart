@@ -1,5 +1,6 @@
 "use client";
 
+import { useShallow } from "zustand/react/shallow";
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -21,7 +22,7 @@ interface DailyEssentialsRowProps {
 export function DailyEssentialsRow({ products }: DailyEssentialsRowProps) {
   const { cityId, warehouseId, isMember } = useShopper();
   const now = useNow();
-  const cart = useCart();
+  const cart = useCart(useShallow((s) => ({ items: s.items, add: s.add, setQty: s.setQty, remove: s.remove })));
 
   // Filter products for daily staples (milk, eggs, atta, tomatoes)
   const essentials = products.filter((p) =>

@@ -1,4 +1,6 @@
 "use client";
+import { useShallow } from "zustand/react/shallow";
+import { AdjustmentApprovalsPanel, ManagerPipelinePanel } from "@/components/hub/HubPanels";
 
 import NextLink from "next/link";
 import { Users as DashboardUsersIcon, KeyRound as DashboardKeyIcon } from "lucide-react";
@@ -25,12 +27,14 @@ import { useWarehouseStore } from "@/store/warehouseStore";
 import { cn } from "@/lib/cn";
 
 export default function WarehouseDashboardPage() {
-  const { activeFacility, switchFacility, availableFacilities, currentUser } = useWarehouseStore();
+  const { activeFacility, switchFacility, availableFacilities, currentUser } = useWarehouseStore(useShallow((s) => ({ activeFacility: s.activeFacility, switchFacility: s.switchFacility, availableFacilities: s.availableFacilities, currentUser: s.currentUser })));
   const [selectedTimeframe, setSelectedTimeframe] = useState("Today");
 
   return (
     <WarehouseManagerShell pageNumber={2} pageTitle="Warehouse Dashboard">
       <div className="space-y-6">
+        <ManagerPipelinePanel />
+        <AdjustmentApprovalsPanel />
         {/* ── 1. Top Header Row: Warehouse Dashboard, Facility Selector, Live Timestamp ── */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-1">
           <div className="flex flex-wrap items-center gap-3">
@@ -84,7 +88,7 @@ export default function WarehouseDashboardPage() {
               Assign Staff
             </NextLink>
             <NextLink
-              href="/warehouse/login"
+              href="/login/warehouse"
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-800 text-xs sm:text-sm font-semibold transition-colors"
             >
               <DashboardKeyIcon className="w-4 h-4 text-emerald-700" />

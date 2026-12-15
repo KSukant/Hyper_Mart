@@ -1,4 +1,5 @@
 'use client';
+import { AuditLogPanel } from "@/components/hub/HubPanels";
 
 import React from 'react';
 import Link from 'next/link';
@@ -8,6 +9,7 @@ import { AUDIT_EVENTS } from '@/mocks/adminData';
 export default function AuditLogDirectPage() {
   return (
     <div className="space-y-6">
+      <AuditLogPanel title="Staff action log (live)" />
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <Link

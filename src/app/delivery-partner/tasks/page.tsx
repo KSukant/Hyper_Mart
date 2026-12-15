@@ -1,4 +1,5 @@
 'use client';
+import { useShallow } from "zustand/react/shallow";
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
@@ -27,7 +28,7 @@ import { cn } from '@/lib/cn';
 type StatusFilter = 'all' | 'active' | 'en_route' | 'delivered' | 'failed' | 'rescheduled';
 
 export default function DeliveryTasksPage() {
-  const { tasks, taskFilter, setTaskFilter, taskSearch, setTaskSearch } = useDeliveryStore();
+  const { tasks, taskFilter, setTaskFilter, taskSearch, setTaskSearch } = useDeliveryStore(useShallow((s) => ({ tasks: s.tasks, taskFilter: s.taskFilter, setTaskFilter: s.setTaskFilter, taskSearch: s.taskSearch, setTaskSearch: s.setTaskSearch })));
 
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);

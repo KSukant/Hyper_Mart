@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from "zustand/react/shallow";
 import { useState, useRef, useEffect } from "react";
 import { MapPin } from "lucide-react";
 import { PrimaryNavbar } from "./PrimaryNavbar";
@@ -22,7 +23,7 @@ export function SiteHeader({ showTrustRibbon = false }: { showTrustRibbon?: bool
     };
   }, []);
   const stickyHeaderRef = useRef<HTMLElement>(null);
-  const { pincode, cityId } = useLocation();
+  const { pincode, cityId } = useLocation(useShallow((s) => ({ pincode: s.pincode, cityId: s.cityId })));
   const city = getCity(cityId)?.name ?? "Coimbatore";
 
   useEffect(() => {

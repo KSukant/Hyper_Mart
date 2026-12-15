@@ -253,14 +253,16 @@ h1, h2, h3, .font-display { font-family: "Plus Jakarta Sans", "Inter Variable", 
 /* Department spotlight progress bar animation */
 @keyframes spotlight-progress {
   from {
-    width: 0%;
+    transform: scaleX(0);
   }
   to {
-    width: 100%;
+    transform: scaleX(1);
   }
 }
 
 .spotlight-progress-fill {
+  width: 100%;
+  transform-origin: left center;
   animation-name: spotlight-progress;
   animation-duration: 3000ms;
   animation-timing-function: linear;
@@ -274,8 +276,18 @@ h1, h2, h3, .font-display { font-family: "Plus Jakarta Sans", "Inter Variable", 
 @media (prefers-reduced-motion: reduce) {
   .spotlight-progress-fill {
     animation: none !important;
-    width: 100% !important;
+    transform: none !important;
   }
 }
 
 
+
+/* Respect reduced motion everywhere (framer-motion is handled by <MotionConfig reducedMotion="user">). */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

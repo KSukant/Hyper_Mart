@@ -1,10 +1,12 @@
 "use client";
+import { useShallow } from "zustand/react/shallow";
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
-import { WarehouseRoleLoginView } from "./WarehouseRoleLoginView";
+import { useGateStaff } from "@/components/hub/StaffGate";
+import { StaffUserChip } from "@/components/hub/StaffUserChip";
 import { workerRoleToSlug, workerRoleToWarehouseRole } from "@/lib/warehouseAuth";
 import {
   Barcode,
@@ -120,7 +122,7 @@ export function WarehouseWorkerShell({
   const effectiveRoleTitle = roleTitle || title || (role ? role.replace(/_/g, " ") : "Worker Terminal");
   const pathname = usePathname();
   const router = useRouter();
-  const { currentUser, authenticatedRole, logoutWarehouse } = useWarehouseStore();
+  const { currentUser, authenticatedRole, logoutWarehouse } = useWarehouseStore(useShallow((s) => ({ currentUser: s.currentUser, authenticatedRole: s.authenticatedRole, logoutWarehouse: s.logoutWarehouse })));
   const [mounted, setMounted] = useState(false);
   const [showScanDialog, setShowScanDialog] = useState(false);
   const [scanInput, setScanInput] = useState("");
@@ -135,9 +137,10 @@ export function WarehouseWorkerShell({
   const expectedSlug = workerRoleToSlug(normalizedRole);
   const expectedWarehouseRole = workerRoleToWarehouseRole(normalizedRole);
 
-  if (mounted && authenticatedRole !== expectedWarehouseRole) {
-    return <WarehouseRoleLoginView roleSlug={expectedSlug} inlineGate />;
-  }
+  // Access is decided by <StaffGate> in app/warehouse/layout.tsx.
+  const gate = useGateStaff();
+  void authenticatedRole;
+  void expectedWarehouseRole;
 
   const handleScanSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -148,7 +151,7 @@ export function WarehouseWorkerShell({
     }
   };
 
-  const displayName = currentUser?.name || workerName || "Staff Member";
+  const displayName = gate?.staff.name || currentUser?.name || workerName || "Staff Member";
   const displayAvatar = currentUser?.avatar || displayName.slice(0, 2).toUpperCase();
   const displayRoleLabel =
     currentUser?.roleLabel ||
@@ -161,7 +164,7 @@ export function WarehouseWorkerShell({
 
   const handleSignOut = () => {
     logoutWarehouse();
-    router.push(`/warehouse/login/${expectedSlug}`);
+    router.push("/login/warehouse");
   };
 
   return (
@@ -236,47 +239,20 @@ export function WarehouseWorkerShell({
           })}
         </div>
 
-        {/* Sidebar Footer: Worker Profile */}
-        <div className="p-3 border-t border-white/10 bg-[#022620]">
-          {!collapsed ? (
-            <div className="flex items-center justify-between px-1">
-              <div className="flex items-center gap-2.5 truncate">
-                <div className="w-8 h-8 rounded-full bg-white/20 text-white font-bold flex items-center justify-center text-xs flex-shrink-0 border border-white/20">
-                  {displayAvatar}
-                </div>
-                <div className="truncate">
-                  <p className="text-xs font-bold text-white truncate leading-tight">
-                    {displayName}
-                  </p>
-                  <p className="text-[10px] text-white/70 truncate leading-tight mt-0.5">
-                    {displayRoleLabel}
-                  </p>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className="p-1.5 rounded-lg text-white/60 hover:text-white hover:bg-white/10 transition cursor-pointer"
-                title="Sign out / Switch role login"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
-            </div>
-          ) : (
-            <div className="flex flex-col items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-white/20 text-white font-bold flex items-center justify-center text-xs border border-white/20">
-                SK
-              </div>
-              <button
-                onClick={() => setCollapsed(false)}
-                className="p-1 rounded-lg text-white/50 hover:text-white hover:bg-white/10 transition"
-                title="Expand sidebar"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
+        {/* Sidebar Footer: back to the task page + collapse */}
+        <div className="p-3 border-t border-white/10 bg-[#022620] flex items-center justify-between gap-2">
+          {!collapsed && (
+            <Link href="/warehouse/worker" className="text-xs font-bold text-[#C6F04A] hover:underline">
+              My task page
+            </Link>
           )}
+          <button
+            onClick={() => setCollapsed(!collapsed)}
+            className="p-1 rounded-lg text-white/50 hover:text-white hover:bg-white/10 transition"
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+          </button>
         </div>
       </aside>
 
@@ -335,28 +311,8 @@ export function WarehouseWorkerShell({
               <Bell className="w-4 h-4" />
             </button>
 
-            {/* Switch Role Login */}
-            <Link
-              href="/warehouse/login"
-              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[#E1E8E3] bg-white hover:bg-gray-50 text-xs font-bold text-[#033129] transition"
-            >
-              Switch Role
-            </Link>
-
-            <button
-              type="button"
-              onClick={handleSignOut}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition cursor-pointer"
-              title="Sign out of terminal"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">Sign Out</span>
-            </button>
-
-            {/* User Avatar Circle */}
-            <div className="w-8 h-8 rounded-full bg-[#033129] text-[#C6F04A] font-bold flex items-center justify-center text-xs flex-shrink-0 shadow-xs">
-              {displayAvatar}
-            </div>
+            {/* Signed-in staff member: name, role, employee ID, Sign out */}
+            <StaffUserChip />
           </div>
         </header>
 
@@ -370,7 +326,7 @@ export function WarehouseWorkerShell({
 
       {/* ── 3. Barcode Simulator Dialog ── */}
       {showScanDialog && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-gray-200">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -455,7 +411,7 @@ export function WarehouseWorkerShell({
 
       {/* ── 4. Reference Inspector Modal ── */}
       {showRefModal && pageNumber && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-5xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-gray-200">
             <div className="p-4 bg-[#033129] text-white flex items-center justify-between">
               <span className="font-bold text-sm">Reference Page {String(pageNumber).padStart(2, "0")}</span>
@@ -465,7 +421,7 @@ export function WarehouseWorkerShell({
             </div>
             <div className="flex-1 overflow-auto p-4 bg-gray-950 flex items-center justify-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <img loading="lazy" decoding="async"
                 src={`/portal_ref/page_${String(pageNumber).padStart(2, "0")}.png`}
                 alt={`Page ${pageNumber}`}
                 className="max-h-[75vh] object-contain rounded-lg"

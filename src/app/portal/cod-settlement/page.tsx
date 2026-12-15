@@ -1,4 +1,5 @@
 'use client';
+import { useShallow } from "zustand/react/shallow";
 
 import React, { useState } from 'react';
 import {
@@ -19,17 +20,7 @@ import { MotionBanner } from '@/components/portal/MotionBanner';
 import { usePortalStore } from '@/store/portalStore';
 
 export default function CODSettlementPage() {
-  const {
-    codSettlementEntries,
-    selectedCodRouteId,
-    setSelectedCodRouteId,
-    approveCodSettlement,
-    holdCodSettlement,
-    setLightboxImage,
-    openConfirmation,
-    addToast,
-    searchQuery,
-  } = usePortalStore();
+  const { codSettlementEntries, selectedCodRouteId, setSelectedCodRouteId, approveCodSettlement, holdCodSettlement, setLightboxImage, openConfirmation, addToast, searchQuery } = usePortalStore(useShallow((s) => ({ codSettlementEntries: s.codSettlementEntries, selectedCodRouteId: s.selectedCodRouteId, setSelectedCodRouteId: s.setSelectedCodRouteId, approveCodSettlement: s.approveCodSettlement, holdCodSettlement: s.holdCodSettlement, setLightboxImage: s.setLightboxImage, openConfirmation: s.openConfirmation, addToast: s.addToast, searchQuery: s.searchQuery })));
 
   const [statusFilter, setStatusFilter] = useState<string>('All');
 

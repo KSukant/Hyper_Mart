@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from "zustand/react/shallow";
 import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 import {
@@ -21,7 +22,7 @@ import { cn } from "@/lib/cn";
 
 export function AccountMenu({ className }: { className?: string }) {
   const [open, setOpen] = useState(false);
-  const { customerId, signIn, signOut } = useAuth();
+  const { customerId, signIn, signOut } = useAuth(useShallow((s) => ({ customerId: s.customerId, signIn: s.signIn, signOut: s.signOut })));
   const wishCount = useWish((s) => s.ids.length);
   const localOrders = useOrders((s) => s.orders);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -255,7 +256,7 @@ export function AccountMenu({ className }: { className?: string }) {
                 <div className="my-1 border-t border-line/60" />
 
                 <Link
-                  href="/admin/login"
+                  href="/login"
                   onClick={() => setOpen(false)}
                   className="flex items-center justify-between rounded-lg px-2 py-1.5 font-bold text-[#07563B] bg-[#EAF5E9] hover:bg-[#C6F04A]/30 transition"
                 >

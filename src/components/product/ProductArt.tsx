@@ -55,7 +55,7 @@ export function ProductArt({
           src={photoSrc}
           alt={altText}
           fill
-          quality={95}
+          quality={80}
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 400px"
           priority={priority}
           className={cn(

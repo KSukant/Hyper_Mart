@@ -21,7 +21,7 @@ import {
 import { useAdminStore } from '@/store/adminStore';
 
 export default function ReportsAndAnalyticsPage() {
-  const { addToast } = useAdminStore();
+  const addToast = useAdminStore((s) => s.addToast);
   const [dateRange, setDateRange] = useState<'7d' | '30d' | 'qtd'>('30d');
   const [selectedDomain, setSelectedDomain] = useState<string>('all');
 

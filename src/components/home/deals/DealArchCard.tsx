@@ -120,10 +120,9 @@ export function DealArchCard({
               src={deal.imageStage}
               alt={deal.title}
               fill
-              quality={100}
+              quality={80}
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
               className="object-contain transition-transform duration-300 ease-out group-hover:scale-105 pointer-events-none select-none"
-              priority={index < 2}
             />
           </motion.div>
         </Link>

@@ -84,7 +84,7 @@ export function BottomSheet({
     >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity animate-fade-in"
+        className="fixed inset-0 bg-black/60 transition-opacity animate-fade-in"
         onClick={onClose}
         aria-hidden="true"
       />

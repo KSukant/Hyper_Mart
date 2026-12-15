@@ -1,4 +1,5 @@
 'use client';
+import { useShallow } from "zustand/react/shallow";
 
 import React, { useState } from 'react';
 import {
@@ -18,15 +19,7 @@ import { MotionBanner } from '@/components/portal/MotionBanner';
 import { usePortalStore } from '@/store/portalStore';
 
 export default function ReconciliationReportsPage() {
-  const {
-    reconciliationReports,
-    selectedReportId,
-    setSelectedReportId,
-    approveReconciliationReport,
-    openConfirmation,
-    addToast,
-    searchQuery,
-  } = usePortalStore();
+  const { reconciliationReports, selectedReportId, setSelectedReportId, approveReconciliationReport, openConfirmation, addToast, searchQuery } = usePortalStore(useShallow((s) => ({ reconciliationReports: s.reconciliationReports, selectedReportId: s.selectedReportId, setSelectedReportId: s.setSelectedReportId, approveReconciliationReport: s.approveReconciliationReport, openConfirmation: s.openConfirmation, addToast: s.addToast, searchQuery: s.searchQuery })));
 
   const [categoryFilter, setCategoryFilter] = useState<string>('All');
 

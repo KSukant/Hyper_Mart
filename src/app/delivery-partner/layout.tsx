@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { DeliveryPartnerShell } from '@/components/delivery-partner/DeliveryPartnerShell';
+import { StaffGate } from '@/components/hub/StaffGate';
 
 export const metadata: Metadata = {
   title: {
@@ -10,6 +11,10 @@ export const metadata: Metadata = {
 };
 
 export default function DeliveryPartnerLayout({ children }: { children: React.ReactNode }) {
-  return <DeliveryPartnerShell>{children}</DeliveryPartnerShell>;
+  return (
+    <StaffGate>
+      <DeliveryPartnerShell>{children}</DeliveryPartnerShell>
+    </StaffGate>
+  );
 }
 

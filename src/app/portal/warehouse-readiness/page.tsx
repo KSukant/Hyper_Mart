@@ -1,4 +1,5 @@
 'use client';
+import { useShallow } from "zustand/react/shallow";
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
@@ -117,7 +118,7 @@ const INITIAL_WAVES: WaveRow[] = [
 ];
 
 export default function WarehouseReadinessPage() {
-  const { currentFacility, setFacility, addToast } = useAdminStore();
+  const { currentFacility, setFacility, addToast } = useAdminStore(useShallow((s) => ({ currentFacility: s.currentFacility, setFacility: s.setFacility, addToast: s.addToast })));
   const [selectedHub, setSelectedHub] = useState<string>('all');
   const [waves, setWaves] = useState<WaveRow[]>(INITIAL_WAVES);
   const [selectedWave, setSelectedWave] = useState<WaveRow | null>(null);
@@ -204,10 +205,10 @@ export default function WarehouseReadinessPage() {
                 setFacility('All Facilities');
               }}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                selectedHub === 'all'
-                  ? 'bg-[#C6F04A] text-[#062615] shadow-sm'
-                  : 'text-[#8FA998] hover:text-white'
-              }`}
+ selectedHub === 'all'
+ ? 'bg-[#C6F04A] text-[#062615] shadow-sm'
+ : 'text-[#8FA998] hover:text-white'
+ }`}
             >
               All Hubs (2)
             </button>
@@ -217,10 +218,10 @@ export default function WarehouseReadinessPage() {
                 setFacility('Coimbatore DC');
               }}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                selectedHub === 'Coimbatore DC'
-                  ? 'bg-[#C6F04A] text-[#062615] shadow-sm'
-                  : 'text-[#8FA998] hover:text-white'
-              }`}
+ selectedHub === 'Coimbatore DC'
+ ? 'bg-[#C6F04A] text-[#062615] shadow-sm'
+ : 'text-[#8FA998] hover:text-white'
+ }`}
             >
               Coimbatore DC
             </button>
@@ -230,10 +231,10 @@ export default function WarehouseReadinessPage() {
                 setFacility('Chennai FC');
               }}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                selectedHub === 'Chennai FC'
-                  ? 'bg-[#C6F04A] text-[#062615] shadow-sm'
-                  : 'text-[#8FA998] hover:text-white'
-              }`}
+ selectedHub === 'Chennai FC'
+ ? 'bg-[#C6F04A] text-[#062615] shadow-sm'
+ : 'text-[#8FA998] hover:text-white'
+ }`}
             >
               Chennai FC
             </button>
@@ -243,10 +244,10 @@ export default function WarehouseReadinessPage() {
           <button
             onClick={() => setIsLiveStream(!isLiveStream)}
             className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl border text-xs font-medium transition-all ${
-              isLiveStream
-                ? 'bg-[#0E3A22] border-[#C6F04A]/40 text-[#C6F04A]'
-                : 'bg-[#02140A] border-[#0D4428] text-gray-400'
-            }`}
+ isLiveStream
+ ? 'bg-[#0E3A22] border-[#C6F04A]/40 text-[#C6F04A]'
+ : 'bg-[#02140A] border-[#0D4428] text-gray-400'
+ }`}
           >
             {isLiveStream ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
             {isLiveStream ? 'Stream Active' : 'Stream Paused'}
@@ -541,14 +542,14 @@ export default function WarehouseReadinessPage() {
                         <div className="w-full h-1.5 rounded-full bg-[#02140A] overflow-hidden">
                           <div
                             className={`h-full rounded-full transition-all ${
-                              percent === 100
-                                ? 'bg-[#C6F04A]'
-                                : percent >= 75
-                                ? 'bg-[#C6F04A]'
-                                : percent >= 50
-                                ? 'bg-[#F2B544]'
-                                : 'bg-[#E86B62]'
-                            }`}
+ percent === 100
+ ? 'bg-[#C6F04A]'
+ : percent >= 75
+ ? 'bg-[#C6F04A]'
+ : percent >= 50
+ ? 'bg-[#F2B544]'
+ : 'bg-[#E86B62]'
+ }`}
                             style={{ width: `${percent}%` }}
                           />
                         </div>
@@ -572,16 +573,16 @@ export default function WarehouseReadinessPage() {
                     <td className="py-3.5 px-4">
                       <span
                         className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${
-                          wave.status === 'Departed'
-                            ? 'bg-[#0E3A22] text-[#C6F04A] border border-[#C6F04A]/30'
-                            : wave.status === 'Loading'
-                            ? 'bg-[#0E3A22] text-[#C6F04A] border border-[#C6F04A]/30'
-                            : wave.status === 'Staging'
-                            ? 'bg-[#02140A] text-gray-300 border border-[#0D4428]'
-                            : wave.status === 'Delayed'
-                            ? 'bg-[#381E0D] text-[#F2B544] border border-[#F2B544]/40'
-                            : 'bg-[#02140A] text-[#8FA998]'
-                        }`}
+ wave.status === 'Departed'
+ ? 'bg-[#0E3A22] text-[#C6F04A] border border-[#C6F04A]/30'
+ : wave.status === 'Loading'
+ ? 'bg-[#0E3A22] text-[#C6F04A] border border-[#C6F04A]/30'
+ : wave.status === 'Staging'
+ ? 'bg-[#02140A] text-gray-300 border border-[#0D4428]'
+ : wave.status === 'Delayed'
+ ? 'bg-[#381E0D] text-[#F2B544] border border-[#F2B544]/40'
+ : 'bg-[#02140A] text-[#8FA998]'
+ }`}
                       >
                         {wave.status === 'Loading' && (
                           <span className="w-1.5 h-1.5 rounded-full bg-[#C6F04A] animate-ping" />
@@ -627,7 +628,7 @@ export default function WarehouseReadinessPage() {
       {selectedWave && (
         <div className="fixed inset-0 z-50 flex justify-end">
           <div
-            className="fixed inset-0 bg-black/70 backdrop-blur-sm"
+            className="fixed inset-0 bg-black/70"
             onClick={() => setSelectedWave(null)}
           />
           <div className="relative w-full max-w-lg bg-[#062615] border-l border-[#0D4428] text-[#EAF5E9] shadow-2xl flex flex-col h-full z-10 animate-in slide-in-from-right duration-200">
@@ -749,7 +750,7 @@ export default function WarehouseReadinessPage() {
 
       {/* Confirmation Modal for Gate Hold */}
       {gateHoldModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75">
           <div className="w-full max-w-md p-6 rounded-2xl bg-[#062615] border border-[#F2B544]/50 shadow-2xl text-[#EAF5E9] space-y-4">
             <div className="flex items-center gap-3 text-[#F2B544]">
               <AlertTriangle className="w-6 h-6" />

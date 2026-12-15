@@ -18,18 +18,19 @@ import { cn } from "@/lib/cn";
 export function BeautyProductCard({ product, className }: { product: Product; className?: string }) {
   const { cityId, warehouseId, isMember, area } = useShopper();
   const now = useNow();
-  const wish = useWish();
+  const isWishedSel = useWish((s) => s.ids.includes(product.id));
+  const toggleWish = useWish((s) => s.toggle);
 
   const info = getPrice(product, cityId, isMember, now);
   const stock = getStock(product.id, warehouseId);
   const delivery = getDeliveryPromise(product, area, new Date(now));
   const beautyAttr = product.attrs.department === "beauty" ? product.attrs : null;
-  const isWished = wish.ids.includes(product.id);
+  const isWished = isWishedSel;
 
   const handleWish = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    wish.toggle(product.id);
+    toggleWish(product.id);
     toast(isWished ? `Removed from wishlist` : `Saved to wishlist`);
   };
 
@@ -89,7 +90,7 @@ export function BeautyProductCard({ product, className }: { product: Product; cl
 
         {/* Bottom Shade Swatch Pill */}
         {beautyAttr?.shades && beautyAttr.shades.length > 0 && (
-          <div className="absolute bottom-2.5 left-2.5 z-10 inline-flex items-center gap-1 rounded-full bg-[#FFF7FA]/95 backdrop-blur-xs border border-[#ECB5C7] px-2 py-1 shadow-2xs">
+          <div className="absolute bottom-2.5 left-2.5 z-10 inline-flex items-center gap-1 rounded-full bg-[#FFF7FA]/95 border border-[#ECB5C7] px-2 py-1 shadow-2xs">
             {beautyAttr.shades.slice(0, 5).map((sh) => (
               <span
                 key={sh.code}

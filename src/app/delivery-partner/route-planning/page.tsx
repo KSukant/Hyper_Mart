@@ -1,4 +1,5 @@
 'use client';
+import { useShallow } from "zustand/react/shallow";
 
 import Link from 'next/link';
 import { useState } from 'react';
@@ -27,7 +28,7 @@ const STATUS_LABEL = {
 type StopFilter = 'all' | 'completed' | 'pending' | 'delayed';
 
 export default function RoutePlanningPage() {
-  const { route, startRoute } = useDeliveryStore();
+  const { route, startRoute } = useDeliveryStore(useShallow((s) => ({ route: s.route, startRoute: s.startRoute })));
   const [filter, setFilter] = useState<StopFilter>('all');
 
   const sortedStops = [...MOCK_TASKS].sort((a, b) => a.stopNumber - b.stopNumber);

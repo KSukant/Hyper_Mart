@@ -1,4 +1,5 @@
 'use client';
+import { useShallow } from "zustand/react/shallow";
 
 import React, { useState } from 'react';
 import {
@@ -18,16 +19,7 @@ import { MotionBanner } from '@/components/portal/MotionBanner';
 import { usePortalStore } from '@/store/portalStore';
 
 export default function RefundProcessingPage() {
-  const {
-    refundProcessingEntries,
-    selectedRefundId,
-    setSelectedRefundId,
-    approveRefund,
-    retryRefund,
-    openConfirmation,
-    addToast,
-    searchQuery,
-  } = usePortalStore();
+  const { refundProcessingEntries, selectedRefundId, setSelectedRefundId, approveRefund, retryRefund, openConfirmation, addToast, searchQuery } = usePortalStore(useShallow((s) => ({ refundProcessingEntries: s.refundProcessingEntries, selectedRefundId: s.selectedRefundId, setSelectedRefundId: s.setSelectedRefundId, approveRefund: s.approveRefund, retryRefund: s.retryRefund, openConfirmation: s.openConfirmation, addToast: s.addToast, searchQuery: s.searchQuery })));
 
   const [statusFilter, setStatusFilter] = useState<string>('All');
 

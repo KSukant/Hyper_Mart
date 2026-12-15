@@ -20,11 +20,9 @@ import {
   Plus,
   BookOpen,
 } from "lucide-react";
-import { useAdminStore } from "@/store/adminStore";
 import { cn } from "@/lib/cn";
 
 export default function AdminBusinessDashboardPage() {
-  const { currentUser } = useAdminStore();
 
   const businessKpis = [
     {

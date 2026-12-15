@@ -2,8 +2,8 @@
 import Link from "next/link";
 import { useMemo, useState, useEffect } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import * as Icons from "lucide-react";
-import { ChevronRight, Search, X, ArrowRight } from "lucide-react";
+import { ArrowRight, ArrowUpDown, Check, CalendarClock, ChevronDown, ChevronRight, Droplet, Heart, RefreshCw, Search, SearchX, Shirt, Sliders, SlidersHorizontal, Star, Truck, X } from "lucide-react";
+import { iconByName, type LucideIcon } from "@/lib/iconRegistry";
 import type { Department, Product } from "@/types";
 import { SnapPage, SnapSection, Reveal } from "@/components/sections/Snap";
 import { CardRow } from "@/components/product/CardRow";
@@ -23,13 +23,13 @@ import { formatDay, formatINR } from "@/lib/format";
 import { getDeliveryPromise } from "@/lib/delivery";
 import { useWish } from "@/store";
 import { FashionFeatureModal, type FashionFeatureType } from "@/components/fashion/FashionFeatureModal";
-import { SuitabilityModal } from "@/components/pdp/modals/SuitabilityModal";
-import { CompatibilityModal } from "@/components/pdp/modals/CompatibilityModal";
-import { HomeFitModal } from "@/components/pdp/modals/HomeFitModal";
-import { WarrantyModal } from "@/components/pdp/modals/WarrantyModal";
-import { RepairAndExchangeModal } from "@/components/pdp/modals/RepairAndExchangeModal";
-import { DeviceExchangePrepModal } from "@/components/pdp/modals/DeviceExchangePrepModal";
-import { CompareDevicesModal } from "@/components/pdp/modals/CompareDevicesModal";
+import { SuitabilityModal } from "@/components/pdp/modals/lazy";
+import { CompatibilityModal } from "@/components/pdp/modals/lazy";
+import { HomeFitModal } from "@/components/pdp/modals/lazy";
+import { WarrantyModal } from "@/components/pdp/modals/lazy";
+import { RepairAndExchangeModal } from "@/components/pdp/modals/lazy";
+import { DeviceExchangePrepModal } from "@/components/pdp/modals/lazy";
+import { CompareDevicesModal } from "@/components/pdp/modals/lazy";
 import { getProductById } from "@/lib/catalog";
 
 type Opt = { value: string; label: string };
@@ -124,7 +124,8 @@ function ProductCardMobile({ product }: { product: Product }) {
   const now = useNow();
   const info = getPrice(product, cityId, isMember, now);
   const stock = getStock(product.id, warehouseId);
-  const wish = useWish();
+  const isWishedSel = useWish((s) => s.ids.includes(product.id));
+  const toggleWish = useWish((s) => s.toggle);
   const promise = getDeliveryPromise(product, area, new Date(now));
 
   const fulfilmentText =
@@ -148,12 +149,12 @@ function ProductCardMobile({ product }: { product: Product }) {
 
       <button
         type="button"
-        aria-label={wish.ids.includes(product.id) ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
-        onClick={() => wish.toggle(product.id)}
+        aria-label={isWishedSel ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
+        onClick={() => toggleWish(product.id)}
         className="absolute right-2 top-2 z-10 grid h-7 w-7 place-items-center rounded-full bg-white/90 shadow-xs border border-neutral-200 text-neutral-600"
       >
-        <Icons.Heart
-          className={cn("h-3.5 w-3.5", wish.ids.includes(product.id) ? "fill-danger text-danger" : "text-neutral-500")}
+        <Heart
+          className={cn("h-3.5 w-3.5", isWishedSel ? "fill-danger text-danger" : "text-neutral-500")}
           strokeWidth={1.75}
         />
       </button>
@@ -176,7 +177,7 @@ function ProductCardMobile({ product }: { product: Product }) {
         <div className="mt-1 flex items-center gap-1 text-[11px] text-muted h-4">
           {product.ratingCount > 0 ? (
             <>
-              <Icons.Star className="h-3 w-3 fill-amber-500 text-amber-500 shrink-0" strokeWidth={1.5} />
+              <Star className="h-3 w-3 fill-amber-500 text-amber-500 shrink-0" strokeWidth={1.5} />
               <span className="font-bold text-ink">{product.rating}</span>
               <span className="text-[10px]">({product.ratingCount})</span>
             </>
@@ -196,7 +197,7 @@ function ProductCardMobile({ product }: { product: Product }) {
         {/* Fulfilment Chip */}
         <div className="mt-1">
           <span className="inline-flex items-center gap-1 rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium text-neutral-700">
-            <Icons.Truck className="h-2.5 w-2.5 text-primary shrink-0" strokeWidth={1.75} />
+            <Truck className="h-2.5 w-2.5 text-primary shrink-0" strokeWidth={1.75} />
             <span className="truncate">{fulfilmentText}</span>
           </span>
         </div>
@@ -323,8 +324,8 @@ export function DepartmentView({ department }: { department: Department }) {
   };
 
   const brands = brandsInDepartment(department).slice(0, 6);
-  const SideIcon = department === "food" ? Icons.CalendarClock : department === "fashion" ? Icons.Shirt : department === "electronics" ? Icons.RefreshCw : Icons.Droplet;
-  const DI = (name: string) => (Icons as unknown as Record<string, typeof Icons.Leaf>)[name] ?? Icons.Check;
+  const SideIcon = department === "food" ? CalendarClock : department === "fashion" ? Shirt : department === "electronics" ? RefreshCw : Droplet;
+  const DI = (name: string) => iconByName(name, Check);
 
   return (
     <SnapPage dataDomain={department}>
@@ -541,13 +542,13 @@ export function DepartmentView({ department }: { department: Department }) {
       {/* Section B — shop */}
       <SnapSection id="shop" title={`Shop ${dept.name}`} tone="white" inner="gap-3 max-w-[1280px] px-4 sm:px-6 mx-auto">
         {/* Mobile Sticky Filter & Sort Bar (< 1024px) */}
-        <div className="sticky top-14 z-20 -mx-4 px-4 py-2.5 bg-white/95 backdrop-blur-md border-b border-line/70 lg:hidden flex items-center justify-between gap-3 shadow-2xs">
+        <div className="sticky top-14 z-20 -mx-4 px-4 py-2.5 bg-white/95 border-b border-line/70 lg:hidden flex items-center justify-between gap-3 shadow-2xs">
           <button
             type="button"
             onClick={() => setIsFilterOpen(true)}
             className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border border-line bg-white px-3 py-2 text-xs font-extrabold text-ink shadow-2xs active:bg-neutral-50"
           >
-            <Icons.SlidersHorizontal className="h-4 w-4 text-primary" />
+            <SlidersHorizontal className="h-4 w-4 text-primary" />
             <span>Filter</span>
             {active.length > 0 && (
               <span className="grid h-5 w-5 place-items-center rounded-full bg-primary text-[10px] text-white font-extrabold">
@@ -561,7 +562,7 @@ export function DepartmentView({ department }: { department: Department }) {
             onClick={() => setIsSortOpen(true)}
             className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border border-line bg-white px-3 py-2 text-xs font-extrabold text-ink shadow-2xs active:bg-neutral-50"
           >
-            <Icons.ArrowUpDown className="h-4 w-4 text-primary" />
+            <ArrowUpDown className="h-4 w-4 text-primary" />
             <span className="truncate">
               {SORT_OPTIONS.find((s) => s.value === sortParam)?.label || "Sort"}
             </span>
@@ -619,7 +620,7 @@ export function DepartmentView({ department }: { department: Department }) {
 
           {list.length === 0 ? (
             <EmptyState
-              icon={<Icons.SearchX className="h-7 w-7" />}
+              icon={<SearchX className="h-7 w-7" />}
               title={`No products match these filters in ${city.name}`}
               action={
                 <button
@@ -695,7 +696,7 @@ export function DepartmentView({ department }: { department: Department }) {
                   <option value="rating">Top Rated</option>
                   <option value="discount">Biggest Discount</option>
                 </select>
-                <Icons.ChevronDown className={cn("pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2", sortParam !== "featured" ? "text-white" : "text-muted")} />
+                <ChevronDown className={cn("pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2", sortParam !== "featured" ? "text-white" : "text-muted")} />
               </label>
 
               {defs.map((f) => {
@@ -719,7 +720,7 @@ export function DepartmentView({ department }: { department: Department }) {
                         </option>
                       ))}
                     </select>
-                    <Icons.ChevronDown
+                    <ChevronDown
                       className={cn(
                         "pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2",
                         isSelected ? "text-white" : "text-muted"
@@ -782,7 +783,7 @@ export function DepartmentView({ department }: { department: Department }) {
               </div>
             )}
             {list.length === 0 ? (
-              <EmptyState icon={<Icons.SearchX className="h-7 w-7" />} title={`No products match these filters in ${city.name}`} action={<button className={btn("secondary")} onClick={() => router.replace(path, { scroll: false })}>Clear filters</button>} />
+              <EmptyState icon={<SearchX className="h-7 w-7" />} title={`No products match these filters in ${city.name}`} action={<button className={btn("secondary")} onClick={() => router.replace(path, { scroll: false })}>Clear filters</button>} />
             ) : department === "food" ? (
               <CardRow key={sp.toString()} heading={<p className="text-sm font-semibold text-muted">{list.length} products{selCat ? ` in ${cats.find((c) => c.id === selCat)?.name}` : ""}</p>}
                 items={list.map((p) => <ProductCardCompact key={p.id} product={p} />)} perView={{ base: 1, sm: 2, lg: 2, xl: 3 }} />
@@ -909,7 +910,7 @@ export function DepartmentView({ department }: { department: Department }) {
             }}
             className="flex items-center gap-2 rounded-full bg-[#085A2E] text-white px-4 py-2.5 font-extrabold text-xs shadow-lg hover:bg-[#064825] transition active:scale-95 cursor-pointer border border-[#DCEDD2]"
           >
-            <Icons.Sliders className="h-4 w-4 text-[#B8F34A]" />
+            <Sliders className="h-4 w-4 text-[#B8F34A]" />
             <span>Compare Devices ({all.length})</span>
           </button>
         </div>

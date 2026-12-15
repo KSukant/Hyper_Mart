@@ -1,11 +1,12 @@
 'use client';
+import { useShallow } from "zustand/react/shallow";
 
 import React from 'react';
 import { usePortalStore } from '@/store/portalStore';
 import { CheckCircle2, AlertTriangle, AlertOctagon, Info, X } from 'lucide-react';
 
 export const ToastContainer: React.FC = () => {
-  const { toasts, removeToast } = usePortalStore();
+  const { toasts, removeToast } = usePortalStore(useShallow((s) => ({ toasts: s.toasts, removeToast: s.removeToast })));
 
   if (toasts.length === 0) return null;
 
@@ -37,7 +38,7 @@ export const ToastContainer: React.FC = () => {
         return (
           <div
             key={toast.id}
-            className={`pointer-events-auto flex items-start gap-3 p-3.5 rounded-2xl border shadow-xl backdrop-blur-md transition-all duration-300 animate-slide-up ${borderStyle}`}
+            className={`pointer-events-auto flex items-start gap-3 p-3.5 rounded-2xl border shadow-xl transition-all duration-300 animate-slide-up ${borderStyle}`}
           >
             <div className="mt-0.5">{icon}</div>
             <div className="flex-1">

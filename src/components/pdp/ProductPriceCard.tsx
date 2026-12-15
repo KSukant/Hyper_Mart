@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from "zustand/react/shallow";
 import { Sparkles } from "lucide-react";
 import type { PriceInfo } from "@/lib/pricing";
 import { formatINR } from "@/lib/format";
@@ -14,7 +15,7 @@ interface ProductPriceCardProps {
 }
 
 export function ProductPriceCard({ info, theme }: ProductPriceCardProps) {
-  const { isMember, setMember } = useMember();
+  const { isMember, setMember } = useMember(useShallow((s) => ({ isMember: s.isMember, setMember: s.setMember })));
   const offer = info.offer;
 
   return (

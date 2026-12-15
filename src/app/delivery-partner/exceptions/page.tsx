@@ -1,4 +1,5 @@
 'use client';
+import { useShallow } from "zustand/react/shallow";
 
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -34,10 +35,10 @@ const CATEGORIES: { id: ExceptionCategory; label: string; sub: string; icon: Rea
 ];
 
 export default function ExceptionsPage() {
-  const { exception, setExceptionCategory, setExceptionDescription, addExceptionPhoto, resolveException, tasks } = useDeliveryStore();
+  const { exception, setExceptionCategory, setExceptionDescription, addExceptionPhoto, resolveException, tasks } = useDeliveryStore(useShallow((s) => ({ exception: s.exception, setExceptionCategory: s.setExceptionCategory, setExceptionDescription: s.setExceptionDescription, addExceptionPhoto: s.addExceptionPhoto, resolveException: s.resolveException, tasks: s.tasks })));
 
   const [selectedSlot, setSelectedSlot] = useState(RESCHEDULE_SLOTS[0].id);
-  const [photoPreview, setPhotoPreview] = useState<string | null>('/landing/card-delivery.jpg');
+  const [photoPreview, setPhotoPreview] = useState<string | null>('/landing/card-delivery.webp');
   const [statusState, setStatusState] = useState<'reported' | 'pending' | 'resolved'>('reported');
 
   const activeTask = tasks.find((t) => t.id === exception.taskId) || tasks[0];
@@ -212,7 +213,7 @@ export default function ExceptionsPage() {
                 <div className="grid grid-cols-2 gap-2">
                   {photoPreview ? (
                     <div className="relative rounded-xl overflow-hidden border border-gray-200 h-24 bg-gray-100 flex items-center justify-center">
-                      <img src={photoPreview} alt="Evidence" className="w-full h-full object-cover" />
+                      <img loading="lazy" decoding="async" src={photoPreview} alt="Evidence" className="w-full h-full object-cover" />
                       <button
                         onClick={() => setPhotoPreview(null)}
                         className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/60 text-white flex items-center justify-center"
@@ -223,7 +224,7 @@ export default function ExceptionsPage() {
                   ) : (
                     <button
                       type="button"
-                      onClick={() => setPhotoPreview('/landing/card-delivery.jpg')}
+                      onClick={() => setPhotoPreview('/landing/card-delivery.webp')}
                       className="h-24 rounded-xl border-2 border-dashed border-gray-300 hover:border-[#073922] transition flex flex-col items-center justify-center text-center p-2"
                     >
                       <Camera className="w-4 h-4 text-gray-400 mb-1" />
@@ -234,7 +235,7 @@ export default function ExceptionsPage() {
 
                   <button
                     type="button"
-                    onClick={() => setPhotoPreview('/landing/card-delivery.jpg')}
+                    onClick={() => setPhotoPreview('/landing/card-delivery.webp')}
                     className="h-24 rounded-xl border-2 border-dashed border-gray-300 hover:border-[#073922] transition flex flex-col items-center justify-center text-center p-2"
                   >
                     <Upload className="w-4 h-4 text-gray-400 mb-1" />

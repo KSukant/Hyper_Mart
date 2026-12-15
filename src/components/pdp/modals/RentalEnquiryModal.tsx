@@ -57,7 +57,7 @@ export function RentalEnquiryModal({
   const [startDate, setStartDate] = useState(todayStr);
   const [returnDate, setReturnDate] = useState(defaultReturnStr);
   const [submitted, setSubmitted] = useState(false);
-  const cart = useCart();
+  const cart = { add: useCart((s) => s.add) };
   const router = useRouter();
 
   if (!open) return null;
@@ -102,7 +102,7 @@ export function RentalEnquiryModal({
   const validImages = p.images.length > 0 ? p.images.slice(0, 4) : [{ src: imageSrc, alt: p.name }];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/60 animate-in fade-in duration-200">
       <div className="relative flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-line px-5 py-4 sm:px-8">

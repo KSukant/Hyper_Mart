@@ -1,4 +1,5 @@
 'use client';
+import { useShallow } from "zustand/react/shallow";
 
 import React, { useState } from 'react';
 import {
@@ -20,16 +21,7 @@ import { MotionBanner } from '@/components/portal/MotionBanner';
 import { usePortalStore } from '@/store/portalStore';
 
 export default function TeamPerformancePage() {
-  const {
-    teamAgents,
-    selectedAgentId,
-    setSelectedAgentId,
-    rebalanceAgentWorkload,
-    setAgentStatus,
-    openConfirmation,
-    addToast,
-    searchQuery,
-  } = usePortalStore();
+  const { teamAgents, selectedAgentId, setSelectedAgentId, rebalanceAgentWorkload, setAgentStatus, openConfirmation, addToast, searchQuery } = usePortalStore(useShallow((s) => ({ teamAgents: s.teamAgents, selectedAgentId: s.selectedAgentId, setSelectedAgentId: s.setSelectedAgentId, rebalanceAgentWorkload: s.rebalanceAgentWorkload, setAgentStatus: s.setAgentStatus, openConfirmation: s.openConfirmation, addToast: s.addToast, searchQuery: s.searchQuery })));
 
   const [statusFilter, setStatusFilter] = useState<string>('All');
 

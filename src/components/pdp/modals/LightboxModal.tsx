@@ -38,7 +38,7 @@ export function LightboxModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-black/90 p-4 backdrop-blur-md animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex flex-col bg-black/90 p-4 animate-in fade-in duration-200">
       {/* Top Bar */}
       <div className="flex items-center justify-between text-white">
         <span className="text-sm font-semibold truncate max-w-md">
@@ -123,7 +123,7 @@ export function LightboxModal({
                 setIndex(i);
               }}
               className={`relative h-14 w-14 shrink-0 rounded-xl overflow-hidden border-2 transition ${
-                index === i ? "border-primary ring-2 ring-primary" : "border-white/20 opacity-60 hover:opacity-100"
+ index === i ? "border-primary ring-2 ring-primary" : "border-white/20 opacity-60 hover:opacity-100"
               }`}
             >
               <Image src={img.src} alt="" fill className="object-cover bg-white" />

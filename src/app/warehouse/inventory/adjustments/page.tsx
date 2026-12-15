@@ -1,4 +1,5 @@
 "use client";
+import { AdjustmentApprovalsPanel, IfCan } from "@/components/hub/HubPanels";
 
 import React, { useState } from "react";
 import Link from "next/link";
@@ -155,6 +156,7 @@ export default function StockAdjustmentsPage() {
   return (
     <WarehouseManagerShell pageNumber={12} title="Adjustments" currentPath="/warehouse/inventory/adjustments">
       <div className="space-y-6">
+        <IfCan perm="wh.adjust.approve"><AdjustmentApprovalsPanel /></IfCan>
         {/* Header matching page_12.png */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>

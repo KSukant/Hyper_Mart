@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from "zustand/react/shallow";
 
 import React, { useState } from "react";
 import Link from "next/link";
@@ -23,7 +24,7 @@ import { useWarehouseStore } from "@/store/warehouseStore";
 import { cn } from "@/lib/cn";
 
 export default function InventoryDashboardPage() {
-  const { activeFacility, switchFacility, availableFacilities } = useWarehouseStore();
+  const { activeFacility, switchFacility, availableFacilities } = useWarehouseStore(useShallow((s) => ({ activeFacility: s.activeFacility, switchFacility: s.switchFacility, availableFacilities: s.availableFacilities })));
   const [selectedCategory, setSelectedCategory] = useState("All Categories");
 
   return (

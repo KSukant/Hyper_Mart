@@ -1,4 +1,5 @@
 "use client";
+import { AuditLogPanel } from "@/components/hub/HubPanels";
 
 import React, { useState } from "react";
 import {
@@ -176,6 +177,7 @@ export default function AuditLogsPage() {
   return (
     <WarehouseManagerShell pageNumber={37} title="Audit Logs" currentPath="/warehouse/reports/audit-logs">
       <div className="space-y-4">
+        <AuditLogPanel title="Staff action log (live)" />
         {/* Top Header matching page_37.png */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>

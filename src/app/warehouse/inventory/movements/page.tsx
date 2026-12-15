@@ -365,8 +365,8 @@ export default function StockMovementsPage() {
             {/* Bin Rack Photo */}
             <div className="w-full h-28 rounded-xl overflow-hidden bg-gray-100 border border-gray-200">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/landing/portal-warehouse.jpg"
+              <img loading="lazy" decoding="async"
+                src="/landing/portal-warehouse.webp"
                 alt="Warehouse Rack"
                 className="w-full h-full object-cover"
               />

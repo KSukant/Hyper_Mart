@@ -1,4 +1,5 @@
 'use client';
+import { useShallow } from "zustand/react/shallow";
 
 import React, { useState } from 'react';
 import {
@@ -18,16 +19,7 @@ import { MotionBanner } from '@/components/portal/MotionBanner';
 import { usePortalStore } from '@/store/portalStore';
 
 export default function EscalationsPage() {
-  const {
-    escalationCases,
-    selectedEscalationId,
-    setSelectedEscalationId,
-    resolveEscalation,
-    reassignEscalation,
-    openConfirmation,
-    addToast,
-    searchQuery,
-  } = usePortalStore();
+  const { escalationCases, selectedEscalationId, setSelectedEscalationId, resolveEscalation, reassignEscalation, openConfirmation, addToast, searchQuery } = usePortalStore(useShallow((s) => ({ escalationCases: s.escalationCases, selectedEscalationId: s.selectedEscalationId, setSelectedEscalationId: s.setSelectedEscalationId, resolveEscalation: s.resolveEscalation, reassignEscalation: s.reassignEscalation, openConfirmation: s.openConfirmation, addToast: s.addToast, searchQuery: s.searchQuery })));
 
   const [teamFilter, setTeamFilter] = useState<string>('All');
 

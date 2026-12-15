@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from "zustand/react/shallow";
 import { useState } from "react";
 import { MapPin, LocateFixed, ChevronDown, CheckCircle2, AlertTriangle } from "lucide-react";
 import { useLocation } from "@/store";
@@ -7,7 +8,7 @@ import { Dialog, toast, inputCls, btn } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 
 export function PincodeForm({ onDone, compact }: { onDone?: () => void; compact?: boolean }) {
-  const { pincode, setPincode, recent } = useLocation();
+  const { pincode, setPincode, recent } = useLocation(useShallow((s) => ({ pincode: s.pincode, setPincode: s.setPincode, recent: s.recent })));
   const [val, setVal] = useState(pincode);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const check = (pin = val) => {
@@ -47,7 +48,7 @@ export function PincodeForm({ onDone, compact }: { onDone?: () => void; compact?
 
 export function LocationButton({ variant = "pill" }: { variant?: "pill" | "line" | "link" }) {
   const [open, setOpen] = useState(false);
-  const { pincode, cityId } = useLocation();
+  const { pincode, cityId } = useLocation(useShallow((s) => ({ pincode: s.pincode, cityId: s.cityId })));
   const city = getCity(cityId)?.name;
   return (
     <>

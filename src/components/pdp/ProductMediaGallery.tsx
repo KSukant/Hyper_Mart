@@ -7,7 +7,7 @@ import { ProductArt, getProductPhotoSrc } from "@/components/product/ProductArt"
 import { useDomainTheme } from "./DomainThemeProvider";
 import { useWish } from "@/store";
 import { toast } from "@/components/ui/primitives";
-import { LightboxModal } from "./modals/LightboxModal";
+import { LightboxModal } from "./modals/lazy";
 import { cn } from "@/lib/cn";
 
 interface ProductMediaGalleryProps {
@@ -22,8 +22,9 @@ export function ProductMediaGallery({
   isNew,
 }: ProductMediaGalleryProps) {
   const { theme } = useDomainTheme();
-  const wish = useWish();
-  const isWished = wish.ids.includes(product.id);
+  const isWishedSel = useWish((s) => s.ids.includes(product.id));
+  const toggleWish = useWish((s) => s.toggle);
+  const isWished = isWishedSel;
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const carouselRef = useRef<HTMLDivElement>(null);
@@ -39,15 +40,19 @@ export function ProductMediaGallery({
     { type: "video" as const, label: `${product.name} — Demonstration Video`, index: 0 },
   ];
 
+  // Read scroll at most once per frame; only update state when the slide changes.
+  const scrollRaf = useRef(0);
   const handleScroll = () => {
-    if (!carouselRef.current) return;
-    const scrollLeft = carouselRef.current.scrollLeft;
-    const width = carouselRef.current.clientWidth;
-    if (width > 0) {
-      const newIdx = Math.round(scrollLeft / width);
-      setSelectedIdx(newIdx);
-    }
+    if (scrollRaf.current) return;
+    scrollRaf.current = requestAnimationFrame(() => {
+      scrollRaf.current = 0;
+      const el = carouselRef.current;
+      if (!el || el.clientWidth <= 0) return;
+      const newIdx = Math.round(el.scrollLeft / el.clientWidth);
+      setSelectedIdx((cur) => (cur === newIdx ? cur : newIdx));
+    });
   };
+  useEffect(() => () => cancelAnimationFrame(scrollRaf.current), []);
 
   const scrollToIdx = (idx: number) => {
     setSelectedIdx(idx);
@@ -118,7 +123,7 @@ export function ProductMediaGallery({
             <button
               type="button"
               onClick={() => {
-                wish.toggle(product.id);
+                toggleWish(product.id);
                 toast(isWished ? "Removed from wishlist" : "Saved to wishlist");
               }}
               aria-label={isWished ? "Remove from wishlist" : "Add to wishlist"}
@@ -137,7 +142,7 @@ export function ProductMediaGallery({
                   src={primarySrc}
                   alt={`${product.name} — view ${selectedIdx + 1}`}
                   fill
-                  quality={95}
+                  quality={85}
                   priority
                   sizes="(max-width: 1180px) 50vw, 560px"
                   className="object-contain p-4 transition-transform duration-300 hover:scale-105"
@@ -189,7 +194,6 @@ export function ProductMediaGallery({
                     src={primarySrc}
                     alt={`${product.name} — view ${idx + 1}`}
                     fill
-                    priority={idx === 0}
                     sizes="100vw"
                     className="object-contain p-4"
                   />

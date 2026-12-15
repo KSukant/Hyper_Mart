@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from "zustand/react/shallow";
 
 import { type ReactNode } from "react";
 import { usePathname } from "next/navigation";
@@ -10,7 +11,7 @@ import { CheckCircle2, AlertTriangle, Info, XCircle, X } from "lucide-react";
 
 export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const { sidebarCollapsed, toasts, removeToast } = useAdminStore();
+  const { sidebarCollapsed, toasts, removeToast } = useAdminStore(useShallow((s) => ({ sidebarCollapsed: s.sidebarCollapsed, toasts: s.toasts, removeToast: s.removeToast })));
 
   // Route 1 (Login) has its own independent minimalist layout
   const isLoginPage = pathname === "/admin/login";

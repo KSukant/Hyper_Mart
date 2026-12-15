@@ -1,5 +1,6 @@
 import React from 'react';
 import { PortalShell } from '@/components/portal/PortalShell';
+import { PortalGate } from '@/components/hub/PortalGate';
 
 export const metadata = {
   title: 'HyperMart Operations Portal • Support, Finance & Governance',
@@ -7,5 +8,9 @@ export const metadata = {
 };
 
 export default function PortalLayout({ children }: { children: React.ReactNode }) {
-  return <PortalShell>{children}</PortalShell>;
+  return (
+    <PortalGate>
+      <PortalShell>{children}</PortalShell>
+    </PortalGate>
+  );
 }

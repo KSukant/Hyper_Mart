@@ -29,7 +29,8 @@ export function ProductCard({
   const now = useNow();
   const info = getPrice(product, cityId, isMember, now);
   const stock = getStock(product.id, warehouseId, variantKey);
-  const wish = useWish();
+  const isWishedSel = useWish((s) => s.ids.includes(product.id));
+  const toggleWish = useWish((s) => s.toggle);
   const promise = getDeliveryPromise(product, area, new Date(now));
 
   const fulfilmentText =
@@ -63,14 +64,14 @@ export function ProductCard({
       {/* Wishlist Button */}
       <button
         type="button"
-        aria-label={wish.ids.includes(product.id) ? "Remove from wishlist" : "Add to wishlist"}
-        onClick={() => wish.toggle(product.id)}
+        aria-label={isWishedSel ? "Remove from wishlist" : "Add to wishlist"}
+        onClick={() => toggleWish(product.id)}
         className="absolute right-2.5 top-2.5 z-10 grid h-8 w-8 place-items-center rounded-full bg-white/90 shadow border border-neutral-200 text-neutral-600 transition hover:scale-105 hover:text-black"
       >
         <Heart
           className={cn(
             "h-4 w-4",
-            wish.ids.includes(product.id) ? "fill-danger text-danger" : "text-neutral-500"
+            isWishedSel ? "fill-danger text-danger" : "text-neutral-500"
           )}
           strokeWidth={1.75}
         />

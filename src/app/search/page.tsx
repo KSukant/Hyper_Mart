@@ -28,13 +28,18 @@ function SearchView() {
   const set = (k: string, v: string | null) => { const n = new URLSearchParams(sp.toString()); if (v) n.set(k, v); else n.delete(k); router.replace(`/search?${n}`, { scroll: false }); };
   const tooShort = q.trim().length === 1;
   const { results, elsewhere } = useMemo(() => searchProducts(tooShort ? "" : q, warehouseId, { department: dept }), [q, warehouseId, dept, tooShort]);
-  const priceOf = (p: Product) => getPrice(p, cityId, isMember, now);
-  let list = results.filter((p) => (!brand || brandName(p) === brand) && (!price || PRICES.find((x) => x.v === price)!.t(priceOf(p).finalPrice))
-    && (!inStock || getStock(p.id, warehouseId).status !== "out") && (!memberOnly || priceOf(p).memberPrice !== undefined));
-  if (sort === "price_asc") list = [...list].sort((a, b) => priceOf(a).finalPrice - priceOf(b).finalPrice);
-  if (sort === "price_desc") list = [...list].sort((a, b) => priceOf(b).finalPrice - priceOf(a).finalPrice);
-  if (sort === "rating") list = [...list].sort((a, b) => b.rating - a.rating);
-  if (sort === "new") list = [...list].sort((a, b) => Number(!!b.isNew) - Number(!!a.isNew));
+  // Filter + sort only when an input changes; prices are computed once per product, not per comparison.
+  const list = useMemo(() => {
+    const price0 = new Map<string, ReturnType<typeof getPrice>>();
+    const priceOf = (p: Product) => { let v = price0.get(p.id); if (!v) { v = getPrice(p, cityId, isMember, now); price0.set(p.id, v); } return v; };
+    let out = results.filter((p) => (!brand || brandName(p) === brand) && (!price || PRICES.find((x) => x.v === price)!.t(priceOf(p).finalPrice))
+      && (!inStock || getStock(p.id, warehouseId).status !== "out") && (!memberOnly || priceOf(p).memberPrice !== undefined));
+    if (sort === "price_asc") out = [...out].sort((a, b) => priceOf(a).finalPrice - priceOf(b).finalPrice);
+    if (sort === "price_desc") out = [...out].sort((a, b) => priceOf(b).finalPrice - priceOf(a).finalPrice);
+    if (sort === "rating") out = [...out].sort((a, b) => b.rating - a.rating);
+    if (sort === "new") out = [...out].sort((a, b) => Number(!!b.isNew) - Number(!!a.isNew));
+    return out;
+  }, [results, brand, price, inStock, memberOnly, sort, cityId, isMember, now, warehouseId]);
   const brands = [...new Set(results.map(brandName))].sort();
 
   const filters = (

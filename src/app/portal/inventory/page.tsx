@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from "zustand/react/shallow";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -20,7 +21,7 @@ import { toast } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 
 export default function InventoryOverviewPage() {
-  const { activeFacility, setActiveFacility } = useAdminStore();
+  const { activeFacility, setActiveFacility } = useAdminStore(useShallow((s) => ({ activeFacility: s.activeFacility, setActiveFacility: s.setActiveFacility })));
   const [domainFilter, setDomainFilter] = useState("all");
   const [search, setSearch] = useState("");
 

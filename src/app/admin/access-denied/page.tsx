@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from "zustand/react/shallow";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -7,7 +8,7 @@ import { useAdminStore, ADMIN_USERS } from "@/store/adminStore";
 
 export default function AccessDeniedPage() {
   const router = useRouter();
-  const { currentUser, setCurrentUser } = useAdminStore();
+  const { currentUser, setCurrentUser } = useAdminStore(useShallow((s) => ({ currentUser: s.currentUser, setCurrentUser: s.setCurrentUser })));
 
   const handleSwitchToManager = () => {
     // Switch to Priya S. (Operations Manager) to unlock the portal
@@ -58,7 +59,7 @@ export default function AccessDeniedPage() {
           </button>
 
           <Link
-            href="/admin/login"
+            href="/login"
             className="flex h-10 w-full items-center justify-center gap-2 rounded-xl font-bold text-neutral-500 transition hover:text-danger hover:bg-danger/5 cursor-pointer"
           >
             <LogOut className="h-4 w-4" />

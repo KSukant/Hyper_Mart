@@ -1,4 +1,6 @@
 'use client';
+import { useShallow } from "zustand/react/shallow";
+import { DeliveryHubPanel } from "@/components/hub/HubPanels";
 
 import Link from 'next/link';
 import {
@@ -39,7 +41,7 @@ const URGENT_ICON_MAP = {
 // ── Dashboard Page ────────────────────────────────────────────
 
 export default function DeliveryDashboardPage() {
-  const { route, tasks, codSettlement, returns, partnerStatus } = useDeliveryStore();
+  const { route, tasks, codSettlement, returns, partnerStatus } = useDeliveryStore(useShallow((s) => ({ route: s.route, tasks: s.tasks, codSettlement: s.codSettlement, returns: s.returns, partnerStatus: s.partnerStatus })));
 
   const completed = tasks.filter((t) => t.status === 'delivered').length;
   const delayed = tasks.filter((t) => t.status === 'failed' || t.stepState === 'arrived').length;
@@ -50,6 +52,7 @@ export default function DeliveryDashboardPage() {
 
   return (
     <div className="space-y-5 pb-6">
+      <DeliveryHubPanel />
       {/* ── Row 1: Greeting + Context Cards ── */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto_auto_auto] gap-4 items-start">
         {/* Greeting */}

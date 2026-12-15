@@ -1,22 +1,6 @@
-import { notFound } from "next/navigation";
-import { WarehouseRoleLoginView } from "@/components/warehouse/WarehouseRoleLoginView";
-import { WAREHOUSE_ROLE_SLUGS, type WarehouseLoginSlug } from "@/lib/warehouseAuth";
+import { redirect } from "next/navigation";
 
-export function generateStaticParams() {
-  return WAREHOUSE_ROLE_SLUGS.map((role) => ({ role }));
+/** Old per-role warehouse login URL. All five warehouse roles now share /login/warehouse. */
+export default function WarehouseRoleLoginRedirect() {
+  redirect("/login/warehouse");
 }
-
-export const dynamicParams = false;
-
-export default async function WarehouseRoleLoginPage({
-  params,
-}: {
-  params: Promise<{ role: string }>;
-}) {
-  const { role } = await params;
-  if (!WAREHOUSE_ROLE_SLUGS.includes(role as WarehouseLoginSlug)) {
-    notFound();
-  }
-  return <WarehouseRoleLoginView roleSlug={role as WarehouseLoginSlug} />;
-}
-

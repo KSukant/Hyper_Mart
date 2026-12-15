@@ -14,7 +14,20 @@ export function CardRow({ heading, items, perView = { base: 2, sm: 3, lg: 4, xl:
     const calc = () => { const w = window.innerWidth; setView(w >= 1280 ? perView.xl : w >= 1024 ? perView.lg : w >= 640 ? perView.sm : perView.base); };
     calc(); window.addEventListener("resize", calc); return () => window.removeEventListener("resize", calc);
   }, [perView.base, perView.sm, perView.lg, perView.xl]);
-  const onScroll = () => { const el = ref.current; if (!el) return; const cardW = el.scrollWidth / Math.max(items.length, 1); setStart(Math.round(el.scrollLeft / cardW)); };
+  // Scroll is read at most once per frame, and state changes only when the first visible card does.
+  const raf = useRef(0);
+  const startRef = useRef(0);
+  const onScroll = () => {
+    if (raf.current) return;
+    raf.current = requestAnimationFrame(() => {
+      raf.current = 0;
+      const el = ref.current; if (!el) return;
+      const cardW = el.scrollWidth / Math.max(items.length, 1);
+      const next = Math.round(el.scrollLeft / cardW);
+      if (next !== startRef.current) { startRef.current = next; setStart(next); }
+    });
+  };
+  useEffect(() => () => cancelAnimationFrame(raf.current), []);
   const scroll = (dir: 1 | -1) => { const el = ref.current; if (!el) return; el.scrollBy({ left: dir * el.clientWidth, behavior: "smooth" }); };
   const many = items.length > view;
   const cardWidth = `calc((100% - ${(view - 1) * gap}px) / ${view})`;

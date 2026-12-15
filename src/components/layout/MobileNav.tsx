@@ -69,7 +69,7 @@ export function MobileNav({
   return (
     <nav
       aria-label="Mobile Bottom Navigation"
-      className="fixed bottom-0 inset-x-0 z-40 border-t border-line/80 bg-white/95 backdrop-blur-md shadow-lg lg:hidden"
+      className="fixed bottom-0 inset-x-0 z-40 border-t border-line/80 bg-white/95 shadow-lg lg:hidden"
       style={{
         paddingBottom: "env(safe-area-inset-bottom, 0px)",
       }}

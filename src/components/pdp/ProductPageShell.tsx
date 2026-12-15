@@ -42,29 +42,29 @@ import { ElectronicsProductCard } from "@/components/electronics/ElectronicsProd
 import { BeautyProductCard } from "@/components/beauty/BeautyProductCard";
 
 // Modals / Drawers
-import { FreshnessModal } from "./modals/FreshnessModal";
-import { QuantityAndWeighingModal } from "./modals/QuantityAndWeighingModal";
-import { ShelfLifeAndDeliveryModal } from "./modals/ShelfLifeAndDeliveryModal";
-import { SubstitutionPreferenceModal } from "./modals/SubstitutionPreferenceModal";
-import { SubscribeAndRepeatModal } from "./modals/SubscribeAndRepeatModal";
-import { FitAndFabricModal } from "./modals/FitAndFabricModal";
-import { AvailabilityMatrixModal } from "./modals/AvailabilityMatrixModal";
-import { RentalEnquiryModal } from "./modals/RentalEnquiryModal";
-import { BeautyTrustModal } from "./modals/BeautyTrustModal";
-import { IngredientsAndSafetyModal } from "./modals/IngredientsAndSafetyModal";
-import { ShadeAndSuitabilityModal } from "./modals/ShadeAndSuitabilityModal";
-import { SampleOrFullSizeModal } from "./modals/SampleOrFullSizeModal";
-import { BeautyRoutineModal } from "./modals/BeautyRoutineModal";
-import { BatchAndExpiryModal } from "./modals/BatchAndExpiryModal";
-import { BeautyDeliveryModal } from "./modals/BeautyDeliveryModal";
-import { SuitabilityModal } from "./modals/SuitabilityModal";
-import { CompatibilityModal } from "./modals/CompatibilityModal";
-import { HomeFitModal } from "./modals/HomeFitModal";
-import { WarrantyModal } from "./modals/WarrantyModal";
-import { RepairAndExchangeModal } from "./modals/RepairAndExchangeModal";
-import { DeviceExchangePrepModal } from "./modals/DeviceExchangePrepModal";
-import { ProductOwnershipModal } from "./modals/ProductOwnershipModal";
-import { CompareDevicesModal } from "./modals/CompareDevicesModal";
+import { FreshnessModal } from "./modals/lazy";
+import { QuantityAndWeighingModal } from "./modals/lazy";
+import { ShelfLifeAndDeliveryModal } from "./modals/lazy";
+import { SubstitutionPreferenceModal } from "./modals/lazy";
+import { SubscribeAndRepeatModal } from "./modals/lazy";
+import { FitAndFabricModal } from "./modals/lazy";
+import { AvailabilityMatrixModal } from "./modals/lazy";
+import { RentalEnquiryModal } from "./modals/lazy";
+import { BeautyTrustModal } from "./modals/lazy";
+import { IngredientsAndSafetyModal } from "./modals/lazy";
+import { ShadeAndSuitabilityModal } from "./modals/lazy";
+import { SampleOrFullSizeModal } from "./modals/lazy";
+import { BeautyRoutineModal } from "./modals/lazy";
+import { BatchAndExpiryModal } from "./modals/lazy";
+import { BeautyDeliveryModal } from "./modals/lazy";
+import { SuitabilityModal } from "./modals/lazy";
+import { CompatibilityModal } from "./modals/lazy";
+import { HomeFitModal } from "./modals/lazy";
+import { WarrantyModal } from "./modals/lazy";
+import { RepairAndExchangeModal } from "./modals/lazy";
+import { DeviceExchangePrepModal } from "./modals/lazy";
+import { ProductOwnershipModal } from "./modals/lazy";
+import { CompareDevicesModal } from "./modals/lazy";
 
 import {
   getCategory,
@@ -269,7 +269,7 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
         {/* ──────────────── BREADCRUMB & DOMAIN STRIP ──────────────── */}
         <nav
           aria-label="Breadcrumb"
-          className="border-b bg-white/95 backdrop-blur-xs"
+          className="border-b bg-white/95"
           style={{ borderColor: theme.cardBorder }}
         >
           <div className="mx-auto flex max-w-[1320px] items-center justify-between gap-3 px-4 sm:px-6 py-2.5 sm:py-3">

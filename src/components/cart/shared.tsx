@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from "zustand/react/shallow";
 import Link from "next/link";
 import { Truck, AlertTriangle, BadgePercent } from "lucide-react";
 import type { CartItem, Product } from "@/types";
@@ -13,7 +14,7 @@ import { useNow, useShopper } from "@/lib/hooks";
 import { cn } from "@/lib/cn";
 
 export function useCartView() {
-  const { items } = useCart();
+  const items = useCart((s) => s.items);
   const { warehouseId, cityId, isMember, area, city } = useShopper();
   const now = useNow();
   const lines = items.map((it) => {
@@ -77,7 +78,7 @@ export function Summary({ charges, isMember, cta, extra }: { charges: ReturnType
 function Row({ k, v, green }: { k: string; v: string; green?: boolean }) { return <div className="flex justify-between"><dt className="text-muted">{k}</dt><dd className={cn("font-semibold tabular", green && "text-primary")}>{v}</dd></div>; }
 
 export function SavedList({ onMove }: { onMove?: (k: string) => void }) {
-  const { saved, moveToCart } = useCart();
+  const { saved, moveToCart } = useCart(useShallow((s) => ({ saved: s.saved, moveToCart: s.moveToCart })));
   return (
     <section className="mt-6 rounded-3xl bg-white p-5 shadow-card">
       <h2 className="mb-3 font-extrabold">Saved for later ({saved.length})</h2>

@@ -9,7 +9,7 @@ const VIEWPORTS = [
 for (const vp of VIEWPORTS) {
   test(`Shop by department section on ${vp.name} (${vp.width}x${vp.height})`, async ({ page }) => {
     await page.setViewportSize({ width: vp.width, height: vp.height });
-    await page.goto("/", { waitUntil: "networkidle" });
+    await page.goto("/shop", { waitUntil: "networkidle" });
 
     const section = page.locator("#departments");
     await expect(section).toBeVisible();

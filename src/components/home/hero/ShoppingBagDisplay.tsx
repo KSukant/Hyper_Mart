@@ -177,10 +177,10 @@ export function ShoppingBagDisplay() {
 
             <div className="relative w-full h-full z-10">
               <Image
-                src="/hero-bag-ultra-hd.png"
+                src="/hero-bag-ultra-hd.webp"
                 alt="HyperMart 3D Shopping Bag with 4 Illuminated Collections"
                 fill
-                quality={100}
+                quality={85}
                 priority
                 className="object-contain object-center drop-shadow-[0_20px_45px_rgba(6,67,27,0.18)]"
                 sizes="(max-width: 1024px) 95vw, 840px"

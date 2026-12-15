@@ -119,7 +119,7 @@ export function EcosystemStatsCarousel({ className = "" }: EcosystemStatsCarouse
 
   return (
     <div
-      className={`relative z-10 w-full max-w-md rounded-2xl bg-gradient-to-b from-[#0A3821]/95 via-[#062817]/95 to-[#031B0F]/95 backdrop-blur-xl border-t border-white/25 border-x border-white/15 border-b border-black/40 p-3.5 sm:p-4 text-white shadow-[0_20px_50px_rgba(0,0,0,0.5),0_0_0_1px_rgba(255,255,255,0.06)_inset] space-y-2.5 transition-all duration-300 hover:border-white/30 overflow-hidden ${className}`}
+      className={`relative z-10 w-full max-w-md rounded-2xl bg-gradient-to-b from-[#0A3821]/95 via-[#062817]/95 to-[#031B0F]/95 border-t border-white/25 border-x border-white/15 border-b border-black/40 p-3.5 sm:p-4 text-white shadow-[0_20px_50px_rgba(0,0,0,0.5),0_0_0_1px_rgba(255,255,255,0.06)_inset] space-y-2.5 transition-all duration-300 hover:border-white/30 overflow-hidden ${className}`}
       role="region"
       aria-label="HyperMart Ecosystem Highlights"
     >
@@ -173,19 +173,20 @@ export function EcosystemStatsCarousel({ className = "" }: EcosystemStatsCarouse
               aria-selected={isActive}
               aria-label={`Show slide ${index + 1}: ${slide.message}`}
               className={`relative h-1.5 rounded-full overflow-hidden transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#22C55E] ${
-                isActive ? "w-8 bg-black/40 border border-white/20" : "w-3.5 bg-white/25 hover:bg-white/45 cursor-pointer"
+ isActive ? "w-8 bg-black/40 border border-white/20" : "w-3.5 bg-white/25 hover:bg-white/45 cursor-pointer"
               }`}
             >
               {isActive && (
                 <motion.span
                   key={`progress-${currentIndex}`}
-                  initial={{ width: "0%" }}
-                  animate={{ width: "100%" }}
+                  initial={{ scaleX: 0 }}
+                  animate={{ scaleX: 1 }}
+                  style={{ transformOrigin: "left center" }}
                   transition={{
                     duration: AUTOPLAY_INTERVAL / 1000,
                     ease: "linear",
                   }}
-                  className="absolute inset-y-0 left-0 bg-gradient-to-r from-[#22C55E] to-[#4ADE80] rounded-full shadow-[0_0_8px_#4ADE80]"
+                  className="absolute inset-0 bg-gradient-to-r from-[#22C55E] to-[#4ADE80] rounded-full shadow-[0_0_8px_#4ADE80]"
                 />
               )}
             </button>
@@ -225,7 +226,7 @@ export function EcosystemStatsCarousel({ className = "" }: EcosystemStatsCarouse
                     <div className="w-5 h-5 rounded-md bg-[#22C55E]/15 border border-[#22C55E]/30 flex items-center justify-center text-[#4ADE80] flex-shrink-0">
                       <Icon
                         className={`w-3 h-3 ${
-                          stat.fillIcon ? "fill-[#4ADE80]" : ""
+ stat.fillIcon ? "fill-[#4ADE80]" : ""
                         }`}
                       />
                     </div>

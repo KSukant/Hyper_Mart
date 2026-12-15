@@ -1,0 +1,220 @@
+"use client";
+import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ArrowRight, KeyRound, Loader2, UserRound } from "lucide-react";
+import { Logo } from "@/components/layout/Logo";
+import {
+  DEMO_WAREHOUSE,
+  PORTALS,
+  PORTAL_IDS,
+  ROLES,
+  STAFF_PIN,
+  findStaff,
+  loginPath,
+  safeNext,
+  staffList,
+  type StaffPortal,
+} from "@/lib/staff";
+import { useStaffSession } from "@/store/staffSession";
+import { useHub } from "@/store/hub";
+import { useStaffReady } from "@/store/staffBoot";
+
+export function StaffLoginView({ portal }: { portal: StaffPortal }) {
+  const info = PORTALS[portal];
+  const router = useRouter();
+  const params = useSearchParams();
+  const next = params.get("next");
+  const ready = useStaffReady();
+  const overrides = useStaffSession((s) => s.overrides);
+  const notice = useStaffSession((s) => s.notice);
+  const existing = useStaffSession((s) => s.sessions[portal]);
+  const signIn = useStaffSession((s) => s.signIn);
+  const clearNotice = useStaffSession((s) => s.clearNotice);
+
+  const [employeeId, setEmployeeId] = useState("");
+  const [pin, setPin] = useState("");
+  const [error, setError] = useState<{ text: string; portal?: StaffPortal } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  // Already signed in to this portal: go straight on.
+  useEffect(() => {
+    if (!ready || !existing || busy) return;
+    const staff = findStaff(existing.employeeId, overrides);
+    if (staff?.active && ROLES[staff.role].portal === portal) {
+      router.replace(safeNext(staff.role, next) ?? ROLES[staff.role].home);
+    }
+  }, [ready, existing, overrides, portal, next, router, busy]);
+
+  const accounts = staffList(overrides).filter((s) => ROLES[s.role].portal === portal);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    const res = signIn(portal, employeeId, pin, next);
+    if (!res.ok) {
+      setError({ text: res.error, portal: res.portal });
+      return;
+    }
+    setBusy(true);
+    useHub.getState().logSignIn(res.staff, "Signed in");
+    router.replace(res.redirect);
+  };
+
+  const shownNotice = notice && notice.portal === portal ? notice.message : null;
+
+  return (
+    <div className="min-h-screen bg-[#F5F7F6] px-4 py-8 sm:py-12" style={{ ["--portal" as string]: info.color }}>
+      <div className="mx-auto w-full max-w-4xl">
+        <div className="mb-6 flex items-center justify-between">
+          <Logo size="sm" variant="compact" href="/" />
+          <Link href="/login" className="text-xs font-semibold text-gray-600 hover:text-gray-900">
+            Choose another portal
+          </Link>
+        </div>
+
+        <div className="grid overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm md:grid-cols-[1fr_1.1fr]">
+          <div className="p-6 sm:p-8">
+            <span
+              className="inline-flex items-center rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-wider text-white"
+              style={{ backgroundColor: info.color }}
+            >
+              {info.label} portal
+            </span>
+            <h1 className="mt-3 text-2xl font-black tracking-tight text-gray-900">Sign in to {info.label}</h1>
+            <p className="mt-1 text-sm text-gray-600">{info.tagline}</p>
+
+            <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
+              <label className="block">
+                <span className="text-xs font-bold text-gray-700">Employee ID</span>
+                <span className="relative mt-1 block">
+                  <UserRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden />
+                  <input
+                    name="employeeId"
+                    autoComplete="username"
+                    autoCapitalize="characters"
+                    spellCheck={false}
+                    required
+                    value={employeeId}
+                    onChange={(e) => setEmployeeId(e.target.value)}
+                    placeholder="e.g. WH-401"
+                    className="h-12 w-full rounded-xl border border-gray-300 pl-9 pr-3 text-sm font-semibold uppercase tracking-wide outline-none focus:border-[var(--portal)] focus:ring-2 focus:ring-[var(--portal)]/30"
+                  />
+                </span>
+              </label>
+              <label className="block">
+                <span className="text-xs font-bold text-gray-700">PIN</span>
+                <span className="relative mt-1 block">
+                  <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden />
+                  <input
+                    name="pin"
+                    type="password"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    maxLength={4}
+                    autoComplete="current-password"
+                    required
+                    value={pin}
+                    onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                    placeholder="4 digits"
+                    className="h-12 w-full rounded-xl border border-gray-300 pl-9 pr-3 text-sm font-semibold tracking-[0.4em] outline-none focus:border-[var(--portal)] focus:ring-2 focus:ring-[var(--portal)]/30"
+                  />
+                </span>
+              </label>
+              <button
+                type="submit"
+                disabled={busy}
+                className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold text-white transition active:scale-[0.99] disabled:opacity-70"
+                style={{ backgroundColor: info.color }}
+              >
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <ArrowRight className="h-4 w-4" aria-hidden />}
+                Sign in
+              </button>
+
+              <div aria-live="polite" className="min-h-[1.25rem]">
+                {(error || shownNotice) && (
+                  <p role="alert" data-testid="login-error" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">
+                    {error?.text ?? shownNotice}
+                    {error?.portal && (
+                      <>
+                        {" "}
+                        <Link href={loginPath(error.portal, undefined)} onClick={clearNotice} className="underline">
+                          Go to the {PORTALS[error.portal].label} login
+                        </Link>
+                      </>
+                    )}
+                  </p>
+                )}
+              </div>
+            </form>
+          </div>
+
+          <div className="border-t border-gray-200 p-6 sm:p-8 md:border-l md:border-t-0" style={{ backgroundColor: info.tint }}>
+            <h2 className="text-sm font-black text-gray-900">Demo accounts</h2>
+            <p className="mt-0.5 text-xs text-gray-600">
+              Click one to fill the form. Every PIN is {STAFF_PIN}.
+              {portal === "warehouse" && ` All staff work at ${DEMO_WAREHOUSE.name} (${DEMO_WAREHOUSE.id}).`}
+            </p>
+            <ul className="mt-4 space-y-2" data-testid="demo-accounts">
+              {accounts.map((a) => (
+                <li key={a.employeeId}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEmployeeId(a.employeeId);
+                      setPin(STAFF_PIN);
+                      setError(null);
+                      clearNotice();
+                    }}
+                    className="flex w-full items-center justify-between gap-3 rounded-xl border border-black/5 bg-white px-3 py-2.5 text-left transition hover:border-[var(--portal)]"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-bold text-gray-900">{a.name}</span>
+                      <span className="block truncate text-xs text-gray-600">{ROLES[a.role].label}</span>
+                    </span>
+                    <span className="flex flex-shrink-0 flex-col items-end">
+                      <span className="font-mono text-xs font-bold text-gray-700">{a.employeeId}</span>
+                      {!a.active && <span className="text-[10px] font-bold uppercase text-rose-600">Switched off</span>}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function PortalChooser({ unknown }: { unknown?: string }) {
+  return (
+    <div className="min-h-screen bg-[#F5F7F6] px-4 py-10">
+      <div className="mx-auto max-w-3xl">
+        <Logo size="sm" variant="compact" href="/" />
+        <h1 className="mt-6 text-2xl font-black text-gray-900">Choose your portal</h1>
+        {unknown && <p className="mt-1 text-sm text-rose-700">There is no portal called “{unknown}”.</p>}
+        <p className="mt-1 text-sm text-gray-600">Each portal has its own sign-in. Shoppers don&apos;t need one.</p>
+        <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+          {PORTAL_IDS.map((id) => {
+            const p = PORTALS[id];
+            return (
+              <li key={id}>
+                <Link
+                  href={`/login/${id}`}
+                  className="flex h-full items-start gap-3 rounded-2xl border border-gray-200 bg-white p-4 transition hover:border-gray-400"
+                >
+                  <span className="mt-1 h-3 w-3 flex-shrink-0 rounded-full" style={{ backgroundColor: p.color }} aria-hidden />
+                  <span>
+                    <span className="block text-sm font-black text-gray-900">{p.label}</span>
+                    <span className="block text-xs text-gray-600">{p.tagline}</span>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
+  );
+}

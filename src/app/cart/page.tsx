@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from "zustand/react/shallow";
 
 import Link from "next/link";
 import { useState, Suspense, useEffect } from "react";
@@ -27,23 +28,23 @@ import { CartCheckoutSidebar } from "@/components/cart/CartCheckoutSidebar";
 import { cn } from "@/lib/cn";
 
 // Domain Modals for In-Cart Editing
-import { FreshnessModal } from "@/components/pdp/modals/FreshnessModal";
-import { QuantityAndWeighingModal } from "@/components/pdp/modals/QuantityAndWeighingModal";
-import { ShelfLifeAndDeliveryModal } from "@/components/pdp/modals/ShelfLifeAndDeliveryModal";
-import { SubstitutionPreferenceModal } from "@/components/pdp/modals/SubstitutionPreferenceModal";
-import { SubscribeAndRepeatModal } from "@/components/pdp/modals/SubscribeAndRepeatModal";
-import { AvailabilityMatrixModal } from "@/components/pdp/modals/AvailabilityMatrixModal";
-import { FitAndFabricModal } from "@/components/pdp/modals/FitAndFabricModal";
-import { EditSizeModal } from "@/components/pdp/modals/EditSizeModal";
-import { RentalEnquiryModal } from "@/components/pdp/modals/RentalEnquiryModal";
-import { ShadeAndSuitabilityModal } from "@/components/pdp/modals/ShadeAndSuitabilityModal";
-import { SampleOrFullSizeModal } from "@/components/pdp/modals/SampleOrFullSizeModal";
-import { IngredientsAndSafetyModal } from "@/components/pdp/modals/IngredientsAndSafetyModal";
-import { BatchAndExpiryModal } from "@/components/pdp/modals/BatchAndExpiryModal";
-import { SuitabilityModal } from "@/components/pdp/modals/SuitabilityModal";
-import { CompatibilityModal } from "@/components/pdp/modals/CompatibilityModal";
-import { HomeFitModal } from "@/components/pdp/modals/HomeFitModal";
-import { WarrantyModal } from "@/components/pdp/modals/WarrantyModal";
+import { FreshnessModal } from "@/components/pdp/modals/lazy";
+import { QuantityAndWeighingModal } from "@/components/pdp/modals/lazy";
+import { ShelfLifeAndDeliveryModal } from "@/components/pdp/modals/lazy";
+import { SubstitutionPreferenceModal } from "@/components/pdp/modals/lazy";
+import { SubscribeAndRepeatModal } from "@/components/pdp/modals/lazy";
+import { AvailabilityMatrixModal } from "@/components/pdp/modals/lazy";
+import { FitAndFabricModal } from "@/components/pdp/modals/lazy";
+import { EditSizeModal } from "@/components/pdp/modals/lazy";
+import { RentalEnquiryModal } from "@/components/pdp/modals/lazy";
+import { ShadeAndSuitabilityModal } from "@/components/pdp/modals/lazy";
+import { SampleOrFullSizeModal } from "@/components/pdp/modals/lazy";
+import { IngredientsAndSafetyModal } from "@/components/pdp/modals/lazy";
+import { BatchAndExpiryModal } from "@/components/pdp/modals/lazy";
+import { SuitabilityModal } from "@/components/pdp/modals/lazy";
+import { CompatibilityModal } from "@/components/pdp/modals/lazy";
+import { HomeFitModal } from "@/components/pdp/modals/lazy";
+import { WarrantyModal } from "@/components/pdp/modals/lazy";
 import type { PdpSelection } from "@/components/pdp/types";
 
 export default function CartPage() {
@@ -65,7 +66,7 @@ function CartPageContent() {
   const domainParam = searchParams?.get("domain");
 
   const { lines, valid, charges, city } = useCartView();
-  const { setQty, remove, update, saveForLater, saved, moveToCart } = useCart();
+  const { setQty, remove, update, saveForLater, saved, moveToCart } = useCart(useShallow((s) => ({ setQty: s.setQty, remove: s.remove, update: s.update, saveForLater: s.saveForLater, saved: s.saved, moveToCart: s.moveToCart })));
 
   // Active domain filter tab: "all" | "food" | "fashion" | "beauty" | "electronics"
   const [activeDomain, setActiveDomain] = useState<"all" | "food" | "fashion" | "beauty" | "electronics">(
@@ -659,7 +660,7 @@ function CartPageContent() {
 
       {/* Mobile Sticky Checkout Action Bar (< 1024px) */}
       <div
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-line/80 bg-white/95 px-4 py-3 shadow-2xl backdrop-blur-md lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-line/80 bg-white/95 px-4 py-3 shadow-2xl lg:hidden"
         style={{
           paddingBottom: "max(0.75rem, env(safe-area-inset-bottom, 12px))",
         }}

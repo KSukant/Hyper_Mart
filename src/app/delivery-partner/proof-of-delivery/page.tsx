@@ -6,7 +6,7 @@ import { useDeliveryStore } from '@/store/deliveryStore';
 
 export default function ProofOfDeliveryIndexPage() {
   const router = useRouter();
-  const { tasks } = useDeliveryStore();
+  const tasks = useDeliveryStore((s) => s.tasks);
 
   useEffect(() => {
     // Look for task currently at 'proof' step or active

@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { jsonStorage, throttledLocalStorage } from "./persistStorage";
 
 export interface AdminUser {
   id: string;
@@ -222,6 +223,9 @@ export const useAdminStore = create<AdminState>()(
     }),
     {
       name: "hypermart-admin-store",
+      // Toasts are UI-only: don't write them to localStorage. Writes are batched.
+      storage: jsonStorage(throttledLocalStorage(250)),
+      partialize: ({ toasts: _toasts, ...rest }) => rest,
     }
   )
 );

@@ -1,4 +1,5 @@
 'use client';
+import { useShallow } from "zustand/react/shallow";
 
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -22,7 +23,7 @@ import {
 import { useAdminStore } from '@/store/adminStore';
 
 export default function FulfilmentControlTowerPage() {
-  const { currentFacility, setFacility, addToast } = useAdminStore();
+  const { currentFacility, setFacility, addToast } = useAdminStore(useShallow((s) => ({ currentFacility: s.currentFacility, setFacility: s.setFacility, addToast: s.addToast })));
   const [selectedHub, setSelectedHub] = useState<string>('all');
   const [isRefreshing, setIsRefreshing] = useState(false);
 

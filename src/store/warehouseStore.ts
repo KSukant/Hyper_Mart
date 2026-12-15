@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { jsonStorage, throttledLocalStorage } from "./persistStorage";
 import type {
   WarehouseFacility,
   WarehouseUser,
@@ -668,6 +669,8 @@ export const useWarehouseStore = create<WarehouseState>()(
     }),
     {
       name: "hypermart-warehouse-store",
+      // Large mock dataset: batch writes so rapid scans/ticks cost one write.
+      storage: jsonStorage(throttledLocalStorage(250)),
     }
   )
 );

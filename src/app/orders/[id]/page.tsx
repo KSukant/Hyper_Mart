@@ -58,11 +58,11 @@ import { getPrice } from "@/lib/pricing";
 import { formatDay, formatINR, formatTime, addDays, isoDay } from "@/lib/format";
 import { orderChangeRules, returnPolicies } from "@/mocks";
 import { cn } from "@/lib/cn";
-import { QualityComplaintModal } from "@/components/pdp/modals/QualityComplaintModal";
-import { EditSizeModal } from "@/components/pdp/modals/EditSizeModal";
-import { WarrantyModal } from "@/components/pdp/modals/WarrantyModal";
-import { CompatibilityModal } from "@/components/pdp/modals/CompatibilityModal";
-import { HomeFitModal } from "@/components/pdp/modals/HomeFitModal";
+import { QualityComplaintModal } from "@/components/pdp/modals/lazy";
+import { EditSizeModal } from "@/components/pdp/modals/lazy";
+import { WarrantyModal } from "@/components/pdp/modals/lazy";
+import { CompatibilityModal } from "@/components/pdp/modals/lazy";
+import { HomeFitModal } from "@/components/pdp/modals/lazy";
 
 const FLOW: OrderStatus[] = [
   "placed",
@@ -73,11 +73,33 @@ const FLOW: OrderStatus[] = [
   "delivered",
 ];
 
+/**
+ * Looks the order up first. Placed orders arrive from localStorage after the first
+ * render, so the full view (which has many hooks) mounts only once the order exists.
+ */
 function OrderView() {
+  const { id } = useParams<{ id: string }>();
+  const orders = useAllOrders();
+  const found = orders.some((o) => o.id === id);
+  if (!found) {
+    return (
+      <TaskPage>
+        <EmptyState
+          icon={<Package className="h-7 w-7" />}
+          title="We couldn't find that order"
+          action={<LinkButton href="/orders">My orders</LinkButton>}
+        />
+      </TaskPage>
+    );
+  }
+  return <OrderDetail key={id} />;
+}
+
+function OrderDetail() {
   const { id } = useParams<{ id: string }>();
   const sp = useSearchParams();
   const orders = useAllOrders();
-  const { updateOrder } = useOrders();
+  const updateOrder = useOrders((s) => s.updateOrder);
   const [demoPatch, setDemoPatch] = useState<Partial<PlacedOrder>>({});
   const found = orders.find((o) => o.id === id);
 

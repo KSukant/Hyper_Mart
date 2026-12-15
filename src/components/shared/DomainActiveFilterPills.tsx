@@ -2,6 +2,8 @@
 
 import React from "react";
 import { X } from "lucide-react";
+import type { Department } from "@/types";
+import { DOMAIN_COLOR_SETS } from "@/lib/domainThemes";
 
 export interface DomainFilterPill {
   key: string;
@@ -9,47 +11,39 @@ export interface DomainFilterPill {
 }
 
 interface DomainActiveFilterPillsProps {
+  domain: Department;
   pills: DomainFilterPill[];
   onRemove: (key: string) => void;
   onClearAll: () => void;
-  pillClassName?: string;
 }
 
-export function DomainActiveFilterPills({
-  pills,
-  onRemove,
-  onClearAll,
-  pillClassName = "bg-[#E4F3DC] text-[#0B5132] border-[#D4E8CD]",
-}: DomainActiveFilterPillsProps) {
+/** Removable pills for every active filter, plus "Clear all". */
+export function DomainActiveFilterPills({ domain, pills, onRemove, onClearAll }: DomainActiveFilterPillsProps) {
+  const palette = DOMAIN_COLOR_SETS[domain];
   if (pills.length === 0) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-2 py-1">
-      <span className="text-xs font-bold text-[#64756A]">Active filters:</span>
+    <div className="flex flex-wrap items-center gap-1.5">
       {pills.map((p) => (
-        <span
+        <button
           key={p.key}
-          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${pillClassName}`}
+          type="button"
+          onClick={() => onRemove(p.key)}
+          aria-label={`Remove ${p.label} filter`}
+          className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border pl-3 pr-2 text-xs font-bold transition hover:shadow-xs"
+          style={{ backgroundColor: palette.cardBg, borderColor: palette.cardBorder, color: palette.primary }}
         >
           <span>{p.label}</span>
-          <button
-            type="button"
-            onClick={() => onRemove(p.key)}
-            aria-label={`Remove ${p.label} filter`}
-            className="grid h-4 w-4 place-items-center rounded-full hover:bg-black/10 transition cursor-pointer"
-          >
-            <X className="h-3 w-3" />
-          </button>
-        </span>
+          <X className="h-3.5 w-3.5" />
+        </button>
       ))}
       <button
         type="button"
         onClick={onClearAll}
-        className="text-xs font-bold text-rose-700 hover:underline pl-1 cursor-pointer"
+        className="min-h-9 cursor-pointer px-2 text-xs font-bold text-rose-700 hover:underline"
       >
-        Clear all ({pills.length})
+        Clear all
       </button>
     </div>
   );
 }
-

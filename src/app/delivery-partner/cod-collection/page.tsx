@@ -1,4 +1,5 @@
 'use client';
+import { useShallow } from "zustand/react/shallow";
 
 import React, { useState, useMemo, useRef } from 'react';
 import Link from 'next/link';
@@ -25,7 +26,7 @@ import { useDeliveryStore } from '@/store/deliveryStore';
 import { cn } from '@/lib/cn';
 
 export default function CodCollectionPage() {
-  const { codSettlement, codActualCash, setCodActualCash, confirmCodHandover } = useDeliveryStore();
+  const { codSettlement, codActualCash, setCodActualCash, confirmCodHandover } = useDeliveryStore(useShallow((s) => ({ codSettlement: s.codSettlement, codActualCash: s.codActualCash, setCodActualCash: s.setCodActualCash, confirmCodHandover: s.confirmCodHandover })));
 
   const [search, setSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -419,7 +420,7 @@ export default function CodCollectionPage() {
 
                 {signatureData ? (
                   <div className="h-20 rounded-xl border border-gray-200 bg-gray-50 p-1 flex items-center justify-center">
-                    <img src={signatureData} alt="Signature" className="max-h-full object-contain" />
+                    <img loading="lazy" decoding="async" src={signatureData} alt="Signature" className="max-h-full object-contain" />
                   </div>
                 ) : (
                   <button
@@ -453,7 +454,7 @@ export default function CodCollectionPage() {
 
       {/* ── Signature Modal ── */}
       {isSignModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="bg-white rounded-3xl border border-gray-200 max-w-md w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="font-display font-bold text-base text-gray-900">Partner Cash Sign-off</h3>
@@ -511,7 +512,7 @@ export default function CodCollectionPage() {
 
       {/* ── Receipt View Modal ── */}
       {selectedReceipt && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="bg-white rounded-3xl border border-gray-200 max-w-sm w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="font-display font-bold text-base text-gray-900">Receipt • Order {selectedReceipt}</h3>

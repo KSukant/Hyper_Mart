@@ -1,4 +1,5 @@
 'use client';
+import { useShallow } from "zustand/react/shallow";
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
@@ -26,7 +27,7 @@ import { ADMIN_ORDERS, AdminOrder } from '@/mocks/adminData';
 import { useAdminStore } from '@/store/adminStore';
 
 export default function AdminOrdersPage() {
-  const { addToast, currentFacility } = useAdminStore();
+  const { addToast, currentFacility } = useAdminStore(useShallow((s) => ({ addToast: s.addToast, currentFacility: s.currentFacility })));
   const [orders, setOrders] = useState<AdminOrder[]>(ADMIN_ORDERS);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedStage, setSelectedStage] = useState<string>('all');

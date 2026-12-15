@@ -277,9 +277,8 @@ export function RewardsPanel({
               alt="HyperMart Rewards 3D Membership and Gift Showcase"
               width={241}
               height={344}
-              quality={100}
+              quality={80}
               className="w-full h-auto object-contain drop-shadow-[0_12px_28px_rgba(0,0,0,0.38)]"
-              priority
             />
           </motion.div>
         </motion.div>

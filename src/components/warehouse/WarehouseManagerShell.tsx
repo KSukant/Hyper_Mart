@@ -6,7 +6,9 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
-import { WarehouseRoleLoginView } from "./WarehouseRoleLoginView";
+import { useGateStaff } from "@/components/hub/StaffGate";
+import { StaffUserChip } from "@/components/hub/StaffUserChip";
+import { canOpen } from "@/lib/staff";
 import {
   LayoutDashboard,
   Boxes,
@@ -225,25 +227,22 @@ export function WarehouseManagerShell({
     }));
   };
 
-  const {
-    activeFacility,
-    currentUser,
-    authenticatedRole,
-    availableFacilities,
-    switchFacility,
-    logoutWarehouse,
-  } = useWarehouseStore();
+  const activeFacility = useWarehouseStore((s) => s.activeFacility);
+  const availableFacilities = useWarehouseStore((s) => s.availableFacilities);
+  const switchFacility = useWarehouseStore((s) => s.switchFacility);
 
-  const isCourierRoute = Boolean(pathname?.startsWith("/warehouse/courier"));
-  const isAllowedManagerOrCourier = isCourierRoute
-    ? authenticatedRole === "courier_operator" ||
-      authenticatedRole === "manager" ||
-      authenticatedRole === "supervisor"
-    : authenticatedRole === "manager" || authenticatedRole === "supervisor";
-
-  if (mounted && !isAllowedManagerOrCourier) {
-    return <WarehouseRoleLoginView roleSlug={isCourierRoute ? "courier" : "manager"} inlineGate />;
-  }
+  // Access is decided by <StaffGate> in app/warehouse/layout.tsx; here we only
+  // hide the links this role may not open.
+  const gate = useGateStaff();
+  const role = gate?.staff.role;
+  const navSections = NAV_SECTIONS.flatMap((section) => {
+    if (!role) return [section];
+    if (section.subItems) {
+      const subItems = section.subItems.filter((sub) => canOpen(role, sub.href));
+      return subItems.length ? [{ ...section, subItems }] : [];
+    }
+    return section.href && canOpen(role, section.href) ? [section] : [];
+  });
 
   return (
     <div className="h-screen w-full overflow-hidden bg-[#F0F2F5] text-[#17231E] flex font-sans">
@@ -275,7 +274,7 @@ export function WarehouseManagerShell({
 
         {/* Scrollable Accordion Navigation List */}
         <div className="flex-1 overflow-y-auto py-3 px-2.5 space-y-1 text-xs scrollbar-thin scrollbar-thumb-white/20">
-          {NAV_SECTIONS.map((section) => {
+          {navSections.map((section) => {
             const Icon = section.icon;
             const hasSubItems = Boolean(section.subItems && section.subItems.length > 0);
             const isDirectActive = section.href ? pathname === section.href : false;
@@ -385,46 +384,15 @@ export function WarehouseManagerShell({
           })}
         </div>
 
-        {/* Sidebar Footer: Profile Card matching Manoj Kumar / Warehouse Manager */}
-        <div className="p-3 border-t border-white/10 bg-[#022620]">
-          {!collapsed ? (
-            <div className="flex items-center justify-between px-1">
-              <div className="flex items-center gap-2.5 truncate">
-                <div className="w-8 h-8 rounded-full bg-white/20 text-white font-bold flex items-center justify-center text-xs flex-shrink-0 border border-white/20">
-                  {currentUser.avatar}
-                </div>
-                <div className="truncate">
-                  <p className="text-xs font-bold text-white truncate leading-tight">
-                    {currentUser.name}
-                  </p>
-                  <p className="text-[10px] text-white/70 truncate leading-tight mt-0.5">
-                    {currentUser.role}
-                  </p>
-                </div>
-              </div>
-
-              <button
-                onClick={() => setCollapsed(true)}
-                className="p-1 rounded-lg text-white/50 hover:text-white hover:bg-white/10 transition"
-                title="Collapse sidebar"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-            </div>
-          ) : (
-            <div className="flex flex-col items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-white/20 text-white font-bold flex items-center justify-center text-xs border border-white/20">
-                {currentUser.avatar}
-              </div>
-              <button
-                onClick={() => setCollapsed(false)}
-                className="p-1 rounded-lg text-white/50 hover:text-white hover:bg-white/10 transition"
-                title="Expand sidebar"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          )}
+        {/* Sidebar Footer: collapse toggle */}
+        <div className="p-3 border-t border-white/10 bg-[#022620] flex justify-end">
+          <button
+            onClick={() => setCollapsed(!collapsed)}
+            className="p-1 rounded-lg text-white/50 hover:text-white hover:bg-white/10 transition"
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+          </button>
         </div>
       </aside>
 
@@ -493,33 +461,8 @@ export function WarehouseManagerShell({
 
 
 
-            {/* Switch Role Login Hub */}
-            <Link
-              href="/warehouse/login"
-              className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold rounded-xl bg-[#033129] text-[#C6F04A] hover:bg-[#07563F] transition shadow-xs"
-              title="Open Separate Role Logins (Picker, Packer, QC, Inventory)"
-            >
-              <Barcode className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Role Logins</span>
-            </Link>
-
-            <button
-              type="button"
-              onClick={() => {
-                logoutWarehouse();
-                router.push("/warehouse/login");
-              }}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition cursor-pointer"
-              title="Sign out"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">Sign Out</span>
-            </button>
-
-            {/* User Avatar Circle */}
-            <div className="w-8 h-8 rounded-full bg-[#087A4A] text-white font-bold flex items-center justify-center text-xs flex-shrink-0 shadow-xs">
-              {currentUser.avatar}
-            </div>
+            {/* Signed-in staff member: name, role, employee ID, Sign out */}
+            <StaffUserChip />
           </div>
         </header>
 
@@ -534,7 +477,7 @@ export function WarehouseManagerShell({
 
       {/* ── 3. Reference Image Inspector Modal ── */}
       {showRefModal && pageNumber && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-5xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-gray-200">
             <div className="p-4 bg-[#033129] text-white flex items-center justify-between">
               <div className="flex items-center gap-2.5">
@@ -555,7 +498,7 @@ export function WarehouseManagerShell({
             </div>
             <div className="flex-1 overflow-auto p-4 bg-gray-900 flex items-center justify-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <img loading="lazy" decoding="async"
                 src={`/portal_ref/page_${String(pageNumber).padStart(2, "0")}.png`}
                 alt={`Reference screen ${pageNumber}`}
                 className="max-w-full max-h-[75vh] object-contain rounded-lg shadow-lg border border-gray-700"

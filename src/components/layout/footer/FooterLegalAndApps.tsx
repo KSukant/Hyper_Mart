@@ -51,7 +51,7 @@ export function FooterLegalAndApps({
             </Link>
             <span className="text-white/30">|</span>
             <Link
-              href="/admin/login"
+              href="/login"
               className="text-[#FFD84A] font-bold hover:text-white transition-colors py-0.5"
             >
               Staff Portal Login

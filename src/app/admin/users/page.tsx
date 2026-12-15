@@ -1,4 +1,5 @@
 'use client';
+import { StaffDirectoryPanel } from "@/components/hub/HubPanels";
 
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -108,7 +109,7 @@ const INITIAL_PERMISSIONS: PermissionRow[] = [
 ];
 
 export default function AccessGovernancePage() {
-  const { addToast } = useAdminStore();
+  const addToast = useAdminStore((s) => s.addToast);
   const [activeTab, setActiveTab] = useState<'users' | 'matrix' | 'audit' | 'settings'>('users');
   const [users, setUsers] = useState<SystemUser[]>(INITIAL_USERS);
   const [permissions, setPermissions] = useState<PermissionRow[]>(INITIAL_PERMISSIONS);
@@ -174,6 +175,7 @@ export default function AccessGovernancePage() {
 
   return (
     <div className="space-y-6">
+      <StaffDirectoryPanel />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -215,10 +217,10 @@ export default function AccessGovernancePage() {
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
               className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-                activeTab === tab.id
-                  ? 'bg-[#07563B] text-white shadow-xs'
-                  : 'text-[#6B756F] hover:bg-white hover:text-[#202A25]'
-              }`}
+ activeTab === tab.id
+ ? 'bg-[#07563B] text-white shadow-xs'
+ : 'text-[#6B756F] hover:bg-white hover:text-[#202A25]'
+ }`}
             >
               <Icon className="w-3.5 h-3.5" />
               {tab.label}
@@ -278,10 +280,10 @@ export default function AccessGovernancePage() {
                       <td className="py-3.5 px-4">
                         <span
                           className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold ${
-                            u.twoFactorEnabled
-                              ? 'bg-[#EAF5E9] text-[#07563B]'
-                              : 'bg-rose-100 text-rose-800'
-                          }`}
+ u.twoFactorEnabled
+ ? 'bg-[#EAF5E9] text-[#07563B]'
+ : 'bg-rose-100 text-rose-800'
+ }`}
                         >
                           <Smartphone className="w-3 h-3" />
                           {u.twoFactorEnabled ? 'Enabled' : 'Missing 2FA'}
@@ -493,7 +495,7 @@ export default function AccessGovernancePage() {
 
       {/* Invite Staff Modal */}
       {inviteModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
           <div className="w-full max-w-md p-6 rounded-2xl bg-white border border-[#E1E8E1] shadow-2xl space-y-4 text-xs">
             <div className="flex items-center justify-between pb-3 border-b border-[#E1E8E1]">
               <h3 className="text-base font-bold text-[#202A25]">Invite Operations Staff</h3>

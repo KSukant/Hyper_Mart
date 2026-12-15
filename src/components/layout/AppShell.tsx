@@ -1,8 +1,9 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { motion } from "framer-motion";
-import { rehydrateAll } from "@/store";
+import { MotionConfig, motion } from "framer-motion";
+import { rehydrateAll, useOrders } from "@/store";
+import { syncAcrossTabs } from "@/store/persistStorage";
 import { scrollToSectionId } from "@/lib/scroll";
 import { Header } from "./Header";
 import { MobileNav } from "./MobileNav";
@@ -16,12 +17,17 @@ export function AppShell({ children }: { children: ReactNode }) {
     pathname?.startsWith("/admin") ||
     pathname?.startsWith("/portal") ||
     pathname?.startsWith("/delivery-partner") ||
-    pathname?.startsWith("/warehouse");
+    pathname?.startsWith("/warehouse") ||
+    pathname?.startsWith("/login");
   const [ready, setReady] = useState(false);
+  const firstPaint = useRef(true);
+  useEffect(() => { firstPaint.current = false; }, []);
 
   // Restore client state
   useEffect(() => {
     rehydrateAll().finally(() => setReady(true));
+    // Order status changes made by staff in another tab show up here at once.
+    return syncAcrossTabs([useOrders]);
   }, []);
 
   // Immediate scroll-to-top on route changes when no hash target is present; smooth scroll to hash when present
@@ -40,50 +46,40 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   if (isLandingOrEnterprise) {
     return (
-      <>
+      <MotionConfig reducedMotion="user">
         {children}
         <Toaster />
-      </>
+      </MotionConfig>
     );
   }
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2"
       >
         Skip to content
       </a>
-      {ready ? <Header /> : <div className="h-[var(--header-h)] border-b border-line bg-white" />}
+      {/* Render the page straight away (server HTML included). Persisted stores use
+          skipHydration, so the first client render matches the server; saved cart,
+          location etc. arrive a moment later via rehydrateAll(). Gating on `ready`
+          used to hold the whole page behind a splash until JS ran, which hurt LCP. */}
+      <Header />
       <main id="main" className="min-w-0 max-w-full overflow-x-clip pb-16 lg:pb-0">
-        {ready ? (
-          <motion.div
-            key={pathname}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.14, ease: "easeOut" }}
-            className="w-full"
-          >
-            {children}
-          </motion.div>
-        ) : (
-          <Splash />
-        )}
+        <motion.div
+          key={pathname}
+          // No fade on the first paint (keeps LCP visible); fade only on client navigations.
+          initial={firstPaint.current ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.14, ease: "easeOut" }}
+          className="w-full"
+        >
+          {children}
+        </motion.div>
       </main>
       <MobileNav />
       <Toaster />
-    </>
-  );
-}
-
-function Splash() {
-  return (
-    <div className="grid h-[calc(100svh-var(--header-h))] place-items-center">
-      <div className="flex flex-col items-center gap-3 text-primary">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary-tint border-t-primary" />
-        <span className="text-sm font-semibold">Loading HyperMart…</span>
-      </div>
-    </div>
+    </MotionConfig>
   );
 }

@@ -6,7 +6,7 @@ import { Settings, ArrowLeft, Save, ShieldCheck } from 'lucide-react';
 import { useAdminStore } from '@/store/adminStore';
 
 export default function OperationalSettingsDirectPage() {
-  const { addToast } = useAdminStore();
+  const addToast = useAdminStore((s) => s.addToast);
   const [deliveryThreshold, setDeliveryThreshold] = useState('499');
   const [autoRefundDays, setAutoRefundDays] = useState('5');
   const [require2FA, setRequire2FA] = useState(true);

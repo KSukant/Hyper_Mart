@@ -1,5 +1,6 @@
 "use client";
 
+import { useShallow } from "zustand/react/shallow";
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -20,13 +21,16 @@ import { cn } from "@/lib/cn";
 export interface GroceryProductCardProps {
   product: Product;
   className?: string;
+  /** Load the photo straight away (cards on the first screen). */
+  eager?: boolean;
 }
 
-export function GroceryProductCard({ product, className }: GroceryProductCardProps) {
+export function GroceryProductCard({ product, className, eager = false }: GroceryProductCardProps) {
   const { cityId, warehouseId, isMember, area } = useShopper();
   const now = useNow();
-  const cart = useCart();
-  const wish = useWish();
+  const cart = useCart(useShallow((s) => ({ add: s.add, setQty: s.setQty, remove: s.remove })));
+  const isWishedSel = useWish((s) => s.ids.includes(product.id));
+  const toggleWish = useWish((s) => s.toggle);
 
   const priceInfo = getPrice(product, cityId, isMember, now);
   const stock = getStock(product.id, warehouseId);
@@ -34,11 +38,11 @@ export function GroceryProductCard({ product, className }: GroceryProductCardPro
   const delivery = getDeliveryPromise(product, area, new Date(now));
 
   const isOutOfStock = stock.status === "out";
-  const isWished = wish.ids.includes(product.id);
+  const isWished = isWishedSel;
 
   // Cart item key for default variant
   const k = lineKey({ productId: product.id, variantKey: "default" });
-  const cartItem = cart.items.find((i) => lineKey(i) === k);
+  const cartItem = useCart((s) => s.items.find((i) => lineKey(i) === k));
   const inCartQty = cartItem?.qty ?? 0;
 
   const handleIncrement = (e: React.MouseEvent) => {
@@ -74,7 +78,7 @@ export function GroceryProductCard({ product, className }: GroceryProductCardPro
   const handleToggleWish = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    wish.toggle(product.id);
+    toggleWish(product.id);
     toast(isWished ? `Removed from wishlist` : `Added to wishlist`);
   };
 
@@ -105,7 +109,7 @@ export function GroceryProductCard({ product, className }: GroceryProductCardPro
           type="button"
           onClick={handleToggleWish}
           className={cn(
-            "absolute top-2.5 right-2.5 z-10 grid h-8 w-8 place-items-center rounded-full bg-white/95 backdrop-blur-xs shadow-2xs border border-[#B8DBAD] transition hover:scale-105 cursor-pointer",
+            "absolute top-2.5 right-2.5 z-10 grid h-8 w-8 place-items-center rounded-full bg-white/95 shadow-2xs border border-[#B8DBAD] transition hover:scale-105 cursor-pointer",
             isWished ? "text-[#C62828]" : "text-[#64756A] hover:text-[#17251D]"
           )}
           aria-label={isWished ? "Remove from wishlist" : "Add to wishlist"}
@@ -121,6 +125,8 @@ export function GroceryProductCard({ product, className }: GroceryProductCardPro
               alt={product.name}
               fill
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              loading={eager ? "eager" : "lazy"}
+              fetchPriority={eager ? "high" : undefined}
               className="object-contain p-3 group-hover:scale-105 transition duration-500"
             />
           </div>

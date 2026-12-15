@@ -35,7 +35,7 @@ interface ScreenMeta {
 
 const ALL_60_SCREENS: ScreenMeta[] = [
   // ── 1. Manager Overview (01 - 03)
-  { pageNumber: 1, title: "Login Portal", role: "All Staff", category: "Auth", href: "/warehouse/login", description: "Secure credential authentication & badge scanning gateway." },
+  { pageNumber: 1, title: "Login Portal", role: "All Staff", category: "Auth", href: "/login/warehouse", description: "Secure credential authentication & badge scanning gateway." },
   { pageNumber: 2, title: "Warehouse Dashboard", role: "Warehouse Manager", category: "Overview", href: "/warehouse/dashboard", description: "At-a-glance throughput, active waves, urgency alerts, team telemetry." },
   { pageNumber: 3, title: "Order Details (360°)", role: "Supervisor", category: "Orders", href: "/warehouse/orders/ord-9941", description: "Full order lifecycle: pick, pack, QC, and carrier dispatch." },
 
@@ -270,7 +270,7 @@ export default function WarehousePlatformHub() {
               <div className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#033129] text-[#C6F04A] text-[10px] font-black shadow-xs">
                 PAGE {String(s.pageNumber).padStart(2, "0")}
               </div>
-              <div className="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-white/90 backdrop-blur-xs text-[10px] font-bold text-gray-700 shadow-xs">
+              <div className="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-white/90 text-[10px] font-bold text-gray-700 shadow-xs">
                 {s.role}
               </div>
             </div>

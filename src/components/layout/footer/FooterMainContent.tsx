@@ -293,7 +293,6 @@ export function FooterMainContent({
                   width={208}
                   height={236}
                   className="w-full h-auto object-contain drop-shadow-[0_16px_32px_rgba(0,0,0,0.45)]"
-                  priority
                 />
               </motion.div>
             </motion.div>

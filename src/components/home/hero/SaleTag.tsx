@@ -18,7 +18,7 @@ export function SaleTag() {
       <motion.div
         animate={shouldReduceMotion ? { rotate: 0 } : { rotate: [-1.5, 1.5, -1.5] }}
         transition={{ duration: 3.5, ease: "easeInOut", repeat: Infinity }}
-        whileHover={{ filter: "brightness(1.12)" }}
+        whileHover={{ scale: 1.04 }}
         style={{ transformOrigin: "top center" }}
         className="flex flex-col items-center transition-all cursor-pointer"
       >

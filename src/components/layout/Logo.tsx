@@ -11,6 +11,14 @@ export interface LogoProps {
   className?: string;
 }
 
+/** Intrinsic pixel sizes of the logo files, so the browser reserves space before they load. */
+const LOGO_SIZE: Record<string, [number, number]> = {
+  "/logo/hypermart-mark-sm.webp": [128, 128],
+  "/logo/hypermart-logo-sm.webp": [187, 160],
+  "/logo/hypermart-compact-sm.webp": [524, 112],
+  "/logo/hypermart-horizontal-sm.webp": [433, 112],
+};
+
 const HEIGHT_PX: Record<NonNullable<LogoProps["size"]>, number> = {
   sm: 30,
   md: 40,
@@ -45,8 +53,11 @@ export function Logo({
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/logo/hypermart-mark.png"
+            src="/logo/hypermart-mark-sm.webp"
             alt="HyperMart"
+            width={128}
+            height={128}
+            decoding="async"
             className="h-full w-full object-contain"
           />
         </span>
@@ -74,12 +85,12 @@ export function Logo({
   } else {
     const src =
       resolvedVariant === "mark"
-        ? "/logo/hypermart-mark.png"
+        ? "/logo/hypermart-mark-sm.webp"
         : resolvedVariant === "stacked"
-        ? "/logo/hypermart-logo.png"
+        ? "/logo/hypermart-logo-sm.webp"
         : resolvedVariant === "compact"
-        ? "/logo/hypermart-compact.png"
-        : "/logo/hypermart-horizontal.png";
+        ? "/logo/hypermart-compact-sm.webp"
+        : "/logo/hypermart-horizontal-sm.webp";
 
     content = (
       <span className={cn("inline-flex items-center gap-2.5", className)}>
@@ -87,6 +98,9 @@ export function Logo({
         <img
           src={src}
           alt="HyperMart — Everything you need, all in one place"
+          width={LOGO_SIZE[src][0]}
+          height={LOGO_SIZE[src][1]}
+          decoding="async"
           style={{ height: resolvedVariant === "stacked" ? Math.round(h * 1.45) : h }}
           className="w-auto object-contain select-none"
         />

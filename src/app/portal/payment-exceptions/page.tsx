@@ -1,4 +1,5 @@
 'use client';
+import { useShallow } from "zustand/react/shallow";
 
 import React, { useState } from 'react';
 import {
@@ -19,16 +20,7 @@ import { MotionBanner } from '@/components/portal/MotionBanner';
 import { usePortalStore } from '@/store/portalStore';
 
 export default function PaymentExceptionsPage() {
-  const {
-    paymentExceptionEntries,
-    selectedExceptionId,
-    setSelectedExceptionId,
-    retryException,
-    resolveException,
-    openConfirmation,
-    addToast,
-    searchQuery,
-  } = usePortalStore();
+  const { paymentExceptionEntries, selectedExceptionId, setSelectedExceptionId, retryException, resolveException, openConfirmation, addToast, searchQuery } = usePortalStore(useShallow((s) => ({ paymentExceptionEntries: s.paymentExceptionEntries, selectedExceptionId: s.selectedExceptionId, setSelectedExceptionId: s.setSelectedExceptionId, retryException: s.retryException, resolveException: s.resolveException, openConfirmation: s.openConfirmation, addToast: s.addToast, searchQuery: s.searchQuery })));
 
   const [typeFilter, setTypeFilter] = useState<string>('All');
 

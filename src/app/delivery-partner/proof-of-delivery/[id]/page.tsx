@@ -1,4 +1,5 @@
 'use client';
+import { useShallow } from "zustand/react/shallow";
 
 import React, { useState, use, useRef } from 'react';
 import Link from 'next/link';
@@ -29,7 +30,7 @@ interface PageProps {
 export default function ProofOfDeliveryPage({ params }: PageProps) {
   const router = useRouter();
   const { id } = use(params);
-  const { tasks, submitProofOfDelivery } = useDeliveryStore();
+  const { tasks, submitProofOfDelivery } = useDeliveryStore(useShallow((s) => ({ tasks: s.tasks, submitProofOfDelivery: s.submitProofOfDelivery })));
 
   const task = tasks.find((t) => t.id === id || t.orderId === id) || tasks[0];
 
@@ -91,11 +92,11 @@ export default function ProofOfDeliveryPage({ params }: PageProps) {
 
   // Mock Photo Capture
   const handleSimulatePhoto = () => {
-    setPhotoUrl('/landing/card-delivery.jpg');
+    setPhotoUrl('/landing/card-delivery.webp');
   };
 
   const handleSimulateReceipt = () => {
-    setReceiptUrl('/landing/card-finance.jpg');
+    setReceiptUrl('/landing/card-finance.webp');
   };
 
   // Submission validation
@@ -366,7 +367,7 @@ export default function ProofOfDeliveryPage({ params }: PageProps) {
 
             {photoUrl ? (
               <div className="relative rounded-xl overflow-hidden border border-gray-200 h-28 bg-black/5 flex items-center justify-center">
-                <img src={photoUrl} alt="Delivery Evidence" className="w-full h-full object-cover" />
+                <img loading="lazy" decoding="async" src={photoUrl} alt="Delivery Evidence" className="w-full h-full object-cover" />
                 <button
                   onClick={() => setPhotoUrl(null)}
                   className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black"
@@ -400,7 +401,7 @@ export default function ProofOfDeliveryPage({ params }: PageProps) {
 
             {signatureData ? (
               <div className="relative rounded-xl overflow-hidden border border-gray-200 h-28 bg-white flex items-center justify-center p-2">
-                <img src={signatureData} alt="Signature" className="max-h-full object-contain" />
+                <img loading="lazy" decoding="async" src={signatureData} alt="Signature" className="max-h-full object-contain" />
                 <button
                   onClick={() => setSignatureData(null)}
                   className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black"
@@ -462,7 +463,7 @@ export default function ProofOfDeliveryPage({ params }: PageProps) {
 
             {receiptUrl ? (
               <div className="relative rounded-xl overflow-hidden border border-gray-200 h-28 bg-white flex items-center justify-center p-2">
-                <img src={receiptUrl} alt="Receipt" className="max-h-full object-contain" />
+                <img loading="lazy" decoding="async" src={receiptUrl} alt="Receipt" className="max-h-full object-contain" />
                 <button
                   onClick={() => setReceiptUrl(null)}
                   className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black"
@@ -502,7 +503,7 @@ export default function ProofOfDeliveryPage({ params }: PageProps) {
 
       {/* ── Signature Capture Modal ── */}
       {isCapturingSignature && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="bg-white rounded-3xl border border-gray-200 max-w-md w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="font-display font-bold text-base text-gray-900">Customer Digital Signature</h3>

@@ -1,18 +1,30 @@
 "use client";
+import { useShallow } from "zustand/react/shallow";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useLocation, useMember } from "@/store";
 import { getCity, getPincodeArea } from "./catalog";
 
-/** Current time, refreshed every `everyMs`. Same value on server and first client render avoided by AppProvider gating. */
+/**
+ * A fixed timestamp baked into both the server and client bundles at build time
+ * (next.config.mjs). Pages render with it on the server and on the first client
+ * render, so the HTML always hydrates cleanly; the real clock takes over after mount.
+ */
+const RENDER_EPOCH = Number(process.env.NEXT_PUBLIC_RENDER_EPOCH) || 1_767_225_600_000;
+
+/** Current time, refreshed every `everyMs`. Hydration-safe (see RENDER_EPOCH). */
 export function useNow(everyMs = 30_000) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), everyMs); return () => clearInterval(t); }, [everyMs]);
+  const [now, setNow] = useState(RENDER_EPOCH);
+  useEffect(() => {
+    setNow(Date.now());
+    const t = setInterval(() => setNow(Date.now()), everyMs);
+    return () => clearInterval(t);
+  }, [everyMs]);
   return now;
 }
 
 /** Everything a shopping component needs about the customer. */
 export function useShopper() {
-  const { pincode, cityId, warehouseId } = useLocation();
+  const { pincode, cityId, warehouseId } = useLocation(useShallow((s) => ({ pincode: s.pincode, cityId: s.cityId, warehouseId: s.warehouseId })));
   const isMember = useMember((s) => s.isMember);
   const city = getCity(cityId)!;
   const area = getPincodeArea(pincode);

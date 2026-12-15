@@ -47,8 +47,8 @@ export function PortalCard({ portal, className = "" }: PortalCardProps) {
   const cardContent = (
     <div
       className={`group relative h-full flex flex-col justify-between rounded-2xl sm:rounded-3xl bg-white p-3.5 sm:p-4 border transition-all duration-300 shadow-sm ${
-        isActive
-          ? "hover:shadow-xl hover:-translate-y-1.5 cursor-pointer"
+ isActive
+ ? "hover:shadow-xl hover:-translate-y-1.5 cursor-pointer"
           : "opacity-95 cursor-not-allowed"
       } ${className}`}
       style={{
@@ -59,7 +59,7 @@ export function PortalCard({ portal, className = "" }: PortalCardProps) {
         {/* Top Photographic Container with embedded artwork & elevated icon badge */}
         <div
           className={`relative w-full ${
-            portal.row === 2 ? "h-26 sm:h-28 lg:h-30" : "h-24 sm:h-26 lg:h-28"
+ portal.row === 2 ? "h-26 sm:h-28 lg:h-30" : "h-24 sm:h-26 lg:h-28"
           } rounded-xl sm:rounded-2xl overflow-hidden border border-black/5 flex items-center justify-center`}
           style={{ backgroundColor: portal.accentBg }}
         >
@@ -70,7 +70,7 @@ export function PortalCard({ portal, className = "" }: PortalCardProps) {
             loading="lazy"
             decoding="async"
             className={`w-full h-full object-cover object-center transition-transform duration-500 ease-out ${
-              isActive ? "group-hover:scale-105" : ""
+ isActive ? "group-hover:scale-105" : ""
             }`}
           />
 
@@ -79,7 +79,7 @@ export function PortalCard({ portal, className = "" }: PortalCardProps) {
 
           {/* Elevated Icon Badge placed at bottom-left */}
           <div
-            className="absolute bottom-2.5 left-2.5 w-8 h-8 sm:w-9 sm:h-9 rounded-xl sm:rounded-2xl flex items-center justify-center shadow-md backdrop-blur-sm border transition-transform duration-300 group-hover:scale-110 z-10"
+            className="absolute bottom-2.5 left-2.5 w-8 h-8 sm:w-9 sm:h-9 rounded-xl sm:rounded-2xl flex items-center justify-center shadow-md border transition-transform duration-300 group-hover:scale-110 z-10"
             style={{
               backgroundColor: portal.accentBg,
               borderColor: portal.accentBorder,

@@ -1,4 +1,5 @@
 'use client';
+import { useShallow } from "zustand/react/shallow";
 
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -35,17 +36,7 @@ const RETURN_WORKFLOW_STEPS: { status: ReturnStatus; label: string; sub: string 
 ];
 
 export default function ReturnsPage() {
-  const {
-    returns,
-    currentReturnIndex,
-    setCurrentReturnIndex,
-    advanceReturnStep,
-    setReturnPackageCondition,
-    addReturnPhoto,
-    setReturnBarcode,
-    setReturnReceiver,
-    confirmReturnHandover,
-  } = useDeliveryStore();
+  const { returns, currentReturnIndex, setCurrentReturnIndex, advanceReturnStep, setReturnPackageCondition, addReturnPhoto, setReturnBarcode, setReturnReceiver, confirmReturnHandover } = useDeliveryStore(useShallow((s) => ({ returns: s.returns, currentReturnIndex: s.currentReturnIndex, setCurrentReturnIndex: s.setCurrentReturnIndex, advanceReturnStep: s.advanceReturnStep, setReturnPackageCondition: s.setReturnPackageCondition, addReturnPhoto: s.addReturnPhoto, setReturnBarcode: s.setReturnBarcode, setReturnReceiver: s.setReturnReceiver, confirmReturnHandover: s.confirmReturnHandover })));
 
   const currentTask = returns[currentReturnIndex] || returns[0];
 
@@ -53,7 +44,7 @@ export default function ReturnsPage() {
     currentTask.packageCondition || 'good'
   );
   const [photoPreview, setPhotoPreview] = useState<string | null>(
-    currentTask.photos[0] || '/landing/card-delivery.jpg'
+    currentTask.photos[0] || '/landing/card-delivery.webp'
   );
   const [barcodeInput, setBarcodeInput] = useState(currentTask.returnLabelBarcode || 'RET-LBL-88219-01');
   const [receiverInput, setReceiverInput] = useState(currentTask.warehouseReceiver || 'Ramesh Kumar');
@@ -342,7 +333,7 @@ export default function ReturnsPage() {
                 <div className="grid grid-cols-2 gap-2">
                   {photoPreview ? (
                     <div className="relative rounded-xl overflow-hidden border border-gray-200 h-20 bg-gray-100">
-                      <img src={photoPreview} alt="Package condition" className="w-full h-full object-cover" />
+                      <img loading="lazy" decoding="async" src={photoPreview} alt="Package condition" className="w-full h-full object-cover" />
                       <button
                         onClick={() => setPhotoPreview(null)}
                         className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/60 text-white flex items-center justify-center"
@@ -353,7 +344,7 @@ export default function ReturnsPage() {
                   ) : (
                     <button
                       type="button"
-                      onClick={() => setPhotoPreview('/landing/card-delivery.jpg')}
+                      onClick={() => setPhotoPreview('/landing/card-delivery.webp')}
                       className="h-20 rounded-xl border-2 border-dashed border-gray-300 hover:border-[#073922] transition flex flex-col items-center justify-center text-center p-1"
                     >
                       <Camera className="w-4 h-4 text-gray-400 mb-0.5" />
@@ -363,7 +354,7 @@ export default function ReturnsPage() {
 
                   <button
                     type="button"
-                    onClick={() => setPhotoPreview('/landing/card-delivery.jpg')}
+                    onClick={() => setPhotoPreview('/landing/card-delivery.webp')}
                     className="h-20 rounded-xl border-2 border-dashed border-gray-300 hover:border-[#073922] transition flex items-center justify-center text-gray-400 hover:text-gray-600"
                   >
                     +

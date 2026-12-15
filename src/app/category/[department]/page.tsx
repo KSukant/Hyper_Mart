@@ -1,10 +1,15 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { departments } from "@/mocks";
-import { FreshJourneyView } from "@/components/grocery/FreshJourneyView";
-import { FashionAtelierView } from "@/components/fashion/FashionAtelierView";
-import { TechStudioView } from "@/components/electronics/TechStudioView";
-import { BeautySanctuaryView } from "@/components/beauty/BeautySanctuaryView";
+import dynamic from "next/dynamic";
+
+// One department per page: split the four views so /category/food never downloads
+// the fashion, electronics and beauty code (they were all in one bundle). Still
+// server-rendered, so the HTML is complete on first load.
+const FreshJourneyView = dynamic(() => import("@/components/grocery/FreshJourneyView").then((m) => m.FreshJourneyView));
+const FashionAtelierView = dynamic(() => import("@/components/fashion/FashionAtelierView").then((m) => m.FashionAtelierView));
+const TechStudioView = dynamic(() => import("@/components/electronics/TechStudioView").then((m) => m.TechStudioView));
+const BeautySanctuaryView = dynamic(() => import("@/components/beauty/BeautySanctuaryView").then((m) => m.BeautySanctuaryView));
 
 export function generateStaticParams() { return departments.map((d) => ({ department: d.id })); }
 export async function generateMetadata({ params }: { params: Promise<{ department: string }> }) {

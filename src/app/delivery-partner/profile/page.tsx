@@ -1,4 +1,5 @@
 'use client';
+import { useShallow } from "zustand/react/shallow";
 
 import React from 'react';
 import Link from 'next/link';
@@ -22,7 +23,7 @@ import { useDeliveryStore } from '@/store/deliveryStore';
 import { MOCK_PARTNER } from '@/mocks/deliveryData';
 
 export default function ProfileAndHelpPage() {
-  const { partnerStatus, route, tasks } = useDeliveryStore();
+  const { partnerStatus, route, tasks } = useDeliveryStore(useShallow((s) => ({ partnerStatus: s.partnerStatus, route: s.route, tasks: s.tasks })));
   const completedCount = tasks.filter((t) => t.status === 'delivered').length;
 
   return (

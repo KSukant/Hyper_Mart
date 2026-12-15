@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from "zustand/react/shallow";
 import Link from "next/link";
 import { useEffect } from "react";
 import { ShoppingCart, X, Trash2, ArrowRight, Truck, Sparkles } from "lucide-react";
@@ -18,7 +19,7 @@ interface MiniCartDrawerProps {
 import { FREE_DELIVERY_THRESHOLD, MEMBER_FREE_DELIVERY_THRESHOLD } from "@/config/site";
 
 export function MiniCartDrawer({ open, onClose }: MiniCartDrawerProps) {
-  const { items, setQty, remove } = useCart();
+  const { items, setQty, remove } = useCart(useShallow((s) => ({ items: s.items, setQty: s.setQty, remove: s.remove })));
   const { cityId, isMember } = useShopper();
   const now = useNow();
 
@@ -68,7 +69,7 @@ export function MiniCartDrawer({ open, onClose }: MiniCartDrawerProps) {
     <div className="fixed inset-0 z-50 overflow-hidden" role="dialog" aria-modal="true" aria-label="Mini Cart">
       {/* Dark backdrop */}
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity animate-fade-in"
+        className="fixed inset-0 bg-black/60 transition-opacity animate-fade-in"
         onClick={onClose}
       />
 

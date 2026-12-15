@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 const ROUTES = [
-  { name: "Homepage", path: "/" },
+  { name: "Homepage", path: "/shop" },
   { name: "Food & Groceries Domain", path: "/category/food" },
   { name: "Fashion Domain", path: "/category/fashion" },
   { name: "Beauty & Personal Care Domain", path: "/category/beauty" },

@@ -1,52 +1,31 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { usePathname } from 'next/navigation';
+import React, { useEffect } from 'react';
 import { PortalSidebar } from './PortalSidebar';
 import { PortalTopbar } from './PortalTopbar';
 import { EvidenceLightbox } from './EvidenceLightbox';
 import { ConfirmationModal } from './ConfirmationModal';
 import { ToastContainer } from './ToastContainer';
-import { PortalAccessDenied } from './PortalAccessDenied';
 import { usePortalContextStore } from '@/store/portalContextStore';
-import type { EnterprisePortal } from '@/types/security';
+import { useGateStaff } from '@/components/hub/StaffGate';
 
 interface PortalShellProps {
   children: React.ReactNode;
 }
 
-interface AccessState {
-  allowed: boolean;
-  requiredPortal?: EnterprisePortal;
-  checked: boolean;
-}
 
 export const PortalShell: React.FC<PortalShellProps> = ({ children }) => {
-  const pathname = usePathname();
-  const { activePortal, session, setPortalContext } = usePortalContextStore();
+  const gate = useGateStaff();
+  const setPortalContext = usePortalContextStore((s) => s.setPortalContext);
 
-  // Access guard state — evaluated client-side only to avoid SSR side effects
-  const [accessState, setAccessState] = useState<AccessState>({ allowed: true, checked: false });
-
-  // Route-portal resolution & context sync (no side-effecting audit calls in render)
+  // The sidebar and search follow the portal the gate signed this page in with.
+  // Page access itself is decided by <StaffGate> (see src/lib/staff.ts canOpen).
+  const gatePortal = gate?.portal;
   useEffect(() => {
-    if (pathname === '/portal/support') {
-      setPortalContext('support');
-    } else if (pathname === '/portal/payment-ledger') {
-      setPortalContext('finance');
-    } else if (pathname === '/portal') {
-      setPortalContext('operations');
+    if (gatePortal === 'support' || gatePortal === 'finance' || gatePortal === 'operations') {
+      setPortalContext(gatePortal);
     }
-  }, [pathname, setPortalContext]);
-
-  // Check 4-dimension access guard in effect only (keeps render pure)
-  useEffect(() => {
-    // Dynamic import to avoid SSR module evaluation
-    import('@/services/portalGuard').then(({ checkRouteAccess }) => {
-      const result = checkRouteAccess(pathname, session);
-      setAccessState({ allowed: result.allowed, requiredPortal: result.requiredPortal, checked: true });
-    });
-  }, [pathname, session]);
+  }, [gatePortal, setPortalContext]);
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-[#F7F8F7] font-sans text-gray-900 antialiased">
@@ -61,15 +40,7 @@ export const PortalShell: React.FC<PortalShellProps> = ({ children }) => {
         {/* Scrollable Work Area */}
         <main className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6 custom-scrollbar">
           <div className="max-w-[1600px] mx-auto space-y-6">
-            {accessState.checked && !accessState.allowed && accessState.requiredPortal ? (
-              <PortalAccessDenied
-                requiredPortal={accessState.requiredPortal}
-                currentPortal={activePortal}
-                pathname={pathname}
-              />
-            ) : (
-              children
-            )}
+            {children}
           </div>
         </main>
       </div>

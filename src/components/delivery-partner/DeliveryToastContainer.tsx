@@ -1,4 +1,5 @@
 'use client';
+import { useShallow } from "zustand/react/shallow";
 
 import { useDeliveryStore } from '@/store/deliveryStore';
 import { cn } from '@/lib/cn';
@@ -19,7 +20,7 @@ const BG = {
 };
 
 export function DeliveryToastContainer() {
-  const { toasts, removeToast } = useDeliveryStore();
+  const { toasts, removeToast } = useDeliveryStore(useShallow((s) => ({ toasts: s.toasts, removeToast: s.removeToast })));
   if (toasts.length === 0) return null;
   return (
     <div className="fixed bottom-6 right-6 z-[100] flex flex-col gap-2 pointer-events-none">

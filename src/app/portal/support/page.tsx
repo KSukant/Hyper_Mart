@@ -1,4 +1,5 @@
 'use client';
+import { useShallow } from "zustand/react/shallow";
 
 import React, { useState } from 'react';
 import {
@@ -22,17 +23,7 @@ import { usePortalStore } from '@/store/portalStore';
 import Link from 'next/link';
 
 export default function SupportDashboardPage() {
-  const {
-    supportCases,
-    selectedSupportCaseId,
-    setSelectedSupportCaseId,
-    assignSupportCase,
-    escalateSupportCase,
-    resolveSupportCase,
-    openConfirmation,
-    addToast,
-    searchQuery,
-  } = usePortalStore();
+  const { supportCases, selectedSupportCaseId, setSelectedSupportCaseId, assignSupportCase, escalateSupportCase, resolveSupportCase, openConfirmation, addToast, searchQuery } = usePortalStore(useShallow((s) => ({ supportCases: s.supportCases, selectedSupportCaseId: s.selectedSupportCaseId, setSelectedSupportCaseId: s.setSelectedSupportCaseId, assignSupportCase: s.assignSupportCase, escalateSupportCase: s.escalateSupportCase, resolveSupportCase: s.resolveSupportCase, openConfirmation: s.openConfirmation, addToast: s.addToast, searchQuery: s.searchQuery })));
 
   const [priorityFilter, setPriorityFilter] = useState<string>('All');
   const [typeFilter, setTypeFilter] = useState<string>('All');

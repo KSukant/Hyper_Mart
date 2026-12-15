@@ -1,4 +1,5 @@
 'use client';
+import { useShallow } from "zustand/react/shallow";
 
 import React, { useState } from 'react';
 import {
@@ -24,13 +25,7 @@ import { MotionBanner } from '@/components/portal/MotionBanner';
 import { usePortalStore } from '@/store/portalStore';
 
 export default function ComplaintCaseDetailPage() {
-  const {
-    complaintDetail,
-    updateComplaintResolution,
-    setLightboxImage,
-    openConfirmation,
-    addToast,
-  } = usePortalStore();
+  const { complaintDetail, updateComplaintResolution, setLightboxImage, openConfirmation, addToast } = usePortalStore(useShallow((s) => ({ complaintDetail: s.complaintDetail, updateComplaintResolution: s.updateComplaintResolution, setLightboxImage: s.setLightboxImage, openConfirmation: s.openConfirmation, addToast: s.addToast })));
 
   const [contactMessage, setContactMessage] = useState('');
   const [selectedResolution, setSelectedResolution] = useState<string>('Approve Full Refund');
@@ -221,7 +216,7 @@ export default function ComplaintCaseDetailPage() {
                 className="group relative rounded-xl border border-gray-200 overflow-hidden cursor-pointer bg-gray-950 aspect-video flex items-center justify-center hover:ring-2 hover:ring-emerald-500 transition-all"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <img loading="lazy" decoding="async"
                   src={complaintDetail.customerPhotos[0]}
                   alt="Customer evidence"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform"
@@ -243,7 +238,7 @@ export default function ComplaintCaseDetailPage() {
                 className="group relative rounded-xl border border-gray-200 overflow-hidden cursor-pointer bg-gray-950 aspect-video flex items-center justify-center hover:ring-2 hover:ring-emerald-500 transition-all"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <img loading="lazy" decoding="async"
                   src={complaintDetail.customerPhotos[1]}
                   alt="Warehouse dispatch proof"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform"

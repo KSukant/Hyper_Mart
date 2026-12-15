@@ -31,7 +31,7 @@ export const MASTER_DEALS: MasterDeal[] = [
     saveAmount: 2450,
     rating: 4.3,
     ratingCount: 2210,
-    imageStage: "/deal-stage-clean-1.png",
+    imageStage: "/deal-stage-clean-1.webp",
     href: "/product/puma-running-shoes",
   },
   {
@@ -48,7 +48,7 @@ export const MASTER_DEALS: MasterDeal[] = [
     saveAmount: 18,
     rating: 4.3,
     ratingCount: 2348,
-    imageStage: "/deal-stage-clean-2.png",
+    imageStage: "/deal-stage-clean-2.webp",
     href: "/product/fresh-tomatoes",
   },
   {
@@ -65,7 +65,7 @@ export const MASTER_DEALS: MasterDeal[] = [
     saveAmount: 115,
     rating: 4.4,
     ratingCount: 8340,
-    imageStage: "/deal-stage-clean-3.png",
+    imageStage: "/deal-stage-clean-3.webp",
     href: "/product/minimalist-niacinamide-serum-30ml",
   },
   {
@@ -82,7 +82,7 @@ export const MASTER_DEALS: MasterDeal[] = [
     saveAmount: 3321,
     rating: 4,
     ratingCount: 24500,
-    imageStage: "/deal-stage-clean-4.png",
+    imageStage: "/deal-stage-clean-4.webp",
     href: "/product/boat-airdopes-141",
   },
 ];

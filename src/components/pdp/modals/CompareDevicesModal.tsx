@@ -36,7 +36,7 @@ export function CompareDevicesModal({
   product: baseProduct,
 }: CompareDevicesModalProps) {
   const { warehouseId } = useShopper();
-  const cart = useCart();
+  const cart = { add: useCart((s) => s.add) };
 
   // Find candidate products in the same department/category
   const candidates = useMemo(() => {
@@ -80,7 +80,7 @@ export function CompareDevicesModal({
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/60 animate-in fade-in duration-200">
       <div className="relative flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-line px-5 py-3.5 sm:px-6">

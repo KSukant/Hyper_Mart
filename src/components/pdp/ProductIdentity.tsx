@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from "zustand/react/shallow";
 import Link from "next/link";
 import { useState } from "react";
 import { Star, ShieldCheck, Heart, Share2, Check, Copy } from "lucide-react";
@@ -16,7 +17,7 @@ interface ProductIdentityProps {
 
 export function ProductIdentity({ product, theme }: ProductIdentityProps) {
   const brand = brandName(product);
-  const { ids, toggle } = useWish();
+  const { ids, toggle } = useWish(useShallow((s) => ({ ids: s.ids, toggle: s.toggle })));
   const isWishlisted = ids.includes(product.id);
   const [copied, setCopied] = useState(false);
 

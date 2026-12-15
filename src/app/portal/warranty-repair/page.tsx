@@ -1,4 +1,5 @@
 'use client';
+import { useShallow } from "zustand/react/shallow";
 
 import React, { useState } from 'react';
 import {
@@ -19,16 +20,7 @@ import { MotionBanner } from '@/components/portal/MotionBanner';
 import { usePortalStore } from '@/store/portalStore';
 
 export default function WarrantyRepairPage() {
-  const {
-    warrantyCases,
-    selectedWarrantyCaseId,
-    setSelectedWarrantyCaseId,
-    updateWarrantyStatus,
-    rescheduleWarrantyVisit,
-    openConfirmation,
-    addToast,
-    searchQuery,
-  } = usePortalStore();
+  const { warrantyCases, selectedWarrantyCaseId, setSelectedWarrantyCaseId, updateWarrantyStatus, rescheduleWarrantyVisit, openConfirmation, addToast, searchQuery } = usePortalStore(useShallow((s) => ({ warrantyCases: s.warrantyCases, selectedWarrantyCaseId: s.selectedWarrantyCaseId, setSelectedWarrantyCaseId: s.setSelectedWarrantyCaseId, updateWarrantyStatus: s.updateWarrantyStatus, rescheduleWarrantyVisit: s.rescheduleWarrantyVisit, openConfirmation: s.openConfirmation, addToast: s.addToast, searchQuery: s.searchQuery })));
 
   const [filterStatus, setFilterStatus] = useState<string>('All');
 

@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from "zustand/react/shallow";
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
@@ -37,7 +38,7 @@ const ROLE_PANEL_CONFIG: Record<FloorWorkerRole, RolePanelConfig> = {
     role: "picker",
     title: "Live Assigned Pick Orders",
     subtitle: "Orders routed directly to your handheld by the Warehouse Manager",
-    loginHref: "/warehouse/login/picker",
+    loginHref: "/login/warehouse",
     currentTaskHref: "/warehouse/worker/picker/current",
     orderField: "assignedPicker",
     badgeClass: "bg-emerald-50 text-emerald-800 border-emerald-200",
@@ -46,7 +47,7 @@ const ROLE_PANEL_CONFIG: Record<FloorWorkerRole, RolePanelConfig> = {
     role: "packer",
     title: "Live Assigned Packing Queue",
     subtitle: "Totes and orders assigned to your packing station",
-    loginHref: "/warehouse/login/packer",
+    loginHref: "/login/warehouse",
     currentTaskHref: "/warehouse/worker/packer/current",
     orderField: "assignedPacker",
     badgeClass: "bg-blue-50 text-blue-800 border-blue-200",
@@ -55,7 +56,7 @@ const ROLE_PANEL_CONFIG: Record<FloorWorkerRole, RolePanelConfig> = {
     role: "quality_checker",
     title: "Live QC Inspection Assignments",
     subtitle: "Packed shipments assigned for weight, seal, and barcode audit",
-    loginHref: "/warehouse/login/quality-checker",
+    loginHref: "/login/warehouse",
     currentTaskHref: "/warehouse/worker/quality-checker/current",
     orderField: "assignedQC",
     badgeClass: "bg-violet-50 text-violet-800 border-violet-200",
@@ -64,7 +65,7 @@ const ROLE_PANEL_CONFIG: Record<FloorWorkerRole, RolePanelConfig> = {
     role: "inventory_officer",
     title: "Live Inventory & Bin Audit Assignments",
     subtitle: "Order replenishment & bin verification tasks assigned to your badge",
-    loginHref: "/warehouse/login/inventory-officer",
+    loginHref: "/login/warehouse",
     currentTaskHref: "/warehouse/worker/inventory-officer/current",
     orderField: "assignedInventoryOfficer",
     badgeClass: "bg-amber-50 text-amber-800 border-amber-200",
@@ -90,15 +91,7 @@ interface WorkerAssignedOrdersPanelProps {
 }
 
 export function WorkerAssignedOrdersPanel({ role }: WorkerAssignedOrdersPanelProps) {
-  const {
-    currentUser,
-    orders,
-    stockTakeCounts,
-    completePickTask,
-    completePackTask,
-    recordQCInspection,
-    recordStockTakeScan,
-  } = useWarehouseStore();
+  const { currentUser, orders, stockTakeCounts, completePickTask, completePackTask, recordQCInspection, recordStockTakeScan } = useWarehouseStore(useShallow((s) => ({ currentUser: s.currentUser, orders: s.orders, stockTakeCounts: s.stockTakeCounts, completePickTask: s.completePickTask, completePackTask: s.completePackTask, recordQCInspection: s.recordQCInspection, recordStockTakeScan: s.recordStockTakeScan })));
 
   const [scope, setScope] = useState<"mine" | "all">("mine");
   const [feedback, setFeedback] = useState<string | null>(null);

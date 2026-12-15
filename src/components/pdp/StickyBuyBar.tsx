@@ -28,7 +28,7 @@ export function StickyBuyBar({
     return (
       <div
         className={cn(
-          "fixed inset-x-0 bottom-0 z-40 border-t border-line/80 bg-white/95 px-4 py-3 shadow-2xl backdrop-blur-md lg:hidden",
+          "fixed inset-x-0 bottom-0 z-40 border-t border-line/80 bg-white/95 px-4 py-3 shadow-2xl lg:hidden",
           className
         )}
         style={{
@@ -59,7 +59,7 @@ export function StickyBuyBar({
   return (
     <div
       className={cn(
-        "fixed inset-x-0 bottom-0 z-40 border-t border-line/80 bg-white/95 px-4 py-3 shadow-2xl backdrop-blur-md lg:hidden",
+        "fixed inset-x-0 bottom-0 z-40 border-t border-line/80 bg-white/95 px-4 py-3 shadow-2xl lg:hidden",
         className
       )}
       style={{

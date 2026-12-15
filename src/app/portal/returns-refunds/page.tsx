@@ -1,4 +1,5 @@
 'use client';
+import { useShallow } from "zustand/react/shallow";
 
 import React, { useState } from 'react';
 import {
@@ -21,16 +22,7 @@ import { MotionBanner } from '@/components/portal/MotionBanner';
 import { usePortalStore } from '@/store/portalStore';
 
 export default function ReturnsRefundsPage() {
-  const {
-    returnRefundCases,
-    selectedReturnCaseId,
-    setSelectedReturnCaseId,
-    updateReturnStatus,
-    scheduleReturnPickup,
-    openConfirmation,
-    addToast,
-    searchQuery,
-  } = usePortalStore();
+  const { returnRefundCases, selectedReturnCaseId, setSelectedReturnCaseId, updateReturnStatus, scheduleReturnPickup, openConfirmation, addToast, searchQuery } = usePortalStore(useShallow((s) => ({ returnRefundCases: s.returnRefundCases, selectedReturnCaseId: s.selectedReturnCaseId, setSelectedReturnCaseId: s.setSelectedReturnCaseId, updateReturnStatus: s.updateReturnStatus, scheduleReturnPickup: s.scheduleReturnPickup, openConfirmation: s.openConfirmation, addToast: s.addToast, searchQuery: s.searchQuery })));
 
   const [activeTab, setActiveTab] = useState<string>('All');
 

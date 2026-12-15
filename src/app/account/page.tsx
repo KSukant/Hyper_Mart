@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from "zustand/react/shallow";
 import Link from "next/link";
 import { useState } from "react";
 import { User, Package, Crown, Repeat, MapPin, Ruler, Sparkles, Smartphone, LogOut, ArrowRight, ShieldCheck, Bell, Check, Heart } from "lucide-react";
@@ -46,7 +47,7 @@ function SignIn() {
 }
 
 export default function Account() {
-  const { customerId, signOut } = useAuth(); const { isMember, setMember } = useMember();
+  const { customerId, signOut } = useAuth(useShallow((s) => ({ customerId: s.customerId, signOut: s.signOut }))); const { isMember, setMember } = useMember(useShallow((s) => ({ isMember: s.isMember, setMember: s.setMember })));
   const wishCount = useWish((s) => s.ids.length);
   const orders = useAllOrders();
   const c = demoCustomers.find((x) => x.id === customerId);

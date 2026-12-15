@@ -1,4 +1,5 @@
 "use client";
+import { OpsReleasePanel } from "@/components/hub/HubPanels";
 
 import Link from "next/link";
 import {
@@ -19,13 +20,11 @@ import {
   ShieldAlert,
   Calendar,
 } from "lucide-react";
-import { useAdminStore } from "@/store/adminStore";
 import { usePortalStore } from "@/store/portalStore";
 import { cn } from "@/lib/cn";
 
 export default function OperationsDashboardPage() {
-  const { currentUser } = useAdminStore();
-  const { activeFacility } = usePortalStore();
+  const activeFacility = usePortalStore((s) => s.activeFacility);
 
   const kpis = [
     {
@@ -86,6 +85,7 @@ export default function OperationsDashboardPage() {
 
   return (
     <div className="space-y-6">
+      <OpsReleasePanel />
       {/* ── 1. Page Header: Greeting & Context ── */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>

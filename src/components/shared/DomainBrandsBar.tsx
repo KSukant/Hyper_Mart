@@ -2,90 +2,87 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, Tag } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import type { Department } from "@/types";
 import { DOMAIN_COLOR_SETS } from "@/lib/domainThemes";
-import { cn } from "@/lib/cn";
 
 interface DomainBrandsBarProps {
   domain: Department;
   title: string;
-  exploreHref: string;
+  eyebrow?: string;
+  exploreHref?: string;
   brands: string[];
   selectedBrand?: string | null;
   onSelectBrand: (brandName: string | undefined) => void;
 }
 
-/**
- * Integrated tinted Brand selector bar placed directly inside the Zone 2 Navigation Deck
- * right above #catalog, removing standalone box clutter while preserving 1-click brand filtering.
- */
+/** Brand grid. Selecting a brand sets ?brand=; selecting it again clears it. */
 export function DomainBrandsBar({
   domain,
   title,
+  eyebrow,
   exploreHref,
   brands,
   selectedBrand,
   onSelectBrand,
 }: DomainBrandsBarProps) {
   const palette = DOMAIN_COLOR_SETS[domain];
+  if (brands.length === 0) return null;
 
   return (
-    <div className="py-2 flex flex-col md:flex-row md:items-center justify-between gap-2.5">
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 min-w-0">
-        <span
-          className="inline-flex items-center gap-1 text-[11px] font-black uppercase tracking-wider shrink-0 pr-1"
-          style={{ color: palette.primary }}
-        >
-          <Tag className="w-3 h-3" style={{ color: palette.secondary }} />
-          <span>{title}:</span>
-        </span>
+    <div className="flex flex-col gap-4">
+      <div className="flex items-end justify-between gap-3">
+        <div>
+          {eyebrow && (
+            <span className="text-[11px] font-black uppercase tracking-[0.18em]" style={{ color: palette.secondary }}>
+              {eyebrow}
+            </span>
+          )}
+          <h2 className="font-display text-xl font-black sm:text-2xl" style={{ color: palette.darkSurface }}>
+            {title}
+          </h2>
+        </div>
+        {exploreHref && (
+          <Link
+            href={exploreHref}
+            className="inline-flex min-h-9 shrink-0 items-center gap-1 text-xs font-extrabold hover:underline"
+            style={{ color: palette.primary }}
+          >
+            Explore all
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        )}
+      </div>
 
-        {brands.map((bName) => {
-          const isActive = selectedBrand === bName;
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-8">
+        {brands.map((name) => {
+          const active = selectedBrand === name;
           return (
             <button
-              key={bName}
+              key={name}
               type="button"
-              onClick={() => onSelectBrand(isActive ? undefined : bName)}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-xl border px-3 py-1 text-xs font-extrabold transition cursor-pointer whitespace-nowrap shrink-0",
-                isActive ? "shadow-xs" : "hover:shadow-2xs"
-              )}
+              aria-pressed={active}
+              onClick={() => onSelectBrand(active ? undefined : name)}
+              className="relative flex min-h-16 cursor-pointer items-center justify-center rounded-2xl border px-3 text-center font-display text-sm font-black tracking-tight transition hover:-translate-y-0.5 hover:shadow-sm"
               style={
-                isActive
-                  ? {
-                      backgroundColor: palette.primary,
-                      borderColor: palette.primary,
-                      color: "#FFFFFF",
-                    }
-                  : {
-                      backgroundColor: palette.cardBg,
-                      borderColor: palette.cardBorder,
-                      color: "#1F2937",
-                    }
+                active
+                  ? { backgroundColor: palette.primary, borderColor: palette.primary, color: "#FFFFFF" }
+                  : { backgroundColor: palette.cardBg, borderColor: palette.cardBorder, color: palette.darkSurface }
               }
             >
-              {isActive && (
+              {name}
+              {active && (
                 <span
-                  className="h-1.5 w-1.5 rounded-full"
-                  style={{ backgroundColor: palette.tertiary }}
-                />
+                  className="absolute right-1.5 top-1.5 grid h-5 w-5 place-items-center rounded-full"
+                  style={{ backgroundColor: palette.tertiary, color: palette.tertiaryText }}
+                >
+                  <Check className="h-3 w-3" />
+                </span>
               )}
-              <span>{bName}</span>
             </button>
           );
         })}
       </div>
-
-      <Link
-        href={exploreHref}
-        className="inline-flex items-center gap-1 text-xs font-extrabold hover:underline shrink-0 self-end md:self-auto"
-        style={{ color: palette.primary }}
-      >
-        <span>Explore all</span>
-        <ArrowRight className="w-3.5 h-3.5" />
-      </Link>
     </div>
   );
 }

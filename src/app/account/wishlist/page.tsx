@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from "zustand/react/shallow";
 
 import Link from "next/link";
 import { Heart, ShoppingBag, Trash2 } from "lucide-react";
@@ -9,7 +10,7 @@ import { useWish } from "@/store";
 import { getProductById } from "@/lib/catalog";
 
 export default function WishlistPage() {
-  const { ids, toggle } = useWish();
+  const { ids, toggle } = useWish(useShallow((s) => ({ ids: s.ids, toggle: s.toggle })));
   const products = ids.map((id) => getProductById(id)).filter(Boolean);
 
   return (

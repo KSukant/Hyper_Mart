@@ -108,7 +108,7 @@ const INITIAL_RETURNS: ReturnCase[] = [
 ];
 
 export default function ReturnsAndExceptionsPage() {
-  const { addToast } = useAdminStore();
+  const addToast = useAdminStore((s) => s.addToast);
   const [returnCases, setReturnCases] = useState<ReturnCase[]>(INITIAL_RETURNS);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -218,10 +218,10 @@ export default function ReturnsAndExceptionsPage() {
             key={tab.id}
             onClick={() => setSelectedCategory(tab.id)}
             className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
-              selectedCategory === tab.id
-                ? 'bg-[#07563B] text-white shadow-xs'
-                : 'text-[#6B756F] hover:bg-white hover:text-[#202A25]'
-            }`}
+ selectedCategory === tab.id
+ ? 'bg-[#07563B] text-white shadow-xs'
+ : 'text-[#6B756F] hover:bg-white hover:text-[#202A25]'
+ }`}
           >
             {tab.label}
           </button>
@@ -290,14 +290,14 @@ export default function ReturnsAndExceptionsPage() {
                   <td className="py-3.5 px-4">
                     <span
                       className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${
-                        rc.status === 'Resolved / Restocked'
-                          ? 'bg-[#EAF5E9] text-[#07563B]'
-                          : rc.status === 'Inspected at DC'
-                          ? 'bg-blue-50 text-blue-700'
-                          : rc.status === 'In transit to DC'
-                          ? 'bg-amber-50 text-amber-700'
-                          : 'bg-gray-100 text-[#6B756F]'
-                      }`}
+ rc.status === 'Resolved / Restocked'
+ ? 'bg-[#EAF5E9] text-[#07563B]'
+ : rc.status === 'Inspected at DC'
+ ? 'bg-blue-50 text-blue-700'
+ : rc.status === 'In transit to DC'
+ ? 'bg-amber-50 text-amber-700'
+ : 'bg-gray-100 text-[#6B756F]'
+ }`}
                     >
                       {rc.status}
                     </span>
@@ -326,7 +326,7 @@ export default function ReturnsAndExceptionsPage() {
       {activeCase && (
         <div className="fixed inset-0 z-50 flex justify-end">
           <div
-            className="fixed inset-0 bg-black/40 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/40"
             onClick={() => setActiveCase(null)}
           />
           <div className="relative w-full max-w-lg bg-white border-l border-[#E1E8E1] shadow-2xl flex flex-col h-full z-10 animate-in slide-in-from-right duration-200">

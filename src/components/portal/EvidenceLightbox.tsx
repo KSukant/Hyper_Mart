@@ -1,16 +1,17 @@
 'use client';
+import { useShallow } from "zustand/react/shallow";
 
 import React from 'react';
 import { X, ZoomIn, Download, CheckCircle, ShieldCheck } from 'lucide-react';
 import { usePortalStore } from '@/store/portalStore';
 
 export const EvidenceLightbox: React.FC = () => {
-  const { lightboxImage, setLightboxImage, addToast } = usePortalStore();
+  const { lightboxImage, setLightboxImage, addToast } = usePortalStore(useShallow((s) => ({ lightboxImage: s.lightboxImage, setLightboxImage: s.setLightboxImage, addToast: s.addToast })));
 
   if (!lightboxImage) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-6 animate-fade-in">
+    <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-6 animate-fade-in">
       <div className="bg-white rounded-3xl max-w-3xl w-full overflow-hidden shadow-2xl border border-gray-100 flex flex-col max-h-[90vh]">
         {/* Header */}
         <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/80">
@@ -32,7 +33,7 @@ export const EvidenceLightbox: React.FC = () => {
         <div className="flex-1 bg-gray-950 flex items-center justify-center p-4 overflow-hidden relative min-h-[360px]">
           {lightboxImage.src ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <img loading="lazy" decoding="async"
               src={lightboxImage.src}
               alt={lightboxImage.title}
               className="max-h-[60vh] max-w-full object-contain rounded-lg shadow-lg"

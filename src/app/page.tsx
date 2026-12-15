@@ -15,7 +15,7 @@ export default function UnifiedLandingPage() {
   return (
     <div className="min-h-screen lg:h-dvh w-full bg-[#F4F6F2] text-[#19271E] font-sans selection:bg-[#C6F04A] selection:text-[#053221] flex flex-col justify-between overflow-x-clip overflow-y-auto lg:overflow-hidden relative">
       {/* ── 1. Top Unified Header (Spans across entire viewport) ── */}
-      <header className="relative z-30 w-full px-4 sm:px-6 lg:px-8 py-2 sm:py-2.5 flex items-center justify-between border-b border-black/5 bg-white/90 backdrop-blur-md shadow-2xs flex-shrink-0">
+      <header className="relative z-30 w-full px-4 sm:px-6 lg:px-8 py-2 sm:py-2.5 flex items-center justify-between border-b border-black/5 bg-white/90 shadow-2xs flex-shrink-0">
         {/* Left: Brand Logo & Tagline */}
         <Logo href="/" size="md" variant="horizontal" />
 
@@ -55,7 +55,7 @@ export default function UnifiedLandingPage() {
           <div
             className="absolute inset-0 bg-cover bg-center"
             style={{
-              backgroundImage: "url('/landing/hero-store.jpg')",
+              backgroundImage: "url('/landing/hero-store.webp')",
             }}
           >
             {/* Scrim Gradients for contrast and realistic depth */}
@@ -65,7 +65,7 @@ export default function UnifiedLandingPage() {
 
           {/* Hero Content Overlaid on Left */}
           <div className="relative z-10 my-auto max-w-md pt-1">
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/20 border border-white/25 text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-white backdrop-blur-xs">
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/20 border border-white/25 text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-white">
               WELCOME TO HYPERMART
             </span>
 

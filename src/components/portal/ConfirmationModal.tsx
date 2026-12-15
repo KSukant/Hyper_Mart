@@ -1,11 +1,12 @@
 'use client';
+import { useShallow } from "zustand/react/shallow";
 
 import React from 'react';
 import { AlertTriangle, ShieldCheck, CheckCircle2, X } from 'lucide-react';
 import { usePortalStore } from '@/store/portalStore';
 
 export const ConfirmationModal: React.FC = () => {
-  const { confirmationModal, closeConfirmation, currentRole } = usePortalStore();
+  const { confirmationModal, closeConfirmation, currentRole } = usePortalStore(useShallow((s) => ({ confirmationModal: s.confirmationModal, closeConfirmation: s.closeConfirmation, currentRole: s.currentRole })));
 
   if (!confirmationModal) return null;
 
@@ -33,7 +34,7 @@ export const ConfirmationModal: React.FC = () => {
   const style = variantStyles[variant] || variantStyles.primary;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
       <div className="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-gray-100 flex flex-col">
         {/* Header */}
         <div className={`px-6 py-4 flex items-center justify-between ${style.headerBg}`}>

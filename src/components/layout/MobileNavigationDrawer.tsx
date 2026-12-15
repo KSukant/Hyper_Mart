@@ -1,4 +1,5 @@
 "use client";
+import { useShallow } from "zustand/react/shallow";
 import Link from "next/link";
 import { useState, useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
@@ -34,8 +35,8 @@ interface MobileNavigationDrawerProps {
 
 export function MobileNavigationDrawer({ open, onClose, onOpenLocation }: MobileNavigationDrawerProps) {
   const pathname = usePathname();
-  const { customerId, signIn } = useAuth();
-  const { pincode, cityId } = useLocation();
+  const { customerId, signIn } = useAuth(useShallow((s) => ({ customerId: s.customerId, signIn: s.signIn })));
+  const { pincode, cityId } = useLocation(useShallow((s) => ({ pincode: s.pincode, cityId: s.cityId })));
   const city = getCity(cityId)?.name ?? "Coimbatore";
   const customer = demoCustomers.find((c) => c.id === customerId);
 
@@ -73,7 +74,7 @@ export function MobileNavigationDrawer({ open, onClose, onOpenLocation }: Mobile
     <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Mobile Navigation">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity animate-fade-in"
+        className="fixed inset-0 bg-black/60 transition-opacity animate-fade-in"
         onClick={onClose}
       />
 

@@ -34,7 +34,7 @@ export function DealsServiceStrip({
       transition={{ duration: 0.5, delay: 0.5, ease: "easeOut" }}
       className="flex justify-center w-full mt-8 sm:mt-10 z-10"
     >
-      <div className="inline-flex items-center gap-4 sm:gap-8 rounded-full bg-white/95 px-5 sm:px-8 py-2 sm:py-2.5 text-xs sm:text-sm font-semibold text-[#102F25] shadow-md border border-[#D4EAC4] backdrop-blur-xs select-none">
+      <div className="inline-flex items-center gap-4 sm:gap-8 rounded-full bg-white/95 px-5 sm:px-8 py-2 sm:py-2.5 text-xs sm:text-sm font-semibold text-[#102F25] shadow-md border border-[#D4EAC4] select-none">
         {items.map((item, idx) => (
           <React.Fragment key={item.label}>
             <div className="flex items-center gap-2">

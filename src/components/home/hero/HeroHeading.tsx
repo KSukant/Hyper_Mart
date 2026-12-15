@@ -11,7 +11,7 @@ export function HeroHeading() {
       <motion.div
         initial={{ opacity: 0, y: 14, scale: 0.96 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        whileHover={{ scale: 1.03, filter: "brightness(1.04)" }}
+        whileHover={{ scale: 1.03 }}
         transition={{ duration: 0.45, delay: 0.08, ease: "easeOut" }}
         className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FEF3C7] border border-[#FDE68A] shadow-xs cursor-pointer w-fit mb-7 transition-all"
       >
@@ -30,8 +30,8 @@ export function HeroHeading() {
       {/* ── 2. Main Heading: "Shop More, Save More" ── */}
       <div className="relative mb-5">
         <motion.h1
-          initial={{ opacity: 0, y: 22, filter: "blur(6px)" }}
-          animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+          initial={{ y: 14 }}
+          animate={{ y: 0 }}
           transition={{
             duration: 0.55,
             delay: 0.16,

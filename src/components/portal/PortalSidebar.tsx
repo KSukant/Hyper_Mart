@@ -31,6 +31,8 @@ import {
 } from 'lucide-react';
 import { Logo } from '@/components/layout/Logo';
 import { usePortalContextStore } from '@/store/portalContextStore';
+import { useGateStaff } from '@/components/hub/StaffGate';
+import { canOpen, ROLES } from '@/lib/staff';
 import type { EnterprisePortal } from '@/types/security';
 
 interface NavItem {
@@ -135,7 +137,11 @@ const OPERATIONS_NAV_GROUPS: NavGroup[] = [
 
 export const PortalSidebar: React.FC = () => {
   const pathname = usePathname();
-  const { activePortal, session } = usePortalContextStore();
+  const contextPortal = usePortalContextStore((s) => s.activePortal);
+  const gate = useGateStaff();
+  const role = gate?.staff.role;
+  const activePortal =
+    gate && (gate.portal === 'support' || gate.portal === 'finance' || gate.portal === 'operations') ? gate.portal : contextPortal;
 
   const getNavGroups = (): NavGroup[] => {
     switch (activePortal) {
@@ -172,7 +178,7 @@ export const PortalSidebar: React.FC = () => {
       {/* Brand Header */}
       <div className="pt-6 px-6 pb-5 border-b border-[#0C412B]">
         <div className="flex items-start justify-between gap-2">
-          <Logo light size="md" href="/portal" subtitle={portalInfo.name} />
+          <Logo light size="md" href={role ? ROLES[role].home : "/portal"} subtitle={portalInfo.name} />
           <span className="shrink-0 text-[9.5px] uppercase font-black tracking-wider px-1.5 py-0.5 rounded bg-[#C6F04A]/20 text-[#C6F04A] border border-[#C6F04A]/30">
             {portalInfo.badge}
           </span>
@@ -192,9 +198,8 @@ export const PortalSidebar: React.FC = () => {
       <nav className="flex-1 overflow-y-auto px-4 py-4 space-y-6 custom-scrollbar">
         {navGroups.map((group) => {
           // Filter items by session permissions
-          const visibleItems = group.items.filter((item) =>
-            session.permissions.includes(item.permission)
-          );
+          // Only links the signed-in role may open (src/lib/staff.ts canOpen)
+          const visibleItems = group.items.filter((item) => !role || canOpen(role, item.href));
 
           if (visibleItems.length === 0) return null;
 
@@ -260,7 +265,7 @@ export const PortalSidebar: React.FC = () => {
           <span className="text-[10px] text-emerald-400 font-mono">v3.4.1</span>
         </div>
         <p className="text-[10px] leading-relaxed text-[#81AB95]">
-          Active Context: <strong className="text-white">{portalInfo.role}</strong>
+          Active Context: <strong className="text-white">{role ? ROLES[role].label : portalInfo.role}</strong>
         </p>
         <div className="flex items-center justify-between pt-1 text-[9px] text-[#5C856F] uppercase tracking-wider font-mono">
           <span>TLS 1.3 256-BIT</span>

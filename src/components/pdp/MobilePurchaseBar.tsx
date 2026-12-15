@@ -33,7 +33,7 @@ export function MobilePurchaseBar({
     .join(" · ");
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-white/95 px-4 py-3 shadow-2xl backdrop-blur-md md:hidden">
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-white/95 px-4 py-3 shadow-2xl md:hidden">
       <div className="mx-auto flex max-w-md items-center justify-between gap-3">
         {/* Left: Price & Variant pill */}
         <div className="min-w-0">

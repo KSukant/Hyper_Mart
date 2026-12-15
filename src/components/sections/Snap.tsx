@@ -82,44 +82,40 @@ export function SnapPage({ children, dataDomain }: { children: ReactNode; dataDo
   const activeId = useActiveSection((s) => s.activeId);
   const setActiveId = useActiveSection((s) => s.setActiveId);
 
-  // Robust real-time active section tracking (Home customer portal only)
+  // Active section tracking (Home customer portal only).
+  // IntersectionObserver instead of a scroll listener: no layout reads per scroll
+  // event, and the store is only written when the active section actually changes.
   useEffect(() => {
     if (!isHomePage) return;
-
-    const handleScroll = () => {
-      const headerH = getStickyHeaderHeight();
-      const scrollY = window.scrollY;
-      const viewportHeight = window.innerHeight;
-      const docHeight = document.documentElement.scrollHeight;
-
-      // Bottom boundary condition: activate footer
-      if (scrollY + viewportHeight >= docHeight - 100) {
-        setActiveId("footer");
-        return;
-      }
-
-      // Focal point 35% down viewport
-      const focalY = scrollY + headerH + (viewportHeight - headerH) * 0.35;
-      let matched = "home";
-
+    const visible = new Map<string, boolean>();
+    let raf = 0;
+    const pick = () => {
+      raf = 0;
+      let next: string = "home";
       for (const s of SECTION_DEFS) {
-        if (s.id === "footer") continue;
-        const el = document.getElementById(s.id);
-        if (!el) continue;
-        const top = el.offsetTop - headerH;
-        const bottom = top + el.offsetHeight;
-        if (focalY >= top && focalY < bottom) {
-          matched = s.id;
-          break;
-        }
+        if (visible.get(s.id)) { next = s.id; if (s.id !== "footer") break; }
       }
-
-      setActiveId(matched);
+      if (visible.get("footer")) next = "footer";
+      if (useActiveSection.getState().activeId !== next) setActiveId(next);
     };
-
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    handleScroll();
-    return () => window.removeEventListener("scroll", handleScroll);
+    const headerH = getStickyHeaderHeight();
+    // A thin focal band ~35% down the viewport (below the sticky header).
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) visible.set(e.target.id, e.isIntersecting);
+        if (!raf) raf = requestAnimationFrame(pick);
+      },
+      { rootMargin: `-${Math.round(headerH + (window.innerHeight - headerH) * 0.35)}px 0px -60% 0px` },
+    );
+    const footerIo = new IntersectionObserver(
+      ([e]) => { visible.set("footer", e.isIntersecting && e.intersectionRatio > 0.5); if (!raf) raf = requestAnimationFrame(pick); },
+      { threshold: [0, 0.5, 1] },
+    );
+    for (const s of SECTION_DEFS) {
+      const el = document.getElementById(s.id);
+      if (el) (s.id === "footer" ? footerIo : io).observe(el);
+    }
+    return () => { io.disconnect(); footerIo.disconnect(); if (raf) cancelAnimationFrame(raf); };
   }, [isHomePage, setActiveId]);
 
   // Keyboard navigation: PageUp/PageDown between sections (Home customer portal only)
@@ -139,6 +135,7 @@ export function SnapPage({ children, dataDomain }: { children: ReactNode; dataDo
       }
 
       if (e.key === "PageDown" || e.key === "PageUp") {
+        const activeId = useActiveSection.getState().activeId;
         const currentIdx = SECTION_DEFS.findIndex((s) => s.id === activeId);
         const targetIdx =
           e.key === "PageDown"
@@ -156,7 +153,7 @@ export function SnapPage({ children, dataDomain }: { children: ReactNode; dataDo
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isHomePage, activeId]);
+  }, [isHomePage]);
 
   return (
     <Ctx.Provider value={{ register: () => {}, active: activeId }}>

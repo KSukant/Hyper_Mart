@@ -1,4 +1,5 @@
 'use client';
+import { useShallow } from "zustand/react/shallow";
 
 import React, { useState, use } from 'react';
 import Link from 'next/link';
@@ -46,7 +47,7 @@ const STEP_LABELS: { step: DeliveryStep; label: string; number: number }[] = [
 export default function DeliveryTaskDetailPage({ params }: PageProps) {
   const router = useRouter();
   const { id } = use(params);
-  const { tasks, advanceTaskStep, verifyOtp, route } = useDeliveryStore();
+  const { tasks, advanceTaskStep, verifyOtp, route } = useDeliveryStore(useShallow((s) => ({ tasks: s.tasks, advanceTaskStep: s.advanceTaskStep, verifyOtp: s.verifyOtp, route: s.route })));
 
   const task = tasks.find((t) => t.id === id || t.orderId === id) || tasks[0];
 
@@ -119,22 +120,32 @@ export default function DeliveryTaskDetailPage({ params }: PageProps) {
               View in route
             </Link>
 
-            <button
-              onClick={() => prevTask && router.push(`/delivery-partner/tasks/${prevTask.id}`)}
-              disabled={!prevTask}
-              className="p-2 rounded-xl bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-30 disabled:pointer-events-none transition"
-              title="Previous task"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => nextTask && router.push(`/delivery-partner/tasks/${nextTask.id}`)}
-              disabled={!nextTask}
-              className="p-2 rounded-xl bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-30 disabled:pointer-events-none transition"
-              title="Next task"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
+            {prevTask ? (
+              <Link
+                href={`/delivery-partner/tasks/${prevTask.id}`}
+                className="p-2 rounded-xl bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 transition"
+                title="Previous task"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </Link>
+            ) : (
+              <span className="p-2 rounded-xl bg-white border border-gray-200 text-gray-600 opacity-30" aria-disabled="true" title="Previous task">
+                <ChevronLeft className="w-4 h-4" />
+              </span>
+            )}
+            {nextTask ? (
+              <Link
+                href={`/delivery-partner/tasks/${nextTask.id}`}
+                className="p-2 rounded-xl bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 transition"
+                title="Next task"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </Link>
+            ) : (
+              <span className="p-2 rounded-xl bg-white border border-gray-200 text-gray-600 opacity-30" aria-disabled="true" title="Next task">
+                <ChevronRight className="w-4 h-4" />
+              </span>
+            )}
           </div>
         </div>
 
@@ -484,7 +495,7 @@ export default function DeliveryTaskDetailPage({ params }: PageProps) {
 
       {/* ── OTP Verification Modal ── */}
       {isOtpModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="bg-white rounded-3xl border border-gray-200 max-w-sm w-full p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-[#073922]">

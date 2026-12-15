@@ -55,10 +55,9 @@ export function DepartmentPanel({
             src={dept.panelImage}
             alt={dept.name}
             fill
-            quality={100}
+            quality={80}
             sizes="(max-width: 768px) 50vw, (max-width: 1280px) 25vw, 310px"
             className="object-cover pointer-events-none select-none transition-transform duration-300 group-hover:scale-[1.03]"
-            priority
           />
         </div>
       </Link>

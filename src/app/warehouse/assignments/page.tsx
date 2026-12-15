@@ -1,4 +1,6 @@
 "use client";
+import { useShallow } from "zustand/react/shallow";
+import { ManagerPipelinePanel, WarehouseTeamPanel } from "@/components/hub/HubPanels";
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
@@ -44,7 +46,7 @@ const ASSIGNABLE_ROLES: RoleColumnMeta[] = [
     role: "picker",
     label: "Picker",
     shortLabel: "Pick",
-    loginSlug: "/warehouse/login/picker",
+    loginSlug: "/login/warehouse",
     workerPath: "/warehouse/worker/picker/tasks",
     orderField: "assignedPicker",
     badgeBg: "bg-emerald-50",
@@ -56,7 +58,7 @@ const ASSIGNABLE_ROLES: RoleColumnMeta[] = [
     role: "packer",
     label: "Packer",
     shortLabel: "Pack",
-    loginSlug: "/warehouse/login/packer",
+    loginSlug: "/login/warehouse",
     workerPath: "/warehouse/worker/packer/tasks",
     orderField: "assignedPacker",
     badgeBg: "bg-blue-50",
@@ -68,7 +70,7 @@ const ASSIGNABLE_ROLES: RoleColumnMeta[] = [
     role: "quality_checker",
     label: "Quality Checker",
     shortLabel: "QC",
-    loginSlug: "/warehouse/login/quality-checker",
+    loginSlug: "/login/warehouse",
     workerPath: "/warehouse/worker/quality-checker/tasks",
     orderField: "assignedQC",
     badgeBg: "bg-violet-50",
@@ -80,7 +82,7 @@ const ASSIGNABLE_ROLES: RoleColumnMeta[] = [
     role: "inventory_officer",
     label: "Inventory Officer",
     shortLabel: "Inventory",
-    loginSlug: "/warehouse/login/inventory-officer",
+    loginSlug: "/login/warehouse",
     workerPath: "/warehouse/worker/inventory-officer/tasks",
     orderField: "assignedInventoryOfficer",
     badgeBg: "bg-amber-50",
@@ -93,12 +95,12 @@ const ASSIGNABLE_ROLES: RoleColumnMeta[] = [
 const EXTRA_ROLE_LOGINS = [
   {
     label: "Courier Operator Login",
-    href: "/warehouse/login/courier",
+    href: "/login/warehouse",
     icon: Truck,
   },
   {
     label: "Manager Login",
-    href: "/warehouse/login/manager",
+    href: "/login/warehouse",
     icon: KeyRound,
   },
 ];
@@ -136,7 +138,7 @@ function countOrdersForStaff(
 }
 
 export default function WarehouseAssignmentsPage() {
-  const { orders, availableUsers, assignOrderStaff } = useWarehouseStore();
+  const { orders, availableUsers, assignOrderStaff } = useWarehouseStore(useShallow((s) => ({ orders: s.orders, availableUsers: s.availableUsers, assignOrderStaff: s.assignOrderStaff })));
 
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -197,6 +199,8 @@ export default function WarehouseAssignmentsPage() {
   return (
     <WarehouseManagerShell pageTitle="Staff Assignments & Logins">
       <div className="space-y-6">
+        <ManagerPipelinePanel />
+        <WarehouseTeamPanel />
         {/* Top Action Banner */}
         <div className="bg-white rounded-2xl border border-gray-200 p-5 sm:p-6 shadow-xs">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -223,7 +227,7 @@ export default function WarehouseAssignmentsPage() {
                 Auto-Fill Missing Staff
               </button>
               <Link
-                href="/warehouse/login"
+                href="/login/warehouse"
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 text-gray-800 text-sm font-semibold transition-colors"
               >
                 <KeyRound className="w-4 h-4 text-emerald-700" />

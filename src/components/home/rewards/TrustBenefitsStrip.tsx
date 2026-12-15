@@ -59,7 +59,7 @@ export function TrustBenefitsStrip({
       transition={{ duration: 0.45, delay: 0.35, ease: "easeOut" }}
       className="w-full mt-6 sm:mt-8 z-10"
     >
-      <div className="rounded-3xl bg-white/95 backdrop-blur-xs border border-[#D8ECD0] p-4 sm:p-6 shadow-[0_8px_30px_rgba(8,90,46,0.08)]">
+      <div className="rounded-3xl bg-white/95 border border-[#D8ECD0] p-4 sm:p-6 shadow-[0_8px_30px_rgba(8,90,46,0.08)]">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 divide-y sm:divide-y-0 lg:divide-x divide-[#EAF2E6]">
           {benefits.map((b, idx) => (
             <motion.div
@@ -87,7 +87,7 @@ export function TrustBenefitsStrip({
                   : undefined
               }
               className={`flex items-start gap-3.5 ${
-                idx > 0 ? "pt-3.5 sm:pt-0 lg:pl-6" : ""
+ idx > 0 ? "pt-3.5 sm:pt-0 lg:pl-6" : ""
               }`}
             >
               {/* Icon Circle */}

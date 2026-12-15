@@ -84,7 +84,8 @@ export function AddToCart({ product, item, stock, limit, className, label = "Add
   disabled?: boolean; tabIndex?: number;
 }) {
   const { warehouseId, city } = useShopper();
-  const { items, add, setQty } = useCart();
+  const add = useCart((s) => s.add);
+  const setQty = useCart((s) => s.setQty);
   const a = product.attrs;
   const byWeight = a.department === "food" && a.soldByWeight;
   const step = byWeight ? 0.5 : 1;
@@ -95,7 +96,7 @@ export function AddToCart({ product, item, stock, limit, className, label = "Add
     ...(byWeight ? { grade: "A" as const } : {}), ...item,
   };
   const key = lineKey(full);
-  const inCart = items.find((i) => lineKey(i) === key);
+  const inCart = useCart((s) => s.items.find((i) => lineKey(i) === key));
   const st = stock ?? getStock(product.id, warehouseId, variantKey === "default" ? undefined : variantKey);
   const max = Math.min(product.maxQtyPerOrder, limit ?? Infinity, st.available || Infinity);
   if (disabled)

@@ -1,4 +1,5 @@
 'use client';
+import { useShallow } from "zustand/react/shallow";
 
 import React, { useState } from 'react';
 import {
@@ -19,15 +20,7 @@ import { MotionBanner } from '@/components/portal/MotionBanner';
 import { usePortalStore } from '@/store/portalStore';
 
 export default function PaymentLedgerPage() {
-  const {
-    paymentLedgerEntries,
-    selectedLedgerTxnId,
-    setSelectedLedgerTxnId,
-    reconcileLedgerEntry,
-    openConfirmation,
-    addToast,
-    searchQuery,
-  } = usePortalStore();
+  const { paymentLedgerEntries, selectedLedgerTxnId, setSelectedLedgerTxnId, reconcileLedgerEntry, openConfirmation, addToast, searchQuery } = usePortalStore(useShallow((s) => ({ paymentLedgerEntries: s.paymentLedgerEntries, selectedLedgerTxnId: s.selectedLedgerTxnId, setSelectedLedgerTxnId: s.setSelectedLedgerTxnId, reconcileLedgerEntry: s.reconcileLedgerEntry, openConfirmation: s.openConfirmation, addToast: s.addToast, searchQuery: s.searchQuery })));
 
   const [methodFilter, setMethodFilter] = useState<string>('All');
   const [statusFilter, setStatusFilter] = useState<string>('All');

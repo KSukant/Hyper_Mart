@@ -53,7 +53,7 @@ export function QuantityAndWeighingModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="weighing-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/65 backdrop-blur-xs animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/65 animate-in fade-in duration-200"
     >
       <div className="relative flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl bg-white shadow-2xl border border-neutral-100">
         {/* Header */}
@@ -127,8 +127,8 @@ export function QuantityAndWeighingModal({
                       type="button"
                       onClick={() => setQty(opt.kg)}
                       className={`p-2.5 rounded-xl border text-left transition ${
-                        active
-                          ? "border-[#085A2E] bg-[#085A2E] text-white shadow-xs"
+ active
+ ? "border-[#085A2E] bg-[#085A2E] text-white shadow-xs"
                           : "border-neutral-200 bg-white text-neutral-800 hover:border-neutral-400"
                       }`}
                     >

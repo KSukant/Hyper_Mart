@@ -1,4 +1,6 @@
 'use client';
+import { useShallow } from "zustand/react/shallow";
+import { StaffUserChip } from '@/components/hub/StaffUserChip';
 
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
@@ -20,7 +22,7 @@ const STATUS_COLORS: Record<PartnerStatus, string> = {
 };
 
 export function DeliveryPartnerTopbar() {
-  const { partnerStatus, setPartnerStatus, notifications, markAllNotificationsRead } = useDeliveryStore();
+  const { partnerStatus, setPartnerStatus, notifications, markAllNotificationsRead } = useDeliveryStore(useShallow((s) => ({ partnerStatus: s.partnerStatus, setPartnerStatus: s.setPartnerStatus, notifications: s.notifications, markAllNotificationsRead: s.markAllNotificationsRead })));
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   const [isStatusOpen, setIsStatusOpen] = useState(false);
@@ -112,47 +114,8 @@ export function DeliveryPartnerTopbar() {
           )}
         </div>
 
-        {/* Profile dropdown */}
-        <div className="relative" ref={profileRef}>
-          <button
-            onClick={() => setIsProfileOpen((v) => !v)}
-            className="flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-xl border border-gray-200 hover:border-gray-300 bg-gray-50/50 transition"
-          >
-            <div className="w-7 h-7 rounded-full bg-[#073922] flex items-center justify-center text-[#C6F04A] font-bold text-xs">
-              RK
-            </div>
-            <div className="text-left hidden sm:block">
-              <p className="text-xs font-bold text-gray-900 leading-tight">{MOCK_PARTNER.name}</p>
-              <p className="text-[10px] text-gray-500 leading-tight">Delivery Partner</p>
-            </div>
-            <ChevronDown className="w-3.5 h-3.5 text-gray-400" />
-          </button>
-
-          {isProfileOpen && (
-            <div className="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-gray-200 p-2 z-50 space-y-1">
-              <div className="px-3 py-2 border-b border-gray-100">
-                <p className="text-xs font-bold text-gray-900">{MOCK_PARTNER.name}</p>
-                <p className="text-[10px] text-gray-500 font-mono">{MOCK_PARTNER.id}</p>
-              </div>
-              <Link
-                href="/delivery-partner/profile"
-                className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium hover:bg-gray-50 transition text-gray-700"
-              >
-                <User className="w-3.5 h-3.5" />
-                Profile & Help
-              </Link>
-              <div className="border-t border-gray-100 pt-1">
-                <Link
-                  href="/"
-                  className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-red-600 hover:bg-red-50 transition"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  Sign out
-                </Link>
-              </div>
-            </div>
-          )}
-        </div>
+        {/* Signed-in staff member (per-portal session) */}
+        <StaffUserChip />
       </div>
     </header>
   );

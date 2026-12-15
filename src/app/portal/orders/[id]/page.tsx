@@ -31,7 +31,7 @@ import { useAdminStore } from '@/store/adminStore';
 export default function AdminOrderDetailPage() {
   const params = useParams();
   const router = useRouter();
-  const { addToast } = useAdminStore();
+  const addToast = useAdminStore((s) => s.addToast);
   const orderId = (params.id as string) || 'ord-88219';
 
   // Find order or default to first

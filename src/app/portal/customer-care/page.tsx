@@ -137,7 +137,7 @@ const INITIAL_TICKETS: Ticket[] = [
 ];
 
 export default function CustomerCareDeskPage() {
-  const { addToast } = useAdminStore();
+  const addToast = useAdminStore((s) => s.addToast);
   const [tickets, setTickets] = useState<Ticket[]>(INITIAL_TICKETS);
   const [activeTicketId, setActiveTicketId] = useState<string>(INITIAL_TICKETS[0].id);
   const [replyText, setReplyText] = useState('');

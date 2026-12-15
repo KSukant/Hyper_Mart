@@ -21,6 +21,9 @@ import {
   ExternalLink,
   Layers,
 } from "lucide-react";
+import { useGateStaff } from "@/components/hub/StaffGate";
+import { StaffUserChip } from "@/components/hub/StaffUserChip";
+import { canOpen } from "@/lib/staff";
 import { useAdminStore } from "@/store/adminStore";
 import { Logo } from "@/components/layout/Logo";
 import { cn } from "@/lib/cn";
@@ -84,7 +87,11 @@ const NAV_GROUPS: NavGroup[] = [
 
 export function AdminSidebar() {
   const pathname = usePathname();
-  const { sidebarCollapsed, toggleSidebar, currentUser } = useAdminStore();
+  const sidebarCollapsed = useAdminStore((s) => s.sidebarCollapsed);
+  const toggleSidebar = useAdminStore((s) => s.toggleSidebar);
+  const gate = useGateStaff();
+  const role = gate?.staff.role;
+  const groups = NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => !role || canOpen(role, i.href)) })).filter((g) => g.items.length);
 
   const isRouteActive = (href: string) => {
     if (href === "/admin") {
@@ -123,7 +130,7 @@ export function AdminSidebar() {
 
       {/* Navigation Links Scroll Container */}
       <div className="no-scrollbar flex-1 overflow-y-auto px-2.5 py-3 space-y-4">
-        {NAV_GROUPS.map((group) => (
+        {groups.map((group) => (
           <div key={group.groupTitle} className="space-y-1">
             {!sidebarCollapsed && (
               <p className="px-2.5 text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-300/60">
@@ -197,46 +204,9 @@ export function AdminSidebar() {
         </div>
       </div>
 
-      {/* User Footer Profile & Portal State */}
+      {/* Signed-in staff member */}
       <div className="shrink-0 border-t border-[#0C4A2C] bg-[#052818] p-3">
-        {!sidebarCollapsed ? (
-          <div className="flex items-center justify-between gap-2">
-            <Link href="/admin/users" className="flex items-center gap-2.5 overflow-hidden hover:opacity-90 transition">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent font-bold text-accent-text text-xs shadow-xs">
-                {currentUser.avatarText}
-              </span>
-              <div className="flex flex-col min-w-0">
-                <span className="truncate text-xs font-bold text-white leading-tight">
-                  {currentUser.name}
-                </span>
-                <span className="truncate text-[10px] text-emerald-300/70 font-medium">
-                  {currentUser.roleLabel}
-                </span>
-              </div>
-            </Link>
-
-            <Link
-              href="/"
-              title="Sign Out to Workspace Gateway"
-              className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/5 text-emerald-200/80 transition hover:bg-danger/20 hover:text-danger cursor-pointer"
-            >
-              <LogOut className="h-4 w-4" />
-            </Link>
-          </div>
-        ) : (
-          <div className="flex flex-col items-center gap-2">
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-accent font-bold text-accent-text text-xs">
-              {currentUser.avatarText}
-            </span>
-            <Link
-              href="/"
-              title="Sign Out to Workspace Gateway"
-              className="grid h-7 w-7 place-items-center rounded-md text-emerald-200/80 hover:text-danger"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-        )}
+        <StaffUserChip dark compact={sidebarCollapsed} />
       </div>
     </aside>
   );

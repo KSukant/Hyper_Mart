@@ -75,7 +75,7 @@ export function FreshnessModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="freshness-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/65 backdrop-blur-xs animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/65 animate-in fade-in duration-200"
     >
       <div className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl border border-neutral-100">
         {/* Header */}

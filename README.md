@@ -8,8 +8,18 @@ Next.js 15 + Tailwind + framer-motion. All data comes from `src/mocks` (built fr
 npm install
 npm run dev          # http://localhost:3000
 npm run build && npm start   # production check
+npm run start:fast   # same: build + start. Use this to judge real speed.
 npm run typecheck
 ```
+
+**`npm run dev` is not the real speed.** The dev server compiles each page the
+first time you open it, so the first click on every page takes a few seconds.
+Turbopack (`next dev --turbo`) makes this faster but never instant. To see how fast
+the site really is, run `npm run start:fast` and open http://localhost:3000.
+
+Images: `npm run images:optimize` (re)creates the WebP versions of the large
+photos in `public/` (see `scripts/optimize-images.mjs`). `next/image` optimisation is
+on, so product photos are resized per device automatically.
 
 Node 18.18+ (20 recommended).
 
@@ -52,3 +62,41 @@ Images are optional — every product has a drawn illustration until a photo exi
 - Colours are CSS variables in `src/app/globals.css`, mapped in `tailwind.config.ts`. Lime (`accent`) always takes dark text.
 - Snap pages use `SnapPage` / `SnapSection` (`src/components/sections/Snap.tsx`). Each section is at least one screen tall; content is sized to fit at 1920×1080 down to 360×740. The `short:` / `tiny:` / `phone-short:` Tailwind variants handle short laptop and phone screens. Snapping turns off below 600 px height.
 - Prices, delivery fees and COD rules live in `src/lib/pricing.ts` and `src/lib/delivery.ts` — screens never calculate money themselves.
+
+## Staff portals (demo login)
+
+Each portal has its own sign-in page and its own session: signing in to one does not
+sign you in to another. Every PIN is **1234** (`STAFF_PIN` in `src/lib/staff.ts`).
+Open `/login` to choose a portal; each login page lists its demo accounts, and clicking
+one fills the form.
+
+| Employee ID | Name | Role | Login page | Lands on |
+|---|---|---|---|---|
+| ADM-001 | Dev Kumar | Super Admin | `/login/admin` | `/admin` |
+| ADM-002 | Meera Iyer | Catalogue Manager | `/login/admin` | `/admin` |
+| SUP-101 | Ananya Rao | Support Lead | `/login/support` | `/portal/support` |
+| SUP-102 | Rahul Menon | Support Agent | `/login/support` | `/portal/support` |
+| FIN-201 | Kavya Nair | Finance Manager | `/login/finance` | `/portal/payment-ledger` |
+| FIN-202 | Sanjay Pillai | Finance Executive | `/login/finance` | `/portal/payment-ledger` |
+| OPS-301 | Priya Subramanian | Operations Manager | `/login/operations` | `/portal` |
+| WH-401 | Arjun Mehta | Warehouse Manager | `/login/warehouse` | `/warehouse/dashboard` |
+| WH-411 | Kiran Patel | Picker | `/login/warehouse` | `/warehouse/worker` |
+| WH-421 | Suresh Babu | Packer | `/login/warehouse` | `/warehouse/worker` |
+| WH-431 | Faisal Khan | Quality Checker | `/login/warehouse` | `/warehouse/worker` |
+| WH-441 | Revathi Krishnan | Inventory Officer | `/login/warehouse` | `/warehouse/worker` |
+| DL-501 | Manoj Kumar | Delivery Partner | `/login/delivery` | `/delivery-partner/dashboard` |
+
+Where things live:
+
+- `src/lib/staff.ts`: accounts, roles, permissions and the `canOpen(role, path)` page rules.
+- `src/store/staffSession.ts`: one session per portal (localStorage, synced across tabs).
+- `src/components/hub/StaffGate.tsx`: guards every portal layout.
+- `src/store/hub.ts`: the shared order pipeline. Every staff action checks permission
+  and writes the audit log.
+
+**Order flow:** place an order in the shop, then Operations releases it on `/portal`.
+The Warehouse Manager assigns staff on `/warehouse/dashboard`, and the Picker, Packer and
+QC each work it on `/warehouse/worker`. The Manager hands it over, the Delivery partner
+marks it delivered on `/delivery-partner/dashboard`, and the customer's `/orders/[id]`
+then shows "Delivered". Admins can change roles, switch accounts off and reset demo data
+on `/admin/users`.

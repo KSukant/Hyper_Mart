@@ -24,18 +24,19 @@ interface ElectronicsProductCardProps {
 export function ElectronicsProductCard({ product, onCompare, className }: ElectronicsProductCardProps) {
   const { cityId, warehouseId, isMember, area } = useShopper();
   const now = useNow();
-  const wish = useWish();
+  const isWishedSel = useWish((s) => s.ids.includes(product.id));
+  const toggleWish = useWish((s) => s.toggle);
 
   const info = getPrice(product, cityId, isMember, now);
   const stock = getStock(product.id, warehouseId);
   const delivery = getDeliveryPromise(product, area, new Date(now));
   const elecAttr = product.attrs.department === "electronics" ? product.attrs : null;
-  const isWished = wish.ids.includes(product.id);
+  const isWished = isWishedSel;
 
   const handleWish = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    wish.toggle(product.id);
+    toggleWish(product.id);
     toast(isWished ? `Removed from wishlist` : `Saved to wishlist`);
   };
 

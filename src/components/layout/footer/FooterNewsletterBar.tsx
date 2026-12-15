@@ -110,7 +110,6 @@ export function FooterNewsletterBar({
                   width={86}
                   height={74}
                   className="w-full h-auto object-contain"
-                  priority
                 />
               </motion.div>
             </motion.div>

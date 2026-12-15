@@ -1,4 +1,5 @@
 "use client";
+import { useHub } from "@/store/hub";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -88,6 +89,8 @@ export default function Checkout() {
   const [upi, setUpi] = useState("");
   const [ack, setAck] = useState(true);
   const [state, setState] = useState<"idle" | "processing" | "failed" | "pending">("idle");
+  // All hooks above the early returns below (the cart can fill in after the first render).
+  const [errorMessage, setErrorMessage] = useState("");
 
   if (v.valid.length === 0 && state === "idle") {
     return (
@@ -188,7 +191,6 @@ export default function Checkout() {
     (!needsInstall || install) &&
     (!gift.on || (gift.name.trim() && gift.msg.length <= 150));
   const payOk = pay === "upi" ? upi.trim().length >= 3 : pay === "cod" ? !codReason : true;
-  const [errorMessage, setErrorMessage] = useState("");
 
   const place = async () => {
     if (state === "processing") return;
@@ -229,6 +231,7 @@ export default function Checkout() {
       if (data.paymentStatus === "pending") {
         setState("pending");
         addOrder(data.order);
+        useHub.getState().ingestShopOrder(data.order);
         clear();
         toast("Payment pending bank confirmation", `/orders/${data.order.id}`, "View order");
         setTimeout(() => {
@@ -240,6 +243,7 @@ export default function Checkout() {
       // Successful order placement
       setState("idle");
       addOrder(data.order);
+      useHub.getState().ingestShopOrder(data.order);
       clear();
       toast("Order placed successfully!", `/orders/${data.order.id}`, "View order");
       router.push(`/orders/${data.order.id}`);
@@ -1254,7 +1258,7 @@ export default function Checkout() {
       </div>
 
       {/* ── Mobile Sticky Bottom Action Bar (< lg) ── */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line/80 bg-white/95 backdrop-blur-md p-4 pb-safe shadow-[0_-4px_16px_rgba(0,0,0,0.06)] lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line/80 bg-white/95 p-4 pb-safe shadow-[0_-4px_16px_rgba(0,0,0,0.06)] lg:hidden">
         <div className="flex items-center justify-between gap-3">
           <div>
             <span className="block text-[11px] text-muted">Total amount</span>

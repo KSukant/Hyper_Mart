@@ -26,7 +26,7 @@ import { useAdminStore } from '@/store/adminStore';
 
 export default function CustomerProfilePage() {
   const params = useParams();
-  const { addToast } = useAdminStore();
+  const addToast = useAdminStore((s) => s.addToast);
   const customerId = (params.id as string) || 'CUS-104832';
 
   const [activeTab, setActiveTab] = useState<'orders' | 'addresses' | 'refunds' | 'activity'>('orders');

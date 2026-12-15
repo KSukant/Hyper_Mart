@@ -1,5 +1,5 @@
 "use client";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useDeferredValue, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Search, X, Mic, ArrowUpRight, TrendingUp, History, Sparkles, AlertCircle } from "lucide-react";
 import { useShopper, useNow } from "@/lib/hooks";
@@ -68,9 +68,15 @@ export function GlobalSearch({
     return () => document.removeEventListener("mousedown", handleOutsideClick);
   }, []);
 
-  const searchResults = q.trim().length >= 2 ? searchProducts(q, warehouseId).results.slice(0, 5) : [];
-  const matchingBrands = q.trim().length >= 2
-    ? brands.filter((b) => b.name.toLowerCase().includes(q.toLowerCase().trim())).slice(0, 3)
+  // Typing stays instant: the catalogue search runs on a deferred copy of the query,
+  // so React can skip intermediate keystrokes under load.
+  const dq = useDeferredValue(q);
+  const searchResults = useMemo(
+    () => (dq.trim().length >= 2 ? searchProducts(dq, warehouseId).results.slice(0, 5) : []),
+    [dq, warehouseId],
+  );
+  const matchingBrands = dq.trim().length >= 2
+    ? brands.filter((b) => b.name.toLowerCase().includes(dq.toLowerCase().trim())).slice(0, 3)
     : [];
 
   const handleNavigate = (path: string, saveQuery?: string) => {

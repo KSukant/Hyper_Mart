@@ -1,9 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useEffect } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import { Repeat } from "lucide-react";
 import { useShopper, useNow } from "@/lib/hooks";
 import {
   productsInCity,
@@ -17,13 +15,12 @@ import { getPrice } from "@/lib/pricing";
 import type { Category } from "@/types";
 import { DomainStoreLayout } from "@/components/shared/DomainStoreLayout";
 import { DomainAisleNavigator } from "@/components/shared/DomainAisleNavigator";
-import { DomainBrandsBar } from "@/components/shared/DomainBrandsBar";
 import { DomainToolkitSection } from "@/components/shared/DomainToolkitSection";
-import { DomainFacetSidebar, type FacetGroup } from "@/components/shared/DomainFacetSidebar";
+import { FoodMasthead } from "@/components/shared/DomainMastheads";
+import { DOMAIN_COLOR_SETS } from "@/lib/domainThemes";
 import { scrollToSectionId } from "@/lib/scroll";
 import { toast } from "@/components/ui/primitives";
 
-import { FreshJourneyHero } from "./discovery/FreshJourneyHero";
 import { GroceryFilterBar, type FilterState } from "./products/GroceryFilterBar";
 import { ActiveFilterPills, type ActiveFilter } from "./products/ActiveFilterPills";
 import { GroceryProductGrid } from "./products/GroceryProductGrid";
@@ -32,7 +29,7 @@ export function FreshJourneyView() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const pathname = usePathname();
-  const { warehouseId, cityId, isMember } = useShopper();
+  const { warehouseId, cityId, isMember, city, area } = useShopper();
   const now = useNow();
 
   const initialCategory = searchParams.get("c") || null;
@@ -48,6 +45,7 @@ export function FreshJourneyView() {
 
   const [selectedCategory, setSelectedCategory] = useState<string | null>(initialCategory);
   const [searchQuery, setSearchQuery] = useState<string>(initialSearch);
+  const [searchInput, setSearchInput] = useState<string>(initialSearch);
   const [sortOption, setSortOption] = useState<string>(initialSort);
   const [filters, setFilters] = useState<FilterState>({
     grade: initialGrade,
@@ -62,6 +60,7 @@ export function FreshJourneyView() {
   useEffect(() => {
     setSelectedCategory(searchParams.get("c") || null);
     setSearchQuery(searchParams.get("q") || "");
+    setSearchInput(searchParams.get("q") || "");
     setSortOption(searchParams.get("sort") || "featured");
     setFilters({
       grade: searchParams.get("grade") || undefined,
@@ -301,117 +300,43 @@ export function FreshJourneyView() {
 
   const page = departmentPages.food;
 
-  const sidebarGroups: FacetGroup[] = [
-    {
-      key: "grade",
-      label: "Freshness Grade",
-      options: [
-        { value: "A", label: "Grade A" },
-        { value: "B", label: "Grade B (-10%)" },
-        { value: "C", label: "Grade C (-25%)" },
-      ],
-      activeValue: filters.grade,
-      onSelect: (v) => handleChangeFilter("grade", v),
-    },
-    {
-      key: "diet",
-      label: "Dietary",
-      options: [
-        { value: "veg", label: "100% Veg" },
-        { value: "egg", label: "Contains Egg" },
-      ],
-      activeValue: filters.diet,
-      onSelect: (v) => handleChangeFilter("diet", v),
-    },
-    {
-      key: "storage",
-      label: "Cold Chain / Storage",
-      options: [
-        { value: "chilled", label: "Chilled (0°C–4°C)" },
-        { value: "ambient", label: "Ambient" },
-        { value: "frozen", label: "Frozen" },
-      ],
-      activeValue: filters.storage,
-      onSelect: (v) => handleChangeFilter("storage", v),
-    },
-    {
-      key: "ripeness",
-      label: "Ripeness Stage",
-      options: [
-        { value: "raw", label: "Raw (At Home)" },
-        { value: "ready_to_eat", label: "Ready to Eat" },
-        { value: "very_ripe", label: "Very Ripe" },
-      ],
-      activeValue: filters.ripeness,
-      onSelect: (v) => handleChangeFilter("ripeness", v),
-    },
-    {
-      key: "allergen",
-      label: "Free From Allergen",
-      options: [
-        { value: "Milk", label: "No Milk" },
-        { value: "Gluten (wheat)", label: "Gluten Free" },
-        { value: "Egg", label: "Egg Free" },
-      ],
-      activeValue: filters.allergen,
-      onSelect: (v) => handleChangeFilter("allergen", v),
-    },
-    {
-      key: "stock",
-      label: "Availability",
-      options: [{ value: "in", label: "In Stock Only" }],
-      activeValue: filters.stock,
-      onSelect: (v) => handleChangeFilter("stock", v),
-    },
-  ];
-
-  const totalSidebarFilters = activeFilterPills.length + (selectedCategory ? 1 : 0) + (searchQuery ? 1 : 0);
-
   return (
     <DomainStoreLayout
       domain="food"
-      totalCount={allFoodProducts.length}
       heroSlot={
-        <FreshJourneyHero
-          searchQuery={searchQuery}
-          onSearch={(q) => {
-            handleSearch(q);
-            scrollToSectionId("catalog");
-          }}
-          onSelectCategory={(catId) => {
-            handleSelectCategory(catId);
-            scrollToSectionId("catalog");
+        <FoodMasthead
+          deliveryNote={`${city.name}${area ? ` · ${area.area}` : ""}`}
+          search={{
+            value: searchInput,
+            onChange: setSearchInput,
+            onSubmit: (q) => {
+              handleSearch(q);
+              scrollToSectionId("catalog");
+            },
+            onClear: () => handleSearch(""),
+            placeholder: "Search tomatoes, toned milk, chakki atta, eggs...",
           }}
         />
       }
       aislesSlot={
-        <DomainAisleNavigator
-          domain="food"
-          categories={foodCategories}
-          products={allFoodProducts}
-          selectedCategoryId={selectedCategory}
-          onSelectCategory={handleSelectCategory}
-          countsByCategory={countsByCategory}
-          scrollToCatalogOnSelect
-        />
-      }
-      sidebarSlot={
-        <DomainFacetSidebar
-          domain="food"
-          groups={sidebarGroups}
-          activeCount={totalSidebarFilters}
-          onClearAll={handleResetFilters}
-          totalMatching={filteredProducts.length}
-          totalCatalog={allFoodProducts.length}
-          unitLabel="items"
-          featureCard={{
-            badge: "Auto-Delivery Schedule",
-            title: page.sidePanel.title,
-            text: page.sidePanel.text,
-            ctaLabel: page.sidePanel.cta.label,
-            ctaHref: page.sidePanel.cta.href,
-          }}
-        />
+        <div
+          className="border-b bg-white/85"
+          style={{ borderColor: DOMAIN_COLOR_SETS.food.cardBorder }}
+        >
+          <div className="mx-auto w-full max-w-[1680px] px-4 sm:px-6 lg:px-8">
+            <DomainAisleNavigator
+              domain="food"
+              variant="tabs"
+              categories={foodCategories}
+              products={allFoodProducts}
+              selectedCategoryId={selectedCategory}
+              onSelectCategory={handleSelectCategory}
+              countsByCategory={countsByCategory}
+              scrollToCatalogOnSelect
+              className="py-1"
+            />
+          </div>
+        </div>
       }
       catalogSlot={
         <>
@@ -437,13 +362,9 @@ export function FreshJourneyView() {
       toolsSlot={
         <DomainToolkitSection
           domain="food"
-          heading="Freshness & Cold-Chain Guarantees"
+          variant="checklist"
+          heading="Freshness & cold-chain promises"
           items={page.promiseStrip}
-          highlights={[
-            { icon: "ShieldCheck", title: "100% Graded", subtitle: "Choose Grade A, B, or C" },
-            { icon: "Snowflake", title: "Cold-Chain Verified", subtitle: "Chilled transit 0°C–4°C" },
-            { icon: "Scale", title: "Exact Weight Billing", subtitle: "Difference refunded instant" },
-          ]}
           infoNote={page.infoBar}
           onItemClick={handlePromiseClick}
           sideCard={{
@@ -453,16 +374,6 @@ export function FreshJourneyView() {
             ctaLabel: page.sidePanel.cta.label,
             ctaHref: page.sidePanel.cta.href,
           }}
-        />
-      }
-      brandsSlot={
-        <DomainBrandsBar
-          domain="food"
-          title="Brands"
-          exploreHref="/search?department=food"
-          brands={availableBrands}
-          selectedBrand={filters.brand}
-          onSelectBrand={(b) => handleChangeFilter("brand", b)}
         />
       }
     />

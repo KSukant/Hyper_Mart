@@ -18,18 +18,19 @@ import { cn } from "@/lib/cn";
 export function FashionProductCard({ product, className }: { product: Product; className?: string }) {
   const { cityId, warehouseId, isMember, area } = useShopper();
   const now = useNow();
-  const wish = useWish();
+  const isWishedSel = useWish((s) => s.ids.includes(product.id));
+  const toggleWish = useWish((s) => s.toggle);
 
   const info = getPrice(product, cityId, isMember, now);
   const stock = getStock(product.id, warehouseId);
   const delivery = getDeliveryPromise(product, area, new Date(now));
   const fashionAttr = product.attrs.department === "fashion" ? product.attrs : null;
-  const isWished = wish.ids.includes(product.id);
+  const isWished = isWishedSel;
 
   const handleWish = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    wish.toggle(product.id);
+    toggleWish(product.id);
     toast(isWished ? `Removed from wishlist` : `Saved to wishlist`);
   };
 
@@ -91,7 +92,7 @@ export function FashionProductCard({ product, className }: { product: Product; c
 
         {/* Bottom-left Colour Swatch Pill Overlay */}
         {fashionAttr && fashionAttr.colours.length > 0 && (
-          <div className="absolute bottom-2.5 left-2.5 z-10 inline-flex items-center gap-1 rounded-full bg-[#FCF7FB]/95 backdrop-blur-xs border border-[#D9B6D3] px-2 py-1 shadow-2xs">
+          <div className="absolute bottom-2.5 left-2.5 z-10 inline-flex items-center gap-1 rounded-full bg-[#FCF7FB]/95 border border-[#D9B6D3] px-2 py-1 shadow-2xs">
             {fashionAttr.colours.slice(0, 4).map((c) => (
               <span
                 key={c.name}

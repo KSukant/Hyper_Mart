@@ -23,30 +23,25 @@ export function ActiveFilterPills({
   if (activeFilters.length === 0) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-2 py-2">
-      <span className="text-xs font-bold text-[#64756A]">Active filters:</span>
+    <div className="flex flex-wrap items-center gap-1.5">
 
       {activeFilters.map((f) => (
-        <span
+        <button
           key={`${f.key}-${f.value}`}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#E4F3DC] px-3 py-1 text-xs font-bold text-[#0B5132] border border-[#D4E8CD] shadow-2xs"
+          type="button"
+          onClick={() => onRemove(f.key, f.value)}
+          aria-label={`Remove filter ${f.label}`}
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[#F7FCF5] pl-3 pr-2 text-xs font-bold text-[#0B5132] border border-[#B8DBAD] hover:shadow-xs transition cursor-pointer"
         >
           <span>{f.label}</span>
-          <button
-            type="button"
-            onClick={() => onRemove(f.key, f.value)}
-            className="grid h-3.5 w-3.5 place-items-center rounded-full hover:bg-[#0B5132] hover:text-white transition cursor-pointer"
-            aria-label={`Remove filter ${f.label}`}
-          >
-            <X className="w-2.5 h-2.5" />
-          </button>
-        </span>
+          <X className="w-3.5 h-3.5" />
+        </button>
       ))}
 
       <button
         type="button"
         onClick={onClearAll}
-        className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-[#C62828] hover:bg-[#FDECEA] transition cursor-pointer"
+        className="inline-flex min-h-9 items-center gap-1 rounded-full px-2.5 text-xs font-bold text-[#C62828] hover:bg-[#FDECEA] transition cursor-pointer"
       >
         <RotateCcw className="w-3 h-3" />
         <span>Clear all</span>

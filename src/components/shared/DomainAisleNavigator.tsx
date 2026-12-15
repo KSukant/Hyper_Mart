@@ -1,263 +1,376 @@
 "use client";
 
 import React from "react";
-import * as Icons from "lucide-react";
-import { ArrowDown, Check, Layers, Sparkles } from "lucide-react";
+import { motion } from "framer-motion";
+import { Check, LayoutGrid } from "lucide-react";
 import type { Category, Department, Product } from "@/types";
-import { DOMAIN_COLOR_SETS } from "@/lib/domainThemes";
+import { DOMAIN_COLOR_SETS, type DomainPaletteSpec } from "@/lib/domainThemes";
 import { topCategoryOf } from "@/lib/catalog";
 import { scrollToSectionId } from "@/lib/scroll";
 import { ProductArt } from "@/components/product/ProductArt";
 import { cn } from "@/lib/cn";
 
+export type AisleVariant = "tabs" | "tiles" | "segments" | "bubbles";
+
 export interface DomainAisleNavigatorProps {
   domain: Department;
-  title?: string;
-  subtitle?: string;
+  variant: AisleVariant;
   categories: Category[];
   products: Product[];
   selectedCategoryId: string | null;
   onSelectCategory: (id: string | null) => void;
   countsByCategory: Record<string, number>;
   scrollToCatalogOnSelect?: boolean;
-  nounSingular?: string;
-  nounPlural?: string;
+  className?: string;
 }
 
-const iconByName = (name?: string) =>
-  (name && (Icons as unknown as Record<string, Icons.LucideIcon>)[name]) || Sparkles;
+interface AisleItem {
+  id: string | null;
+  name: string;
+  count: number;
+  sample?: Product;
+  active: boolean;
+  hasChildren: boolean;
+}
 
 /**
- * Compact palette-driven aisle & subcategory switcher inside the Zone 2 Deck.
- * Eliminates repetitive domain title labels while keeping accurate item counts
- * and crisp Level-2 subcategory expansion.
+ * Category navigation for a department front page. Each department uses a
+ * different variant; all variants share selection behaviour: picking the
+ * active category again clears it back to "All".
  */
 export function DomainAisleNavigator({
   domain,
+  variant,
   categories,
   products,
   selectedCategoryId,
   onSelectCategory,
   countsByCategory,
   scrollToCatalogOnSelect = false,
+  className,
 }: DomainAisleNavigatorProps) {
   const palette = DOMAIN_COLOR_SETS[domain];
 
   const topCategories = categories
     .filter((c) => c.parentId === null)
-    .sort((a, b) => a.sortOrder - b.sortOrder);
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .filter((c) => (countsByCategory[c.id] ?? 0) > 0 || selectedCategoryId === c.id);
 
-  const visibleTopCategories = topCategories.filter(
-    (c) => (countsByCategory[c.id] ?? 0) > 0 || selectedCategoryId === c.id
-  );
-
-  let activeTopId: string | null = null;
-  if (selectedCategoryId) {
-    const selectedObj = categories.find((c) => c.id === selectedCategoryId);
-    if (selectedObj) {
-      activeTopId = selectedObj.parentId ?? selectedObj.id;
-    }
-  }
+  const selectedObj = selectedCategoryId ? categories.find((c) => c.id === selectedCategoryId) : undefined;
+  const activeTopId = selectedObj ? selectedObj.parentId ?? selectedObj.id : null;
 
   const subcategories = activeTopId
-    ? categories
-        .filter((c) => c.parentId === activeTopId)
-        .sort((a, b) => a.sortOrder - b.sortOrder)
+    ? categories.filter((c) => c.parentId === activeTopId).sort((a, b) => a.sortOrder - b.sortOrder)
     : [];
 
-  const activeTopObj = topCategories.find((c) => c.id === activeTopId);
+  const items: AisleItem[] = [
+    {
+      id: null,
+      name: "All",
+      count: products.length,
+      sample: undefined,
+      active: selectedCategoryId === null,
+      hasChildren: false,
+    },
+    ...topCategories.map((cat) => ({
+      id: cat.id,
+      name: cat.name,
+      count: countsByCategory[cat.id] ?? 0,
+      sample: products.find((p) => topCategoryOf(p)?.id === cat.id),
+      active: activeTopId === cat.id,
+      hasChildren: categories.some((c) => c.parentId === cat.id),
+    })),
+  ];
 
-  const handleSelect = (id: string | null, hasChildren = false) => {
-    onSelectCategory(id);
-    if (scrollToCatalogOnSelect && !hasChildren && id !== null) {
-      scrollToSectionId("catalog");
-    }
+  const pick = (item: AisleItem) => {
+    // Picking the category that is exactly selected clears it; picking a
+    // parent while one of its children is selected selects the parent.
+    const next = item.id !== null && selectedCategoryId === item.id ? null : item.id;
+    onSelectCategory(next);
+    if (scrollToCatalogOnSelect && next !== null && !item.hasChildren) scrollToSectionId("catalog");
   };
 
+  const pickSub = (id: string) => {
+    onSelectCategory(selectedCategoryId === id ? activeTopId : id);
+    if (scrollToCatalogOnSelect) scrollToSectionId("catalog");
+  };
+
+  const subRow =
+    subcategories.length > 0 && activeTopId ? (
+      <SubAisleRow
+        palette={palette}
+        parentId={activeTopId}
+        parentCount={countsByCategory[activeTopId] ?? 0}
+        subcategories={subcategories}
+        countsByCategory={countsByCategory}
+        selectedCategoryId={selectedCategoryId}
+        onSelectParent={() => onSelectCategory(activeTopId)}
+        onSelectSub={pickSub}
+        centered={variant === "bubbles"}
+      />
+    ) : null;
+
   return (
-    <div className="w-full flex flex-col gap-2">
-      {/* Row 1: Visual Aisle Pills */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+    <div className={cn("flex w-full min-w-0 flex-col gap-2.5", className)}>
+      {variant === "tabs" && <TabsRow domain={domain} palette={palette} items={items} onPick={pick} />}
+      {variant === "tiles" && <TilesRow palette={palette} items={items} onPick={pick} />}
+      {variant === "segments" && <SegmentsRow domain={domain} palette={palette} items={items} onPick={pick} />}
+      {variant === "bubbles" && <BubblesRow palette={palette} items={items} onPick={pick} />}
+      {subRow}
+    </div>
+  );
+}
+
+interface RowProps {
+  palette: DomainPaletteSpec;
+  items: AisleItem[];
+  onPick: (item: AisleItem) => void;
+}
+
+/* Food: text tabs with counts and an animated underline. */
+function TabsRow({ domain, palette, items, onPick }: RowProps & { domain: Department }) {
+  return (
+    <div role="tablist" aria-label="Aisles" className="no-scrollbar flex items-stretch gap-1 overflow-x-auto">
+      {items.map((item) => (
         <button
+          key={item.id ?? "all"}
           type="button"
-          onClick={() => onSelectCategory(null)}
+          role="tab"
+          aria-selected={item.active}
+          onClick={() => onPick(item)}
           className={cn(
-            "inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-extrabold transition cursor-pointer shrink-0 whitespace-nowrap",
-            selectedCategoryId === null ? "shadow-xs" : "hover:shadow-2xs"
+            "relative inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap px-3 text-sm transition",
+            item.active ? "font-extrabold" : "font-semibold text-neutral-600 hover:text-neutral-900"
           )}
-          style={
-            selectedCategoryId === null
-              ? {
-                  backgroundColor: palette.primary,
-                  borderColor: palette.primary,
-                  color: "#FFFFFF",
-                }
-              : {
-                  backgroundColor: palette.cardBg,
-                  borderColor: palette.cardBorder,
-                  color: "#1F2937",
-                }
-          }
+          style={item.active ? { color: palette.primary } : undefined}
         >
-          <Layers className="w-3.5 h-3.5" />
-          <span>All Aisles</span>
+          <span>{item.id === null ? "All aisles" : item.name}</span>
           <span
-            className="rounded-full px-1.5 py-0.5 text-[10px] font-black leading-none"
+            className="rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none"
             style={
-              selectedCategoryId === null
+              item.active
                 ? { backgroundColor: palette.tertiary, color: palette.tertiaryText }
                 : { backgroundColor: palette.primaryTint, color: palette.primary }
             }
           >
-            {products.length}
+            {item.count}
+          </span>
+          {item.active && (
+            <motion.span
+              layoutId={`aisle-underline-${domain}`}
+              className="absolute inset-x-2 bottom-0 h-[3px] rounded-full"
+              style={{ backgroundColor: palette.primary }}
+              transition={{ type: "spring", stiffness: 500, damping: 40 }}
+            />
+          )}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* Fashion: photo tiles with the name over the image. */
+function TilesRow({ palette, items, onPick }: RowProps) {
+  return (
+    <div className="no-scrollbar -mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1">
+      {items.map((item) => (
+        <button
+          key={item.id ?? "all"}
+          type="button"
+          aria-pressed={item.active}
+          onClick={() => onPick(item)}
+          className={cn(
+            "group relative aspect-[4/5] w-[124px] shrink-0 cursor-pointer snap-start overflow-hidden rounded-2xl text-left transition sm:w-[152px] lg:w-[168px]",
+            item.active ? "ring-[3px] ring-offset-2" : "hover:-translate-y-0.5"
+          )}
+          style={
+            {
+              backgroundColor: palette.mediaBg,
+              "--tw-ring-color": palette.tertiary,
+              "--tw-ring-offset-color": palette.softBg,
+            } as React.CSSProperties
+          }
+        >
+          {item.sample ? (
+            <ProductArt
+              product={item.sample}
+              fit="cover"
+              className="absolute inset-0 h-full w-full transition-transform duration-500 group-hover:scale-105"
+            />
+          ) : (
+            <span
+              className="absolute inset-0 grid place-items-center"
+              style={{ background: `linear-gradient(160deg, ${palette.secondary} 0%, ${palette.primary} 100%)`, color: palette.tertiary }}
+            >
+              <LayoutGrid className="h-8 w-8" />
+            </span>
+          )}
+          <span
+            aria-hidden
+            className="absolute inset-0"
+            style={{ background: `linear-gradient(180deg, transparent 40%, ${palette.darkSurface}E6 100%)` }}
+          />
+          <span className="absolute inset-x-0 bottom-0 flex flex-col gap-0.5 p-3 text-white">
+            <span className="font-display text-sm font-black leading-tight">
+              {item.id === null ? "All styles" : item.name}
+            </span>
+            <span className="text-[11px] font-semibold text-white/80">{item.count} styles</span>
+          </span>
+          {item.active && (
+            <span
+              className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full"
+              style={{ backgroundColor: palette.tertiary, color: palette.tertiaryText }}
+            >
+              <Check className="h-3.5 w-3.5" />
+            </span>
+          )}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* Electronics: segmented control attached to the bottom edge of the masthead. */
+function SegmentsRow({ domain, palette, items, onPick }: RowProps & { domain: Department }) {
+  return (
+    <div
+      role="tablist"
+      aria-label="Device categories"
+      className="no-scrollbar flex w-full items-stretch gap-1 overflow-x-auto rounded-t-2xl border border-b-0 p-1.5"
+      style={{ backgroundColor: palette.softBg, borderColor: palette.cardBorder }}
+    >
+      {items.map((item) => (
+        <button
+          key={item.id ?? "all"}
+          type="button"
+          role="tab"
+          aria-selected={item.active}
+          onClick={() => onPick(item)}
+          className="relative inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-xl px-3.5 text-xs font-bold transition sm:text-sm"
+          style={{ color: item.active ? "#FFFFFF" : palette.darkSurface }}
+        >
+          {item.active && (
+            <motion.span
+              layoutId={`aisle-segment-${domain}`}
+              className="absolute inset-0 rounded-xl shadow-xs"
+              style={{ backgroundColor: palette.primary }}
+              transition={{ type: "spring", stiffness: 500, damping: 40 }}
+            />
+          )}
+          <span className="relative">{item.id === null ? "All devices" : item.name}</span>
+          <span
+            className="relative font-mono text-[11px] font-semibold"
+            style={{ color: item.active ? palette.tertiary : palette.primary }}
+          >
+            {item.count}
           </span>
         </button>
+      ))}
+    </div>
+  );
+}
 
-        {visibleTopCategories.map((cat) => {
-          const sample = products.find((p) => topCategoryOf(p)?.id === cat.id);
-          const count = countsByCategory[cat.id] ?? 0;
-          const isSelected = activeTopId === cat.id;
-          const childCount = categories.filter((sub) => sub.parentId === cat.id).length;
-          const CatIcon = iconByName(cat.icon);
-
-          return (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() =>
-                handleSelect(isSelected && selectedCategoryId === cat.id ? null : cat.id, childCount > 0)
-              }
-              className={cn(
-                "group inline-flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-left border transition-all duration-150 cursor-pointer shrink-0",
-                isSelected ? "shadow-xs" : "hover:shadow-2xs"
-              )}
-              style={
-                isSelected
-                  ? {
-                      backgroundColor: palette.primary,
-                      borderColor: palette.primary,
-                      color: "#FFFFFF",
-                    }
-                  : {
-                      backgroundColor: palette.cardBg,
-                      borderColor: palette.cardBorder,
-                      color: "#1F2937",
-                    }
-              }
-            >
-              <span
-                className="relative h-7 w-7 shrink-0 overflow-hidden rounded-lg border grid place-items-center"
-                style={{
-                  backgroundColor: isSelected ? "#FFFFFF" : palette.mediaBg,
-                  borderColor: isSelected ? "transparent" : palette.cardBorder,
-                }}
-              >
-                {sample ? (
-                  <ProductArt product={sample} className="w-full h-full bg-white" />
-                ) : (
-                  <CatIcon className="w-3.5 h-3.5" style={{ color: palette.primary }} />
-                )}
-              </span>
-
-              <span className="text-xs font-extrabold whitespace-nowrap">{cat.name}</span>
-
-              <span
-                className="rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none whitespace-nowrap"
-                style={
-                  isSelected
-                    ? { backgroundColor: palette.tertiary, color: palette.tertiaryText }
-                    : { backgroundColor: palette.primaryTint, color: palette.primary }
-                }
-              >
-                {count}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Row 2: Level-2 Subcategories (only when active aisle has children) */}
-      {subcategories.length > 0 && activeTopObj && (
-        <div
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-1.5 border"
-          style={{
-            backgroundColor: palette.railBg,
-            borderColor: palette.cardBorder,
-          }}
+/* Beauty: round image bubbles with the label underneath. */
+function BubblesRow({ palette, items, onPick }: RowProps) {
+  return (
+    <div className="no-scrollbar -mx-1 overflow-x-auto px-1 pb-1">
+      <div className="mx-auto flex w-max gap-3 sm:gap-5">
+      {items.map((item) => (
+        <button
+          key={item.id ?? "all"}
+          type="button"
+          aria-pressed={item.active}
+          onClick={() => onPick(item)}
+          className="group flex w-[76px] shrink-0 cursor-pointer flex-col items-center gap-1.5 sm:w-[88px]"
         >
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span
-              className="text-[11px] font-extrabold uppercase tracking-wider mr-1 inline-flex items-center gap-1"
-              style={{ color: palette.primary }}
-            >
-              <Layers className="w-3 h-3" />
-              <span>{activeTopObj.name}:</span>
-            </span>
-
-            <button
-              type="button"
-              onClick={() => onSelectCategory(activeTopId)}
-              className="rounded-lg px-2.5 py-1 text-xs font-bold border transition cursor-pointer inline-flex items-center gap-1"
-              style={
-                selectedCategoryId === activeTopId
-                  ? {
-                      backgroundColor: palette.primary,
-                      borderColor: palette.primary,
-                      color: "#FFFFFF",
-                    }
-                  : {
-                      backgroundColor: palette.cardBg,
-                      borderColor: palette.cardBorder,
-                      color: palette.primary,
-                    }
-              }
-            >
-              {selectedCategoryId === activeTopId && <Check className="w-3 h-3" />}
-              <span>All ({countsByCategory[activeTopObj.id] ?? 0})</span>
-            </button>
-
-            {subcategories.map((sub) => {
-              const isSubSelected = selectedCategoryId === sub.id;
-              const subCount = countsByCategory[sub.id] ?? 0;
-              return (
-                <button
-                  key={sub.id}
-                  type="button"
-                  onClick={() => onSelectCategory(isSubSelected ? activeTopId : sub.id)}
-                  className="rounded-lg px-2.5 py-1 text-xs font-bold border transition cursor-pointer inline-flex items-center gap-1"
-                  style={
-                    isSubSelected
-                      ? {
-                          backgroundColor: palette.primary,
-                          borderColor: palette.primary,
-                          color: "#FFFFFF",
-                        }
-                      : {
-                          backgroundColor: palette.cardBg,
-                          borderColor: palette.cardBorder,
-                          color: "#1F2937",
-                        }
-                  }
-                >
-                  {isSubSelected && <Check className="w-3 h-3" />}
-                  <span>{sub.name}</span>
-                  {subCount > 0 && <span className="text-[10px] opacity-75">({subCount})</span>}
-                </button>
-              );
-            })}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => scrollToSectionId("catalog")}
-            className="inline-flex items-center gap-1 text-xs font-extrabold hover:underline cursor-pointer"
-            style={{ color: palette.primary }}
+          <span
+            className="relative grid h-16 w-16 place-items-center overflow-hidden rounded-full border-2 bg-white transition sm:h-[76px] sm:w-[76px]"
+            style={{
+              borderColor: item.active ? palette.primary : palette.cardBorder,
+              boxShadow: item.active ? `0 0 0 3px ${palette.tertiary}` : undefined,
+            }}
           >
-            <span>View items</span>
-            <ArrowDown className="w-3.5 h-3.5" />
+            {item.id !== null && item.sample ? (
+              <ProductArt
+                product={item.sample}
+                className="h-full w-full transition-transform duration-300 group-hover:scale-110"
+              />
+            ) : (
+              <LayoutGrid className="h-6 w-6" style={{ color: palette.primary }} />
+            )}
+          </span>
+          <span
+            className="line-clamp-2 text-center text-xs leading-tight"
+            style={{ color: item.active ? palette.primary : palette.darkSurface, fontWeight: item.active ? 800 : 600 }}
+          >
+            {item.id === null ? "All" : item.name}
+          </span>
+          <span className="text-[10px] font-semibold opacity-60" style={{ color: palette.darkSurface }}>
+            {item.count}
+          </span>
+        </button>
+      ))}
+      </div>
+    </div>
+  );
+}
+
+function SubAisleRow({
+  palette,
+  parentId,
+  parentCount,
+  subcategories,
+  countsByCategory,
+  selectedCategoryId,
+  onSelectParent,
+  onSelectSub,
+  centered,
+}: {
+  palette: DomainPaletteSpec;
+  parentId: string;
+  parentCount: number;
+  subcategories: Category[];
+  countsByCategory: Record<string, number>;
+  selectedCategoryId: string | null;
+  onSelectParent: () => void;
+  onSelectSub: (id: string) => void;
+  centered?: boolean;
+}) {
+  const chip = (active: boolean) =>
+    active
+      ? { backgroundColor: palette.primary, borderColor: palette.primary, color: "#FFFFFF" }
+      : { backgroundColor: "#FFFFFF", borderColor: palette.cardBorder, color: palette.darkSurface };
+
+  return (
+    <div className="no-scrollbar overflow-x-auto">
+    <div className={cn("flex w-max items-center gap-1.5", centered && "mx-auto")}>
+      <button
+        type="button"
+        onClick={onSelectParent}
+        className="inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full border px-3 text-xs font-bold transition"
+        style={chip(selectedCategoryId === parentId)}
+      >
+        {selectedCategoryId === parentId && <Check className="h-3 w-3" />}
+        All ({parentCount})
+      </button>
+      {subcategories.map((sub) => {
+        const active = selectedCategoryId === sub.id;
+        const count = countsByCategory[sub.id] ?? 0;
+        return (
+          <button
+            key={sub.id}
+            type="button"
+            onClick={() => onSelectSub(sub.id)}
+            className="inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full border px-3 text-xs font-bold transition"
+            style={chip(active)}
+          >
+            {active && <Check className="h-3 w-3" />}
+            {sub.name}
+            {count > 0 && <span className="text-[10px] opacity-75">({count})</span>}
           </button>
-        </div>
-      )}
+        );
+      })}
+    </div>
     </div>
   );
 }

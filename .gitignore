@@ -9,3 +9,7 @@ test-results/
 playwright-report/
 blob-report/
 scratch/
+*.mp4
+Recording *.mp4
+Domain_Redesign.md
+LOGIN_prompt.md

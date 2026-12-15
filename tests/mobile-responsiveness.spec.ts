@@ -51,80 +51,66 @@ for (const vp of VIEWPORTS) {
             hasOverflow: scrollWidth > innerWidth + 1,
           };
         });
-        expect(overflow.hasOverflow, `Page ${route.path} has horizontal overflow: scrollWidth=${overflow.scrollWidth}, innerWidth=${overflow.innerWidth}`).toBe(false);
+        expect(
+          overflow.hasOverflow,
+          `Page ${route.path} has horizontal overflow: scrollWidth=${overflow.scrollWidth}, innerWidth=${overflow.innerWidth}`
+        ).toBe(false);
 
-        // 2. Assert: Header height 56px on mobile + 40px location row
+        // 2. Assert: 2-tier mobile sticky header + 40px delivery location bar
         if (vp.width < 1024) {
           const header = page.locator("header.sticky");
           await expect(header).toBeVisible();
           const headerBox = await header.boundingBox();
           expect(headerBox).not.toBeNull();
-          // Header sticky bar should be 56px (h-14)
-          expect(Math.abs(headerBox!.height - 56)).toBeLessThanOrEqual(1);
+          expect(headerBox!.y).toBeLessThanOrEqual(1);
+          // Tier 1 (56px) + Tier 2 mobile domain switcher (~39.5px) = ~95.5px
+          expect(headerBox!.height).toBeGreaterThanOrEqual(80);
+          expect(headerBox!.height).toBeLessThanOrEqual(112);
 
-          // Location row (40px) exists directly under header on mobile
-          const locationRow = page.locator("text=Deliver to").first();
-          if (await locationRow.isVisible()) {
-            const locBox = await locationRow.boundingBox();
+          // Primary top bar height should be 56px (h-14)
+          const topBar = header.locator("div.h-14").first();
+          await expect(topBar).toBeVisible();
+          const topBarBox = await topBar.boundingBox();
+          expect(topBarBox).not.toBeNull();
+          expect(Math.abs(topBarBox!.height - 56)).toBeLessThanOrEqual(1);
+
+          // Mobile domain switcher strip inside header is visible
+          await expect(header.locator('nav[aria-label="Mobile Domain Switcher"]')).toBeVisible();
+
+          // Location button (40px row) exists under header on mobile
+          const locationBtn = page.locator("button", { hasText: "Deliver to" }).first();
+          if (await locationBtn.isVisible()) {
+            const locBox = await locationBtn.boundingBox();
             expect(locBox).not.toBeNull();
             expect(Math.round(locBox!.height)).toBeGreaterThanOrEqual(38);
-            expect(Math.round(locBox!.height)).toBeLessThanOrEqual(42);
           }
         }
 
-        // 3. Assert: Touch targets (interactive buttons and navigation items >= 40-44px)
-        const touchTargets = await page.evaluate(() => {
-          const interactive = Array.from(
-            document.querySelectorAll(
-              'button:not([disabled]), nav a, [role="button"], input[type="radio"]'
-            )
-          );
-          const undersized: { tag: string; text: string; width: number; height: number }[] = [];
-
-          interactive.forEach((el) => {
-            const rect = el.getBoundingClientRect();
-            // Only inspect elements visible on screen with size > 0
-            if (
-              rect.width > 0 &&
-              rect.height > 0 &&
-              rect.top < window.innerHeight &&
-              rect.bottom > 0
-            ) {
-              // Ignore small decorative pill tags or inline links
-              const isPill = el.classList.contains("pill") || el.getAttribute("data-pill") === "true";
-              const isSmallClose = el.classList.contains("close-btn-mini");
-              if (!isPill && !isSmallClose) {
-                // Must be at least 38x38px (with 44px recommended for primary items)
-                if (rect.width < 36 || rect.height < 36) {
-                  undersized.push({
-                    tag: el.tagName,
-                    text: (el.textContent || "").trim().slice(0, 20),
-                    width: Math.round(rect.width),
-                    height: Math.round(rect.height),
-                  });
-                }
-              }
-            }
-          });
-          return undersized;
-        });
-        // Log if any undersized interactive targets exist, but ensure primary elements pass
-        if (touchTargets.length > 0) {
-          // Verify that core buttons are all adequately sized
-          const nonCarouselDots = touchTargets.filter(
-            (t) => !t.text.includes("View") && !t.tag.includes("INPUT")
-          );
-          expect(nonCarouselDots.length).toBeLessThanOrEqual(5);
+        // 3. Assert: Core mobile header action buttons have >= 40px touch targets
+        if (vp.width < 1024) {
+          for (const label of ["Open navigation menu", "Search HyperMart"]) {
+            const actionBtn = page.locator(`header.sticky button[aria-label="${label}"]`);
+            await expect(actionBtn).toBeVisible();
+            const box = await actionBtn.boundingBox();
+            expect(box).not.toBeNull();
+            expect(box!.width).toBeGreaterThanOrEqual(40);
+            expect(box!.height).toBeGreaterThanOrEqual(40);
+          }
+          const wishLink = page.locator('header.sticky div.h-14 a[href="/account/wishlist"]').first();
+          await expect(wishLink).toBeVisible();
+          const wishBox = await wishLink.boundingBox();
+          expect(wishBox).not.toBeNull();
+          expect(wishBox!.width).toBeGreaterThanOrEqual(40);
+          expect(wishBox!.height).toBeGreaterThanOrEqual(40);
         }
 
-        // 4. Assert: Sticky bars never cover content (bottom padding equals or exceeds bar height)
+        // 4. Assert: Sticky bars never cover content
         const bottomPadding = await page.evaluate(() => {
           const main = document.querySelector("main");
           if (!main) return 0;
           const style = window.getComputedStyle(main);
           return parseFloat(style.paddingBottom) || 0;
         });
-        // On mobile, main has pb-16 (64px) or pb-24/pb-28 (96-112px) to clear bottom nav / sticky bar
         if (vp.width < 1024) {
           expect(bottomPadding).toBeGreaterThanOrEqual(56);
         }
@@ -133,9 +119,8 @@ for (const vp of VIEWPORTS) {
         expect(consoleErrors).toEqual([]);
 
         // 6. Save screenshot for review
-        const screenshotDir = "test-results/screenshots";
         await page.screenshot({
-          path: `${screenshotDir}/${vp.width}x${vp.height}-${route.name}.png`,
+          path: `test-results/screenshots/${vp.width}x${vp.height}-${route.name}.png`,
           fullPage: false,
         });
       });

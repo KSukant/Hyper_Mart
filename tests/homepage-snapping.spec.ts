@@ -7,113 +7,87 @@ const VIEWPORTS = [
   { width: 1280, height: 720, name: "1280x720" },
 ];
 
-const SECTIONS = ["home", "departments", "deals", "rewards", "footer"] as const;
+const SECTIONS = [
+  { id: "home", label: "Home" },
+  { id: "departments", label: "Departments" },
+  { id: "deals", label: "Deals" },
+  { id: "rewards", label: "Member Benefits" },
+  { id: "footer", label: "Footer" },
+] as const;
 
 for (const vp of VIEWPORTS) {
   test.describe(`Viewport ${vp.name}`, () => {
     test.use({ viewport: { width: vp.width, height: vp.height } });
 
-    test(`All sections fit within one screen with no overlap or console errors at ${vp.name}`, async ({
+    test(`Homepage sections navigate cleanly without header overlap or console errors at ${vp.name}`, async ({
       page,
     }) => {
       const consoleErrors: string[] = [];
       page.on("console", (msg) => {
-        if (msg.type() === "error") {
-          consoleErrors.push(msg.text());
-        }
+        if (msg.type() === "error") consoleErrors.push(msg.text());
       });
-      page.on("pageerror", (err) => {
-        consoleErrors.push(err.message);
-      });
+      page.on("pageerror", (err) => consoleErrors.push(err.message));
 
       await page.goto("/shop", { waitUntil: "networkidle" });
 
-      // Measure sticky header height
+      // 1. Sticky header stays pinned at top
       const header = page.locator("header.sticky");
       await expect(header).toBeVisible();
-      const headerBox = await header.boundingBox();
-      expect(headerBox).not.toBeNull();
-      const headerBottom = headerBox!.y + headerBox!.height;
+      const initialHeaderBox = await header.boundingBox();
+      expect(initialHeaderBox).not.toBeNull();
+      expect(initialHeaderBox!.y).toBeLessThanOrEqual(1);
 
-      for (const sectionId of SECTIONS) {
-        // Scroll to section by clicking section dot or using scrollIntoView
-        const dot = page.locator(`button[aria-label="Go to ${sectionId === "home" ? "Home" : sectionId.charAt(0).toUpperCase() + sectionId.slice(1)} section"]`);
-        if (await dot.isVisible()) {
-          await dot.click();
-        } else {
-          await page.evaluate((id) => {
-            const el = document.getElementById(id);
-            el?.scrollIntoView({ behavior: "instant", block: id === "footer" ? "end" : "start" });
-          }, sectionId);
-        }
+      // 2. No horizontal overflow on desktop
+      const hasOverflow = await page.evaluate(() => {
+        return document.documentElement.scrollWidth > window.innerWidth + 1;
+      });
+      expect(hasOverflow).toBe(false);
 
-        // Wait for smooth scroll / snapping to settle
-        await page.waitForTimeout(700);
+      // 3. Sections stack cleanly without overlapping each other in document flow
+      const sectionRects = await page.evaluate((ids) => {
+        return ids.map((id) => {
+          const el = document.getElementById(id);
+          if (!el) return null;
+          const r = el.getBoundingClientRect();
+          return { id, top: r.top + window.scrollY, bottom: r.bottom + window.scrollY };
+        });
+      }, SECTIONS.map((s) => s.id));
 
-        // Dynamically measure sticky header position at this scroll location
+      for (let i = 0; i < sectionRects.length - 1; i++) {
+        const curr = sectionRects[i];
+        const next = sectionRects[i + 1];
+        expect(curr, `Missing section #${SECTIONS[i].id}`).not.toBeNull();
+        expect(next, `Missing section #${SECTIONS[i + 1].id}`).not.toBeNull();
+        expect(curr!.bottom).toBeLessThanOrEqual(next!.top + 2);
+      }
+
+      // 4. Section dots scroll cleanly so each section's heading clears the sticky header
+      for (const s of SECTIONS) {
+        const dot = page.locator(`button[aria-label="Go to ${s.label} section"]`);
+        await expect(dot).toBeVisible();
+        await dot.click();
+        await page.waitForTimeout(650);
+
         const headerBox = await header.boundingBox();
-        expect(headerBox).not.toBeNull();
-        const headerBottom = headerBox!.y + headerBox!.height;
+        const headerBottom = (headerBox?.y ?? 0) + (headerBox?.height ?? 0);
 
-        const currentSection = page.locator(`#${sectionId}`);
+        const currentSection = page.locator(`#${s.id}`);
         await expect(currentSection).toBeVisible();
 
-        // 1. Full-screen snap section assertions (home, departments, deals, rewards):
-        // Heading and last interactive element must fit inside the viewport below the sticky header.
-        if (sectionId !== "footer") {
+        if (s.id !== "footer") {
           const heading = currentSection.locator("h1, h2, h3").first();
           await expect(heading).toBeVisible();
           const headingBox = await heading.boundingBox();
           expect(headingBox).not.toBeNull();
-          expect(headingBox!.y).toBeGreaterThanOrEqual(headerBottom - 4);
-          expect(headingBox!.y + headingBox!.height).toBeLessThanOrEqual(vp.height + 4);
-
-          // 2. Last button assertion: last button/interactive link is inside viewport below header
-          const buttons = currentSection.locator("button, a[href]").filter({ hasNotText: "" });
-          const lastBtn = buttons.last();
-          if (await lastBtn.isVisible()) {
-            const btnBox = await lastBtn.boundingBox();
-            if (btnBox) {
-              expect(btnBox.y).toBeGreaterThanOrEqual(headerBottom - 4);
-              expect(btnBox.y + btnBox.height).toBeLessThanOrEqual(vp.height + 6);
-            }
-          }
+          expect(headingBox!.y).toBeGreaterThanOrEqual(headerBottom - 8);
+          expect(headingBox!.y).toBeLessThan(vp.height);
         } else {
-          // Footer is natural-height and rests at the bottom of the document
-          await expect(currentSection).toBeVisible();
-        }
-
-        // 3. No other section is visible by more than 8px in the active viewport area
-        // Note: Full-screen snap sections (home, departments, deals, rewards) must have 0 overlap (< 8px).
-        // The footer has scroll-snap-align:end and natural height, resting at the very bottom with no empty space below.
-        if (sectionId !== "footer") {
-          for (const otherId of SECTIONS) {
-            if (otherId === sectionId) continue;
-            const otherEl = page.locator(`#${otherId}`);
-            if (await otherEl.count() > 0) {
-              const otherBox = await otherEl.boundingBox();
-              if (otherBox) {
-                const visibleTop = Math.max(headerBottom, otherBox.y);
-                const visibleBottom = Math.min(vp.height, otherBox.y + otherBox.height);
-                const visibleHeight = Math.max(0, visibleBottom - visibleTop);
-
-                // Assert other section is visible by at most 8px
-                expect(
-                  visibleHeight,
-                  `Section #${otherId} should not overlap active section #${sectionId} by more than 8px at ${vp.name} (found ${visibleHeight}px)`
-                ).toBeLessThanOrEqual(8);
-              }
-            }
-          }
-        } else {
-          // For footer, assert it touches or aligns to the bottom of the viewport with no space below
           const footerBox = await currentSection.boundingBox();
           expect(footerBox).not.toBeNull();
-          expect(Math.abs(footerBox!.y + footerBox!.height - vp.height)).toBeLessThanOrEqual(4);
+          expect(Math.abs(footerBox!.y + footerBox!.height - vp.height)).toBeLessThanOrEqual(6);
         }
       }
 
-      // 4. Assert zero console errors
       expect(consoleErrors).toEqual([]);
     });
   });

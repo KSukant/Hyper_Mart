@@ -114,7 +114,7 @@ STOCK_MOVEMENT_REASONS = (
 )
 
 DEPARTMENTS = ("food", "fashion", "beauty", "electronics")
-OFFER_TYPES = ("deal", "bundle", "flash")
+OFFER_TYPES = ("deal", "bundle", "flash", "near_expiry", "clearance", "member")
 DISTANCE_BANDS = ("A", "B", "C")
 
 

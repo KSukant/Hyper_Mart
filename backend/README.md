@@ -26,6 +26,8 @@ cd backend
 - **Run API server (`:8000`):** `cd backend; .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000` (or `npm run backend:dev`)
 - **Run ARQ background worker:** `cd backend; .\.venv\Scripts\python.exe -m arq app.jobs.worker.WorkerSettings`
 - **Run migrations:** `npm run backend:migrate`
+- **Load & verify master data:** `npm run backend:seed` and `npm run backend:seed:verify`
+  *(Note: Sample orders from `seed/sample-orders.json` are loaded after Phase 5 via the samples endpoint, never directly in Phase 2.)*
 - **Run tests:** `npm run backend:test`
 - **Lint, format check & type check:**
   ```powershell

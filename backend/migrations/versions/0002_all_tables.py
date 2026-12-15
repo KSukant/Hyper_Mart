@@ -879,7 +879,7 @@ def upgrade() -> None:
         "pincodes",
         sa.Column("pincode", sa.String(length=12), nullable=False),
         sa.Column("area", sa.String(length=120), nullable=False),
-        sa.Column("city_code", sa.String(length=16), nullable=False),
+        sa.Column("city_code", sa.String(length=16), nullable=True),
         sa.Column("warehouse_code", sa.String(length=32), nullable=True),
         sa.Column("serviceable", sa.Boolean(), nullable=False),
         sa.Column("distance_band", sa.String(length=4), nullable=False),
@@ -1318,7 +1318,8 @@ def upgrade() -> None:
             nullable=False,
         ),
         sa.CheckConstraint(
-            "offer_type IN ('deal', 'bundle', 'flash')", name=op.f("ck_offers_offers_type_ck")
+            "offer_type IN ('deal', 'bundle', 'flash', 'near_expiry', 'clearance', 'member')",
+            name=op.f("ck_offers_offers_type_ck"),
         ),
         sa.CheckConstraint(
             "discount_pct >= 0 AND discount_pct <= 90",

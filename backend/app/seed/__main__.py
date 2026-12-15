@@ -1,0 +1,27 @@
+import asyncio
+import json
+import sys
+
+from app.db.session import close_connections
+from app.seed.load_master import run_load_master, run_verify
+
+
+async def _main(cmd: str) -> int:
+    try:
+        if cmd == "load-master":
+            counts = await run_load_master()
+            print("Loaded master data:", json.dumps(counts, indent=2))
+            return 0
+        if cmd == "verify":
+            ok, report = await run_verify()
+            print(json.dumps(report, indent=2))
+            return 0 if ok else 1
+        print("Usage: python -m app.seed [load-master|verify]", file=sys.stderr)
+        return 2
+    finally:
+        await close_connections()
+
+
+if __name__ == "__main__":
+    command = sys.argv[1] if len(sys.argv) > 1 else "load-master"
+    raise SystemExit(asyncio.run(_main(command)))

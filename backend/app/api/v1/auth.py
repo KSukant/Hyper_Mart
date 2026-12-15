@@ -13,6 +13,7 @@ from app.auth.deps import (
     CustomerActor,
     StaffActor,
     get_current_actor,
+    get_current_staff_pending_ok,
 )
 from app.auth.sessions import (
     CUSTOMER_COOKIE_NAME,
@@ -28,12 +29,23 @@ from app.schemas.auth import (
     CustomerOtpSendRequest,
     CustomerOtpVerifyRequest,
     LogoutRequest,
+    StaffLoginRequest,
+    StaffPasswordChangeRequest,
+    StaffTotpConfirmRequest,
+    StaffTotpVerifyRequest,
 )
 from app.schemas.common import ok_response
 from app.services.customer_auth import (
     customer_profile_dict,
     send_customer_otp,
     verify_customer_otp,
+)
+from app.services.staff_auth import (
+    change_staff_secret,
+    confirm_staff_totp,
+    login_staff,
+    setup_staff_totp,
+    verify_staff_totp,
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -168,3 +180,105 @@ async def get_me(
             },
         }
     )
+
+
+@router.post("/staff/login")
+async def staff_login(
+    body: StaffLoginRequest,
+    request: Request,
+    response: Response,
+    db: AsyncSession = Depends(get_session),
+    redis: Redis = Depends(get_redis),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    raw_sid, abs_sec, data = await login_staff(
+        db,
+        redis,
+        settings,
+        employee_id=body.employeeId,
+        credential=body.credential,
+        portal=body.portal,
+        ip_address=_client_ip(request),
+        user_agent=request.headers.get("User-Agent"),
+    )
+    set_session_cookie(response, "staff", raw_sid, abs_sec, settings)
+    set_csrf_cookie(response, settings)
+    return ok_response(data)
+
+
+@router.post("/staff/totp/setup")
+async def staff_totp_setup(
+    actor: StaffActor = Depends(get_current_staff_pending_ok),
+    db: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    data = await setup_staff_totp(db, settings, staff=actor.staff)
+    return ok_response(data)
+
+
+@router.post("/staff/totp/confirm")
+async def staff_totp_confirm(
+    body: StaffTotpConfirmRequest,
+    request: Request,
+    response: Response,
+    actor: StaffActor = Depends(get_current_staff_pending_ok),
+    db: AsyncSession = Depends(get_session),
+    redis: Redis = Depends(get_redis),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    new_sid, abs_sec, data = await confirm_staff_totp(
+        db,
+        redis,
+        settings,
+        staff=actor.staff,
+        session=actor.session,
+        code=body.code,
+        ip_address=_client_ip(request),
+        user_agent=request.headers.get("User-Agent"),
+    )
+    set_session_cookie(response, "staff", new_sid, abs_sec, settings)
+    set_csrf_cookie(response, settings)
+    return ok_response(data)
+
+
+@router.post("/staff/totp/verify")
+async def staff_totp_verify(
+    body: StaffTotpVerifyRequest,
+    request: Request,
+    response: Response,
+    actor: StaffActor = Depends(get_current_staff_pending_ok),
+    db: AsyncSession = Depends(get_session),
+    redis: Redis = Depends(get_redis),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    new_sid, abs_sec, data = await verify_staff_totp(
+        db,
+        redis,
+        settings,
+        staff=actor.staff,
+        session=actor.session,
+        code=body.code,
+        ip_address=_client_ip(request),
+        user_agent=request.headers.get("User-Agent"),
+    )
+    set_session_cookie(response, "staff", new_sid, abs_sec, settings)
+    set_csrf_cookie(response, settings)
+    return ok_response(data)
+
+
+@router.post("/staff/password/change")
+async def staff_password_change(
+    body: StaffPasswordChangeRequest,
+    actor: StaffActor = Depends(get_current_staff_pending_ok),
+    db: AsyncSession = Depends(get_session),
+    redis: Redis = Depends(get_redis),
+) -> dict[str, Any]:
+    data = await change_staff_secret(
+        db,
+        redis,
+        staff=actor.staff,
+        session=actor.session,
+        current_credential=body.currentCredential,
+        new_credential=body.newCredential,
+    )
+    return ok_response(data)

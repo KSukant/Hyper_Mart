@@ -13,3 +13,10 @@ scratch/
 Recording *.mp4
 Domain_Redesign.md
 LOGIN_prompt.md
+backend/.venv/
+backend/.env
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/

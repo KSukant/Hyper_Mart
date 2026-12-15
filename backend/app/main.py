@@ -1,0 +1,113 @@
+import logging
+import time
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
+from uuid import uuid4
+
+from fastapi import FastAPI, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
+
+from app.api.v1.router import api_router
+from app.core.config import get_settings
+from app.core.errors import register_exception_handlers
+from app.core.logging import configure_logging, reset_request_id, set_request_id
+from app.db.session import check_database, check_redis, close_connections
+
+logger = logging.getLogger("hypermart.http")
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    """Verify database & Redis connectivity at startup and dispose pools on shutdown."""
+    settings = get_settings()
+    configure_logging(settings.APP_ENV, settings.LOG_LEVEL)
+    if settings.SENTRY_DSN:
+        import sentry_sdk
+
+        sentry_sdk.init(dsn=settings.SENTRY_DSN, environment=settings.APP_ENV)
+
+    try:
+        await check_database()
+        logger.info("PostgreSQL connectivity verified")
+    except Exception as exc:
+        logger.warning("PostgreSQL unavailable on startup: %s", exc)
+
+    try:
+        await check_redis()
+        logger.info("Redis connectivity verified")
+    except Exception as exc:
+        logger.warning("Redis unavailable on startup: %s", exc)
+
+    yield
+    await close_connections()
+
+
+def create_app() -> FastAPI:
+    """Create and configure the HyperMart FastAPI application."""
+    settings = get_settings()
+    configure_logging(settings.APP_ENV, settings.LOG_LEVEL)
+
+    application = FastAPI(
+        title=settings.APP_NAME,
+        version=settings.APP_VERSION,
+        lifespan=lifespan,
+    )
+
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.CORS_ALLOWED_ORIGINS,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=[
+            "Authorization",
+            "Content-Type",
+            "X-CSRF-Token",
+            "Idempotency-Key",
+            "X-Request-ID",
+        ],
+    )
+    application.add_middleware(GZipMiddleware, minimum_size=1024)
+
+    @application.middleware("http")
+    async def request_context_middleware(
+        request: Request,
+        call_next: Callable[[Request], Awaitable[Response]],
+    ) -> Response:
+        req_id = request.headers.get("X-Request-ID") or uuid4().hex
+        request.state.request_id = req_id
+        token = set_request_id(req_id)
+        started = time.perf_counter()
+        try:
+            response = await call_next(request)
+        finally:
+            duration_ms = round((time.perf_counter() - started) * 1000, 2)
+            reset_request_id(token)
+
+        response.headers["X-Request-ID"] = req_id
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        response.headers["X-Frame-Options"] = "DENY"
+
+        # Never log auth request bodies; log structured request summary only.
+        logger.info(
+            "%s %s -> %s (%.2fms)",
+            request.method,
+            request.url.path,
+            response.status_code,
+            duration_ms,
+            extra={
+                "method": request.method,
+                "path": request.url.path,
+                "status": response.status_code,
+                "durationMs": duration_ms,
+            },
+        )
+        return response
+
+    register_exception_handlers(application)
+    application.include_router(api_router, prefix=settings.API_PREFIX)
+    return application
+
+
+app = create_app()

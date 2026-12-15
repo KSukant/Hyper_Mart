@@ -18,16 +18,16 @@ backend/
     db/
       session.py            # Async SQLAlchemy engine + async_sessionmaker
       base.py               # DeclarativeBase + common UUID/timestamp mixins
-      migrations/           # Alembic versions matching DATA_MODEL.md order
     models/                 # SQLAlchemy 2.0 ORM models per domain
     schemas/                # Pydantic v2 request/response DTOs (paise integers)
-    api/v1/routers/         # FastAPI routers (auth, checkout, orders, inventory, fulfilment, delivery, cod, refunds, returns, support, staff, admin, events)
+    api/v1/                 # FastAPI routers (health.py, router.py + module routers)
     services/               # Business rules, state-machine enforcement, atomic transitions
     repositories/           # SQL queries, FOR UPDATE locks, id_counters, audit writers
     auth/                   # Cookie session resolution, OTP, TOTP (pyotp), permission dependencies
     jobs/                   # ARQ WorkerSettings + scheduled/queued tasks
     integrations/           # razorpay.py, msg91.py, resend.py, storage.py (R2/S3)
     seed/                   # Loaders for seed/master-data.json and seed/sample-orders.json
+  migrations/               # Alembic async migrations matching DATA_MODEL.md order
   tests/                    # pytest + pytest-asyncio integration & security tests
 ```
 
@@ -57,7 +57,7 @@ Every authenticated mutation follows a single strict flow:
 ## 4. Local Development Setup
 
 ### `docker-compose.yml` Services
-- `postgres`: `postgres:16-alpine` on port `5432` (`hypermart` DB).
+- `postgres`: `postgres:16-alpine` on host `127.0.0.1:5433` → container `5432` (`hypermart` DB).
 - `redis`: `redis:7-alpine` on port `6379`.
 
 ### Developer Commands

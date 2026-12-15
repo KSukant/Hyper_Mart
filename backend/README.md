@@ -1,0 +1,47 @@
+# HyperMart Backend (`backend/`)
+
+Python 3.12+ / FastAPI / PostgreSQL 16 / Redis 7 / ARQ backend for HyperMart.
+
+## Prerequisites
+- **Python 3.12+** (`python --version`, added to PATH)
+- **Docker Desktop** running (`docker info`)
+
+## First-Time Setup (Windows PowerShell)
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\pip.exe install -e ".[dev]"
+Copy-Item .env.example .env
+cd ..
+docker compose up -d
+cd backend
+.\.venv\Scripts\python.exe -m alembic upgrade head
+```
+
+> **Note:** On Windows, if `.\.venv\Scripts\Activate.ps1` is blocked by PowerShell execution policy, invoke executables directly via `.\.venv\Scripts\python.exe -m ...` or allow local scripts for the current session: `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`.
+
+## Daily Commands (PowerShell)
+- **Start PostgreSQL & Redis:** `docker compose up -d` (from repo root, or `npm run backend:db`)
+- **Run API server (`:8000`):** `cd backend; .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000` (or `npm run backend:dev`)
+- **Run ARQ background worker:** `cd backend; .\.venv\Scripts\python.exe -m arq app.jobs.worker.WorkerSettings`
+- **Run migrations:** `npm run backend:migrate`
+- **Run tests:** `npm run backend:test`
+- **Lint, format check & type check:**
+  ```powershell
+  cd backend
+  .\.venv\Scripts\ruff.exe check .
+  .\.venv\Scripts\ruff.exe format --check .
+  .\.venv\Scripts\mypy.exe app
+  ```
+
+## Useful URLs
+- **Swagger / OpenAPI Docs:** http://localhost:8000/docs
+- **Liveness Health:** http://localhost:8000/api/v1/health
+- **Readiness Health (DB + Redis):** http://localhost:8000/api/v1/health/ready
+- **Vite Proxy Health (with `npm run dev`):** http://localhost:3001/api/v1/health
+
+## Troubleshooting
+- **Docker not running:** Open Docker Desktop and wait until `docker info` succeeds.
+- **Port `5432` already in use:** `docker-compose.yml` binds PostgreSQL to `127.0.0.1:5433` cleanly.
+- **Port `8000` or `6379` busy:** Adjust host port binding or pass `--port <free>` to `uvicorn`.

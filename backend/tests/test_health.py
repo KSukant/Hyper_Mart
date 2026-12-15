@@ -1,0 +1,46 @@
+from httpx import AsyncClient
+
+from app.api.v1 import health as health_module
+
+
+async def test_health_live_ok(client: AsyncClient) -> None:
+    res = await client.get("/api/v1/health")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["ok"] is True
+    assert body["data"]["status"] == "ok"
+    assert "version" in body["data"]
+    assert "env" in body["data"]
+    assert res.headers.get("X-Request-ID")
+
+
+async def test_health_ready_ok_with_docker_services(client: AsyncClient) -> None:
+    res = await client.get("/api/v1/health/ready")
+    assert res.status_code == 200
+    body = res.json()
+    assert body == {
+        "ok": True,
+        "data": {
+            "status": "ready",
+            "components": {"postgres": "ok", "redis": "ok"},
+        },
+    }
+
+
+async def test_health_ready_returns_503_when_dependency_fails(
+    client: AsyncClient, monkeypatch
+) -> None:
+    async def broken_redis() -> bool:
+        raise ConnectionError("redis unreachable")
+
+    monkeypatch.setattr(health_module, "check_redis", broken_redis)
+    res = await client.get("/api/v1/health/ready")
+    assert res.status_code == 503
+    body = res.json()
+    assert body["ok"] is False
+    assert body["error"]["code"] == "SERVICE_UNAVAILABLE"
+    assert body["error"]["requestId"]
+    assert body["error"]["details"]["components"] == {
+        "postgres": "ok",
+        "redis": "error",
+    }

@@ -1,8 +1,69 @@
-# Architecture Decisions
+# Architecture & Business Decisions (HyperMart)
 
-## A. Runtime & Framework Stack
+## A. Runtime & Technical Stack (FINAL)
 
-- **Frontend:** Vite + React Router (migrated from Next.js on 2026-12-15). Backend: Python FastAPI (planned); the Vite dev server proxies `/api` to FastAPI.
-- **Routing:** `react-router` v7 (`createBrowserRouter` in `src/router.tsx`) with nested layout routes for `/admin`, `/portal`, `/delivery-partner`, and `/warehouse`, lazy-loaded route chunks via `React.lazy`, and `<Navigate replace>` for legacy redirects.
-- **Checkout & Mock API:** Checkout validation and order assembly from `src/app/api/checkout/route.ts` now live in `src/lib/api/checkout.ts` (`submitCheckout`) until FastAPI `POST /api/checkout` is wired up.
-- **SPA Deployment:** `vercel.json` rewrites non-API routes to `/index.html` so direct deep links and browser refreshes resolve cleanly.
+- **Frontend:** React 19 + TypeScript + Vite + React Router (`createBrowserRouter`), hosted as a static site (e.g. Vercel) with an SPA rewrite (`vercel.json`); dev server proxies `/api` to the backend when `VITE_DATA_SOURCE=api`.
+- **Backend:** Python 3.12+, FastAPI, Uvicorn; Pydantic v2 for validation; SQLAlchemy 2.0 (async) with `asyncpg`; Alembic migrations; container-ready (`Dockerfile`). Hosting region must be in **India** (decided in deployment phase).
+- **Database:** PostgreSQL — managed PostgreSQL in an India/Mumbai region (e.g. Neon) for staging/production; local PostgreSQL in Docker for development.
+- **Redis & Background Jobs:** Redis (local Docker in dev; managed Redis e.g. Upstash in production) for rate limiting, OTP throttling, short-lived caches, and **ARQ** async job queue (15-minute stock-reservation expiry, notifications, reconciliation, scheduled tasks).
+- **Customer Authentication:** Mobile number + 6-digit SMS OTP via **MSG91** (DLT registration required); OTPs stored hashed, single-use, 5-minute expiry, with attempt and resend rate limits.
+- **Staff Authentication:** Tiered authentication (see Section C) hashed with **Argon2** (`pwdlib`) and TOTP 2FA via `pyotp`.
+- **Sessions:** Server-side sessions stored in PostgreSQL (cached in Redis) with random session IDs in `httpOnly`, `Secure`, `SameSite` cookies; separate cookie names for customers and staff.
+- **External Integrations:** **Razorpay** (server-created orders, signature verification, verified webhooks, idempotency), **MSG91** (SMS), **Resend** (email), private S3-compatible bucket (e.g. **Cloudflare R2**) with signed URLs for evidence/POD uploads, **Sentry** for error monitoring.
+- **Money Representation:** Stored in PostgreSQL as integer **paise** (`BIGINT`); backend API returns integer paise; the frontend API layer (`src/lib/api/http.ts`) converts between paise and the integer rupee values used in the UI via one shared helper.
+- **Identifiers:** Human-readable business codes (`HM-YYMMDD-NNNN`, `PAY-NNNN`, `REF-NNNN`, `AUD-NNNN`, `MOV-NNNN`, etc.) preserved as unique business keys generated atomically by PostgreSQL sequences, paired with UUID primary keys.
+
+## B. Business Rules (Launch & Operations)
+
+- **B1. Launch Geography:** Coimbatore only, single active warehouse (`wh-cbe-01`). Schema supports multi-city, multi-warehouse, and per-state GSTIN expansion (Chennai, Bengaluru, Kochi planned post-launch).
+- **B2. Variable-Weight Items:** Customer pays the estimated price at checkout; picking tolerance is **±10%**. If actual weighed quantity is lower, the price difference is automatically credited/refunded after packing; if higher, HyperMart absorbs the extra cost (customers are never charged more online). COD collects the final weighed amount. Customer receives an in-app notification with final weight and final amount. *(Code conflict check: `orderFlow.ts` currently creates `weight_adjustment` refund at `completePicking`; backend should align exact trigger/credit notification cleanly.)*
+- **B3. Closed-Loop Wallet (for credits/refunds if enabled):** Usable for HyperMart purchases only; no cash-out, non-transferable; append-only `wallet_ledger`; balance derived strictly from ledger entries (regulatory status to be confirmed by client CA).
+- **B4. GST & Invoicing:** Single Tamil Nadu GSTIN at launch; intra-state CGST + SGST split (IGST schema kept for future states); product prices are GST-inclusive; no GST on delivery charges (pending CA confirmation); HSN/GST rates stored in a configurable table (`verified` flag set only after CA sign-off). Sequential invoice numbers per GSTIN per financial year (e.g. `HMTN2627000001`) allocated inside a database transaction; credit notes for returns/refunds in a dedicated series; e-invoicing (IRN) deferred.
+- **B5. Stock Reservation:** Stock is reserved when an order is placed / payment starts, held for **15 minutes** if payment is not confirmed, then released by an ARQ background job. Database row locks (`SELECT ... FOR UPDATE` or conditional updates) prevent overselling.
+- **B6. Cancellation:** Customer may cancel before `released`; after `released` and before `packed` only Support/Operations with a mandatory reason; after `packed` only Operations with a mandatory reason (stock returns through warehouse inspection). Prepaid cancellations create a refund request. Every cancellation is audited.
+- **B7. Out of Stock After Ordering:** Apply the customer's substitution preference (`ask` / `replace` / `refund`); if none/unfulfilled, cancel that line, notify customer, and refund/credit the line amount.
+- **B8. Cash on Delivery (COD):** Allowed only for serviceable pincodes within ~20 km of the Coimbatore warehouse (client pincode list — placeholder until verified), only for OTP-verified customers, and no order-value limit by default (configurable `maxOrderValue` setting, **default off**; note conflict: current mock `src/mocks/rules.ts` sets `maxOrderValue: 10000` — backend config must default `maxOrderValue` to off/null until client confirms).
+- **B9. Return Windows (Configurable per Category):**
+  - Fresh produce: no return; complaint with photo evidence only.
+  - Packed food / grocery: 1 day.
+  - Makeup / beauty: 3 days, unopened with tamper seal intact.
+  - Fashion & apparel: 3 days (clearance items follow client-confirmed clearance rules).
+  - Electronics & appliances: 5 days with serial-number verification.
+- **B10. RBAC:** Strict server-side Role-Based Access Control, deny by default, least privilege. Refund payout release is restricted to `finance_manager` only.
+
+## C. Staff Authentication Tiers
+
+| Tier | Roles | Credentials & Controls |
+|---|---|---|
+| **Tier 1 (High Privilege)** | `super_admin`, `finance_manager`, `finance_executive` | Employee ID + strong password + mandatory TOTP 2FA |
+| **Tier 2 (Management & Desk)** | `catalogue_manager`, `support_lead`, `support_agent`, `operations_manager`, `warehouse_manager` | Employee ID + strong password (2FA recommended/configurable) |
+| **Tier 3 (Floor & Field)** | `picker`, `packer`, `quality_checker`, `inventory_officer`, `delivery_partner` | Employee ID + PIN with failure lockout, short-lived sessions, task/assignment-scoped access |
+
+## D. Fixed Technical Rules
+
+- Money stored as integer paise (`BIGINT`); timestamps stored in UTC (`timestamptz`) and formatted in IST (`Asia/Kolkata`).
+- Deal/offer expiry validated strictly against server time (`NOW()`), never client clocks.
+- Customer OTPs and 4-digit delivery codes stored hashed (`Argon2` or `HMAC-SHA256`), single-use, attempt-limited, and never written to logs.
+- Razorpay webhooks must pass HMAC signature verification and are processed idempotently once per webhook event ID.
+- `audit_log`, `stock_movements`, `wallet_ledger`, and `order_status_history` are strictly append-only.
+
+## E. Open Client / CA Items
+
+See [docs/OPEN_QUESTIONS.md](file:///d:/hypermart-web/hypermart-web/docs/OPEN_QUESTIONS.md) for all pending business, tax/CA, and operational confirmations (COD pincodes, GST on ancillary fees, COD fee, Rewards launch scope, launch features, fashion clearance rules, DLT & Razorpay KYC).
+
+## F. Backend Build Order (Phases 1–12)
+
+`0 Planning` → `1 Backend setup` → `2 Database + seed` → `3 Authentication` → `4 Permissions` → `5 Business modules (Catalogue → Locations → Inventory → Pricing/GST → Cart → Checkout → Razorpay → Orders/Operations → Fulfilment → Wallet/Credits → Delivery → COD → Returns → Support → Finance → Admin)` → `7 Notifications/Jobs` → `8 Security hardening` → `9 Frontend switch-over (VITE_DATA_SOURCE=api)` → `10 Testing` → `11 Deployment` → `12 Handover`.
+Deferred post-launch: subscriptions, trade-in, beauty routines, WhatsApp bot, automated delivery map routing, Chennai/Bengaluru/Kochi expansion.
+
+## G. Audit Architecture Decisions
+
+- **Single Source of Truth:** All transactional records live in one unified data model (`hm.ts` in browser mode; PostgreSQL in backend mode) mutated only via `performAction()` (`orderFlow.ts`) / transactional service methods.
+- **Typed API Seam:** All frontend modules call `src/lib/api/*.ts` wrapped in `withDataSource(localFn, apiFn)` returning `ApiResult<T>`, making the `VITE_DATA_SOURCE=api` cutover mechanical.
+- **Configurable Fees & GST:** Delivery band fees, cold-chain fee, heavy-item fee, COD fee, gift wrap, installation, and GST rates live in server-configurable operational tables/settings rather than hardcoded UI constants.
+- **COD Pincode Placeholder:** Coimbatore serviceability and COD flags currently use placeholder development values in `src/data/locations.ts` pending client sign-off.
+
+## H. Sample Data Governance
+
+- Five realistic delivered orders (`S1`–`S5` in `seed/sample-orders.json` + `src/data/seed/sampleOrders.ts`) are replayed through real checkout/fulfilment/delivery/finance endpoints rather than raw table inserts, tagged with `source = "sample"`.
+- Super Admin sample management endpoints (`/api/v1/admin/samples/*` and activity reset) must be gated by role and disabled in `production` (`ENABLE_SAMPLE_ENDPOINTS=false`).

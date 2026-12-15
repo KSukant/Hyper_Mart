@@ -52,3 +52,10 @@ Staff portals are listed in `docs/ARCHITECTURE.md`. Admin sign-in is pre-filled 
 - Colours are CSS variables in `src/app/globals.css`, mapped in `tailwind.config.ts`. Lime (`accent`) always takes dark text.
 - Snap pages use `SnapPage` / `SnapSection` (`src/components/sections/Snap.tsx`). Each section is at least one screen tall; content is sized to fit at 1920×1080 down to 360×740. The `short:` / `tiny:` / `phone-short:` Tailwind variants handle short laptop and phone screens. Snapping turns off below 600 px height.
 - Prices, delivery fees and COD rules live in `src/lib/pricing.ts` and `src/lib/delivery.ts` — screens never calculate money themselves.
+
+## Run on Windows (easiest)
+
+1. Install Node.js LTS from https://nodejs.org
+2. Download this repo (green **Code** button → **Download ZIP**, then unzip) or `git clone` it.
+3. Double-click **`start-hypermart.bat`** inside the folder. It installs everything the first time, starts the app and opens http://localhost:3000.
+4. Keep that black window open while you use the site.

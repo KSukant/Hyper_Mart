@@ -1,7 +1,6 @@
 {
   "name": "HyperMart",
   "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
-  "hostRequirements": { "cpus": 4 },
   "postCreateCommand": "npm install",
   "postAttachCommand": { "app": "npm run dev" },
   "forwardPorts": [3000],

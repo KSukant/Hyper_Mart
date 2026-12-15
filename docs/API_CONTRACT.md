@@ -1,0 +1,110 @@
+# REST API Contract (`/api/v1/...`)
+
+## 1. Conventions & Common Formats
+
+- **Base URL:** `/api/v1` (proxied in Vite dev to `http://localhost:8000` when `VITE_DATA_SOURCE=api`).
+- **Money:** All monetary fields in API payloads use **integer paise** (`int`, `>= 0`). The frontend adapter (`src/lib/api/http.ts`) converts between paise and display rupees (`÷ 100` / `× 100`).
+- **Timestamps:** ISO-8601 UTC (`2026-12-15T16:30:00Z`).
+- **Error Envelope:** Matches `ApiResult<T>` (`src/lib/api/types.ts`):
+  ```json
+  { "ok": false, "error": { "code": "CONFLICT", "message": "Order HM-261215-0001 was already released." } }
+  ```
+  HTTP status mapping: `400/422` (`VALIDATION_ERROR`), `401` (`UNAUTHORIZED`), `403` (`FORBIDDEN`), `404` (`NOT_FOUND`), `409` (`CONFLICT` / `INVALID_STATE` / `OUT_OF_STOCK`), `429` (`RATE_LIMITED`).
+- **Pagination & Filtering:** Cursor/limit pagination on list endpoints (`?limit=50&cursor=...&status=...&sort=-created_at`), returning `{ items: T[], nextCursor: string | null, total: number }`.
+- **Idempotency:** Required `Idempotency-Key` header on `POST /checkout`, `/payments/razorpay/verify`, `/payments/razorpay/webhook`, `/refunds/{id}/release`, and `/cod/deposits`. Replays within 24h return the original stored response.
+- **Rate Limits (Redis sliding window):**
+  - `POST /auth/customer/otp/send`: 3/10m per phone, 10/10m per IP.
+  - `POST /auth/customer/otp/verify`: 5 attempts per OTP, 10/15m per IP.
+  - `POST /auth/staff/login`: 5 failures → 15m account lockout + IP rate limit.
+  - `POST /delivery/{orderId}/verify-deliver`: max 5 wrong delivery-code attempts (`delivery_code_locked = true`).
+  - `POST /checkout`: 10/min per customer/IP.
+
+---
+
+## 2. Authentication & Session Endpoints
+
+| Method & Path | Access | Request Body | Response / Notes |
+|---|---|---|---|
+| `POST /api/v1/auth/customer/otp/send` | Public | `{ phone: string }` | `{ sent: true, expiresInSec: 300 }` (triggers MSG91 SMS OTP) |
+| `POST /api/v1/auth/customer/otp/verify` | Public | `{ phone: string, otp: string }` | Sets `hm_cust_sid` HttpOnly cookie; returns `{ customer }` |
+| `POST /api/v1/auth/staff/login` | Public | `{ employeeId: string, credential: string, portal: StaffPortal }` | Tier 1 checks password + issues `totp_required` step if enabled; Tier 2 password; Tier 3 PIN. Sets `hm_staff_sid`. |
+| `POST /api/v1/auth/staff/totp/setup` | Staff (Tier 1/2) | `{}` | Returns `{ otpauthUri, secretMasked }` for `pyotp` enrollment |
+| `POST /api/v1/auth/staff/totp/verify` | Staff (pending TOTP) | `{ code: string }` | Completes Tier 1 login and activates full `hm_staff_sid` |
+| `POST /api/v1/auth/logout` | Customer / Staff | `{ scope: "customer" \| "staff" }` | Revokes session in PostgreSQL + clears cookie |
+| `GET /api/v1/auth/me` | Customer / Staff | — | Returns active customer or staff profile, role, permissions |
+| `GET /api/v1/admin/sessions` | `staff.manage` | `?staffId=...` | Lists active staff/customer sessions |
+| `DELETE /api/v1/admin/sessions/{sessionId}` | `staff.manage` | — | Revokes target session immediately |
+
+---
+
+## 3. Razorpay & Admin Sample Endpoints
+
+| Method & Path | Access | Request / Notes | Response / Transition |
+|---|---|---|---|
+| `POST /api/v1/payments/razorpay/order` | Customer (`order.place`) | `{ orderId: string }` | `{ razorpayOrderId, amountPaise, currency: "INR", keyId }` |
+| `POST /api/v1/payments/razorpay/verify` | Customer (`order.place`) | `{ orderId, razorpayOrderId, razorpayPaymentId, razorpaySignature }` | Verifies HMAC-SHA256 signature (`Idempotency-Key`); transitions `order: placed -> confirmed`, `payment: successful` |
+| `POST /api/v1/payments/razorpay/webhook` | Razorpay HMAC only | Raw webhook body + `X-Razorpay-Signature` | Deduplicates on `webhook_events.event_id`; updates `payment` & `order` atomically |
+| `POST /api/v1/admin/samples/load` | `samples.manage` (non-prod) | `{}` | Replays `S1`–`S5` via checkout→delivery→settlement (`source='sample'`) |
+| `POST /api/v1/admin/samples/remove` | `samples.manage` (non-prod) | `{}` | Deletes `source='sample'` rows + restores stock via reverse movements |
+| `POST /api/v1/admin/samples/reset-and-load` | `activity.reset` + `samples.manage` | `{}` | Clears all transactional data, restores master stock, loads `S1`–`S5` |
+
+---
+
+## 4. Frontend API Layer → REST Endpoint Mapping
+
+| Frontend Module & Function | Method & Path | Required Permission / Scope | Request / Query Fields | State Transition / Notes |
+|---|---|---|---|---|
+| `orders.placeOrder` / `checkout.submitCheckout` | `POST /api/v1/checkout` | Customer (`order.place`) | `{ items, pincode, cityId, paymentMethod, upiId?, addressId \| address, slot, gift?, installationSlot? }` (`Idempotency-Key`) | Reserves stock (`SELECT ... FOR UPDATE`), creates `placed`/`confirmed` order + `payment` (paise) |
+| `orders.listOrders` | `GET /api/v1/orders` | Customer (`Own`) / Staff (`All`/`WH`) | `?status=&customerId=&limit=&cursor=` | Scoped: customers see own orders only; masks phone for non-Support/Delivery |
+| `orders.getOrder` | `GET /api/v1/orders/{id}` | Customer (`Own`) / Staff | — | Returns order; `deliveryCode` returned only to owning `customer_id` |
+| `orders.releaseOrder` | `POST /api/v1/orders/{id}/release` | `order.release` | `{ note? }` | `confirmed \| on_hold -> released`; creates picking task |
+| `orders.bulkReleaseOrders` | `POST /api/v1/orders/bulk-release` | `order.release` | `{ orderIds: string[] }` | Releases eligible orders; returns `{ released, failed }` |
+| `orders.holdOrder` | `POST /api/v1/orders/{id}/hold` | `order.hold` | `{ reason }` | `confirmed -> on_hold` |
+| `orders.cancelOrder` | `POST /api/v1/orders/{id}/cancel` | `order.cancel.*` (stage-checked) | `{ reason }` | `-> cancelled`; releases stock; creates prepaid `refund` |
+| `inventory.listStock` / `listLowStock` | `GET /api/v1/inventory` | Staff (`WH`/`All`) | `?warehouseId=&lowStock=true` | Returns `stock_levels` with computed `available` |
+| `inventory.listMovements` | `GET /api/v1/inventory/movements` | Staff (`WH`/`All`) | `?sku=&limit=` | Returns append-only `stock_movements` |
+| `inventory.receiveGoods` | `POST /api/v1/inventory/receive` | `stock.receive` | `{ sku, warehouseId, qty, batchNo?, expiryDate? }` | Increments `on_hand` + `stock_movements` |
+| `inventory.listStockAdjustments` | `GET /api/v1/inventory/adjustments` | Staff (`WH`/`All`) | `?status=` | Lists pending/decided adjustments |
+| `inventory.requestStockAdjustment` | `POST /api/v1/inventory/adjustments` | `stock.adjust.request` | `{ sku, warehouseId, qtyDelta, reason }` | Creates `pending` adjustment |
+| `inventory.decideStockAdjustment` | `POST /api/v1/inventory/adjustments/{id}/decide` | `stock.adjust.approve` | `{ approve: boolean, note? }` | `pending -> approved \| rejected` (+ `on_hand` update) |
+| `fulfilment.assignWarehouseStaff` | `POST /api/v1/fulfilment/orders/{id}/assign-staff` | `task.pick.assign` (`WH`) | `{ pickerId, packerId, qcId }` | Assigns picker/packer/QC tasks |
+| `fulfilment.confirmHandover` | `POST /api/v1/fulfilment/orders/{id}/handover` | `dispatch.handover` (`WH`) | `{ packageIds: string[], note? }` | `assigned_to_partner -> handed_over`; writes `handover_ledger` |
+| `fulfilment.startPicking` / `scanPickLine` / `recordPickWeight` / `reportPickShortage` / `completePicking` | `POST /api/v1/fulfilment/picking/{id}/{start\|scan\|weight\|shortage\|complete}` | `task.pick.complete` (`Asgn`) | Line ID, barcode, qty, `actualWeightGrams`, `serialNo`, reason | `released -> picking -> picked \| exception` |
+| `fulfilment.startPacking` / `scanPackItem` / `createPackage` / `assignItemToPackage` / `togglePackageChecklist` / `updatePackageMeta` / `printPackageLabel` / `sendBackPacking` / `completePacking` | `POST /api/v1/fulfilment/packing/{id}/{start\|scan\|packages\|assign-item\|checklist\|package-meta\|print-label\|send-back\|complete}` | `task.pack.complete` (`Asgn`) | Barcode, `packagingType`, `weightKg`, `packageId`, `checkId`, reason | `picked -> packing -> qc_pending \| sent_back` |
+| `fulfilment.toggleQcChecklist` / `passQc` / `failQc` / `holdQc` | `POST /api/v1/fulfilment/qc/{id}/{checklist\|pass\|fail\|hold}` | `qc.decide` (`Asgn`) | `checkId`, `serialMap`, reason, `photoUrl?` | `qc_pending -> ready_for_dispatch \| qc_failed \| qc_hold` |
+| `fulfilment.resolveWarehouseException` | `POST /api/v1/fulfilment/exceptions/{id}/resolve` | `exception.resolve` | `{ resolutionType, note? }` | Resolves exception & re-queues `picking` / `qc_pending` |
+| `delivery.listDeliveryAssignments` | `GET /api/v1/delivery` | Staff (`Asgn`/`All`) | `?partnerId=` | Lists partner assignments |
+| `delivery.assignDeliveryPartner` | `POST /api/v1/orders/{id}/assign-partner` | `delivery.assign` | `{ partnerId }` | `ready_for_dispatch -> assigned_to_partner` |
+| `delivery.acceptDeliveryAssignment` / `rejectDeliveryAssignment` / `startDelivery` / `verifyDeliveryCodeAndDeliver` / `failDelivery` | `POST /api/v1/delivery/{orderId}/{accept\|reject\|start\|verify-deliver\|fail}` | `delivery.complete` (`Asgn`) | `code`, `cashCollectedPaise`, `photoKey`, `reason` | `handed_over -> out_for_delivery -> delivered \| delivery_failed` |
+| `delivery.resolveFailedDelivery` | `POST /api/v1/orders/{id}/failed-delivery-disposition` | `delivery.fail_disposition` | `{ disposition: "reattempt" \| "rto", note? }` | `-> reattempt_scheduled \| returned_to_warehouse` |
+| `payments.listPayments` | `GET /api/v1/payments` | `finance.ledger` / `All` | `?status=` | Lists payment records (paise) |
+| `cod.listCodCollections` / `listCodDeposits` / `listReconciliationMismatches` | `GET /api/v1/cod/{collections\|deposits\|reconciliation}` | `delivery` (`Own`) / Finance | `?partnerId=` | Lists COD cash collections & deposit batches |
+| `cod.submitCodDeposit` | `POST /api/v1/cod/deposits` | `cod.deposit.submit` (`Own`) | `{ orderIds, amountPaise, reference }` (`Idempotency-Key`) | `recorded -> deposit_submitted` |
+| `cod.verifyCodDeposit` | `POST /api/v1/cod/deposits/{id}/verify` | `cod.deposit.verify` | `{ mismatchType?, note? }` | `submitted -> verified \| mismatch` |
+| `cod.approveCodSettlement` | `POST /api/v1/cod/deposits/{id}/settle` | `cod.settlement.approve` | `{ note? }` | `verified \| mismatch -> settled` |
+| `refunds.listRefunds` | `GET /api/v1/refunds` | Finance / Customer (`Own`) | `?status=` | Lists refunds (paise) |
+| `refunds.reviewRefund` | `POST /api/v1/refunds/{id}/review` | `refund.prepare` | `{ note? }` | `requested -> under_review` |
+| `refunds.approveRefund` / `rejectRefund` / `releaseRefund` | `POST /api/v1/refunds/{id}/{approve\|reject\|release}` | `refund.approve` / `refund.release` | `{ reason? }` (`Idempotency-Key` on release) | `under_review -> approved \| rejected -> successful` |
+| `returns.listReturns` | `GET /api/v1/returns` | Support / QC / Customer (`Own`) | `?status=` | Lists returns |
+| `returns.requestReturn` | `POST /api/v1/returns` | Customer (`Own`) | `{ orderId, lineIds, reason, evidenceKey? }` | Creates `requested` return within category window |
+| `returns.decideReturn` / `assignReturnPickup` | `POST /api/v1/returns/{id}/{decide\|assign-pickup}` | `return.approve` | `{ approve, note?, partnerId? }` | `requested -> approved \| rejected -> pickup_assigned` |
+| `returns.collectReturnPickup` / `handoverReturnToWarehouse` | `POST /api/v1/returns/{id}/{collect\|handover}` | `return.pickup` (`Asgn`) | `{ condition? }` | `-> collected -> handed_to_warehouse` |
+| `returns.inspectReturn` | `POST /api/v1/returns/{id}/inspect` | `return.inspect` (`WH`) | `{ result: "restock" \| "damaged", note? }` | Restocks/quarantines & creates `refund` |
+| `support.listSupportCases` / `lookupCustomerAndOrders` / `createSupportCase` / `replySupportCase` / `routeSupportCase` / `resolveSupportCase` | `GET/POST /api/v1/support/...` | `case.reply` / `customer` (`Own`) | Query `q`, `orderId`, `message`, `internal`, `routedTo` | Emits audit log on `lookup` (unmasked contact view) & staff writes |
+| `staff.listStaffDirectory` / `getOpenTaskCountsByStaff` / `updateStaffRole` / `toggleStaffActive` | `GET/PATCH /api/v1/staff/...` | `staff.manage` (reads: `WH`/`All`) | `role`, `active` | Updates staff role/active state & revokes sessions if deactivated |
+| `staff.updateCatalogProduct` | `PATCH /api/v1/catalog/products/{id}` | `catalogue.edit` / `price.edit` | `{ name?, description?, pricePaise?, mrpPaise?, active? }` | Updates product/price atomically |
+| `settings.getOperationalSettings` / `updateOperationalSettings` | `GET/PATCH /api/v1/settings` | `settings.manage` (GET: Staff) | `{ freeDeliveryThresholdPaise, autoRefundDays, enforce2FA, allowWorkerSelfClaim }` | Updates operational config |
+| `settings.resetAllActivityData` | `POST /api/v1/admin/activity/reset` | `activity.reset` (non-prod only) | `{}` | Clears transactional tables & restores starting stock |
+| `reports.getDashboardMetrics` / `getReconciliationSummary` | `GET /api/v1/reports/{dashboard\|reconciliation}` | Staff (`All`/`Finance`) | — | Computed server-side via SQL aggregations |
+
+---
+
+## 5. Real-Time Updates (SSE Stream)
+
+Replacing browser `BroadcastChannel`, authenticated portals subscribe to **`GET /api/v1/events/stream`** (Server-Sent Events backed by Redis Pub/Sub), scoped to the caller's role, user ID, and warehouse ID:
+- **`order.updated`**: `{ orderCode, fromStatus, toStatus, updatedAt }`
+- **`task.assigned`**: `{ taskType: "picking" | "packing" | "qc" | "delivery", taskId, orderCode, assignedTo }`
+- **`exception.raised`**: `{ exceptionId, orderCode, stage, severity }`
+- **`cod.updated`**: `{ depositId, orderIds, status }`
+- **`refund.updated`**: `{ refundId, orderCode, status, amountPaise }`
+- **`notification.created`**: `{ notificationId, targetRole, targetUser, message, link, at }`

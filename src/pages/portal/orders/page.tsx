@@ -22,15 +22,67 @@ import {
   Printer,
   FileSpreadsheet,
 } from 'lucide-react';
-import { ADMIN_ORDERS, AdminOrder } from '@/mocks/adminData';
+import { AdminOrder } from '@/mocks/adminData';
 import { useAdminStore } from '@/store/adminStore';
+import { useHm } from '@/store/hm';
+import { useGateStaff } from '@/components/hub/StaffGate';
+import { holdOrder, releaseOrder } from '@/lib/api/orders';
+import { ORDER_STATUS_META, formatIst } from '@/lib/orderFlow';
+import { staffActor } from '@/lib/api/types';
 
 export default function AdminOrdersPage() {
+  const gate = useGateStaff();
   const { addToast, currentFacility } = useAdminStore(useShallow((s) => ({ addToast: s.addToast, currentFacility: s.currentFacility })));
-  const [orders, setOrders] = useState<AdminOrder[]>(ADMIN_ORDERS);
+  const hmOrders = useHm((s) => s.orders);
+  const hmExceptions = useHm((s) => s.exceptions);
+  const orders: AdminOrder[] = useMemo(
+    () =>
+      hmOrders.map((o) => {
+        const hasOpenExc = hmExceptions.some((e) => e.orderId === o.id && e.status === 'open');
+        const stage: AdminOrder['stage'] =
+          o.status === 'delivered'
+            ? 'Delivered'
+            : o.status === 'out_for_delivery' || o.status === 'reattempt_scheduled'
+            ? 'Out for delivery'
+            : ['packed', 'qc_pending', 'qc_passed', 'ready_for_dispatch', 'assigned_to_partner', 'handed_over'].includes(o.status)
+            ? 'Packed'
+            : ['exception', 'sent_back', 'qc_failed', 'qc_hold', 'delivery_failed', 'on_hold'].includes(o.status)
+            ? 'Exception'
+            : 'Picking';
+        const pm: AdminOrder['paymentMethod'] =
+          o.paymentMethod === 'cod'
+            ? 'COD'
+            : o.paymentMethod === 'card'
+            ? 'Card'
+            : o.paymentMethod === 'netbanking'
+            ? 'NetBanking'
+            : 'UPI';
+        return {
+          id: o.id,
+          orderNumber: o.id,
+          customerName: o.customerName,
+          customerEmail: '—',
+          customerPhone: o.customerPhone ? o.customerPhone.replace(/(\d{4})$/, 'XXXX') : '—',
+          address: `${o.address.line1}, ${o.address.area}, ${o.address.city} ${o.address.pincode}`,
+          value: o.amounts.finalPayable,
+          paymentMethod: pm,
+          paymentUtr: o.paymentId,
+          stage,
+          deliverySlot: `${o.slot.date} · ${o.slot.slotLabel}`,
+          date: formatIst(o.createdAt),
+          warehouse: o.warehouseId,
+          health: hasOpenExc || o.status === 'on_hold' ? 'Exception' : o.status === 'placed' ? 'Review' : 'On track',
+          itemsCount: o.items.length,
+          items: o.items.map((it) => ({ name: it.name, brand: it.department, qty: it.qtyOrdered, price: it.lineTotal, image: it.image })),
+          timeline: o.statusHistory.map((h) => ({ title: ORDER_STATUS_META[h.to].label, time: formatIst(h.at), completed: true })),
+          notes: [],
+        };
+      }),
+    [hmOrders, hmExceptions]
+  );
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedStage, setSelectedStage] = useState<string>('all');
-  const [selectedFacility, setSelectedFacility] = useState<string>(currentFacility === 'All Facilities' ? 'all' : currentFacility);
+  const [selectedFacility, setSelectedFacility] = useState<string>(currentFacility === 'All Facilities' ? 'all' : 'all');
   const [selectedPayment, setSelectedPayment] = useState<string>('all');
   const [selectedSlot, setSelectedSlot] = useState<string>('all');
   const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([]);
@@ -82,21 +134,17 @@ export default function AdminOrdersPage() {
     );
   };
 
-  // Hold order toggle
-  const handleToggleHold = (orderId: string) => {
-    setOrders((prev) =>
-      prev.map((ord) => {
-        if (ord.id === orderId) {
-          const nextHealth = ord.health === 'Exception' ? 'On track' : 'Exception';
-          return { ...ord, health: nextHealth };
-        }
-        return ord;
-      })
-    );
+  const handleToggleHold = async (orderId: string) => {
+    const actor = gate ? staffActor(gate.staff) : { id: 'OPS-301', name: 'Operations', role: 'operations_manager' as const };
+    const raw = hmOrders.find((o) => o.id === orderId);
+    const res =
+      raw?.status === 'on_hold'
+        ? await releaseOrder(actor, orderId, 'Released from operations orders list')
+        : await holdOrder(actor, orderId, 'Held from operations orders list');
     addToast({
-      title: 'Order Status Updated',
-      description: `Order ${orderId} status toggled in operations queue.`,
-      type: 'info',
+      title: res.ok ? 'Order Updated' : 'Action Blocked',
+      description: res.ok ? res.message ?? `Updated ${orderId}` : res.error.message,
+      type: res.ok ? 'info' : 'error',
     });
   };
 
@@ -164,10 +212,9 @@ export default function AdminOrdersPage() {
           <span className="text-[11px] font-semibold text-[#6B756F] uppercase tracking-wider block">
             Orders Today
           </span>
-          <div className="text-2xl font-black text-[#202A25] mt-1">12,480</div>
+          <div className="text-2xl font-black text-[#202A25] mt-1">{orders.length}</div>
           <div className="flex items-center gap-1 text-[11px] text-[#07563B] font-semibold mt-1">
-            <span>₹1.84 Cr gross</span>
-            <span className="text-[#07563B] font-bold">(+14.2%)</span>
+            <span>₹{orders.reduce((s, o) => s + o.value, 0).toLocaleString('en-IN')} gross</span>
           </div>
         </div>
 
@@ -175,32 +222,32 @@ export default function AdminOrdersPage() {
           <span className="text-[11px] font-semibold text-[#6B756F] uppercase tracking-wider block">
             In Picking Queue
           </span>
-          <div className="text-2xl font-black text-[#202A25] mt-1">840</div>
-          <div className="text-[11px] text-[#6B756F] mt-1">12 waves active</div>
+          <div className="text-2xl font-black text-[#202A25] mt-1">{orders.filter((o) => o.stage === 'Picking').length}</div>
+          <div className="text-[11px] text-[#6B756F] mt-1">Active warehouse pick</div>
         </div>
 
         <div className="p-4 rounded-2xl bg-white border border-[#E1E8E1] shadow-xs">
           <span className="text-[11px] font-semibold text-[#6B756F] uppercase tracking-wider block">
             Packed & Staged
           </span>
-          <div className="text-2xl font-black text-[#202A25] mt-1">1,420</div>
-          <div className="text-[11px] text-[#07563B] font-semibold mt-1">Docks 1-10 loading</div>
+          <div className="text-2xl font-black text-[#202A25] mt-1">{orders.filter((o) => o.stage === 'Packed').length}</div>
+          <div className="text-[11px] text-[#07563B] font-semibold mt-1">QC & dock ready</div>
         </div>
 
         <div className="p-4 rounded-2xl bg-white border border-[#E1E8E1] shadow-xs">
           <span className="text-[11px] font-semibold text-[#6B756F] uppercase tracking-wider block">
             Out for Delivery
           </span>
-          <div className="text-2xl font-black text-[#07563B] mt-1">3,180</div>
-          <div className="text-[11px] text-[#6B756F] mt-1">42 vans on route</div>
+          <div className="text-2xl font-black text-[#07563B] mt-1">{orders.filter((o) => o.stage === 'Out for delivery').length}</div>
+          <div className="text-[11px] text-[#6B756F] mt-1">Partner transit</div>
         </div>
 
         <div className="p-4 rounded-2xl bg-white border border-[#E1E8E1] shadow-xs">
           <span className="text-[11px] font-semibold text-[#6B756F] uppercase tracking-wider block">
             On Hold / Issues
           </span>
-          <div className="text-2xl font-black text-[#E86B62] mt-1">38</div>
-          <div className="text-[11px] text-[#E86B62] font-semibold mt-1">₹2.14L value flagged</div>
+          <div className="text-2xl font-black text-[#E86B62] mt-1">{orders.filter((o) => o.stage === 'Exception').length}</div>
+          <div className="text-[11px] text-[#E86B62] font-semibold mt-1">Requires attention</div>
         </div>
       </div>
 

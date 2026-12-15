@@ -14,20 +14,29 @@ import {
   Sparkles,
 } from "lucide-react";
 import { ADMIN_PRODUCTS } from "@/mocks/adminData";
+import { brands, products } from "@/data/catalog";
+import { useHub } from "@/store/hub";
 
 export default function CatalogueOverviewPage() {
+  const audit = useHub((s) => s.audit);
+  const foodCount = products.filter((p) => p.department === "food").length;
+  const beautyCount = products.filter((p) => p.department === "beauty").length;
+  const electronicsCount = products.filter((p) => p.department === "electronics").length;
+  const fashionCount = products.filter((p) => p.department === "fashion").length;
+  const activeCount = ADMIN_PRODUCTS.filter((p) => p.status === "Active").length;
+
   const kpis = [
-    { title: "Total active products", value: "48,320", delta: "+12%", icon: Package, color: "text-emerald-700 bg-emerald-50" },
-    { title: "Pending approvals", value: "1,284", delta: "+6%", icon: Clock, color: "text-amber-700 bg-amber-50" },
-    { title: "Restricted products", value: "320", delta: "-18%", icon: Ban, color: "text-rose-700 bg-rose-50" },
-    { title: "Brands onboarded", value: "1,050", delta: "+9%", icon: Building, color: "text-blue-700 bg-blue-50" },
+    { title: "Total active products", value: String(activeCount), delta: "Master catalog", icon: Package, color: "text-emerald-700 bg-emerald-50" },
+    { title: "Pending approvals", value: "0", delta: "Queue clear", icon: Clock, color: "text-amber-700 bg-amber-50" },
+    { title: "Restricted products", value: "0", delta: "0 flagged", icon: Ban, color: "text-rose-700 bg-rose-50" },
+    { title: "Brands onboarded", value: String(brands.length), delta: "Verified brands", icon: Building, color: "text-blue-700 bg-blue-50" },
   ];
 
   const domains = [
-    { name: "Food & groceries", count: "12,460 products", color: "border-emerald-300 bg-emerald-50/40 text-emerald-950", href: "/admin/products?domain=food" },
-    { name: "Beauty & Personal", count: "8,230 products", color: "border-pink-300 bg-pink-50/40 text-pink-950", href: "/admin/products?domain=beauty" },
-    { name: "Electronics", count: "14,870 products", color: "border-blue-300 bg-blue-50/40 text-blue-950", href: "/admin/products?domain=electronics" },
-    { name: "Fashion & Apparel", count: "12,760 products", color: "border-purple-300 bg-purple-50/40 text-purple-950", href: "/admin/products?domain=fashion" },
+    { name: "Food & groceries", count: `${foodCount} products`, color: "border-emerald-300 bg-emerald-50/40 text-emerald-950", href: "/admin/products?domain=food" },
+    { name: "Beauty & Personal", count: `${beautyCount} products`, color: "border-pink-300 bg-pink-50/40 text-pink-950", href: "/admin/products?domain=beauty" },
+    { name: "Electronics", count: `${electronicsCount} products`, color: "border-blue-300 bg-blue-50/40 text-blue-950", href: "/admin/products?domain=electronics" },
+    { name: "Fashion & Apparel", count: `${fashionCount} products`, color: "border-purple-300 bg-purple-50/40 text-purple-950", href: "/admin/products?domain=fashion" },
   ];
 
   return (
@@ -105,10 +114,10 @@ export default function CatalogueOverviewPage() {
           <h3 className="font-display text-base font-bold text-neutral-900">Product status breakdown</h3>
           <div className="space-y-3">
             {[
-              { status: "Active in Storefront", pct: 78, count: "37,620", color: "bg-emerald-600" },
-              { status: "Pending QA Approval", pct: 16, count: "7,680", color: "bg-amber-500" },
-              { status: "Restricted / Suspended", pct: 4, count: "1,900", color: "bg-rose-500" },
-              { status: "Draft", pct: 2, count: "1,120", color: "bg-neutral-300" },
+              { status: "Active in Storefront", pct: 100, count: String(activeCount), color: "bg-emerald-600" },
+              { status: "Pending QA Approval", pct: 0, count: "0", color: "bg-amber-500" },
+              { status: "Restricted / Suspended", pct: 0, count: "0", color: "bg-rose-500" },
+              { status: "Draft", pct: 0, count: "0", color: "bg-neutral-300" },
             ].map((s) => (
               <div key={s.status} className="space-y-1">
                 <div className="flex justify-between text-xs">
@@ -130,12 +139,10 @@ export default function CatalogueOverviewPage() {
           <h3 className="font-display text-base font-bold text-neutral-900">Top category coverage</h3>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             {[
-              { name: "Fresh Produce", count: "6,430 items", domain: "Food" },
-              { name: "Personal Care", count: "5,210 items", domain: "Beauty" },
-              { name: "Women's Fashion", count: "6,120 items", domain: "Fashion" },
-              { name: "Home Appliances", count: "4,870 items", domain: "Electronics" },
-              { name: "Mobiles & Tech", count: "8,940 items", domain: "Electronics" },
-              { name: "TVs & Audio", count: "5,320 items", domain: "Electronics" },
+              { name: "Food & Pantry", count: `${foodCount} items`, domain: "Food" },
+              { name: "Personal Care", count: `${beautyCount} items`, domain: "Beauty" },
+              { name: "Fashion & Apparel", count: `${fashionCount} items`, domain: "Fashion" },
+              { name: "Tech & Appliances", count: `${electronicsCount} items`, domain: "Electronics" },
             ].map((c) => (
               <div key={c.name} className="rounded-xl border border-neutral-200/70 bg-neutral-50/60 p-3">
                 <p className="text-xs font-bold text-neutral-900">{c.name}</p>
@@ -165,25 +172,28 @@ export default function CatalogueOverviewPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">
-              {[
-                { time: "2 hours ago", item: "HyperMart Organic Oats 1kg", type: "Product", details: "New product record published", status: "Active", by: "Priya N." },
-                { time: "3 hours ago", item: "Zebronics ZB-450 Wireless", type: "Product", details: "Sent for compliance sign-off", status: "Pending", by: "Arjun K." },
-                { time: "5 hours ago", item: "FreshFields Farm Direct", type: "Brand", details: "Wholesale agreement renewal", status: "Updated", by: "Meera S." },
-                { time: "1 day ago", item: "Women's Summer Tops", type: "Category", details: "Category promotional launch", status: "Active", by: "Rohan M." },
-              ].map((row, i) => (
-                <tr key={i} className="hover:bg-neutral-50 transition">
-                  <td className="py-3 text-neutral-400 font-medium">{row.time}</td>
-                  <td className="py-3 font-bold text-neutral-900">{row.item}</td>
-                  <td className="py-3 text-neutral-600">{row.type}</td>
-                  <td className="py-3 text-neutral-500">{row.details}</td>
-                  <td className="py-3">
-                    <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
-                      {row.status}
-                    </span>
+              {audit.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-6 text-center text-neutral-500">
+                    No catalogue activity yet — changes appear here when admins edit items.
                   </td>
-                  <td className="py-3 font-semibold text-neutral-700">{row.by}</td>
                 </tr>
-              ))}
+              ) : (
+                audit.slice(0, 10).map((row) => (
+                  <tr key={row.id} className="hover:bg-neutral-50 transition">
+                    <td className="py-3 text-neutral-400 font-medium">{new Date(row.at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</td>
+                    <td className="py-3 font-bold text-neutral-900">{row.record}</td>
+                    <td className="py-3 text-neutral-600">{row.role}</td>
+                    <td className="py-3 text-neutral-500">{row.action}</td>
+                    <td className="py-3">
+                      <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                        Logged
+                      </span>
+                    </td>
+                    <td className="py-3 font-semibold text-neutral-700">{row.employeeId}</td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

@@ -60,6 +60,13 @@ import { EditSizeModal } from "@/components/pdp/modals/lazy";
 import { WarrantyModal } from "@/components/pdp/modals/lazy";
 import { CompatibilityModal } from "@/components/pdp/modals/lazy";
 import { HomeFitModal } from "@/components/pdp/modals/lazy";
+import { useHm } from "@/store/hm";
+import { ORDER_STATUS_META, CUSTOMER_TIMELINE_STEPS } from "@/lib/orderFlow";
+import { cancelOrder } from "@/lib/api/orders";
+import { requestReturn } from "@/lib/api/returns";
+import { createSupportCase } from "@/lib/api/support";
+import { customerActor } from "@/lib/api/types";
+import { STAFF } from "@/lib/staff";
 
 const FLOW: OrderStatus[] = [
   "placed",
@@ -104,6 +111,15 @@ function OrderDetail() {
   const [ret, setRet] = useState<string | null>(null);
   const [sub, setSub] = useState<string | null>(null);
   const [complaintOpen, setComplaintOpen] = useState(false);
+  const [supportModalOpen, setSupportModalOpen] = useState(false);
+  const [supportMsg, setSupportMsg] = useState("");
+  const hmOrder = useHm((s) => s.orders.find((x) => x.id === id));
+  const hmReturns = useHm((s) => s.returns).filter((r) => r.orderId === id);
+  const hmRefunds = useHm((s) => s.refunds).filter((r) => r.orderId === id);
+  const hmCases = useHm((s) => s.supportCases).filter((c) => c.orderId === id);
+  const assignedPartnerName = hmOrder?.assignedPartnerId
+    ? STAFF.find((s) => s.employeeId === hmOrder.assignedPartnerId)?.name ?? hmOrder.assignedPartnerId
+    : undefined;
 
   if (!found) {
     return (
@@ -126,36 +142,14 @@ function OrderDetail() {
   const highValue = o.lines.some((l) => getProductById(l.productId)?.handling.includes("high_value"));
   const [label, tone] = STATUS[o.status];
 
-  const next = () => {
-    const n = FLOW[idx + 1];
-    if (!n) return;
-    patch({
-      status: n,
-      timeline: [...o.timeline, { status: n, at: new Date().toISOString() }],
-      lines: o.lines.map((l) =>
-        ["returned", "refunded", "substituted"].includes(l.lineStatus) ? l : { ...l, lineStatus: n }
-      ),
-    });
-  };
-
-  const doCancel = (reason: string) => {
-    const prepaid = o.payment.method !== "cod";
-    patch({
-      status: "cancelled",
-      timeline: [
-        ...o.timeline,
-        { status: "cancelled", at: new Date().toISOString(), note: reason },
-      ],
-      refund: prepaid
-        ? {
-            amount: o.charges.total,
-            expected: isoDay(addDays(new Date(), 5)),
-            status: "Refund initiated",
-          }
-        : undefined,
-    });
+  const doCancel = async (reason: string) => {
+    const res = await cancelOrder(customerActor(o.customerId, o.address.name), o.id, reason);
     setCancel(false);
-    toast("Order cancelled");
+    if (res.ok) {
+      toast("Order cancelled");
+    } else {
+      toast(res.error.message);
+    }
   };
 
   const isElectronicsDemo = o.id === "OD72845193";
@@ -351,7 +345,7 @@ function OrderDetail() {
         </div>
       )}
 
-      {/* Demo Controls for Dedicated Demos */}
+      {/* Status header for non-electronics orders */}
       {isDedicatedDemo && o.status !== "delivered" && !(o.status === "confirmed" && isFashionDemo) && !isElectronicsDemo && (
         <div className="mb-5 flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-extrabold sm:text-3xl">{o.id}</h1>
@@ -361,15 +355,6 @@ function OrderDetail() {
           <span className="text-sm text-muted">
             Placed {formatDay(o.placedAt)}, {formatTime(o.placedAt)}
           </span>
-          <button
-            onClick={next}
-            disabled={idx < 0 || idx >= FLOW.length - 1}
-            className={btn("ghost", "sm", "ml-auto")}
-            title="Demo only"
-          >
-            <FastForward className="h-4 w-4" />
-            Simulate next status
-          </button>
         </div>
       )}
 
@@ -1324,15 +1309,6 @@ function OrderDetail() {
                 <span className="text-sm text-muted">
                   Placed {formatDay(o.placedAt)}, {formatTime(o.placedAt)}
                 </span>
-                <button
-                  onClick={next}
-                  disabled={idx < 0 || idx >= FLOW.length - 1}
-                  className={btn("ghost", "sm", "ml-auto")}
-                  title="Simulate fulfillment workflow"
-                >
-                  <FastForward className="h-4 w-4" />
-                  Simulate next status
-                </button>
               </div>
 
               {/* Cancelled Alert Banner */}
@@ -1388,39 +1364,57 @@ function OrderDetail() {
               {/* Order Tracking Stepper */}
               {o.status !== "cancelled" && (
                 <section className="rounded-3xl bg-white p-5 shadow-card sm:p-6">
-                  <h2 className="mb-5 text-base font-extrabold text-ink">Tracking &amp; fulfillment progress</h2>
+                  <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-base font-extrabold text-ink">Tracking &amp; fulfillment progress</h2>
+                    {hmOrder && (
+                      <span className="rounded-full bg-primary-soft px-3 py-1 text-xs font-bold text-primary">
+                        {ORDER_STATUS_META[hmOrder.status].customerStep}
+                      </span>
+                    )}
+                  </div>
+                  {hmOrder?.status === "out_for_delivery" && hmOrder.deliveryCode && (
+                    <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950" data-testid="customer-delivery-code">
+                      <div>
+                        <p className="font-extrabold text-sm">Out for delivery {assignedPartnerName ? `with ${assignedPartnerName}` : ""}</p>
+                        <p className="text-amber-900">Share this 4-digit delivery code with the partner at your doorstep:</p>
+                      </div>
+                      <span className="rounded-xl bg-white px-4 py-2 font-mono text-2xl font-black tracking-widest text-ink border border-amber-300">
+                        {hmOrder.deliveryCode}
+                      </span>
+                    </div>
+                  )}
                   <ol className="relative grid grid-cols-6 gap-1">
-                    {FLOW.map((s, i) => (
-                      <li key={s} className="flex flex-col items-center text-center">
-                        <span
-                          className={cn(
-                            "z-10 grid h-9 w-9 place-items-center rounded-full text-xs font-bold transition",
-                            i <= idx ? "bg-primary text-white" : "bg-bg text-muted",
-                            i === idx && "ring-4 ring-accent"
-                          )}
-                        >
-                          {i < idx ? <CheckCircle2 className="h-5 w-5" /> : i + 1}
-                        </span>
-                        <span
-                          className={cn(
-                            "mt-2 text-[11px] font-semibold leading-tight sm:text-xs",
-                            i <= idx ? "text-ink" : "text-muted"
-                          )}
-                        >
-                          {STATUS[s][0]}
-                        </span>
-                        {o.timeline.find((t) => t.status === s) && (
-                          <span className="text-[10px] text-muted">
-                            {formatTime(o.timeline.find((t) => t.status === s)!.at)}
+                    {CUSTOMER_TIMELINE_STEPS.map((stepLabel, i) => {
+                      const activeStepIdx = hmOrder
+                        ? Math.max(0, CUSTOMER_TIMELINE_STEPS.indexOf(ORDER_STATUS_META[hmOrder.status].customerStep as (typeof CUSTOMER_TIMELINE_STEPS)[number]))
+                        : idx;
+                      return (
+                        <li key={stepLabel} className="flex flex-col items-center text-center">
+                          <span
+                            className={cn(
+                              "z-10 grid h-9 w-9 place-items-center rounded-full text-xs font-bold transition",
+                              i <= activeStepIdx ? "bg-primary text-white" : "bg-bg text-muted",
+                              i === activeStepIdx && "ring-4 ring-accent"
+                            )}
+                          >
+                            {i < activeStepIdx ? <CheckCircle2 className="h-5 w-5" /> : i + 1}
                           </span>
-                        )}
-                      </li>
-                    ))}
+                          <span
+                            className={cn(
+                              "mt-2 text-[11px] font-semibold leading-tight sm:text-xs",
+                              i <= activeStepIdx ? "text-ink" : "text-muted"
+                            )}
+                          >
+                            {stepLabel}
+                          </span>
+                        </li>
+                      );
+                    })}
                     <span className="absolute left-[8%] right-[8%] top-[18px] h-1 rounded-full bg-bg">
                       <span
                         className="block h-full rounded-full bg-primary transition-all duration-300"
                         style={{
-                          width: `${(Math.max(0, idx) / (FLOW.length - 1)) * 100}%`,
+                          width: `${(Math.max(0, hmOrder ? Math.max(0, CUSTOMER_TIMELINE_STEPS.indexOf(ORDER_STATUS_META[hmOrder.status].customerStep as (typeof CUSTOMER_TIMELINE_STEPS)[number])) : idx) / (CUSTOMER_TIMELINE_STEPS.length - 1)) * 100}%`,
                         }}
                       />
                     </span>
@@ -1641,6 +1635,14 @@ function OrderDetail() {
 
           <div className="rounded-3xl bg-white p-5 shadow-card space-y-2">
             <h3 className="font-extrabold text-sm">Need help with this order?</h3>
+            <button
+              type="button"
+              onClick={() => setSupportModalOpen(true)}
+              className="flex w-full items-center justify-center gap-1.5 rounded-2xl bg-primary py-2.5 text-xs font-bold text-white hover:opacity-95 transition"
+            >
+              <HelpCircle className="h-4 w-4" />
+              <span>Report a problem</span>
+            </button>
             <Link
               to="/help/contact"
               className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-line py-2.5 text-xs font-bold text-ink hover:bg-bg transition"
@@ -1648,6 +1650,32 @@ function OrderDetail() {
               <HelpCircle className="h-4 w-4 text-primary" />
               <span>Contact support</span>
             </Link>
+            {(hmReturns.length > 0 || hmRefunds.length > 0 || hmCases.length > 0) && (
+              <div className="mt-3 space-y-2 border-t border-line pt-3 text-xs">
+                {hmRefunds.map((rf) => (
+                  <div key={rf.id} className="rounded-xl bg-emerald-50 border border-emerald-200 p-2.5 text-emerald-950">
+                    <strong>Refund {rf.id}:</strong> ₹{rf.amount} · Status: <span className="font-bold uppercase">{rf.status.replace(/_/g, " ")}</span>
+                  </div>
+                ))}
+                {hmReturns.map((rt) => (
+                  <div key={rt.id} className="rounded-xl bg-bg border border-line p-2.5">
+                    <strong>Return {rt.id}:</strong> <span className="font-bold uppercase">{rt.status.replace(/_/g, " ")}</span>
+                  </div>
+                ))}
+                {hmCases.map((c) => (
+                  <div key={c.id} className="rounded-xl bg-bg border border-line p-2.5 space-y-1">
+                    <p className="font-bold">Support Case {c.id} ({c.status})</p>
+                    {c.messages
+                      .filter((m) => m.visibility === "customer")
+                      .map((m) => (
+                        <p key={m.id} className="text-[11px] text-ink">
+                          <strong>{m.senderName}:</strong> {m.body}
+                        </p>
+                      ))}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </aside>
       </div>
@@ -1657,14 +1685,35 @@ function OrderDetail() {
       <QualityComplaintModal
         open={complaintOpen}
         onClose={() => setComplaintOpen(false)}
-        productName={foodProduct?.name ?? "Fresh Tomatoes"}
+        productName={foodProduct?.name ?? "Fresh item"}
         orderId={o.id}
-        deliveryDate="12 Apr 2025"
-        actualWeightG={520}
+        deliveryDate={(() => {
+          const dAt = hmOrder?.statusHistory.find((h) => h.to === "delivered")?.at;
+          return dAt
+            ? new Date(dAt).toLocaleDateString("en-IN", {
+                timeZone: "Asia/Kolkata",
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+              })
+            : "Delivered";
+        })()}
+        actualWeightG={
+          hmOrder?.items.find((it) => it.productId === foodProduct?.id)?.actualWeightGrams ??
+          hmOrder?.items.find((it) => it.productId === foodProduct?.id)?.estimatedWeightGrams ??
+          0
+        }
         productImage={foodProduct?.images[0]?.src ?? "/products/food/fresh-tomatoes-1.jpg"}
-        onSubmitted={() => {
+        onSubmitted={async () => {
+          const foodLine = hmOrder?.items.find((it) => it.productId === foodProduct?.id);
+          const res = await requestReturn(
+            customerActor(o.customerId, o.address.name),
+            o.id,
+            foodLine ? [foodLine.lineId] : [],
+            `Quality complaint on ${foodProduct?.name ?? "item"}`
+          );
           setComplaintOpen(false);
-          toast("Complaint registered: Case ID SR98765432");
+          toast(res.ok ? `Complaint & return logged: ${res.data.id}` : res.error.message);
         }}
       />
 
@@ -1794,15 +1843,66 @@ function OrderDetail() {
             </button>
             <button
               type="button"
-              onClick={() => {
-                const caseId = "RT" + Math.floor(10000000 + Math.random() * 90000000);
-                toast(`Return request registered: Case ID ${caseId}`);
-                setRet(null);
-                setRetNotes("");
+              onClick={async () => {
+                const targetLine = hmOrder?.items.find((l) => l.productId === ret || l.lineId === ret);
+                const lineIds = targetLine ? [targetLine.lineId] : hmOrder?.items.map((l) => l.lineId) ?? [];
+                const res = await requestReturn(
+                  customerActor(o.customerId, o.address.name),
+                  o.id,
+                  lineIds,
+                  `${retReason}${retNotes.trim() ? `: ${retNotes.trim()}` : ""}`
+                );
+                if (res.ok) {
+                  toast(`Return request registered: ${res.data.id}`);
+                  setRet(null);
+                  setRetNotes("");
+                } else {
+                  toast(res.error.message);
+                }
               }}
               className={btn("primary", "sm")}
             >
               Submit return request
+            </button>
+          </div>
+        </div>
+      </Dialog>
+
+      {/* Support Case ("Report a problem") Dialog */}
+      <Dialog open={supportModalOpen} onClose={() => setSupportModalOpen(false)} title="Report a Problem">
+        <div className="space-y-4 text-xs">
+          <Field label="Describe the issue with this order">
+            <textarea
+              rows={3}
+              value={supportMsg}
+              onChange={(e) => setSupportMsg(e.target.value)}
+              placeholder="Tell our support team what went wrong..."
+              className={inputCls}
+            />
+          </Field>
+          <div className="flex justify-end gap-3 pt-2">
+            <button type="button" onClick={() => setSupportModalOpen(false)} className={btn("ghost", "sm")}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                const res = await createSupportCase(customerActor(o.customerId, o.address.name), o.id, supportMsg, {
+                  customerId: o.customerId,
+                  customerName: o.address.name,
+                  customerPhone: o.address.phone,
+                });
+                if (res.ok) {
+                  toast(`Support case ${res.data.id} created`);
+                  setSupportModalOpen(false);
+                  setSupportMsg("");
+                } else {
+                  toast(res.error.message);
+                }
+              }}
+              className={btn("primary", "sm")}
+            >
+              Submit issue
             </button>
           </div>
         </div>

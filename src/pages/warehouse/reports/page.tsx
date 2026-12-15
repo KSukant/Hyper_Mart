@@ -16,6 +16,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";
+import { useHm } from "@/store/hm";
 
 export default function ReportsAndAuditPage() {
   const [selectedFormat, setSelectedFormat] = useState("PDF");
@@ -23,96 +24,18 @@ export default function ReportsAndAuditPage() {
   const [weeklyReportToggle, setWeeklyReportToggle] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
 
-  const auditLogs = [
-    {
-      id: 1,
-      timestamp: "28 Oct 2026, 10:20 AM",
-      user: "Manoj Kumar",
-      role: "Warehouse Manager",
-      action: "Updated order status",
-      actionBadge: "bg-emerald-50 text-emerald-700 border-emerald-200",
-      module: "Orders",
-      details: "Order HM-20261028-001 → Packed",
-      ip: "192.168.1.24",
-    },
-    {
-      id: 2,
-      timestamp: "28 Oct 2026, 10:15 AM",
-      user: "Priya S",
-      role: "QC Associate",
-      action: "Completed inspection",
-      actionBadge: "bg-blue-50 text-blue-700 border-blue-200",
-      module: "Quality",
-      details: "Order HM-20261028-003 → QC Passed",
-      ip: "192.168.1.31",
-    },
-    {
-      id: 3,
-      timestamp: "28 Oct 2026, 09:58 AM",
-      user: "Arjun K",
-      role: "Picker",
-      action: "Pick list assigned",
-      actionBadge: "bg-sky-50 text-sky-700 border-sky-200",
-      module: "Picking",
-      details: "Wave WV-20261028-014 → Arjun K",
-      ip: "192.168.1.29",
-    },
-    {
-      id: 4,
-      timestamp: "28 Oct 2026, 09:45 AM",
-      user: "Deepak V",
-      role: "Inventory Associate",
-      action: "Stock movement",
-      actionBadge: "bg-amber-50 text-amber-700 border-amber-200",
-      module: "Inventory",
-      details: "SKU HM-BAG-003 → 📦 BIN A-02 to B-05 (Qty: 20)",
-      ip: "192.168.1.18",
-    },
-    {
-      id: 5,
-      timestamp: "28 Oct 2026, 09:30 AM",
-      user: "Anita S",
-      role: "Handover Executive",
-      action: "Handover to courier",
-      actionBadge: "bg-purple-50 text-purple-700 border-purple-200",
-      module: "Courier Handover",
-      details: "Order HM-20261028-002 → Blue Dart (AWB: BD987654321)",
-      ip: "192.168.1.27",
-    },
-    {
-      id: 6,
-      timestamp: "28 Oct 2026, 09:12 AM",
-      user: "Vikram D",
-      role: "Exceptions Lead",
-      action: "Raised exception",
-      actionBadge: "bg-rose-50 text-rose-700 border-rose-200",
-      module: "Exceptions",
-      details: "Order HM-20261028-005 → Damaged Packaging",
-      ip: "192.168.1.33",
-    },
-    {
-      id: 7,
-      timestamp: "28 Oct 2026, 08:50 AM",
-      user: "Neha T",
-      role: "Returns Executive",
-      action: "Created return",
-      actionBadge: "bg-amber-50 text-amber-700 border-amber-200",
-      module: "Returns",
-      details: "Return RT-20261028-001 → Reason: Wrong Item",
-      ip: "192.168.1.36",
-    },
-    {
-      id: 8,
-      timestamp: "28 Oct 2026, 08:40 AM",
-      user: "Meera Singh",
-      role: "Warehouse Manager",
-      action: "Generated report",
-      actionBadge: "bg-purple-50 text-purple-700 border-purple-200",
-      module: "Reports",
-      details: "Operational Report (Last 7 Days)",
-      ip: "192.168.1.24",
-    },
-  ];
+  const hmAudit = useHm((s) => s.auditLog);
+  const auditLogs = hmAudit.map((a, idx) => ({
+    id: idx + 1,
+    timestamp: new Date(a.at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
+    user: a.actor,
+    role: a.role,
+    action: a.action.replace(/_/g, " "),
+    actionBadge: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    module: a.entity,
+    details: `${a.entityId}${a.after ? ` → ${a.after}` : ""}`,
+    ip: "Store",
+  }));
 
   return (
     <WarehouseManagerShell pageNumber={11} title="Reports & Audit" currentPath="/warehouse/reports">

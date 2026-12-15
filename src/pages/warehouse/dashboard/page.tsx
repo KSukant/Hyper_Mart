@@ -24,9 +24,17 @@ import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerSh
 import { useWarehouseStore } from "@/store/warehouseStore";
 import { cn } from "@/lib/cn";
 
+import { useGateStaff } from "@/components/hub/StaffGate";
+import { WAREHOUSE_FACILITIES } from "@/data/locations";
+
 export default function WarehouseDashboardPage() {
-  const { activeFacility, switchFacility, availableFacilities, currentUser } = useWarehouseStore(useShallow((s) => ({ activeFacility: s.activeFacility, switchFacility: s.switchFacility, availableFacilities: s.availableFacilities, currentUser: s.currentUser })));
+  const gate = useGateStaff();
+  const { activeFacility, switchFacility, availableFacilities } = useWarehouseStore(useShallow((s) => ({ activeFacility: s.activeFacility, switchFacility: s.switchFacility, availableFacilities: s.availableFacilities })));
   const [selectedTimeframe, setSelectedTimeframe] = useState("Today");
+  const staffName = gate?.staff.name ?? "Warehouse Manager";
+  const staffRoleLabel = gate?.staff.role ? gate.staff.role.replace(/_/g, " ") : "manager";
+  const nowIstDate = new Date().toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "2-digit", month: "short", year: "numeric" });
+  const nowIstTime = new Date().toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: true });
 
   return (
     <WarehouseManagerShell pageNumber={2} pageTitle="Warehouse Dashboard">
@@ -58,12 +66,12 @@ export default function WarehouseDashboardPage() {
             </div>
           </div>
 
-          {/* Date & Time Timestamp (Matches Reference) */}
+          {/* Date & Time Timestamp */}
           <div className="flex items-center gap-2 text-xs font-semibold text-gray-600 bg-white px-3 py-2 rounded-xl border border-[#E1E8E3] shadow-2xs self-start sm:self-auto">
             <Calendar className="w-4 h-4 text-gray-500" />
-            <span>Tue, 28 Oct 2026</span>
+            <span>{nowIstDate}</span>
             <span className="text-gray-300">•</span>
-            <span className="font-bold text-gray-900">10:24 AM</span>
+            <span className="font-bold text-gray-900">{nowIstTime}</span>
           </div>
         </div>
 
@@ -71,10 +79,10 @@ export default function WarehouseDashboardPage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h2 className="font-display font-bold text-xl sm:text-2xl text-[#17231E]">
-              Good Morning, {currentUser.name}
+              Welcome, {staffName}
             </h2>
             <p className="text-xs sm:text-sm text-gray-500 font-medium mt-0.5">
-              Here's what's happening at your warehouse today ({currentUser.roleLabel}).
+              Live warehouse dashboard ({staffRoleLabel} · {WAREHOUSE_FACILITIES[0].name}).
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

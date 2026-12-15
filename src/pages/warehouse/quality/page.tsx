@@ -17,9 +17,12 @@ import {
   Package,
 } from "lucide-react";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";
+import { useHm } from "@/store/hm";
 import { cn } from "@/lib/cn";
 
 export default function QualityOverviewPage() {
+  const hmQc = useHm((s) => s.qcTasks);
+  const hmOrders = useHm((s) => s.orders);
   return (
     <WarehouseManagerShell pageNumber={7} pageTitle="Quality Overview">
       <div className="space-y-6">
@@ -369,16 +372,25 @@ export default function QualityOverviewPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
-                  {[
-                    { id: "QI-20261028-101", ord: "HM-20261028-001", prod: "Men's Running Shoes Size 9", sku: "HM-SHOE-001", stage: "Packing", res: "Passed", resColor: "bg-[#EAF7EF] text-[#087A4A]", insp: "Arjun K", time: "10:18 AM", rem: "Good condition" },
-                    { id: "QI-20261028-102", ord: "HM-20261028-002", prod: "Wireless Earbuds Black", sku: "HM-ELC-010", stage: "Quality Check", res: "Rejected", resColor: "bg-red-50 text-red-600", insp: "Priya S", time: "09:55 AM", rem: "Left bud not working" },
-                    { id: "QI-20261028-103", ord: "HM-20261028-003", prod: "Backpack 30L Grey", sku: "HM-BAG-003", stage: "Packing", res: "Passed", resColor: "bg-[#EAF7EF] text-[#087A4A]", insp: "Suresh R", time: "09:42 AM", rem: "OK" },
-                    { id: "QI-20261028-104", ord: "HM-20261028-004", prod: "Face Wash 100ml", sku: "HM-BEA-002", stage: "Picking", res: "Passed", resColor: "bg-[#EAF7EF] text-[#087A4A]", insp: "Deepak V", time: "09:30 AM", rem: "Label verified" },
-                    { id: "QI-20261028-105", ord: "HM-20261028-005", prod: "Rice 5kg", sku: "HM-GRO-015", stage: "Quality Check", res: "Rework", resColor: "bg-purple-50 text-purple-700", insp: "Manoj K", time: "09:12 AM", rem: "Outer pack damaged" },
-                    { id: "QI-20261028-106", ord: "HM-20261028-006", prod: "Cooking Oil 1L", sku: "HM-GRO-021", stage: "Final QC", res: "Passed", resColor: "bg-[#EAF7EF] text-[#087A4A]", insp: "Anita S", time: "08:58 AM", rem: "Seal OK" },
-                    { id: "QI-20261028-107", ord: "HM-20261028-007", prod: "T-Shirt XL", sku: "HM-TSH-002", stage: "Packing", res: "Rejected", resColor: "bg-red-50 text-red-600", insp: "Vikram D", time: "08:40 AM", rem: "Wrong size" },
-                    { id: "QI-20261028-108", ord: "HM-20261028-008", prod: "Face Mask 50pcs", sku: "HM-BEA-009", stage: "Picking", res: "Passed", resColor: "bg-[#EAF7EF] text-[#087A4A]", insp: "Divya M", time: "08:25 AM", rem: "Good" },
-                  ].map((row) => (
+                  {hmQc.length === 0 ? (
+                    <tr><td colSpan={11} className="py-6 text-center text-xs text-gray-500">No quality inspections logged yet.</td></tr>
+                  ) : hmQc.map((q) => {
+                    const o = hmOrders.find((x) => x.id === q.orderId);
+                    const resLabel = q.status === "passed" ? "Passed" : q.status === "failed" ? "Rejected" : "Pending";
+                    const resColor = q.status === "passed" ? "bg-[#EAF7EF] text-[#087A4A]" : q.status === "failed" ? "bg-red-50 text-red-600" : "bg-amber-50 text-amber-700";
+                    return {
+                      id: q.id,
+                      ord: q.orderId,
+                      prod: o?.items[0]?.name ?? "Order items",
+                      sku: o?.items[0]?.sku ?? q.orderId,
+                      stage: "Pre-Dispatch QC",
+                      res: resLabel,
+                      resColor,
+                      insp: q.assignedTo || "Unassigned",
+                      time: new Date(q.completedAt ?? q.createdAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" }),
+                      rem: q.reason || "Verified",
+                    };
+                  }).map((row) => (
                     <tr key={row.id} className="hover:bg-gray-50/80 transition">
                       <td className="py-2.5">
                         <input type="checkbox" className="rounded-sm" />

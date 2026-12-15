@@ -20,16 +20,26 @@ import {
   Calendar,
 } from "lucide-react";
 import { usePortalStore } from "@/store/portalStore";
+import { computeDashboardMetrics, useHm } from "@/store/hm";
+import { formatINR } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
 export default function OperationsDashboardPage() {
   const activeFacility = usePortalStore((s) => s.activeFacility);
+  const hm = useHm();
+  const metrics = computeDashboardMetrics(hm);
+  const packingCount = hm.orders.filter((o) => ["released", "picking", "picked", "packing"].includes(o.status)).length;
+  const outCount = hm.orders.filter((o) => o.status === "out_for_delivery").length;
+  const refundsAmt = hm.refunds
+    .filter((r) => ["requested", "under_review", "approved"].includes(r.status))
+    .reduce((sum, r) => sum + r.amount, 0);
+  const openCases = hm.supportCases.filter((c) => c.status !== "resolved" && c.status !== "closed").length;
 
   const kpis = [
     {
       title: "Orders today",
-      value: "1,284",
-      delta: "+12%",
+      value: String(metrics.totalOrders),
+      delta: `${metrics.deliveredCount} delivered`,
       positive: true,
       icon: ShoppingCart,
       color: "text-emerald-700 bg-emerald-50",
@@ -37,17 +47,17 @@ export default function OperationsDashboardPage() {
     },
     {
       title: "Packing queue",
-      value: "186",
-      delta: "-18%",
-      positive: true,
+      value: String(packingCount),
+      delta: `${metrics.openExceptionsCount} exceptions`,
+      positive: metrics.openExceptionsCount === 0,
       icon: Package,
       color: "text-amber-700 bg-amber-50",
       href: "/portal/warehouse-readiness",
     },
     {
       title: "Out for delivery",
-      value: "428",
-      delta: "+6%",
+      value: String(outCount),
+      delta: "Live dispatch",
       positive: true,
       icon: Truck,
       color: "text-blue-700 bg-blue-50",
@@ -55,8 +65,8 @@ export default function OperationsDashboardPage() {
     },
     {
       title: "Refunds awaiting",
-      value: "₹48,620",
-      delta: "-32%",
+      value: formatINR(refundsAmt),
+      delta: `${metrics.pendingRefundsCount} request(s)`,
       positive: true,
       icon: RotateCcw,
       color: "text-purple-700 bg-purple-50",
@@ -64,18 +74,18 @@ export default function OperationsDashboardPage() {
     },
     {
       title: "Low stock",
-      value: "17",
-      delta: "-41%",
-      positive: true,
+      value: String(metrics.lowStockCount),
+      delta: `${metrics.outOfStockCount} out of stock`,
+      positive: metrics.lowStockCount === 0,
       icon: AlertTriangle,
       color: "text-rose-700 bg-rose-50",
       href: "/portal/inventory/alerts",
     },
     {
       title: "Customer escalations",
-      value: "08",
-      delta: "-27%",
-      positive: true,
+      value: String(openCases),
+      delta: "Active support cases",
+      positive: openCases === 0,
       icon: Headphones,
       color: "text-indigo-700 bg-indigo-50",
       href: "/portal/customer-care",
@@ -239,39 +249,32 @@ export default function OperationsDashboardPage() {
           <div className="divide-y divide-neutral-100 space-y-1">
             {[
               {
-                title: "17 SKUs low in stock",
-                desc: "Across Home, Beauty and Grocery departments",
-                severity: "High",
+                title: `${metrics.lowStockCount} SKUs low in stock`,
+                desc: `${metrics.outOfStockCount} out of stock across warehouses`,
+                severity: metrics.lowStockCount > 0 ? "High" : "Low",
                 href: "/portal/inventory/alerts",
                 color: "text-amber-500",
               },
               {
-                title: "₹48,620 in refunds awaiting",
-                desc: "12 requests pending manager approval",
-                severity: "High",
+                title: `${formatINR(refundsAmt)} in refunds awaiting`,
+                desc: `${metrics.pendingRefundsCount} request(s) pending manager approval`,
+                severity: metrics.pendingRefundsCount > 0 ? "High" : "Low",
                 href: "/portal/refund-processing",
                 color: "text-amber-500",
               },
               {
-                title: "8 customer escalations",
-                desc: "Response overdue for 3 active tickets",
-                severity: "Medium",
+                title: `${openCases} customer escalations`,
+                desc: `${hm.returns.filter((r) => r.status === "requested").length} return request(s) awaiting triage`,
+                severity: openCases > 0 ? "Medium" : "Low",
                 href: "/portal/customer-care",
                 color: "text-blue-500",
               },
               {
-                title: "Delay risk on 24 orders",
-                desc: "Chennai FC — regional weather advisory",
-                severity: "Critical",
+                title: `${metrics.openExceptionsCount} open exceptions`,
+                desc: "Warehouse shortages, QC holds & delivery flags",
+                severity: metrics.openExceptionsCount > 0 ? "Critical" : "Low",
                 href: "/portal/exceptions",
                 color: "text-rose-500",
-              },
-              {
-                title: "High RTO risk flagged",
-                desc: "12 high-value orders from Tier 3 pincodes",
-                severity: "Medium",
-                href: "/portal/orders",
-                color: "text-purple-500",
               },
             ].map((item) => (
               <Link

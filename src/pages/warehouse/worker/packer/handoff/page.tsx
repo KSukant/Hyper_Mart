@@ -54,7 +54,7 @@ export default function PackerCompletionHandoffPage() {
               <FileText className="w-4 h-4 text-green-700" />
               <div>
                 <span className="text-[10px] text-gray-400 block font-medium">Order ID</span>
-                <span className="font-mono font-bold text-xs text-gray-900">ORD-20261029-0841</span>
+                <span className="font-mono font-bold text-xs text-gray-900">Active Handoff</span>
               </div>
             </div>
             <div className="flex items-center gap-2 bg-white px-3.5 py-2 rounded-xl border border-green-200">
@@ -79,7 +79,7 @@ export default function PackerCompletionHandoffPage() {
                 <Boxes className="w-3.5 h-3.5 text-green-700" />
                 <h3 className="text-xs font-bold text-gray-900 tracking-tight">Order Summary</h3>
               </div>
-              <p>Order ID : <strong className="font-mono text-gray-900">ORD-20261029-0841</strong></p>
+              <p>Order ID : <strong className="font-mono text-gray-900">See Packing Queue</strong></p>
               <p>Total Items : <strong className="text-gray-900">8 Items (8 Units)</strong></p>
               <p>Packaging : <strong className="text-gray-900">Medium Box</strong></p>
               <p>Station : <strong className="font-mono text-gray-900">PK-01</strong></p>

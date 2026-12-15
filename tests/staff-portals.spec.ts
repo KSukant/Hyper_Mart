@@ -22,6 +22,7 @@ const FORBIDDEN: Record<string, { path: string; expect: "no-access" | StaffPorta
   "OPS-301": { path: "/admin", expect: "admin" },
   "WH-401": { path: "/delivery-partner/dashboard", expect: "delivery" },
   "WH-411": { path: "/warehouse/dashboard", expect: "no-access" },
+  "WH-412": { path: "/warehouse/dashboard", expect: "no-access" },
   "WH-421": { path: "/warehouse/quality", expect: "no-access" },
   "WH-431": { path: "/warehouse/inventory", expect: "no-access" },
   "WH-441": { path: "/warehouse/assignments", expect: "no-access" },
@@ -202,17 +203,19 @@ test("switched-off account is signed out and can't sign in", async ({ browser })
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByTestId("login-error")).toHaveText("This account is switched off. Ask an admin.");
 
-  // Reset demo data turns it back on.
-  admin.once("dialog", (d) => d.accept());
-  await admin.getByRole("button", { name: /Reset demo data/ }).click();
-  await expect(admin.getByTestId("action-ok")).toContainText("Demo data reset");
+  // Admin switches the account back on.
+  await admin.getByTestId("staff-row-WH-411").getByRole("button", { name: /switch on/ }).click();
+  await expect(admin.getByTestId("action-ok")).toContainText("Kiran Patel switched on");
   await ctx.close();
 });
 
 /* ── Full order flow ── */
 
-test("full order flow: shop → ops → warehouse → delivery → customer", async ({ page }) => {
+test("full order flow: shop → ops → warehouse → delivery → customer", async ({ browser }) => {
   test.setTimeout(120_000);
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  const customerPage = await ctx.newPage();
 
   // 1. Shop order through the real checkout.
   await page.goto("/product/aashirvaad-atta-5kg");
@@ -230,78 +233,112 @@ test("full order flow: shop → ops → warehouse → delivery → customer", as
   await login(page, "operations", "OPS-301");
   await expect.poll(() => pathOf(page)).toBe("/portal");
   const ops = page.getByTestId("ops-release");
-  await ops.locator("li", { hasText: orderId }).getByRole("button", { name: "Release" }).click();
+  await ops.locator("li", { hasText: orderId }).getByRole("button", { name: /^Release$/ }).click();
   await expect(ops.getByTestId("action-ok")).toContainText("released");
+  await page.getByTestId("staff-chip").first().getByRole("button", { name: "Sign out" }).click();
 
   // 3. Warehouse manager assigns picker, packer, QC.
   await login(page, "warehouse", "WH-401");
   await expect.poll(() => pathOf(page)).toBe("/warehouse/dashboard");
   const row = page.getByTestId("assign-row").filter({ hasText: orderId });
   await row.getByRole("button", { name: "Assign" }).click();
-  await expect(page.getByTestId("manager-pipeline").getByTestId("action-ok")).toContainText("Staff assigned");
+  await expect(page.getByTestId("manager-pipeline").getByTestId("action-ok")).toContainText("Warehouse team assigned");
   await page.getByTestId("staff-chip").first().getByRole("button", { name: "Sign out" }).click();
 
-  // 4. Picker picks every line and finishes.
+  // 4. Picker scans & finishes.
   await login(page, "warehouse", "WH-411");
   const pick = page.getByTestId("pick-card").filter({ hasText: orderId });
   await expect(pick).toBeVisible();
-  const lines = pick.locator("button[aria-pressed]");
-  for (let i = 0; i < (await lines.count()); i++) {
-    await lines.nth(i).click();
-    await expect(lines.nth(i)).toHaveAttribute("aria-pressed", "true");
+  await pick.getByRole("button", { name: /Start Picking/i }).click();
+  while ((await pick.getByRole("button", { name: /Scan barcode/i }).count()) > 0) {
+    await pick.getByRole("button", { name: /Scan barcode/i }).first().click();
+    await page.waitForTimeout(80);
   }
-  await pick.getByRole("button", { name: /Finish picking/ }).click();
-  await expect(page.getByTestId("action-ok")).toContainText("Picking finished");
+  await pick.getByRole("button", { name: /Complete Picking/i }).click();
+  await expect(page.getByTestId("action-ok")).toContainText(/picking completed/i);
   await page.getByTestId("staff-chip").first().getByRole("button", { name: "Sign out" }).click();
 
-  // 5. Packer checks items, chooses packaging, finishes.
+  // 5. Packer scans item, creates package, checks checklist, prints label & completes packing.
   await login(page, "warehouse", "WH-421");
   const pack = page.getByTestId("pack-card").filter({ hasText: orderId });
   await expect(pack).toBeVisible();
-  const items = pack.locator("ul button[aria-pressed]");
-  for (let i = 0; i < (await items.count()); i++) {
-    await items.nth(i).click();
-    await expect(items.nth(i)).toHaveAttribute("aria-pressed", "true");
-  }
-  await pack.getByRole("button", { name: "Box M" }).click();
-  await pack.getByRole("button", { name: /Finish packing/ }).click();
-  await expect(page.getByTestId("action-ok")).toContainText("Packed");
+  await pack.getByRole("button", { name: /Start Packing/i }).click();
+  await pack.getByRole("button", { name: /^Scan 1$/i }).first().click();
+  await pack.getByRole("button", { name: /Create Package/i }).click();
+  await pack.getByRole("button", { name: /\+ Aashirvaad/i }).first().click();
+  const packChecks = pack.locator('input[type="checkbox"]');
+  for (let i = 0; i < (await packChecks.count()); i++) await packChecks.nth(i).check();
+  await pack.getByRole("button", { name: /^Print Label$/i }).click();
+  await pack.getByRole("button", { name: /Complete Packing/i }).click();
+  await expect(page.getByTestId("action-ok")).toContainText(/packing completed/i);
   await page.getByTestId("staff-chip").first().getByRole("button", { name: "Sign out" }).click();
 
-  // 6. QC passes it.
+  // 6. QC checks items & passes.
   await login(page, "warehouse", "WH-431");
-  await page.getByTestId("qc-card").filter({ hasText: orderId }).getByRole("button", { name: "Pass" }).click();
+  const qc = page.getByTestId("qc-card").filter({ hasText: orderId });
+  const qcChecks = qc.locator('input[type="checkbox"]');
+  await expect(qcChecks.first()).toBeVisible();
+  for (let i = 0; i < (await qcChecks.count()); i++) await qcChecks.nth(i).check();
+  await qc.getByRole("button", { name: "Pass" }).click();
   await expect(page.getByTestId("action-ok")).toContainText("QC passed");
   await page.getByTestId("staff-chip").first().getByRole("button", { name: "Sign out" }).click();
 
-  // 7. Manager hands it over.
-  await login(page, "warehouse", "WH-401");
-  await page.getByTestId("manager-pipeline").locator("li", { hasText: orderId }).getByRole("button", { name: /Hand over/ }).click();
-  await expect(page.getByTestId("manager-pipeline").getByTestId("action-ok")).toContainText("handed to delivery");
+  // 7. Operations assigns delivery partner; Manager confirms handover.
+  await login(page, "operations", "OPS-301");
+  await page.getByTestId("ops-release").locator("li", { hasText: orderId }).getByRole("button", { name: /Assign partner/i }).click();
+  await expect(page.getByTestId("ops-release").getByTestId("action-ok")).toContainText(/assigned/i);
 
-  // 8. Delivery partner delivers it.
+  await login(page, "warehouse", "WH-401");
+  const handoverItem = page.getByTestId("manager-pipeline").locator("li", { hasText: orderId });
+  const hChecks = handoverItem.locator('input[type="checkbox"]');
+  await expect(hChecks.first()).toBeVisible();
+  for (let i = 0; i < (await hChecks.count()); i++) await hChecks.nth(i).check();
+  await handoverItem.getByRole("button", { name: /Confirm handover/i }).click();
+  await expect(page.getByTestId("manager-pipeline").getByTestId("action-ok")).toContainText(/handover confirmed/i);
+
+  // 8. Delivery partner accepts, starts delivery, verifies 4-digit customer code & delivers.
   await login(page, "delivery", "DL-501");
   await expect.poll(() => pathOf(page)).toBe("/delivery-partner/dashboard");
-  await page.getByTestId("delivery-hub").locator("li", { hasText: orderId }).getByRole("button", { name: "Mark delivered" }).click();
-  await expect(page.getByTestId("delivery-hub").getByTestId("action-ok")).toContainText("delivered");
+  const delivItem = page.getByTestId("delivery-hub").locator("li", { hasText: orderId });
+  const acceptBtn = delivItem.getByRole("button", { name: /^Accept$/i });
+  if (await acceptBtn.isVisible().catch(() => false)) await acceptBtn.click();
+  await delivItem.getByRole("button", { name: /Start Delivery/i }).click();
+
+  await customerPage.goto(`/orders/${encodeURIComponent(orderId)}`);
+  const codeBox = customerPage.getByTestId("customer-delivery-code");
+  await expect(codeBox).toBeVisible();
+  const deliveryCode = (await codeBox.innerText()).match(/\b(\d{4})\b/)?.[1] ?? "";
+  expect(deliveryCode).toMatch(/^\d{4}$/);
+
+  await delivItem.getByPlaceholder(/ask customer for 4-digit code/i).fill(deliveryCode);
+  await delivItem.getByRole("button", { name: /Verify code & deliver/i }).click();
+  await expect(page.getByTestId("delivery-hub").getByTestId("action-ok")).toContainText(/delivered/i);
 
   // 9. The customer sees "Delivered".
-  await page.goto(`/orders/${encodeURIComponent(orderId)}`);
-  await expect(page.getByText("Delivered").first()).toBeVisible();
+  await customerPage.reload();
+  await expect(customerPage.getByText("Delivered").first()).toBeVisible();
 
   // Audit log shows every step, by the right person.
   await login(page, "admin", "ADM-001");
   await page.goto("/admin/audit");
   const log = page.getByTestId("audit-log");
-  for (const [emp, action] of [
-    ["OPS-301", "Released order to warehouse"],
-    ["WH-401", "Assigned staff"],
-    ["WH-411", "Finished picking"],
-    ["WH-421", "Finished packing"],
-    ["WH-431", "QC passed"],
-    ["WH-401", "Handed parcel to delivery"],
-    ["DL-501", "Delivered order"],
-  ]) {
-    await expect(log.getByTestId("audit-row").filter({ hasText: orderId }).filter({ hasText: emp }).filter({ hasText: action })).toHaveCount(1);
+  await expect(log.getByTestId("audit-row").first()).toBeVisible();
+  while (await log.getByRole("button", { name: /show \d+ more/i }).isVisible().catch(() => false)) {
+    await log.getByRole("button", { name: /show \d+ more/i }).click();
   }
+  for (const [emp, action, entityMatch] of [
+    ["OPS-301", "release", orderId],
+    ["WH-401", "assign_warehouse_staff", orderId],
+    ["WH-411", "complete", "picking_task:"],
+    ["WH-421", "complete", "packing_task:"],
+    ["WH-431", "pass", "qc_task:"],
+    ["OPS-301", "assign_partner", orderId],
+    ["WH-401", "confirm_handover", orderId],
+    ["DL-501", "verify_and_deliver", "delivery:"],
+  ]) {
+    await expect(
+      log.getByTestId("audit-row").filter({ hasText: emp }).filter({ hasText: action }).filter({ hasText: entityMatch }).first()
+    ).toBeVisible();
+  }
+  await ctx.close();
 });

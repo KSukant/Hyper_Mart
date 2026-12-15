@@ -17,6 +17,7 @@ import {
   Lightbulb,
 } from "lucide-react";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";
+import { useHm } from "@/store/hm";
 
 interface AuditLog {
   id: string;
@@ -32,146 +33,31 @@ interface AuditLog {
   newValue?: string;
 }
 
-const AUDIT_LOGS: AuditLog[] = [
-  {
-    id: "1",
-    timestamp: "Oct 29, 2026, 06:42 PM",
-    user: "R. Praveen",
-    userEmail: "praveen@hypermart.com",
-    module: "Orders",
-    action: "Update",
-    description: "Order status changed to Dispatched",
-    referenceId: "ORD-20261029-0842",
-    status: "Success",
-    previousValue: "Processing",
-    newValue: "Dispatched",
-  },
-  {
-    id: "2",
-    timestamp: "Oct 29, 2026, 06:31 PM",
-    user: "K. Divya",
-    userEmail: "divya@hypermart.com",
-    module: "Inventory",
-    action: "Create",
-    description: "New stock entry added (SKU: HM-4183)",
-    referenceId: "STK-20261029-0187",
-    status: "Success",
-    previousValue: "0 Units",
-    newValue: "+150 Units",
-  },
-  {
-    id: "3",
-    timestamp: "Oct 29, 2026, 06:20 PM",
-    user: "S. Arjun",
-    userEmail: "arjun@hypermart.com",
-    module: "Picking",
-    action: "Update",
-    description: "Picklist completed (20 items)",
-    referenceId: "PCK-20261029-0671",
-    status: "Success",
-    previousValue: "In Progress",
-    newValue: "Completed",
-  },
-  {
-    id: "4",
-    timestamp: "Oct 29, 2026, 05:58 PM",
-    user: "M. Karthik",
-    userEmail: "karthik@hypermart.com",
-    module: "Packing",
-    action: "Update",
-    description: "Packing done for Order ORD-0841",
-    referenceId: "PKG-20261029-0449",
-    status: "Success",
-    previousValue: "Packing",
-    newValue: "Packed",
-  },
-  {
-    id: "5",
-    timestamp: "Oct 29, 2026, 05:44 PM",
-    user: "P. Nivetha",
-    userEmail: "nivetha@hypermart.com",
-    module: "Exceptions",
-    action: "Create",
-    description: "Exception raised: Item mismatch",
-    referenceId: "EXP-20261029-0026",
-    status: "Success",
-    previousValue: "None",
-    newValue: "Open",
-  },
-  {
-    id: "6",
-    timestamp: "Oct 29, 2026, 05:32 PM",
-    user: "R. Praveen",
-    userEmail: "praveen@hypermart.com",
-    module: "Courier Handover",
-    action: "Update",
-    description: "Handover marked to BlueDart",
-    referenceId: "CH-20261029-0312",
-    status: "Success",
-    previousValue: "Pending Pickup",
-    newValue: "Picked Up",
-  },
-  {
-    id: "7",
-    timestamp: "Oct 29, 2026, 05:21 PM",
-    user: "Admin",
-    userEmail: "admin@hypermart.com",
-    module: "Users",
-    action: "Update",
-    description: "User role updated for K. Divya",
-    referenceId: "USR-20261029-0078",
-    status: "Success",
-    previousValue: "Picker",
-    newValue: "Inventory Specialist",
-  },
-  {
-    id: "8",
-    timestamp: "Oct 29, 2026, 05:10 PM",
-    user: "S. Arjun",
-    userEmail: "arjun@hypermart.com",
-    module: "Inventory",
-    action: "Delete",
-    description: "Removed damaged stock (SKU: HM-2761)",
-    referenceId: "STK-20261029-0185",
-    status: "Success",
-    previousValue: "20 Units",
-    newValue: "-20 Units (Damaged)",
-  },
-  {
-    id: "9",
-    timestamp: "Oct 29, 2026, 04:58 PM",
-    user: "K. Divya",
-    userEmail: "divya@hypermart.com",
-    module: "Orders",
-    action: "Create",
-    description: "New order created (12 items)",
-    referenceId: "ORD-20261029-0841",
-    status: "Success",
-    previousValue: "None",
-    newValue: "Created",
-  },
-  {
-    id: "10",
-    timestamp: "Oct 29, 2026, 04:47 PM",
-    user: "System",
-    userEmail: "system@hypermart.com",
-    module: "System",
-    action: "Login",
-    description: "User login successful (R. Praveen)",
-    referenceId: "LOG-20261029-2391",
-    status: "Success",
-    previousValue: "Offline",
-    newValue: "Active Session",
-  },
-];
+const AUDIT_LOGS: AuditLog[] = [];
 
 export default function AuditLogsPage() {
-  const [selectedLog, setSelectedLog] = useState<AuditLog>(AUDIT_LOGS[0]);
+  const hmAudit = useHm((s) => s.auditLog);
+  const liveLogs: AuditLog[] = hmAudit.map((a) => ({
+    id: a.id,
+    timestamp: new Date(a.at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
+    user: a.actor,
+    userEmail: `${a.actor.toLowerCase()}@hypermart.in`,
+    module: a.entity,
+    action: "Update",
+    description: `${a.action.replace(/_/g, " ")}${a.reason ? ` (${a.reason})` : ""}`,
+    referenceId: a.entityId,
+    status: "Success",
+    previousValue: a.before,
+    newValue: a.after,
+  }));
+  const [selectedId, setSelectedId] = useState<string>("");
+  const selectedLog = liveLogs.find((l) => l.id === selectedId) || liveLogs[0];
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedUser, setSelectedUser] = useState("All Users");
   const [selectedModule, setSelectedModule] = useState("All Modules");
   const [selectedAction, setSelectedAction] = useState("All Actions");
   const [selectedStatus, setSelectedStatus] = useState("All Statuses");
+  void AUDIT_LOGS;
 
   return (
     <WarehouseManagerShell pageNumber={37} title="Audit Logs" currentPath="/warehouse/reports/audit-logs">
@@ -393,12 +279,12 @@ export default function AuditLogsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
-                  {AUDIT_LOGS.map((log) => {
-                    const isSelected = selectedLog.id === log.id;
+                  {liveLogs.map((log) => {
+                    const isSelected = selectedLog?.id === log.id;
                     return (
                       <tr
                         key={log.id}
-                        onClick={() => setSelectedLog(log)}
+                        onClick={() => setSelectedId(log.id)}
                         className={`cursor-pointer transition ${
                           isSelected ? "bg-green-50/50" : "hover:bg-gray-50/80"
                         }`}
@@ -407,7 +293,7 @@ export default function AuditLogsPage() {
                           <input
                             type="checkbox"
                             checked={isSelected}
-                            onChange={() => setSelectedLog(log)}
+                            onChange={() => setSelectedId(log.id)}
                             className="rounded border-gray-300 text-green-600"
                           />
                         </td>
@@ -466,6 +352,9 @@ export default function AuditLogsPage() {
 
           {/* Right Log Details Panel (4 cols / ~30%) */}
           <div className="lg:col-span-4 bg-white border border-gray-200 rounded-xl p-4 shadow-2xs flex flex-col justify-between">
+            {!selectedLog ? (
+              <p className="text-xs text-gray-500 py-8 text-center">No audit events recorded yet.</p>
+            ) : (
             <div>
               <div className="flex items-center justify-between pb-3 border-b border-gray-100">
                 <h2 className="text-xs font-bold text-gray-900 tracking-tight">Log Details</h2>
@@ -513,15 +402,7 @@ export default function AuditLogsPage() {
                 </div>
               </div>
             </div>
-
-            <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between">
-              <button
-                onClick={() => alert(`Printing audit certificate for ${selectedLog.referenceId}`)}
-                className="w-full py-2 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-lg text-xs font-semibold text-gray-700 transition"
-              >
-                Inspect Raw JSON Payload
-              </button>
-            </div>
+            )}
           </div>
         </div>
 

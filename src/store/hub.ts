@@ -136,7 +136,11 @@ function seedStock(): StockItem[] {
     .map((b) => ({ sku: b.sku, name: b.productName, bin: b.binCode, qty: b.currentQty }));
 }
 
-const uid = (p: string) => `${p}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+let hubIdSeq = 0;
+const uid = (p: string) => {
+  hubIdSeq += 1;
+  return `${p}-${Date.now().toString(36)}-${String(hubIdSeq).padStart(4, "0")}`;
+};
 const now = () => new Date().toISOString();
 
 const PERMISSION_TEXT: Record<Permission, string> = {
@@ -555,8 +559,15 @@ export const useHub = create<HubState>()(
     },
     {
       name: "hm-hub",
-      version: 1,
-      // Data only (no functions); writes are held back so bursts cost one write.
+      version: 2,
+      migrate: () => ({
+        orders: [],
+        stock: seedStock(),
+        adjustments: [],
+        stockTakes: [],
+        returnInspections: [],
+        audit: [],
+      }),
       storage: jsonStorage(throttledLocalStorage(250)),
       skipHydration: true,
       partialize: (s) => ({

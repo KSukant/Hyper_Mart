@@ -91,12 +91,30 @@ export interface PlacedOrder extends Order {
   address: SavedAddress; gift?: { recipientName: string; message: string; hidePrice: boolean };
   installationSlot?: string; codConfirmation?: boolean; refund?: { amount: number; expected: string; status: string };
 }
-interface OrdersState { orders: PlacedOrder[]; addOrder: (o: PlacedOrder) => void; updateOrder: (id: string, patch: Partial<PlacedOrder>) => void }
-export const useOrders = create<OrdersState>()(persist((set, get) => ({
-  orders: [],
-  addOrder: (o) => set({ orders: [o, ...get().orders] }),
-  updateOrder: (id, patch) => set({ orders: get().orders.map((o) => (o.id === id ? { ...o, ...patch } : o)) }),
-}), { name: "hm-orders", storage, skipHydration: true }));
+interface OrdersState {
+  orders: PlacedOrder[];
+  addOrder: (o: PlacedOrder) => void;
+  updateOrder: (id: string, patch: Partial<PlacedOrder>) => void;
+  clearOrders: () => void;
+}
+export const useOrders = create<OrdersState>()(
+  persist(
+    (set, get) => ({
+      orders: [],
+      addOrder: (o) => set({ orders: [o, ...get().orders] }),
+      updateOrder: (id, patch) =>
+        set({ orders: get().orders.map((o) => (o.id === id ? { ...o, ...patch } : o)) }),
+      clearOrders: () => set({ orders: [] }),
+    }),
+    {
+      name: "hm-orders",
+      version: 2,
+      migrate: () => ({ orders: [] }),
+      storage,
+      skipHydration: true,
+    }
+  )
+);
 
 /* ── Mock sign-in (PROJECT.md §11) ── */
 interface AuthState { customerId: string | null; signIn: (id: string) => void; signOut: () => void }

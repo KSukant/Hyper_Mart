@@ -76,7 +76,7 @@ export default function QualityCheckerHandoffPage() {
               <Package className="w-4 h-4 text-emerald-700" />
               <div>
                 <span className="text-gray-500 block text-[10px]">Order ID</span>
-                <span className="font-bold text-gray-900 font-mono">ORD-20261029-0841</span>
+                <span className="font-bold text-gray-900 font-mono">—</span>
               </div>
             </div>
 
@@ -112,7 +112,7 @@ export default function QualityCheckerHandoffPage() {
               <div className="space-y-1.5 text-xs flex-1">
                 <div className="flex justify-between">
                   <span className="text-gray-500">Order ID:</span>
-                  <span className="font-bold text-gray-900 font-mono">ORD-20261029-0841</span>
+                  <span className="font-bold text-gray-900 font-mono">—</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-500">Package ID:</span>

@@ -40,102 +40,40 @@ export interface AdminToast {
   type?: "success" | "info" | "warning" | "error";
 }
 
-export const ADMIN_USERS: AdminUser[] = [
-  {
-    id: "usr-01",
-    name: "Priya S.",
-    email: "priya.s@hypermart.com",
-    role: "operations_manager",
-    roleLabel: "Operations Manager",
-    avatarText: "P",
-    twoFactorEnabled: true,
-    lastLogin: "Today, 10:24 AM",
-    allowedPortals: ["operations", "catalog", "inventory", "orders", "reports"],
-  },
-  {
-    id: "usr-02",
-    name: "Dev K.",
-    email: "dev.k@hypermart.com",
-    role: "super_admin",
-    roleLabel: "Super Admin",
-    avatarText: "DK",
-    twoFactorEnabled: true,
-    lastLogin: "Today, 12:41 PM",
-    allowedPortals: ["operations", "catalog", "inventory", "orders", "finance", "governance", "reports"],
-  },
-  {
-    id: "usr-03",
-    name: "Arjun M.",
-    email: "arjun.m@hypermart.com",
-    role: "warehouse_manager",
-    roleLabel: "Warehouse Manager",
-    avatarText: "AM",
-    twoFactorEnabled: true,
-    lastLogin: "Today, 08:17 AM",
-    allowedPortals: ["operations", "inventory", "orders"],
-  },
-  {
-    id: "usr-04",
-    name: "Riya A.",
-    email: "riya.a@hypermart.com",
-    role: "support_agent",
-    roleLabel: "Support Agent",
-    avatarText: "RA",
-    twoFactorEnabled: false,
-    lastLogin: "Yesterday, 19:06 PM",
-    allowedPortals: ["orders", "support", "refunds"],
-  },
-  {
-    id: "usr-05",
-    name: "Jordan Diaz",
-    email: "jordan.d@hypermart.com",
-    role: "restricted_operator",
-    roleLabel: "Operations Team",
-    avatarText: "JD",
-    twoFactorEnabled: false,
-    lastLogin: "Today, 07:45 AM",
-    allowedPortals: ["assigned_workspace_only"],
-  },
-];
+import { STAFF, ROLES } from "@/lib/staff";
 
-export const INITIAL_NOTIFICATIONS: AdminNotification[] = [
-  {
-    id: "notif-1",
-    title: "5 orders at delivery risk",
-    message: "Orders may miss expected 2-hour window in Chennai FC.",
-    timestamp: "10 mins ago",
-    severity: "critical",
-    href: "/admin/exceptions",
-    read: false,
-  },
-  {
-    id: "notif-2",
-    title: "High-value refund awaiting sign-off",
-    message: "Refund #RF-99012 for ₹2,499 requires Super Admin approval.",
-    timestamp: "24 mins ago",
-    severity: "high",
-    href: "/admin/refunds",
-    read: false,
-  },
-  {
-    id: "notif-3",
-    title: "Stock Alert: Tide Laundry Detergent 1kg",
-    message: "Only 8 units remaining at Main WH. Reorder level: 50.",
-    timestamp: "1 hour ago",
-    severity: "high",
-    href: "/admin/inventory/alerts",
-    read: false,
-  },
-  {
-    id: "notif-4",
-    title: "ZenSound Z5 SKU submitted for review",
-    message: "New audio product awaiting regulatory and brand QA.",
-    timestamp: "3 hours ago",
-    severity: "info",
-    href: "/admin/approvals",
-    read: true,
-  },
-];
+let toastSeq = 0;
+
+export const ADMIN_USERS: AdminUser[] = STAFF.map((s) => {
+  const portal = ROLES[s.role].portal;
+  return {
+    id: s.employeeId,
+    name: s.name,
+    email: `${s.employeeId.toLowerCase()}@hypermart.local`,
+    role:
+      portal === "admin"
+        ? "super_admin"
+        : portal === "operations"
+        ? "operations_manager"
+        : portal === "warehouse"
+        ? "warehouse_manager"
+        : portal === "support"
+        ? "support_agent"
+        : "restricted_operator",
+    roleLabel: ROLES[s.role].label,
+    avatarText: s.name
+      .split(" ")
+      .map((x) => x[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase(),
+    twoFactorEnabled: true,
+    lastLogin: "—",
+    allowedPortals: [portal],
+  };
+});
+
+export const INITIAL_NOTIFICATIONS: AdminNotification[] = [];
 
 interface AdminState {
   currentUser: AdminUser;
@@ -203,11 +141,11 @@ export const useAdminStore = create<AdminState>()(
         })),
       setSearchOpen: (open) => set({ searchOpen: open }),
       addToast: (toast) => {
-        const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+        toastSeq += 1;
+        const id = `toast-${Date.now()}-${toastSeq}`;
         set((state) => ({
           toasts: [...state.toasts, { ...toast, id }],
         }));
-        // Auto-remove after 4 seconds
         setTimeout(() => {
           set((state) => ({
             toasts: state.toasts.filter((t) => t.id !== id),
@@ -221,7 +159,24 @@ export const useAdminStore = create<AdminState>()(
     }),
     {
       name: "hypermart-admin-store",
-      // Toasts are UI-only: don't write them to localStorage. Writes are batched.
+      version: 2,
+      migrate: () => ({
+        currentUser: ADMIN_USERS[0],
+        activeFacility: "Coimbatore DC" as const,
+        currentFacility: "Coimbatore DC" as const,
+        currentRole: ADMIN_USERS[0].role,
+        sidebarCollapsed: false,
+        notifications: [],
+        settings: {
+          freeDeliveryThreshold: 499,
+          autoRefundWindowDays: 5,
+          returnWindowDays: 7,
+          autoApproveDeliveredRefunds: true,
+          requireApprovalHighValueRefunds: true,
+          highValueThreshold: 5000,
+        },
+        searchOpen: false,
+      }),
       storage: jsonStorage(throttledLocalStorage(250)),
       partialize: ({ toasts: _toasts, ...rest }) => rest,
     }

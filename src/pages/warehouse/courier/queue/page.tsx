@@ -19,6 +19,7 @@ import {
   Edit,
 } from "lucide-react";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";
+import { useHm } from "@/store/hm";
 
 interface HandoverItem {
   id: string;
@@ -34,143 +35,33 @@ interface HandoverItem {
   timeLeft: string;
 }
 
-const HANDOVER_RECORDS: HandoverItem[] = [
-  {
-    id: "HO-20261029-001",
-    orderCount: 68,
-    packages: 74,
-    courier: "BlueDart",
-    awb: "BD7845632101",
-    handoverTime: "29 Oct, 10:05 AM",
-    slaPickup: "29 Oct, 12:05 PM",
-    status: "Ready",
-    weight: "245.0 kg",
-    volume: "1.45 m³",
-    timeLeft: "1h 50m left",
-  },
-  {
-    id: "HO-20261029-002",
-    orderCount: 52,
-    packages: 56,
-    courier: "Delhivery",
-    awb: "DLV5587132940",
-    handoverTime: "29 Oct, 10:18 AM",
-    slaPickup: "29 Oct, 12:18 PM",
-    status: "Assigned",
-    weight: "188.5 kg",
-    volume: "1.12 m³",
-    timeLeft: "1h 35m left",
-  },
-  {
-    id: "HO-20261029-003",
-    orderCount: 83,
-    packages: 90,
-    courier: "Ekart",
-    awb: "EK6523098471",
-    handoverTime: "29 Oct 2026, 10:27 AM",
-    slaPickup: "29 Oct 2026, 12:27 PM",
-    status: "Pending Pickup",
-    weight: "312.5 kg",
-    volume: "1.84 m³",
-    timeLeft: "1h 2m left",
-  },
-  {
-    id: "HO-20261029-004",
-    orderCount: 41,
-    packages: 45,
-    courier: "BlueDart",
-    awb: "BD7845632102",
-    handoverTime: "29 Oct, 10:41 AM",
-    slaPickup: "29 Oct, 12:41 PM",
-    status: "Assigned",
-    weight: "155.0 kg",
-    volume: "0.95 m³",
-    timeLeft: "1h 10m left",
-  },
-  {
-    id: "HO-20261029-005",
-    orderCount: 76,
-    packages: 81,
-    courier: "Shadowfax",
-    awb: "SF4478216693",
-    handoverTime: "29 Oct, 10:56 AM",
-    slaPickup: "29 Oct, 12:56 PM",
-    status: "Ready",
-    weight: "270.0 kg",
-    volume: "1.60 m³",
-    timeLeft: "1h 55m left",
-  },
-  {
-    id: "HO-20261029-006",
-    orderCount: 59,
-    packages: 65,
-    courier: "Delhivery",
-    awb: "DLV5587132941",
-    handoverTime: "29 Oct, 11:12 AM",
-    slaPickup: "29 Oct, 01:12 PM",
-    status: "Picked Up",
-    weight: "215.0 kg",
-    volume: "1.25 m³",
-    timeLeft: "Completed",
-  },
-  {
-    id: "HO-20261029-007",
-    orderCount: 37,
-    packages: 39,
-    courier: "Ekart",
-    awb: "EK6523098472",
-    handoverTime: "29 Oct, 11:18 AM",
-    slaPickup: "29 Oct, 01:18 PM",
-    status: "Assigned",
-    weight: "135.0 kg",
-    volume: "0.80 m³",
-    timeLeft: "1h 45m left",
-  },
-  {
-    id: "HO-20261029-008",
-    orderCount: 66,
-    packages: 71,
-    courier: "BlueDart",
-    awb: "BD7845632103",
-    handoverTime: "29 Oct, 11:27 AM",
-    slaPickup: "29 Oct, 01:27 PM",
-    status: "Pending Pickup",
-    weight: "240.0 kg",
-    volume: "1.40 m³",
-    timeLeft: "1h 55m left",
-  },
-  {
-    id: "HO-20261029-009",
-    orderCount: 48,
-    packages: 52,
-    courier: "Shadowfax",
-    awb: "SF4478216694",
-    handoverTime: "29 Oct, 11:40 AM",
-    slaPickup: "29 Oct, 01:40 PM",
-    status: "Ready",
-    weight: "175.0 kg",
-    volume: "1.05 m³",
-    timeLeft: "2h 10m left",
-  },
-  {
-    id: "HO-20261029-010",
-    orderCount: 55,
-    packages: 60,
-    courier: "Delhivery",
-    awb: "DLV5587132942",
-    handoverTime: "29 Oct, 11:52 AM",
-    slaPickup: "29 Oct, 01:52 PM",
-    status: "Overdue",
-    weight: "205.0 kg",
-    volume: "1.20 m³",
-    timeLeft: "-15m overdue",
-  },
-];
+const HANDOVER_RECORDS: HandoverItem[] = [];
 
 export default function HandoverQueuePage() {
-  const [selectedId, setSelectedId] = useState<string>("HO-20261029-003");
+  const hmOrders = useHm((s) => s.orders);
+  const hmPackages = useHm((s) => s.packages);
+  const liveRecords: HandoverItem[] = hmOrders
+    .filter((o) => ["ready_for_dispatch", "assigned_to_partner"].includes(o.status))
+    .map((o) => {
+      const pkgs = hmPackages.filter((p) => p.orderId === o.id);
+      return {
+        id: o.id,
+        orderCount: 1,
+        packages: pkgs.length || 1,
+        courier: o.assignedPartnerId || "Pending",
+        awb: o.id,
+        handoverTime: new Date(o.createdAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" }),
+        slaPickup: o.slot.slotLabel,
+        status: o.assignedPartnerId ? "Assigned" : "Ready",
+        weight: `${pkgs.reduce((s, p) => s + p.weightKg, 0).toFixed(1)} kg`,
+        volume: "—",
+        timeLeft: "Active",
+      };
+    });
+  const [selectedId, setSelectedId] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState("");
-  const selectedItem = HANDOVER_RECORDS.find((r) => r.id === selectedId) || HANDOVER_RECORDS[2];
+  const selectedItem = liveRecords.find((r) => r.id === selectedId) || liveRecords[0];
+  void HANDOVER_RECORDS;
 
   return (
     <WarehouseManagerShell
@@ -353,7 +244,7 @@ export default function HandoverQueuePage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#EDF2EE] text-[#1E3B2F]">
-                  {HANDOVER_RECORDS.map((row) => {
+                  {liveRecords.map((row) => {
                     const isSelected = row.id === selectedId;
                     return (
                       <tr
@@ -431,6 +322,9 @@ export default function HandoverQueuePage() {
 
           {/* Right Selected Handover Details Inspector (4 cols) */}
           <div className="lg:col-span-4 bg-white rounded-2xl p-4 border border-[#E1E8E3] shadow-xs flex flex-col justify-between">
+            {!selectedItem ? (
+              <p className="text-xs text-[#5B7564] py-8 text-center">No packages ready for courier handover.</p>
+            ) : (
             <div className="space-y-3.5">
               <div className="flex items-center justify-between pb-2 border-b border-[#EDF2EE]">
                 <div>
@@ -442,7 +336,6 @@ export default function HandoverQueuePage() {
                 </span>
               </div>
 
-              {/* Key Specs */}
               <div className="space-y-1.5 text-xs">
                 <div className="flex justify-between py-1 border-b border-[#F4F7F5]">
                   <span className="text-[#5B7564]">Courier</span>
@@ -465,52 +358,18 @@ export default function HandoverQueuePage() {
                   <span className="font-medium text-[#1E3B2F]">{selectedItem.handoverTime}</span>
                 </div>
                 <div className="flex justify-between py-1 border-b border-[#F4F7F5]">
-                  <span className="text-[#5B7564]">SLA Pickup By</span>
-                  <span className="font-medium text-[#2E7D32]">
-                    {selectedItem.slaPickup}{" "}
-                    <span className="font-bold">({selectedItem.timeLeft})</span>
-                  </span>
-                </div>
-                <div className="flex justify-between py-1 border-b border-[#F4F7F5]">
                   <span className="text-[#5B7564]">Status</span>
                   <span className="font-bold text-[#F57F17]">{selectedItem.status}</span>
                 </div>
               </div>
-
-              {/* Packages Summary widget */}
-              <div>
-                <span className="text-[11px] font-bold text-[#5B7564] block mb-2">Packages Summary</span>
-                <div className="grid grid-cols-3 gap-2">
-                  <div className="p-2.5 rounded-xl bg-[#FAFCFA] border border-[#E1E8E3] text-center">
-                    <Package className="w-4 h-4 text-[#2E7D32] mx-auto mb-1" />
-                    <span className="text-sm font-black text-[#033129] block leading-none">{selectedItem.packages}</span>
-                    <span className="text-[9px] text-[#7A9385] font-semibold mt-0.5 block">Packages</span>
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-[#FAFCFA] border border-[#E1E8E3] text-center">
-                    <Scale className="w-4 h-4 text-[#1976D2] mx-auto mb-1" />
-                    <span className="text-sm font-black text-[#033129] block leading-none">{selectedItem.weight}</span>
-                    <span className="text-[9px] text-[#7A9385] font-semibold mt-0.5 block">Total Weight</span>
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-[#FAFCFA] border border-[#E1E8E3] text-center">
-                    <Box className="w-4 h-4 text-[#7B1FA2] mx-auto mb-1" />
-                    <span className="text-sm font-black text-[#033129] block leading-none">{selectedItem.volume}</span>
-                    <span className="text-[9px] text-[#7A9385] font-semibold mt-0.5 block">Total Volume</span>
-                  </div>
-                </div>
-              </div>
             </div>
+            )}
 
-            {/* Actions */}
             <div className="space-y-2 pt-3 border-t border-[#EDF2EE]">
-              <div className="text-[11px] font-bold text-[#5B7564]">Actions</div>
-              <button className="w-full py-2 px-3 rounded-xl bg-white border border-[#CBD8D0] text-[#1E3B2F] text-xs font-semibold hover:bg-[#F2F7F4] transition flex items-center justify-center gap-1.5">
-                <Edit className="w-3.5 h-3.5 text-[#5B7564]" />
-                Update Status
-              </button>
-              <button className="w-full py-2 px-3 rounded-xl bg-[#087A4A] text-white text-xs font-bold hover:bg-[#06633C] transition flex items-center justify-center gap-1.5 shadow-xs">
+              <Link to="/warehouse/dashboard" className="w-full py-2 px-3 rounded-xl bg-[#087A4A] text-white text-xs font-bold hover:bg-[#06633C] transition flex items-center justify-center gap-1.5 shadow-xs">
                 <Check className="w-4 h-4 stroke-[2.5]" />
-                Mark as Picked Up
-              </button>
+                Confirm Handover on Dashboard
+              </Link>
             </div>
           </div>
         </div>

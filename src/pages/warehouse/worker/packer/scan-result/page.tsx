@@ -126,7 +126,7 @@ export default function PackerScanResultPage() {
               <h3 className="text-xs font-bold text-gray-900 tracking-tight">Order &amp; Station</h3>
             </div>
             <div className="space-y-1 text-xs text-gray-600 pt-1">
-              <p>Order ID : <strong className="font-mono text-gray-900">ORD-20261029-0841</strong></p>
+              <p>Order ID : <strong className="font-mono text-gray-900">—</strong></p>
               <p>Station : <strong className="font-mono text-gray-900">PK-01</strong></p>
               <p>Packaging : <strong className="text-gray-900">Medium Box</strong></p>
               <p>Priority : <span className="px-1.5 py-0.2 rounded bg-red-50 text-red-600 font-bold text-[10px]">High</span></p>

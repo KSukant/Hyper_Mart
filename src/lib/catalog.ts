@@ -4,6 +4,7 @@ import {
   offers, heroSlides, reviews, LOW_STOCK_THRESHOLD,
 } from "@/mocks";
 import type { Product, Department, Stock, PincodeArea, Category, Brand, ReturnPolicy } from "@/types";
+import { availableOf, useHm } from "@/store/hm";
 
 export { departments, cities, LOW_STOCK_THRESHOLD };
 
@@ -45,17 +46,25 @@ export type StockStatus = "in_stock" | "low" | "out" | "not_stocked";
 export interface StockInfo { status: StockStatus; available: number; restockDate?: string; batch?: Stock["batch"] }
 
 export function getStock(productId: string, warehouseId: string, variantKey?: string): StockInfo {
-  const rows = stock.filter((s) => s.productId === productId && s.warehouseId === warehouseId);
-  if (!rows.length) return { status: "not_stocked", available: 0 };
+  const liveRows = useHm.getState().stock.filter((s) => s.productId === productId && s.warehouseId === warehouseId);
+  const staticRows = stock.filter((s) => s.productId === productId && s.warehouseId === warehouseId);
+  if (!liveRows.length && !staticRows.length) return { status: "not_stocked", available: 0 };
+
   const cleanKey = variantKey ? variantKey.replace(/\|rental$/, "") : undefined;
-  const pick = cleanKey ? rows.filter((r) => r.variantKey === cleanKey) : rows;
-  if (!pick.length) return { status: "not_stocked", available: 0 };
-  const available = pick.reduce((a, r) => a + r.available, 0);
-  const row = pick[0];
-  const restock = pick.find((r) => r.restockDate)?.restockDate;
-  if (available === 0) return { status: "out", available, restockDate: restock, batch: row.batch };
-  if (!variantKey && pick.length > 1) return { status: "in_stock", available, batch: row.batch };
-  return { status: available <= LOW_STOCK_THRESHOLD ? "low" : "in_stock", available, batch: row.batch };
+  const pickLive = cleanKey ? liveRows.filter((r) => r.variantKey === cleanKey) : liveRows;
+  const pickStatic = cleanKey ? staticRows.filter((r) => r.variantKey === cleanKey) : staticRows;
+  if (!pickLive.length && !pickStatic.length) return { status: "not_stocked", available: 0 };
+
+  const available = pickLive.length
+    ? pickLive.reduce((a, r) => a + availableOf(r), 0)
+    : pickStatic.reduce((a, r) => a + r.available, 0);
+  const staticFirst = pickStatic[0];
+  const restock = pickStatic.find((r) => r.restockDate)?.restockDate ?? pickLive.find((r) => r.restockDate)?.restockDate;
+  const batch = staticFirst?.batch ?? (pickLive[0]?.batchNo ? { batchNo: pickLive[0].batchNo, mfgDate: pickLive[0].mfgDate ?? "", expiryDate: pickLive[0].expiryDate ?? "" } : undefined);
+
+  if (available === 0) return { status: "out", available, restockDate: restock, batch };
+  if (!variantKey && (pickLive.length > 1 || pickStatic.length > 1)) return { status: "in_stock", available, batch };
+  return { status: available <= LOW_STOCK_THRESHOLD ? "low" : "in_stock", available, batch };
 }
 export const variantStock = (productId: string, warehouseId: string) => stock.filter((s) => s.productId === productId && s.warehouseId === warehouseId);
 export const isStockedIn = (p: Product, warehouseId: string) => stock.some((s) => s.productId === p.id && s.warehouseId === warehouseId);

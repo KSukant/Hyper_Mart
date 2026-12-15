@@ -22,22 +22,77 @@ import {
   Send,
   Lock,
 } from 'lucide-react';
-import { ADMIN_ORDERS, AdminOrder } from '@/mocks/adminData';
+import { useHm } from '@/store/hm';
+import { ORDER_STATUS_META } from '@/lib/orderFlow';
 import { useAdminStore } from '@/store/adminStore';
 
 export default function AdminOrderDetailPage() {
   const params = useParams();
-    const addToast = useAdminStore((s) => s.addToast);
-  const orderId = (params.id as string) || 'ord-88219';
+  const addToast = useAdminStore((s) => s.addToast);
+  const hmOrders = useHm((s) => s.orders);
+  const hmPayments = useHm((s) => s.payments);
+  const orderId = (params.id as string) || '';
 
-  // Find order or default to first
-  const initialOrder =
-    ADMIN_ORDERS.find((o) => o.id === orderId || o.orderNumber === orderId) ||
-    ADMIN_ORDERS[0];
+  const hmOrder = hmOrders.find((o) => o.id === orderId) || hmOrders[0];
+  const hmPay = hmOrder ? hmPayments.find((p) => p.orderId === hmOrder.id) : undefined;
+  const order = hmOrder
+    ? {
+        id: hmOrder.id,
+        orderNumber: hmOrder.id,
+        stage: ORDER_STATUS_META[hmOrder.status]?.label ?? hmOrder.status,
+        health: hmOrder.status === 'on_hold' || hmOrder.status === 'exception' ? ('Exception' as const) : ('On track' as const),
+        value: hmOrder.amounts.payable,
+        customerName: hmOrder.customerName,
+        customerPhone: hmOrder.customerPhone,
+        customerEmail: `${hmOrder.customerId}@hypermart.in`,
+        address: `${hmOrder.address.line1}, ${hmOrder.address.area}, ${hmOrder.address.city} ${hmOrder.address.pincode}`,
+        deliverySlot: hmOrder.slot.slotLabel,
+        warehouse: hmOrder.warehouseId,
+        paymentMethod: hmOrder.paymentMethod.toUpperCase(),
+        paymentUtr: hmPay?.reference ?? '',
+        items: hmOrder.items.map((it) => ({
+          name: it.name,
+          brand: it.department,
+          price: it.unitPrice,
+          qty: it.qtyOrdered,
+        })),
+        timeline: hmOrder.statusHistory.map((h) => ({
+          title: `${ORDER_STATUS_META[h.to]?.label ?? h.to} (${h.by})`,
+          time: new Date(h.at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
+          completed: true,
+        })),
+        notes: hmOrder.notes.map((n, i) => ({
+          id: `n-${i}`,
+          author: hmOrder.statusHistory[0]?.by ?? 'Operations',
+          time: new Date(hmOrder.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
+          content: n,
+        })),
+      }
+    : null;
 
-  const [order, setOrder] = useState<AdminOrder>(initialOrder);
+  const [localNotes, setLocalNotes] = useState<Array<{ id: string; author: string; time: string; content: string }>>([]);
   const [newNote, setNewNote] = useState('');
-  const [isHeld, setIsHeld] = useState(order.health === 'Exception');
+  const [isHeld, setIsHeld] = useState(order?.health === 'Exception');
+
+  if (!order) {
+    return (
+      <div className="rounded-2xl border border-[#E1E8E1] bg-white p-8 text-center shadow-xs space-y-3">
+        <Package className="mx-auto h-8 w-8 text-[#6B756F]" />
+        <h1 className="text-lg font-bold text-[#202A25]">No matching order found</h1>
+        <p className="text-xs text-[#6B756F]">
+          Orders placed by customers will appear here with locked prices, line items, and full audit trail.
+        </p>
+        <Link
+          to="/portal/orders"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#07563B] px-4 py-2 text-xs font-bold text-white"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" /> Back to Orders
+        </Link>
+      </div>
+    );
+  }
+
+  const combinedNotes = [...localNotes, ...order.notes];
 
   // Add internal note
   const handleAddNote = (e: React.FormEvent) => {
@@ -47,14 +102,11 @@ export default function AdminOrderDetailPage() {
     const noteItem = {
       id: `n-${Date.now()}`,
       author: 'Operations Desk',
-      time: 'Just now',
+      time: new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }),
       content: newNote.trim(),
     };
 
-    setOrder((prev) => ({
-      ...prev,
-      notes: [noteItem, ...prev.notes],
-    }));
+    setLocalNotes((prev) => [noteItem, ...prev]);
     setNewNote('');
     addToast({
       title: 'Note Added',
@@ -67,15 +119,11 @@ export default function AdminOrderDetailPage() {
   const handleToggleHold = () => {
     const nextState = !isHeld;
     setIsHeld(nextState);
-    setOrder((prev) => ({
-      ...prev,
-      health: nextState ? 'Exception' : 'On track',
-    }));
     addToast({
       title: nextState ? 'Order Placed on Operational Hold' : 'Order Released from Hold',
       description: nextState
-        ? 'Fulfilment waves and dispatch blocked for this order.'
-        : 'Order released back into dispatch pipeline.',
+        ? 'Use the Operations Orders Desk to persist hold/release actions.'
+        : 'Use the Operations Orders Desk to persist release actions.',
       type: nextState ? 'warning' : 'success',
     });
   };
@@ -334,10 +382,10 @@ export default function AdminOrderDetailPage() {
 
             {/* Notes List */}
             <div className="space-y-2.5 pt-2 border-t border-[#E1E8E1]">
-              {order.notes.length === 0 ? (
+              {combinedNotes.length === 0 ? (
                 <p className="text-xs text-[#6B756F] italic">No internal notes logged yet.</p>
               ) : (
-                order.notes.map((n) => (
+                combinedNotes.map((n) => (
                   <div key={n.id} className="p-2.5 rounded-xl bg-[#F7F7F0] border border-[#E1E8E1] text-xs">
                     <div className="flex items-center justify-between text-[11px] text-[#6B756F] mb-1">
                       <strong className="text-[#202A25]">{n.author}</strong>

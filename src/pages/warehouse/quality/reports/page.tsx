@@ -12,19 +12,31 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";
+import { useHm } from "@/store/hm";
 
 export default function QualityReportsPage() {
   const [selectedZone, setSelectedZone] = useState("All Zones");
   const [selectedType, setSelectedType] = useState("All Inspection Types");
+  const hmQc = useHm((s) => s.qcTasks);
+  const totalQc = hmQc.length;
+  const passedQc = hmQc.filter((q) => q.status === "passed").length;
+  const failedQc = hmQc.filter((q) => q.status === "failed").length;
+  const passPct = totalQc > 0 ? Math.round((passedQc / totalQc) * 100) : 0;
 
-  const performanceRows = [
-    { zone: "Aisle A", type: "Incoming QC", inspected: 584, passed: 535, rejected: 49, rate: "8.4%", reworked: 32, disposed: 17 },
-    { zone: "Aisle B", type: "Incoming QC", inspected: 612, passed: 563, rejected: 49, rate: "8.0%", reworked: 34, disposed: 15 },
-    { zone: "Aisle C", type: "Pre-Dispatch QC", inspected: 478, passed: 438, rejected: 40, rate: "8.4%", reworked: 26, disposed: 14 },
-    { zone: "Aisle D", type: "Incoming QC", inspected: 526, passed: 480, rejected: 46, rate: "8.7%", reworked: 30, disposed: 16 },
-    { zone: "Aisle E", type: "Pre-Dispatch QC", inspected: 459, passed: 423, rejected: 36, rate: "7.8%", reworked: 24, disposed: 12 },
-    { zone: "Bulk Zone", type: "Returns QC", inspected: 1183, passed: 1078, rejected: 105, rate: "8.9%", reworked: 66, disposed: 39 },
-  ];
+  const performanceRows = totalQc === 0
+    ? []
+    : [
+        {
+          zone: "Pre-Dispatch QC",
+          type: "All Domains",
+          inspected: totalQc,
+          passed: passedQc,
+          rejected: failedQc,
+          rate: `${totalQc > 0 ? Math.round((failedQc / totalQc) * 100) : 0}%`,
+          reworked: 0,
+          disposed: 0,
+        },
+      ];
 
   return (
     <WarehouseManagerShell pageNumber={20} title="Quality Reports" currentPath="/warehouse/quality/reports">
@@ -62,10 +74,10 @@ export default function QualityReportsPage() {
             </div>
             <div className="mt-3">
               <div className="text-xs text-gray-500 font-medium">Total Inspections</div>
-              <div className="text-2xl font-black text-gray-900 leading-none mt-1">3,842</div>
+              <div className="text-2xl font-black text-gray-900 leading-none mt-1">{totalQc}</div>
             </div>
             <div className="text-[11px] font-bold text-emerald-600 mt-2">
-              ↑ +11.4% vs previous 7 days
+              Live inspections
             </div>
           </div>
 
@@ -76,9 +88,9 @@ export default function QualityReportsPage() {
             </div>
             <div className="mt-3">
               <div className="text-xs text-gray-500 font-medium">Passed Items</div>
-              <div className="text-2xl font-black text-gray-900 leading-none mt-1">3,517</div>
+              <div className="text-2xl font-black text-gray-900 leading-none mt-1">{passedQc}</div>
             </div>
-            <div className="text-[11px] font-medium text-gray-500 mt-2">(91.5%)</div>
+            <div className="text-[11px] font-medium text-gray-500 mt-2">({passPct}%)</div>
           </div>
 
           {/* Card 3: Rejected Items */}
@@ -88,9 +100,9 @@ export default function QualityReportsPage() {
             </div>
             <div className="mt-3">
               <div className="text-xs text-gray-500 font-medium">Rejected Items</div>
-              <div className="text-2xl font-black text-amber-600 leading-none mt-1">325</div>
+              <div className="text-2xl font-black text-amber-600 leading-none mt-1">{failedQc}</div>
             </div>
-            <div className="text-[11px] font-medium text-gray-500 mt-2">(8.5%)</div>
+            <div className="text-[11px] font-medium text-gray-500 mt-2">({totalQc > 0 ? Math.round((failedQc / totalQc) * 100) : 0}%)</div>
           </div>
 
           {/* Card 4: Reworked Items */}
@@ -100,9 +112,9 @@ export default function QualityReportsPage() {
             </div>
             <div className="mt-3">
               <div className="text-xs text-gray-500 font-medium">Reworked Items</div>
-              <div className="text-2xl font-black text-gray-900 leading-none mt-1">212</div>
+              <div className="text-2xl font-black text-gray-900 leading-none mt-1">0</div>
             </div>
-            <div className="text-[11px] font-medium text-gray-500 mt-2">(65.2% of rejections)</div>
+            <div className="text-[11px] font-medium text-gray-500 mt-2">(live)</div>
           </div>
 
           {/* Card 5: Disposed Items */}
@@ -112,9 +124,9 @@ export default function QualityReportsPage() {
             </div>
             <div className="mt-3">
               <div className="text-xs text-gray-500 font-medium">Disposed Items</div>
-              <div className="text-2xl font-black text-rose-600 leading-none mt-1">113</div>
+              <div className="text-2xl font-black text-rose-600 leading-none mt-1">0</div>
             </div>
-            <div className="text-[11px] font-medium text-gray-500 mt-2">(34.8% of rejections)</div>
+            <div className="text-[11px] font-medium text-gray-500 mt-2">(live)</div>
           </div>
         </div>
 
@@ -184,8 +196,8 @@ export default function QualityReportsPage() {
                   <circle cx="50" cy="50" r="36" fill="none" stroke="#EF4444" strokeWidth="14" strokeDasharray="19 226" strokeDashoffset="-207" />
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                  <span className="text-base font-black text-gray-900 leading-none">3,842</span>
-                  <span className="text-[9px] text-gray-400 font-semibold mt-0.5">Items</span>
+                  <span className="text-base font-black text-gray-900 leading-none">{totalQc}</span>
+                  <span className="text-[9px] text-gray-400 font-semibold mt-0.5">Tasks</span>
                 </div>
               </div>
 
@@ -194,7 +206,7 @@ export default function QualityReportsPage() {
                   <span className="flex items-center gap-1.5 text-gray-700">
                     <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500" /> Passed
                   </span>
-                  <span className="font-bold text-gray-900">3,517 (91.5%)</span>
+                  <span className="font-bold text-gray-900">{passedQc} ({passPct}%)</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-1.5 text-gray-700">

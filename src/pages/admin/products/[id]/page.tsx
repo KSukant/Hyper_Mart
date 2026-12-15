@@ -55,9 +55,7 @@ export default function ProductEditorPage() {
   const handleSave = (publish: boolean) => {
     setStatus(publish ? "Live" : "Draft");
     toast(publish ? "Product published live to HyperMart catalog!" : "Draft changes saved successfully.");
-    setTimeout(() => {
-      navigate("/admin/products");
-    }, 600);
+    navigate("/admin/products");
   };
 
   const addVariant = () => {

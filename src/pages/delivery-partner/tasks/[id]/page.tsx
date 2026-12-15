@@ -50,6 +50,19 @@ export default function DeliveryTaskDetailPage() {
   const [otpInput, setOtpInput] = useState(['', '', '', '', '', '']);
   const [otpError, setOtpError] = useState(false);
 
+  if (!task) {
+    return (
+      <div className="bg-white rounded-2xl border border-gray-200 p-8 text-center space-y-3">
+        <PackageIcon className="w-8 h-8 text-gray-400 mx-auto" />
+        <h1 className="font-display text-xl font-black text-gray-900">No active delivery task</h1>
+        <p className="text-xs text-gray-500">Assigned deliveries appear in your Tasks queue once Operations assigns and hands over the packages.</p>
+        <Link to="/delivery-partner/tasks" className="inline-flex items-center gap-1.5 rounded-xl bg-[#073922] px-4 py-2 text-xs font-bold text-white">
+          <ArrowLeft className="w-3.5 h-3.5" /> Back to Tasks
+        </Link>
+      </div>
+    );
+  }
+
   // Stepper state calculations
   const currentStepIndex = STEP_LABELS.findIndex((s) => s.step === task.stepState);
 

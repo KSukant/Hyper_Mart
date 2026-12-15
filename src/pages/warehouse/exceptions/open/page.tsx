@@ -20,6 +20,7 @@ import {
   Check,
 } from "lucide-react";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";
+import { useHm } from "@/store/hm";
 
 interface ExceptionItem {
   id: string;
@@ -35,146 +36,30 @@ interface ExceptionItem {
   timeLeft?: string;
 }
 
-const EXCEPTION_RECORDS: ExceptionItem[] = [
-  {
-    id: "EX-20261029-001",
-    orderId: "HM-20261024-0834",
-    type: "Inventory",
-    description: "Stock variance (-12)",
-    priority: "High",
-    zone: "Aisle A",
-    raisedOn: "29 Oct, 10:12 AM",
-    slaDue: "29 Oct, 2:12 PM",
-    status: "In Progress",
-    notes: "Aisle A bin discrepancy detected during morning replenishment.",
-    timeLeft: "3h 40m left",
-  },
-  {
-    id: "EX-20261029-002",
-    orderId: "HM-20261024-0837",
-    type: "Picking",
-    description: "Item not found",
-    priority: "High",
-    zone: "Aisle C",
-    raisedOn: "29 Oct, 10:18 AM",
-    slaDue: "29 Oct, 1:18 PM",
-    status: "Awaiting Action",
-    notes: "Target tote empty; stock runner searching reserve racks.",
-    timeLeft: "2h 45m left",
-  },
-  {
-    id: "EX-20261029-003",
-    orderId: "HM-20261024-0842",
-    type: "Packing",
-    description: "Wrong item packed",
-    priority: "Medium",
-    zone: "Aisle B",
-    raisedOn: "29 Oct, 10:25 AM",
-    slaDue: "29 Oct, 4:25 PM",
-    status: "In Progress",
-    notes: "Item swapped before seal; re-packing initiated.",
-    timeLeft: "5h 50m left",
-  },
-  {
-    id: "EX-20261029-004",
-    orderId: "HM-20261024-0846",
-    type: "Quality",
-    description: "Item failed QC",
-    priority: "High",
-    zone: "QC Zone",
-    raisedOn: "29 Oct 2026, 10:31 AM",
-    slaDue: "29 Oct 2026, 1:31 PM",
-    status: "In Progress",
-    notes: "Surface scratch on body. Needs reinspection or rework.",
-    timeLeft: "2h 20m left",
-  },
-  {
-    id: "EX-20261029-005",
-    orderId: "HM-20261025-0851",
-    type: "Returns",
-    description: "Return item damaged",
-    priority: "Medium",
-    zone: "Returns",
-    raisedOn: "29 Oct, 10:37 AM",
-    slaDue: "29 Oct, 5:37 PM",
-    status: "Awaiting Action",
-    notes: "Customer package arrived with transit damage.",
-    timeLeft: "7h 00m left",
-  },
-  {
-    id: "EX-20261029-006",
-    orderId: "HM-20261025-0856",
-    type: "Order",
-    description: "Order mismatch (Qty)",
-    priority: "High",
-    zone: "Aisle D",
-    raisedOn: "29 Oct, 10:45 AM",
-    slaDue: "29 Oct, 1:45 PM",
-    status: "Overdue",
-    notes: "Customer ordered 3 units, warehouse picked 2 units.",
-    timeLeft: "-15m overdue",
-  },
-  {
-    id: "EX-20261029-007",
-    orderId: "HM-20261025-0860",
-    type: "Inventory",
-    description: "Bin location mismatch",
-    priority: "Medium",
-    zone: "Aisle E",
-    raisedOn: "29 Oct, 10:50 AM",
-    slaDue: "29 Oct, 4:50 PM",
-    status: "In Progress",
-    notes: "SKU stored in B-02 instead of documented A-01.",
-    timeLeft: "6h 10m left",
-  },
-  {
-    id: "EX-20261029-008",
-    orderId: "HM-20261025-0863",
-    type: "Courier",
-    description: "Handover delay",
-    priority: "Low",
-    zone: "Dispatch",
-    raisedOn: "29 Oct, 11:02 AM",
-    slaDue: "29 Oct, 6:02 PM",
-    status: "Awaiting Action",
-    notes: "BlueDart van delayed in traffic; staging cage secured.",
-    timeLeft: "7h 20m left",
-  },
-  {
-    id: "EX-20261029-009",
-    orderId: "HM-20261025-0867",
-    type: "Quality",
-    description: "Packaging damaged",
-    priority: "Medium",
-    zone: "QC Zone",
-    raisedOn: "29 Oct, 11:06 AM",
-    slaDue: "29 Oct, 4:06 PM",
-    status: "In Progress",
-    notes: "Outer carton seal torn during conveyor transition.",
-    timeLeft: "5h 25m left",
-  },
-  {
-    id: "EX-20261029-010",
-    orderId: "HM-20261025-0871",
-    type: "Picking",
-    description: "Short pick (-2)",
-    priority: "High",
-    zone: "Aisle B",
-    raisedOn: "29 Oct, 11:10 AM",
-    slaDue: "29 Oct, 2:10 PM",
-    status: "Overdue",
-    notes: "Picker reported insufficient stock on front pick face.",
-    timeLeft: "-30m overdue",
-  },
-];
+const EXCEPTION_RECORDS: ExceptionItem[] = [];
 
 export default function OpenExceptionsPage() {
-  const [selectedId, setSelectedId] = useState<string>("EX-20261029-004");
+  const hmExceptions = useHm((s) => s.exceptions);
+  const liveRecords: ExceptionItem[] = hmExceptions.map((e) => ({
+    id: e.id,
+    orderId: e.orderId,
+    type: e.type,
+    description: e.description,
+    priority: "High",
+    zone: e.stage,
+    raisedOn: new Date(e.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
+    slaDue: "Today",
+    status: e.status === "resolved" ? "In Progress" : "Awaiting Action",
+    notes: e.resolution || e.description,
+    timeLeft: e.status,
+  }));
+  const [selectedId, setSelectedId] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState("");
   const [filterType, setFilterType] = useState("All");
   const [filterPriority, setFilterPriority] = useState("All");
 
-  const selectedItem = EXCEPTION_RECORDS.find((r) => r.id === selectedId) || EXCEPTION_RECORDS[3];
+  const selectedItem = liveRecords.find((r) => r.id === selectedId) || liveRecords[0];
+  void EXCEPTION_RECORDS;
 
   return (
     <WarehouseManagerShell
@@ -366,7 +251,7 @@ export default function OpenExceptionsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#EDF2EE] text-[#1E3B2F]">
-                  {EXCEPTION_RECORDS.map((row) => {
+                  {liveRecords.map((row) => {
                     const isSelected = row.id === selectedId;
                     return (
                       <tr
@@ -473,6 +358,9 @@ export default function OpenExceptionsPage() {
 
           {/* Right Selected Exception Details Inspector (4 cols) */}
           <div className="lg:col-span-4 bg-white rounded-2xl p-4 border border-[#E1E8E3] shadow-xs flex flex-col justify-between">
+            {!selectedItem ? (
+              <p className="text-xs text-[#5B7564] py-8 text-center">No open exceptions right now.</p>
+            ) : (
             <div className="space-y-3.5">
               <div className="flex items-center justify-between pb-2 border-b border-[#EDF2EE]">
                 <div>
@@ -484,7 +372,6 @@ export default function OpenExceptionsPage() {
                 </span>
               </div>
 
-              {/* Key Specs */}
               <div className="space-y-1.5 text-xs">
                 <div className="flex justify-between py-1 border-b border-[#F4F7F5]">
                   <span className="text-[#5B7564]">Order ID</span>
@@ -512,16 +399,8 @@ export default function OpenExceptionsPage() {
                   <span className="text-[#5B7564]">Raised On</span>
                   <span className="font-medium text-[#1E3B2F]">{selectedItem.raisedOn}</span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-[#F4F7F5]">
-                  <span className="text-[#5B7564]">SLA Due By</span>
-                  <span className="font-medium text-[#2E7D32]">
-                    {selectedItem.slaDue}{" "}
-                    <span className="font-bold">({selectedItem.timeLeft})</span>
-                  </span>
-                </div>
               </div>
 
-              {/* Notes */}
               <div>
                 <span className="text-[11px] font-bold text-[#5B7564] block mb-1">Notes</span>
                 <div className="p-3 rounded-xl bg-[#FAFCFA] border border-[#E1E8E3] text-xs text-[#1E3B2F] leading-relaxed">
@@ -529,24 +408,12 @@ export default function OpenExceptionsPage() {
                 </div>
               </div>
             </div>
+            )}
 
-            {/* Actions */}
             <div className="space-y-2 pt-3 border-t border-[#EDF2EE]">
-              <div className="text-[11px] font-bold text-[#5B7564]">Actions</div>
-              <div className="grid grid-cols-2 gap-2">
-                <button className="py-2 px-3 rounded-xl bg-white border border-[#CBD8D0] text-[#1E3B2F] text-xs font-semibold hover:bg-[#F2F7F4] transition flex items-center justify-center gap-1.5">
-                  <UserPlus className="w-3.5 h-3.5 text-[#5B7564]" />
-                  Assign
-                </button>
-                <button className="py-2 px-3 rounded-xl bg-white border border-[#CBD8D0] text-[#1E3B2F] text-xs font-semibold hover:bg-[#F2F7F4] transition flex items-center justify-center gap-1.5">
-                  <Edit className="w-3.5 h-3.5 text-[#5B7564]" />
-                  Update Status
-                </button>
-              </div>
-              <button className="w-full py-2 px-3 rounded-xl bg-[#087A4A] text-white text-xs font-bold hover:bg-[#06633C] transition flex items-center justify-center gap-1.5 shadow-xs">
-                <Check className="w-4 h-4 stroke-[2.5]" />
-                Close Exception
-              </button>
+              <Link to="/warehouse/exceptions" className="w-full py-2 px-3 rounded-xl bg-[#087A4A] text-white text-xs font-bold hover:bg-[#06633C] transition flex items-center justify-center gap-1.5 shadow-xs">
+                Resolve Exceptions
+              </Link>
             </div>
           </div>
         </div>

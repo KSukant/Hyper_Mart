@@ -123,7 +123,7 @@ export default function ExceptionsPage() {
 
             <div className="flex items-center gap-2">
               <span className="font-bold text-xs text-gray-900 bg-gray-100 px-3 py-1 rounded-xl">
-                Order {activeTask.orderId}
+                {activeTask ? `Order ${activeTask.orderId}` : 'No active order'}
               </span>
               <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
                 Standard

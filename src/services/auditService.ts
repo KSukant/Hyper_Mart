@@ -1,41 +1,15 @@
 import type { AuditEvent, EnterprisePortal } from '@/types/security';
 import { INITIAL_AUDIT_EVENTS } from '@/mocks/portalData';
 
-// Map initial mock events to typed AuditEvents
-const initialEvents: AuditEvent[] = INITIAL_AUDIT_EVENTS.map((e, index) => {
-  let portal: EnterprisePortal = 'operations';
-  if (e.action.toLowerCase().includes('support') || e.action.toLowerCase().includes('case') || e.caseRef) {
-    portal = 'support';
-  } else if (e.action.toLowerCase().includes('finance') || e.action.toLowerCase().includes('refund') || e.paymentRef) {
-    portal = 'finance';
-  }
-
-  return {
-    id: e.id || `aud-${1000 + index}`,
-    event: 'record_view',
-    userId: e.actor || 'EMP-042',
-    portal,
-    recordId: e.recordId || e.orderRef || e.caseRef || e.paymentRef,
-    fieldsReturned: ['status', 'summary'],
-    reason: e.reason || e.action,
-    hubId: 'hub_coimbatore',
-    timestamp: new Date().toISOString(),
-    metadata: {
-      action: e.action,
-      beforeValue: e.beforeValue,
-      afterValue: e.afterValue,
-      region: e.region,
-    },
-  };
-});
-
 class AuditService {
-  private events: AuditEvent[] = [...initialEvents];
+  private events: AuditEvent[] = [];
+  private seq = 0;
 
   logEvent(event: Omit<AuditEvent, 'id' | 'timestamp'>): AuditEvent {
+    this.seq += 1;
     const newEvent: AuditEvent = {
       ...event,
-      id: `aud-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      id: `aud-${this.seq}`,
       timestamp: new Date().toISOString(),
     };
     this.events.unshift(newEvent);

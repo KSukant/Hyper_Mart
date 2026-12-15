@@ -59,7 +59,7 @@ export default function PackerCurrentTaskPage() {
             </div>
             <div>
               <span className="text-xs text-gray-500 font-medium block">Packing Order</span>
-              <span className="text-lg font-black text-gray-900 font-mono leading-none">ORD-20261029-0841</span>
+              <span className="text-lg font-black text-gray-900 font-mono leading-none">Active Queue</span>
             </div>
           </div>
 
@@ -146,7 +146,7 @@ export default function PackerCurrentTaskPage() {
                   <Boxes className="w-3.5 h-3.5 text-green-700" />
                   <h4 className="text-xs font-bold text-gray-900 tracking-tight">Order &amp; Packing Details</h4>
                 </div>
-                <p>Order ID : <strong className="font-mono text-gray-900">ORD-20261029-0841</strong></p>
+                <p>Order ID : <strong className="font-mono text-gray-900">See Packing Queue</strong></p>
                 <p>Items : <strong className="text-gray-900">8 Items (8 Units)</strong></p>
                 <p>Packaging : <strong className="text-gray-900">Medium Box</strong></p>
                 <p>Station : <strong className="font-mono text-gray-900">PK-01</strong></p>
@@ -460,7 +460,7 @@ export default function PackerCurrentTaskPage() {
               Change Packaging
             </button>
             <button
-              onClick={() => alert("Printing shipping label for ORD-20261029-0841...")}
+              onClick={() => alert("Open the active Packing Queue to print shipping labels.")}
               className="px-3.5 py-2 bg-white hover:bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold text-gray-700 transition flex items-center gap-1.5"
             >
               <Printer className="w-3.5 h-3.5 text-gray-500" />

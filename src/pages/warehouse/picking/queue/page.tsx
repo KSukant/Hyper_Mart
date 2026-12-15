@@ -16,6 +16,7 @@ import {
   User,
 } from "lucide-react";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";
+import { useHm } from "@/store/hm";
 
 export default function PickingQueuePage() {
   const [selectedPriority, setSelectedPriority] = useState("All Priorities");
@@ -24,108 +25,21 @@ export default function PickingQueuePage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
 
-  const tasks = [
-    {
-      id: "PK-20261029-001",
-      orderId: "HM-20261029-0145",
-      items: 6,
-      location: "Aisle A – A1-05",
-      priority: "High",
-      status: "In Progress",
-      assignedTo: "Ravi S.",
-      dueTime: "11:30 AM",
-    },
-    {
-      id: "PK-20261029-002",
-      orderId: "HM-20261029-0146",
-      items: 4,
-      location: "Aisle B – B2-03",
-      priority: "High",
-      status: "Pending",
-      assignedTo: "—",
-      dueTime: "11:45 AM",
-    },
-    {
-      id: "PK-20261029-003",
-      orderId: "HM-20261029-0147",
-      items: 10,
-      location: "Aisle C – C3-01",
-      priority: "Medium",
-      status: "In Progress",
-      assignedTo: "Anand K.",
-      dueTime: "12:00 PM",
-    },
-    {
-      id: "PK-20261029-004",
-      orderId: "HM-20261029-0148",
-      items: 3,
-      location: "Aisle A – A2-04",
-      priority: "Medium",
-      status: "Pending",
-      assignedTo: "—",
-      dueTime: "12:15 PM",
-    },
-    {
-      id: "PK-20261029-005",
-      orderId: "HM-20261029-0149",
-      items: 8,
-      location: "Aisle D – D1-02",
-      priority: "High",
-      status: "Pending",
-      assignedTo: "—",
-      dueTime: "12:30 PM",
-    },
-    {
-      id: "PK-20261029-006",
-      orderId: "HM-20261029-0150",
-      items: 5,
-      location: "Aisle B – B3-07",
-      priority: "Low",
-      status: "Pending",
-      assignedTo: "—",
-      dueTime: "01:00 PM",
-    },
-    {
-      id: "PK-20261029-007",
-      orderId: "HM-20261029-0151",
-      items: 12,
-      location: "Bulk Zone – BK-01",
-      priority: "Medium",
-      status: "In Progress",
-      assignedTo: "Divya M.",
-      dueTime: "01:15 PM",
-    },
-    {
-      id: "PK-20261029-008",
-      orderId: "HM-20261029-0152",
-      items: 7,
-      location: "Aisle E – E2-06",
-      priority: "Low",
-      status: "Pending",
-      assignedTo: "—",
-      dueTime: "01:30 PM",
-    },
-    {
-      id: "PK-20261029-009",
-      orderId: "HM-20261029-0153",
-      items: 4,
-      location: "Aisle C – C1-04",
-      priority: "Medium",
-      status: "Pending",
-      assignedTo: "—",
-      dueTime: "01:45 PM",
-    },
-    {
-      id: "PK-20261029-010",
-      orderId: "HM-20261029-0154",
-      items: 9,
-      location: "Aisle D – D2-05",
-      priority: "High",
-      status: "Pending",
-      assignedTo: "—",
-      dueTime: "02:00 PM",
-    },
-  ];
+  const hmPick = useHm((s) => s.pickingTasks);
+  const hmOrders = useHm((s) => s.orders);
+  const tasks = hmPick.map((p) => {
+    const o = hmOrders.find((x) => x.id === p.orderId);
+    return {
+      id: p.id,
+      orderId: p.orderId,
+      items: o?.items.length ?? 0,
+      location: o?.items[0]?.bin ?? o?.warehouseId ?? "",
+      priority: "Normal",
+      status: p.status === "completed" ? "Completed" : p.status === "in_progress" ? "In Progress" : "Pending",
+      assignedTo: p.assignedTo || "—",
+      dueTime: o?.slot.slotLabel ?? "Today",
+    };
+  });
 
   const toggleSelectAll = () => {
     if (selectedRows.length === tasks.length) {

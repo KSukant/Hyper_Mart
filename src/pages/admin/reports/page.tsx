@@ -17,11 +17,51 @@ import {
   PieChart,
 } from 'lucide-react';
 import { useAdminStore } from '@/store/adminStore';
+import { useHm, computeDashboardMetrics } from '@/store/hm';
+import { allProducts, brandName } from '@/lib/catalog';
+import { formatINR } from '@/lib/format';
 
 export default function ReportsAndAnalyticsPage() {
   const addToast = useAdminStore((s) => s.addToast);
+  const hmOrders = useHm((s) => s.orders);
+  const hmState = useHm((s) => s);
+  const metrics = computeDashboardMetrics(hmState);
   const [dateRange, setDateRange] = useState<'7d' | '30d' | 'qtd'>('30d');
-  const [selectedDomain, setSelectedDomain] = useState<string>('all');
+  const [selectedDomain] = useState<string>('all');
+  void selectedDomain;
+  const productsList = allProducts();
+
+  const deliveredCount = metrics.deliveredCount;
+  const totalNonCancelled = hmOrders.filter((o) => o.status !== 'cancelled').length;
+  const onTimePct = totalNonCancelled > 0 ? Math.round((deliveredCount / totalNonCancelled) * 100) : 0;
+  const returnRatio = hmOrders.length > 0 ? Math.round((hmState.returns.length / hmOrders.length) * 1000) / 10 : 0;
+
+  const domainShare = (dept: 'food' | 'beauty' | 'electronics' | 'fashion') => {
+    const rev = hmOrders
+      .filter((o) => o.status !== 'cancelled' && o.status !== 'returned_to_warehouse')
+      .reduce(
+        (sum, o) =>
+          sum + o.items.filter((i) => i.department === dept).reduce((a, i) => a + i.lineTotal, 0),
+        0
+      );
+    const pct = metrics.netRevenue > 0 ? Math.round((rev / metrics.netRevenue) * 100) : 0;
+    return { rev, pct };
+  };
+  const brandSkuCounts = ['Aashirvaad', 'Amul', 'Sony', 'Lakmé'].map((b) => ({
+    brand: b,
+    skus: productsList.filter((p) => brandName(p).toLowerCase().includes(b.toLowerCase().slice(0, 4))).length,
+    revenue: hmOrders.reduce(
+      (sum, o) =>
+        sum +
+        o.items
+          .filter((it) => {
+            const prod = productsList.find((p) => p.id === it.productId);
+            return prod ? brandName(prod).toLowerCase().includes(b.toLowerCase().slice(0, 4)) : false;
+          })
+          .reduce((a, it) => a + it.lineTotal, 0),
+      0
+    ),
+  }));
 
   const handleExportReport = () => {
     addToast({
@@ -91,11 +131,11 @@ export default function ReportsAndAnalyticsPage() {
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         <div className="p-4 rounded-2xl bg-white border border-[#E1E8E1] shadow-xs">
           <span className="text-[11px] font-semibold text-[#6B756F] uppercase tracking-wider block">
-            Gross GMV (30D)
+            Gross GMV ({dateRange.toUpperCase()})
           </span>
-          <div className="text-2xl font-black text-[#202A25] mt-1">₹5.42 Cr</div>
+          <div className="text-2xl font-black text-[#202A25] mt-1">{formatINR(metrics.netRevenue)}</div>
           <div className="flex items-center gap-1 text-[11px] text-[#07563B] font-semibold mt-1">
-            <ArrowUpRight className="w-3.5 h-3.5" /> +14.2% YoY
+            <ArrowUpRight className="w-3.5 h-3.5" /> {metrics.totalOrders} total orders
           </div>
         </div>
 
@@ -103,32 +143,32 @@ export default function ReportsAndAnalyticsPage() {
           <span className="text-[11px] font-semibold text-[#6B756F] uppercase tracking-wider block">
             Average Basket (AOV)
           </span>
-          <div className="text-2xl font-black text-[#202A25] mt-1">₹1,280</div>
-          <div className="text-[11px] text-[#07563B] font-semibold mt-1">4.8 units / basket</div>
+          <div className="text-2xl font-black text-[#202A25] mt-1">{formatINR(metrics.averageOrderValue)}</div>
+          <div className="text-[11px] text-[#07563B] font-semibold mt-1">Computed from live orders</div>
         </div>
 
         <div className="p-4 rounded-2xl bg-white border border-[#E1E8E1] shadow-xs">
           <span className="text-[11px] font-semibold text-[#6B756F] uppercase tracking-wider block">
-            On-Time Fulfilment
+            Delivery Completion
           </span>
-          <div className="text-2xl font-black text-[#07563B] mt-1">98.4%</div>
-          <div className="text-[11px] text-[#07563B] font-semibold mt-1">Exceeds 95% target</div>
+          <div className="text-2xl font-black text-[#07563B] mt-1">{onTimePct}%</div>
+          <div className="text-[11px] text-[#07563B] font-semibold mt-1">{deliveredCount} delivered</div>
         </div>
 
         <div className="p-4 rounded-2xl bg-white border border-[#E1E8E1] shadow-xs">
           <span className="text-[11px] font-semibold text-[#6B756F] uppercase tracking-wider block">
-            Annual Stock Turn
+            Stock Alerts
           </span>
-          <div className="text-2xl font-black text-[#202A25] mt-1">5.6x</div>
-          <div className="text-[11px] text-[#6B756F] mt-1">Optimal liquidity</div>
+          <div className="text-2xl font-black text-[#202A25] mt-1">{metrics.lowStockCount}</div>
+          <div className="text-[11px] text-[#6B756F] mt-1">Low/out-of-stock SKUs</div>
         </div>
 
         <div className="p-4 rounded-2xl bg-white border border-[#E1E8E1] shadow-xs">
           <span className="text-[11px] font-semibold text-[#6B756F] uppercase tracking-wider block">
-            Refund / Return Ratio
+            Return Ratio
           </span>
-          <div className="text-2xl font-black text-[#07563B] mt-1">1.4%</div>
-          <div className="text-[11px] text-[#07563B] font-semibold mt-1">-0.3% vs prior month</div>
+          <div className="text-2xl font-black text-[#07563B] mt-1">{returnRatio}%</div>
+          <div className="text-[11px] text-[#07563B] font-semibold mt-1">{hmState.returns.length} return requests</div>
         </div>
       </div>
 
@@ -141,49 +181,29 @@ export default function ReportsAndAnalyticsPage() {
               <PieChart className="w-4 h-4 text-[#07563B]" />
               GMV Share by Retail Domain
             </h3>
-            <span className="text-xs text-[#07563B] font-semibold">Total: ₹5.42 Cr</span>
+            <span className="text-xs text-[#07563B] font-semibold">Total: {formatINR(metrics.netRevenue)}</span>
           </div>
 
           <div className="space-y-3 pt-2 text-xs">
-            <div>
-              <div className="flex justify-between font-semibold mb-1">
-                <span>Food & Grocery Staples (58%)</span>
-                <span className="text-[#07563B]">₹3.14 Cr</span>
-              </div>
-              <div className="w-full h-2 rounded-full bg-gray-100">
-                <div className="h-full rounded-full bg-[#07563B]" style={{ width: '58%' }} />
-              </div>
-            </div>
-
-            <div>
-              <div className="flex justify-between font-semibold mb-1">
-                <span>Beauty & Personal Care (18%)</span>
-                <span className="text-[#07563B]">₹97.5 Lakh</span>
-              </div>
-              <div className="w-full h-2 rounded-full bg-gray-100">
-                <div className="h-full rounded-full bg-[#C6F04A]" style={{ width: '18%' }} />
-              </div>
-            </div>
-
-            <div>
-              <div className="flex justify-between font-semibold mb-1">
-                <span>Electronics & Smart Audio (14%)</span>
-                <span className="text-[#07563B]">₹75.8 Lakh</span>
-              </div>
-              <div className="w-full h-2 rounded-full bg-gray-100">
-                <div className="h-full rounded-full bg-blue-600" style={{ width: '14%' }} />
-              </div>
-            </div>
-
-            <div>
-              <div className="flex justify-between font-semibold mb-1">
-                <span>Fashion & Apparel (10%)</span>
-                <span className="text-[#07563B]">₹54.2 Lakh</span>
-              </div>
-              <div className="w-full h-2 rounded-full bg-gray-100">
-                <div className="h-full rounded-full bg-amber-500" style={{ width: '10%' }} />
-              </div>
-            </div>
+            {[
+              { label: 'Food & Grocery Staples', dept: 'food' as const, color: 'bg-[#07563B]' },
+              { label: 'Beauty & Personal Care', dept: 'beauty' as const, color: 'bg-[#C6F04A]' },
+              { label: 'Electronics & Smart Audio', dept: 'electronics' as const, color: 'bg-blue-600' },
+              { label: 'Fashion & Apparel', dept: 'fashion' as const, color: 'bg-amber-500' },
+            ].map((row) => {
+              const s = domainShare(row.dept);
+              return (
+                <div key={row.dept}>
+                  <div className="flex justify-between font-semibold mb-1">
+                    <span>{row.label} ({s.pct}%)</span>
+                    <span className="text-[#07563B]">{formatINR(s.rev)}</span>
+                  </div>
+                  <div className="w-full h-2 rounded-full bg-gray-100">
+                    <div className={`h-full rounded-full ${row.color}`} style={{ width: `${s.pct}%` }} />
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
 
@@ -200,37 +220,15 @@ export default function ReportsAndAnalyticsPage() {
           </div>
 
           <div className="space-y-3 pt-2 text-xs">
-            <div className="flex items-center justify-between p-3 rounded-xl bg-[#F7F7F0]">
-              <div>
-                <strong className="text-sm text-[#202A25]">1. Aashirvaad (ITC Ltd)</strong>
-                <span className="text-[11px] text-[#6B756F] block">Food & Grocery • 86 SKUs</span>
+            {brandSkuCounts.map((b, idx) => (
+              <div key={b.brand} className="flex items-center justify-between p-3 rounded-xl bg-[#F7F7F0]">
+                <div>
+                  <strong className="text-sm text-[#202A25]">{idx + 1}. {b.brand}</strong>
+                  <span className="text-[11px] text-[#6B756F] block">{b.skus} master catalogue SKUs</span>
+                </div>
+                <span className="text-sm font-black text-[#07563B]">{formatINR(b.revenue)}</span>
               </div>
-              <span className="text-sm font-black text-[#07563B]">₹48.2 Lakh</span>
-            </div>
-
-            <div className="flex items-center justify-between p-3 rounded-xl bg-[#F7F7F0]">
-              <div>
-                <strong className="text-sm text-[#202A25]">2. Tide (Procter & Gamble)</strong>
-                <span className="text-[11px] text-[#6B756F] block">Home Care • 92 SKUs</span>
-              </div>
-              <span className="text-sm font-black text-[#07563B]">₹34.6 Lakh</span>
-            </div>
-
-            <div className="flex items-center justify-between p-3 rounded-xl bg-[#F7F7F0]">
-              <div>
-                <strong className="text-sm text-[#202A25]">3. Sony Audio</strong>
-                <span className="text-[11px] text-[#6B756F] block">Electronics • 42 SKUs</span>
-              </div>
-              <span className="text-sm font-black text-[#07563B]">₹28.1 Lakh</span>
-            </div>
-
-            <div className="flex items-center justify-between p-3 rounded-xl bg-[#F7F7F0]">
-              <div>
-                <strong className="text-sm text-[#202A25]">4. Lakmé Cosmetics</strong>
-                <span className="text-[11px] text-[#6B756F] block">Beauty • 64 SKUs</span>
-              </div>
-              <span className="text-sm font-black text-[#07563B]">₹22.4 Lakh</span>
-            </div>
+            ))}
           </div>
         </div>
       </div>
@@ -254,26 +252,16 @@ export default function ReportsAndAnalyticsPage() {
               <th className="py-2.5 px-4 font-semibold">Campaign Name</th>
               <th className="py-2.5 px-4 font-semibold">Discount Rule</th>
               <th className="py-2.5 px-4 font-semibold text-right">Redemptions</th>
-              <th className="py-2.5 px-4 font-semibold text-right">GMV Generated</th>
-              <th className="py-2.5 px-4 font-semibold text-right">Promo ROI</th>
+              <th className="py-2.5 px-4 font-semibold text-right">Discount Value</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#E1E8E1]">
             <tr className="hover:bg-[#F7F7F0]/60">
-              <td className="py-3 px-4 font-mono font-bold text-[#07563B]">FRESH20</td>
-              <td className="py-3 px-4 text-[#202A25]">Morning Farm Fresh Deals</td>
-              <td className="py-3 px-4 text-[#6B756F]">20% off above ₹499</td>
-              <td className="py-3 px-4 text-right font-bold text-[#202A25]">4,120</td>
-              <td className="py-3 px-4 text-right font-bold text-[#07563B]">₹34.8 Lakh</td>
-              <td className="py-3 px-4 text-right font-bold text-[#07563B]">4.8x</td>
-            </tr>
-            <tr className="hover:bg-[#F7F7F0]/60">
-              <td className="py-3 px-4 font-mono font-bold text-[#07563B]">HYPER500</td>
-              <td className="py-3 px-4 text-[#202A25]">Mega Monthly Grocery Stock-up</td>
-              <td className="py-3 px-4 text-[#6B756F]">Flat ₹500 off on ₹2,500</td>
-              <td className="py-3 px-4 text-right font-bold text-[#202A25]">1,840</td>
-              <td className="py-3 px-4 text-right font-bold text-[#07563B]">₹52.4 Lakh</td>
-              <td className="py-3 px-4 text-right font-bold text-[#07563B]">5.6x</td>
+              <td className="py-3 px-4 font-mono font-bold text-[#07563B]">LIVE-STORE</td>
+              <td className="py-3 px-4 text-[#202A25]">Active Store Discounts</td>
+              <td className="py-3 px-4 text-[#6B756F]">Computed from checkout discounts</td>
+              <td className="py-3 px-4 text-right font-bold text-[#202A25]">{hmOrders.filter((o) => o.amounts.discount > 0).length}</td>
+              <td className="py-3 px-4 text-right font-bold text-[#07563B]">{formatINR(hmOrders.reduce((s, o) => s + o.amounts.discount, 0))}</td>
             </tr>
           </tbody>
         </table>

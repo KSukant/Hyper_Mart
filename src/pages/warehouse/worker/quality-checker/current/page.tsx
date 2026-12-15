@@ -96,7 +96,7 @@ export default function QualityCheckerCurrentTaskPage() {
                 <Boxes className="w-3.5 h-3.5 text-green-700" />
                 <h3 className="text-xs font-bold text-gray-900 tracking-tight">Order Details</h3>
               </div>
-              <p>Order ID : <strong className="font-mono text-gray-900">ORD-20261029-0841</strong></p>
+              <p>Order ID : <strong className="font-mono text-gray-900">Active QC Queue</strong></p>
               <p>Items : <strong className="text-gray-900">8 Items (8 Units)</strong></p>
               <p>Check Type : <strong className="text-gray-900">Full Check</strong></p>
               <p>Station : <strong className="font-mono text-gray-900">QC-01</strong></p>

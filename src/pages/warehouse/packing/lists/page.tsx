@@ -15,6 +15,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";
+import { useHm } from "@/store/hm";
 
 export default function PackingListPage() {
   const [selectedStatus, setSelectedStatus] = useState("All Statuses");
@@ -22,109 +23,31 @@ export default function PackingListPage() {
   const [selectedZone, setSelectedZone] = useState("All Zones");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
-  const [activePackingListId, setActivePackingListId] = useState("PPL-20261029-001");
+  const hmPack = useHm((s) => s.packingTasks);
+  const hmOrders = useHm((s) => s.orders);
+  const [activePackingListId, setActivePackingListId] = useState("");
 
-  const packingLists = [
-    {
-      id: "PPL-20261029-001",
-      orderId: "HM-20261029-0145",
-      items: 6,
-      packagingType: "Carton Box",
-      priority: "High",
-      status: "In Progress",
-      assignedTo: "Ravi S.",
-    },
-    {
-      id: "PPL-20261029-002",
-      orderId: "HM-20261029-0146",
-      items: 4,
-      packagingType: "Poly Mailer",
-      priority: "High",
-      status: "Pending",
-      assignedTo: "—",
-    },
-    {
-      id: "PPL-20261029-003",
-      orderId: "HM-20261029-0147",
-      items: 10,
-      packagingType: "Carton Box",
-      priority: "Medium",
-      status: "In Progress",
-      assignedTo: "Anand K.",
-    },
-    {
-      id: "PPL-20261029-004",
-      orderId: "HM-20261029-0148",
-      items: 3,
-      packagingType: "Carton Box",
-      priority: "Medium",
-      status: "Pending",
-      assignedTo: "—",
-    },
-    {
-      id: "PPL-20261029-005",
-      orderId: "HM-20261029-0149",
-      items: 8,
-      packagingType: "Bubble Mailer",
-      priority: "High",
-      status: "In Progress",
-      assignedTo: "Divya M.",
-    },
-    {
-      id: "PPL-20261029-006",
-      orderId: "HM-20261029-0150",
-      items: 5,
-      packagingType: "Carton Box",
-      priority: "Low",
-      status: "Completed",
-      assignedTo: "Karthik P.",
-    },
-    {
-      id: "PPL-20261029-007",
-      orderId: "HM-20261029-0151",
-      items: 12,
-      packagingType: "Carton Box",
-      priority: "Medium",
-      status: "In Progress",
-      assignedTo: "Ravi S.",
-    },
-    {
-      id: "PPL-20261029-008",
-      orderId: "HM-20261029-0152",
-      items: 7,
-      packagingType: "Poly Mailer",
-      priority: "Low",
-      status: "Pending",
-      assignedTo: "—",
-    },
-    {
-      id: "PPL-20261029-009",
-      orderId: "HM-20261029-0153",
-      items: 4,
-      packagingType: "Bubble Mailer",
-      priority: "Medium",
-      status: "Completed",
-      assignedTo: "Divya M.",
-    },
-    {
-      id: "PPL-20261029-010",
-      orderId: "HM-20261029-0154",
-      items: 9,
-      packagingType: "Carton Box",
-      priority: "High",
-      status: "In Progress",
-      assignedTo: "Anand K.",
-    },
-  ];
-
-  const items = [
-    { num: 1, sku: "HM-BAG-001", name: "Backpack 30L", qty: 1, packed: true },
-    { num: 2, sku: "HM-SHO-021", name: "Running Shoes", qty: 1, packed: true },
-    { num: 3, sku: "HM-APP-008", name: "T-Shirt (L)", qty: 2, packed: true },
-    { num: 4, sku: "HM-ACC-017", name: "Bluetooth Speaker", qty: 1, packed: false },
-    { num: 5, sku: "HM-DRK-002", name: "Water Bottle 1L", qty: 1, packed: false },
-    { num: 6, sku: "HM-KIT-003", name: "Kitchen Knife Set", qty: 1, packed: false },
-  ];
+  const packingLists = hmPack.map((p) => {
+    const o = hmOrders.find((x) => x.id === p.orderId);
+    return {
+      id: p.id,
+      orderId: p.orderId,
+      items: o?.items.length ?? 0,
+      packagingType: "Box M",
+      priority: "Normal",
+      status: p.status === "completed" ? "Completed" : p.status === "in_progress" ? "In Progress" : "Pending",
+      assignedTo: p.assignedTo || "—",
+    };
+  });
+  const activePack = packingLists.find((p) => p.id === activePackingListId) || packingLists[0];
+  const activePackOrder = activePack ? hmOrders.find((x) => x.id === activePack.orderId) : undefined;
+  const items = (activePackOrder?.items ?? []).map((it, idx) => ({
+    num: idx + 1,
+    sku: it.sku,
+    name: it.name,
+    qty: it.qtyOrdered,
+    packed: it.scannedAtPackQty >= it.pickedQty && it.pickedQty > 0,
+  }));
 
   const toggleSelectAll = () => {
     if (selectedRows.length === packingLists.length) {
@@ -396,38 +319,30 @@ export default function PackingListPage() {
               <div className="grid grid-cols-2 gap-y-2 text-xs">
                 <div>
                   <span className="text-gray-400 block text-[11px]">Packing List ID</span>
-                  <span className="font-bold text-gray-900">PPL-20261029-001</span>
+                  <span className="font-bold text-gray-900">{activePack?.id ?? "—"}</span>
                 </div>
                 <div>
                   <span className="text-gray-400 block text-[11px]">Order ID</span>
-                  <span className="font-bold text-gray-900 font-mono text-[11px]">HM-20261029-0145</span>
+                  <span className="font-bold text-gray-900 font-mono text-[11px]">{activePack?.orderId ?? "—"}</span>
                 </div>
                 <div>
                   <span className="text-gray-400 block text-[11px]">Assigned To</span>
-                  <span className="font-bold text-gray-900">Ravi S.</span>
+                  <span className="font-bold text-gray-900">{activePack?.assignedTo ?? "—"}</span>
                 </div>
                 <div>
                   <span className="text-gray-400 block text-[11px]">Packaging Type</span>
-                  <span className="font-bold text-gray-900">Carton Box</span>
+                  <span className="font-bold text-gray-900">{activePack?.packagingType ?? "—"}</span>
                 </div>
                 <div>
                   <span className="text-gray-400 block text-[11px]">Total Items</span>
-                  <span className="font-bold text-gray-900">6</span>
-                </div>
-                <div>
-                  <span className="text-gray-400 block text-[11px]">Created At</span>
-                  <span className="font-bold text-gray-900">29 Oct 2026, 10:30 AM</span>
-                </div>
-                <div>
-                  <span className="text-gray-400 block text-[11px]">Due Time</span>
-                  <span className="font-bold text-gray-900">11:30 AM</span>
+                  <span className="font-bold text-gray-900">{activePack?.items ?? 0}</span>
                 </div>
               </div>
             </div>
 
-            {/* Items to Pack (6) */}
+            {/* Items to Pack */}
             <div className="bg-white rounded-2xl p-4 border border-gray-200 shadow-2xs">
-              <h2 className="text-xs font-bold text-gray-900 mb-2.5">Items to Pack (6)</h2>
+              <h2 className="text-xs font-bold text-gray-900 mb-2.5">Items to Pack ({items.length})</h2>
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">

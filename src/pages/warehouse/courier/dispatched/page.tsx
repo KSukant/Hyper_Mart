@@ -17,6 +17,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";
+import { useHm } from "@/store/hm";
 
 interface DispatchItem {
   id: string;
@@ -31,133 +32,30 @@ interface DispatchItem {
   transitStatus?: string;
 }
 
-const DISPATCH_RECORDS: DispatchItem[] = [
-  {
-    id: "DS-20261029-001",
-    orderId: "HM-20261028-0834",
-    awb: "BD7845632101",
-    courier: "BlueDart",
-    packages: 74,
-    dispatchedOn: "29 Oct, 10:05 AM",
-    eta: "29 Oct, 06:00 PM",
-    status: "In Transit",
-    location: "Bengaluru Sort Hub",
-    transitStatus: "In Transit (Hub Departed)",
-  },
-  {
-    id: "DS-20261029-002",
-    orderId: "HM-20261028-0837",
-    awb: "DLV5587132940",
-    courier: "Delhivery",
-    packages: 56,
-    dispatchedOn: "29 Oct, 10:18 AM",
-    eta: "29 Oct, 05:30 PM",
-    status: "Out for Delivery",
-    location: "Kochi Delivery Center",
-    transitStatus: "Out for Delivery (Courier Assigned)",
-  },
-  {
-    id: "DS-20261029-003",
-    orderId: "HM-20261028-0842",
-    awb: "EK6523098471",
-    courier: "Ekart",
-    packages: 90,
-    dispatchedOn: "29 Oct 2026, 10:27 AM",
-    eta: "29 Oct 2026, 07:00 PM",
-    status: "In Transit",
-    location: "Chennai Sort Center",
-    transitStatus: "In Transit (Line Haul)",
-  },
-  {
-    id: "DS-20261029-004",
-    orderId: "HM-20261028-0846",
-    awb: "BD7845632102",
-    courier: "BlueDart",
-    packages: 45,
-    dispatchedOn: "29 Oct, 10:41 AM",
-    eta: "29 Oct, 06:30 PM",
-    status: "Delivered",
-    location: "Customer Doorstep",
-    transitStatus: "Delivered (OTP Verified)",
-  },
-  {
-    id: "DS-20261029-005",
-    orderId: "HM-20261028-0851",
-    awb: "SF4478216693",
-    courier: "Shadowfax",
-    packages: 81,
-    dispatchedOn: "29 Oct, 10:56 AM",
-    eta: "29 Oct, 07:30 PM",
-    status: "In Transit",
-    location: "Coimbatore Hub",
-    transitStatus: "In Transit (Line Haul)",
-  },
-  {
-    id: "DS-20261029-006",
-    orderId: "HM-20261028-0856",
-    awb: "DLV5587132941",
-    courier: "Delhivery",
-    packages: 65,
-    dispatchedOn: "29 Oct, 11:12 AM",
-    eta: "29 Oct, 06:45 PM",
-    status: "Out for Delivery",
-    location: "Madurai North Hub",
-    transitStatus: "Out for Delivery (Rider Dispatched)",
-  },
-  {
-    id: "DS-20261029-007",
-    orderId: "HM-20261028-0861",
-    awb: "EK6523098472",
-    courier: "Ekart",
-    packages: 39,
-    dispatchedOn: "29 Oct, 11:18 AM",
-    eta: "29 Oct, 05:45 PM",
-    status: "Delivered",
-    location: "Customer Doorstep",
-    transitStatus: "Delivered (Signed)",
-  },
-  {
-    id: "DS-20261029-008",
-    orderId: "HM-20261028-0863",
-    awb: "BD7845632103",
-    courier: "BlueDart",
-    packages: 71,
-    dispatchedOn: "29 Oct, 11:27 AM",
-    eta: "29 Oct, 07:15 PM",
-    status: "In Transit",
-    location: "Salem Hub",
-    transitStatus: "In Transit (Line Haul)",
-  },
-  {
-    id: "DS-20261029-009",
-    orderId: "HM-20261028-0867",
-    awb: "SF4478216694",
-    courier: "Shadowfax",
-    packages: 52,
-    dispatchedOn: "29 Oct, 11:40 AM",
-    eta: "29 Oct, 06:20 PM",
-    status: "Out for Delivery",
-    location: "Trichy Branch",
-    transitStatus: "Out for Delivery",
-  },
-  {
-    id: "DS-20261029-010",
-    orderId: "HM-20261028-0871",
-    awb: "DLV5587132942",
-    courier: "Delhivery",
-    packages: 60,
-    dispatchedOn: "29 Oct, 11:52 AM",
-    eta: "29 Oct, 07:10 PM",
-    status: "In Transit",
-    location: "Trivandrum DC",
-    transitStatus: "In Transit (Line Haul)",
-  },
-];
+const DISPATCH_RECORDS: DispatchItem[] = [];
 
 export default function DispatchedOrdersPage() {
-  const [selectedId, setSelectedId] = useState<string>("DS-20261029-003");
+  const hmDeliveries = useHm((s) => s.deliveryAssignments);
+  const hmOrders = useHm((s) => s.orders);
+  const records: DispatchItem[] = hmDeliveries.map((d) => {
+    const o = hmOrders.find((x) => x.id === d.orderId);
+    return {
+      id: d.id,
+      orderId: d.orderId,
+      awb: d.id,
+      courier: d.partnerId,
+      packages: d.packageIds.length,
+      dispatchedOn: new Date(d.assignedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
+      eta: o?.slot.slotLabel ?? "Today",
+      status: d.status === "delivered" ? "Delivered" : d.status === "out_for_delivery" ? "Out for Delivery" : "In Transit",
+      location: o?.address.area ?? "",
+      transitStatus: d.status.replace(/_/g, " "),
+    };
+  });
+  const [selectedId, setSelectedId] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState("");
-  const selectedItem = DISPATCH_RECORDS.find((r) => r.id === selectedId) || DISPATCH_RECORDS[2];
+  const selectedItem = records.find((r) => r.id === selectedId) || records[0];
+  void DISPATCH_RECORDS;
 
   return (
     <WarehouseManagerShell
@@ -356,7 +254,7 @@ export default function DispatchedOrdersPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#EDF2EE] text-[#1E3B2F]">
-                  {DISPATCH_RECORDS.map((row) => {
+                  {records.map((row) => {
                     const isSelected = row.id === selectedId;
                     return (
                       <tr
@@ -430,6 +328,9 @@ export default function DispatchedOrdersPage() {
 
           {/* Right Selected Dispatch Details Inspector (4 cols) */}
           <div className="lg:col-span-4 bg-white rounded-2xl p-4 border border-[#E1E8E3] shadow-xs flex flex-col justify-between">
+            {!selectedItem ? (
+              <p className="text-xs text-[#5B7564] py-8 text-center">No dispatched shipments yet.</p>
+            ) : (
             <div className="space-y-3.5">
               <div className="flex items-center justify-between pb-2 border-b border-[#EDF2EE]">
                 <div>
@@ -479,47 +380,8 @@ export default function DispatchedOrdersPage() {
                   <span className="font-semibold text-[#2E7D32]">{selectedItem.transitStatus}</span>
                 </div>
               </div>
-
-              {/* Tracking Progress Horizontal Stepper */}
-              <div>
-                <span className="text-[11px] font-bold text-[#5B7564] block mb-3">Tracking Progress</span>
-                <div className="relative flex items-center justify-between px-2">
-                  {/* Stepper Line */}
-                  <div className="absolute left-6 right-6 top-3 h-0.5 bg-[#E1E8E3]" />
-                  <div className="absolute left-6 w-1/3 top-3 h-0.5 bg-[#2E7D32]" />
-
-                  {/* Step 1: Picked Up */}
-                  <div className="relative z-10 flex flex-col items-center text-center">
-                    <div className="w-6 h-6 rounded-full bg-[#2E7D32] text-white flex items-center justify-center">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                    </div>
-                    <span className="text-[9px] font-bold text-[#033129] mt-1.5 block">Picked Up</span>
-                    <span className="text-[8px] text-[#7A9385] block">10:27 AM</span>
-                  </div>
-
-                  {/* Step 2: In Transit */}
-                  <div className="relative z-10 flex flex-col items-center text-center">
-                    <div className="w-6 h-6 rounded-full bg-[#2E7D32] text-white flex items-center justify-center">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                    </div>
-                    <span className="text-[9px] font-bold text-[#033129] mt-1.5 block">In Transit</span>
-                    <span className="text-[8px] text-[#7A9385] block">11:45 AM</span>
-                  </div>
-
-                  {/* Step 3: Out for Delivery */}
-                  <div className="relative z-10 flex flex-col items-center text-center">
-                    <div className="w-6 h-6 rounded-full bg-white border-2 border-[#CBD8D0] text-[#7A9385] flex items-center justify-center" />
-                    <span className="text-[9px] font-medium text-[#7A9385] mt-1.5 block">Out for Delivery</span>
-                  </div>
-
-                  {/* Step 4: Delivered */}
-                  <div className="relative z-10 flex flex-col items-center text-center">
-                    <div className="w-6 h-6 rounded-full bg-white border-2 border-[#CBD8D0] text-[#7A9385] flex items-center justify-center" />
-                    <span className="text-[9px] font-medium text-[#7A9385] mt-1.5 block">Delivered</span>
-                  </div>
-                </div>
-              </div>
             </div>
+            )}
           </div>
         </div>
 

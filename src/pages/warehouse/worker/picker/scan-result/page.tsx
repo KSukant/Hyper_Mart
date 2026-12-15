@@ -67,7 +67,7 @@ export default function PickerScanResultPage() {
                 <div className="pt-2 text-xs space-y-1 text-gray-600 border-t border-gray-100">
                   <div className="flex items-center gap-4">
                     <span className="w-24 text-gray-500">Order ID</span>
-                    <span className="font-mono font-bold text-gray-900">: &nbsp; ORD-20261029-0841</span>
+                    <span className="font-mono font-bold text-gray-900">: &nbsp; —</span>
                   </div>
                   <div className="flex items-center gap-4">
                     <span className="w-24 text-gray-500">Task ID</span>

@@ -28,7 +28,7 @@ import { WarehouseWorkerShell } from "@/components/warehouse/WarehouseWorkerShel
 
 export default function QualityCheckerIssueReportPage() {
   const [issueFor, setIssueFor] = useState<"Order" | "Item" | "Package" | "Task">("Order");
-  const [orderId, setOrderId] = useState("ORD-20261029-0841");
+  const [orderId, setOrderId] = useState("");
   const [packageId, setPackageId] = useState("PKG-2741");
   const [itemSku, setItemSku] = useState("SK-BT-014 - Steel Water Bottle (750 ml)");
   const [issueType, setIssueType] = useState<string>("Damaged Item");
@@ -369,7 +369,7 @@ export default function QualityCheckerIssueReportPage() {
                 <div className="space-y-1.5 text-xs flex-1">
                   <div className="flex justify-between">
                     <span className="text-gray-500">Order ID:</span>
-                    <span className="font-bold text-gray-900 font-mono">ORD-20261029-0841</span>
+                    <span className="font-bold text-gray-900 font-mono">{orderId || "—"}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-500">Package ID:</span>

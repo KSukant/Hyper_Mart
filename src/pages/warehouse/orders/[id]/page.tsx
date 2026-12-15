@@ -25,9 +25,12 @@ import {
   Search,
 } from "lucide-react";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";
+import { useHm } from "@/store/hm";
 
 export default function OrderDetailsPage() {
   const { id = "" } = useParams<{ id: string }>();
+  const hmOrders = useHm((s) => s.orders);
+  const o = hmOrders.find((x) => x.id === id) || hmOrders[0];
 
   return (
     <WarehouseManagerShell pageNumber={3} pageTitle="Order Details">
@@ -74,7 +77,7 @@ export default function OrderDetailsPage() {
             <p className="text-[11px] font-semibold text-gray-400">Order ID</p>
             <div className="flex items-center gap-1.5 mt-0.5">
               <span className="font-display font-black text-base text-gray-900 tracking-tight">
-                HM-20261028-001
+                {o ? o.id : id || "No order"}
               </span>
               <button className="text-gray-400 hover:text-gray-700">
                 <Copy className="w-3.5 h-3.5" />
@@ -84,19 +87,21 @@ export default function OrderDetailsPage() {
 
           <div>
             <p className="text-[11px] font-semibold text-gray-400">Customer</p>
-            <p className="font-semibold text-sm text-gray-800 mt-0.5">Rahul Mathias</p>
+            <p className="font-semibold text-sm text-gray-800 mt-0.5">{o ? o.customerName : "—"}</p>
           </div>
 
           <div>
             <p className="text-[11px] font-semibold text-gray-400">Order Date</p>
-            <p className="font-semibold text-sm text-gray-800 mt-0.5">Tue, 28 Oct 2026, 08:12 AM</p>
+            <p className="font-semibold text-sm text-gray-800 mt-0.5">
+              {o ? new Date(o.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) : "—"}
+            </p>
           </div>
 
           <div>
-            <p className="text-[11px] font-semibold text-gray-400">Delivery Date</p>
-            <p className="font-semibold text-sm text-red-600 flex items-center gap-1 mt-0.5">
+            <p className="text-[11px] font-semibold text-gray-400">Delivery Slot</p>
+            <p className="font-semibold text-sm text-gray-800 flex items-center gap-1 mt-0.5">
               <Clock className="w-3.5 h-3.5" />
-              <span>Tue, 28 Oct 2026, 02:00 PM</span>
+              <span>{o ? o.slot.slotLabel : "—"}</span>
             </p>
           </div>
 

@@ -19,6 +19,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";
+import { useHm } from "@/store/hm";
 
 export default function CapacityAndDeadlinesPage() {
   const [selectedWarehouse, setSelectedWarehouse] = useState("All Warehouses");
@@ -28,104 +29,19 @@ export default function CapacityAndDeadlinesPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
 
-  const orders = [
-    {
-      id: "HM-20261028-001",
-      customer: "Rahul Mathias",
-      itemsExtra: "+2",
-      stage: "Picking",
-      deadline: "10:30 AM",
-      timeLeft: "5m",
-      timeColor: "text-rose-600 font-bold",
-      priority: "High",
-      status: "At Risk",
-      statusBadge: "bg-amber-50 text-amber-700 border-amber-200",
-    },
-    {
-      id: "HM-20261028-002",
-      customer: "Sneha Iyer",
-      itemsExtra: "+1",
-      stage: "Packing",
-      deadline: "11:00 AM",
-      timeLeft: "35m",
-      timeColor: "text-amber-600 font-bold",
-      priority: "Normal",
-      status: "On Track",
-      statusBadge: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    },
-    {
-      id: "HM-20261028-003",
-      customer: "Arun Sharma",
-      itemsExtra: "+3",
-      stage: "Quality Check",
-      deadline: "11:30 AM",
-      timeLeft: "1h 5m",
-      timeColor: "text-emerald-600 font-bold",
-      priority: "High",
-      status: "On Track",
-      statusBadge: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    },
-    {
-      id: "HM-20261028-004",
-      customer: "Kavya Nair",
-      itemsExtra: "+1",
-      stage: "Packing",
-      deadline: "10:45 AM",
-      timeLeft: "20m",
-      timeColor: "text-amber-600 font-bold",
-      priority: "High",
-      status: "At Risk",
-      statusBadge: "bg-amber-50 text-amber-700 border-amber-200",
-    },
-    {
-      id: "HM-20261028-005",
-      customer: "Rohan Gupta",
-      itemsExtra: "+2",
-      stage: "Handover",
-      deadline: "11:15 AM",
-      timeLeft: "50m",
-      timeColor: "text-amber-600 font-bold",
-      priority: "Normal",
-      status: "On Track",
-      statusBadge: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    },
-    {
-      id: "HM-20261028-006",
-      customer: "Priya Verma",
-      itemsExtra: "+4",
-      stage: "Picking",
-      deadline: "10:20 AM",
-      timeLeft: "-10m",
-      timeColor: "text-rose-600 font-bold",
-      priority: "High",
-      status: "Overdue",
-      statusBadge: "bg-rose-50 text-rose-700 border-rose-200",
-    },
-    {
-      id: "HM-20261028-007",
-      customer: "Vikram Desai",
-      itemsExtra: "+1",
-      stage: "Quality Check",
-      deadline: "12:00 PM",
-      timeLeft: "1h 35m",
-      timeColor: "text-emerald-600 font-bold",
-      priority: "Normal",
-      status: "On Track",
-      statusBadge: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    },
-    {
-      id: "HM-20261028-008",
-      customer: "Meera Singh",
-      itemsExtra: "+2",
-      stage: "Packing",
-      deadline: "11:10 AM",
-      timeLeft: "45m",
-      timeColor: "text-amber-600 font-bold",
-      priority: "Normal",
-      status: "On Track",
-      statusBadge: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    },
-  ];
+  const hmOrders = useHm((s) => s.orders);
+  const orders = hmOrders.map((o) => ({
+    id: o.id,
+    customer: o.customerName,
+    itemsExtra: `+${o.items.length}`,
+    stage: o.status.replace(/_/g, " "),
+    deadline: o.slot.slotLabel,
+    timeLeft: "Active",
+    timeColor: "text-emerald-600 font-bold",
+    priority: "Normal",
+    status: "On Track",
+    statusBadge: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  }));
 
   const toggleSelectAll = () => {
     if (selectedRows.length === orders.length) {

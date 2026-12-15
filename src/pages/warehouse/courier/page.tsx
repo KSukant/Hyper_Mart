@@ -19,6 +19,7 @@ import {
   Package,
 } from "lucide-react";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";
+import { useHm } from "@/store/hm";
 
 export default function CourierHandoverPage() {
   const [selectedPartner, setSelectedPartner] = useState("All Partners");
@@ -26,96 +27,22 @@ export default function CourierHandoverPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
 
-  const orders = [
-    {
-      id: "HM-20261028-001",
-      customer: "Rahul Mathias",
-      itemsThumb: ["/products/groceries.png", "/products/fashion.png"],
-      itemsExtra: "+2",
-      packages: 2,
-      partner: "Delhivery",
-      awb: "DEL123456789",
-      time: "28 Oct, 09:15 AM",
-      status: "Ready",
-    },
-    {
-      id: "HM-20261028-002",
-      customer: "Sneha Iyer",
-      itemsThumb: ["/products/home.png"],
-      itemsExtra: "+1",
-      packages: 1,
-      partner: "Blue Dart",
-      awb: "BD987654321",
-      time: "28 Oct, 09:20 AM",
-      status: "Ready",
-    },
-    {
-      id: "HM-20261028-003",
-      customer: "Arun Sharma",
-      itemsThumb: ["/products/beauty.png", "/products/electronics.png"],
-      itemsExtra: "+3",
-      packages: 3,
-      partner: "Ekart",
-      awb: "EK245678901",
-      time: "28 Oct, 09:35 AM",
-      status: "Ready",
-    },
-    {
-      id: "HM-20261028-004",
-      customer: "Kavya Nair",
-      itemsThumb: ["/products/fashion.png"],
-      itemsExtra: "+1",
-      packages: 1,
-      partner: "DTDC",
-      awb: "DTDC4567890",
-      time: "28 Oct, 09:40 AM",
-      status: "Ready",
-    },
-    {
-      id: "HM-20261028-005",
-      customer: "Rohan Gupta",
-      itemsThumb: ["/products/groceries.png", "/products/home.png"],
-      itemsExtra: "+2",
-      packages: 2,
-      partner: "Delhivery",
-      awb: "DEL567890123",
-      time: "28 Oct, 10:05 AM",
-      status: "Ready",
-    },
-    {
-      id: "HM-20261028-006",
-      customer: "Priya Verma",
-      itemsThumb: ["/products/beauty.png"],
-      itemsExtra: "+1",
-      packages: 1,
-      partner: "Blue Dart",
-      awb: "BD112233445",
-      time: "28 Oct, 10:10 AM",
-      status: "Ready",
-    },
-    {
-      id: "HM-20261028-007",
-      customer: "Vikram Desai",
-      itemsThumb: ["/products/electronics.png", "/products/fashion.png"],
-      itemsExtra: "+4",
-      packages: 4,
-      partner: "Ekart",
-      awb: "EK998877665",
-      time: "28 Oct, 10:25 AM",
-      status: "Ready",
-    },
-    {
-      id: "HM-20261028-008",
-      customer: "Meera Singh",
-      itemsThumb: ["/products/home.png"],
-      itemsExtra: "+1",
-      packages: 1,
-      partner: "DTDC",
-      awb: "DTDC7788990",
-      time: "28 Oct, 10:40 AM",
-      status: "Ready",
-    },
-  ];
+  const hmOrders = useHm((s) => s.orders);
+  const hmPackages = useHm((s) => s.packages);
+  const hmDeliveries = useHm((s) => s.deliveryAssignments);
+  const orders = hmOrders
+    .filter((o) => ["ready_for_dispatch", "assigned_to_partner", "handed_over", "out_for_delivery"].includes(o.status))
+    .map((o) => ({
+      id: o.id,
+      customer: o.customerName,
+      itemsThumb: o.items.slice(0, 2).map((i) => i.image),
+      itemsExtra: `+${o.items.length}`,
+      packages: hmPackages.filter((p) => p.orderId === o.id).length || 1,
+      partner: o.assignedPartnerId || "Unassigned",
+      awb: hmDeliveries.find((d) => d.orderId === o.id)?.id ?? "Pending",
+      time: new Date(o.createdAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" }),
+      status: o.status.replace(/_/g, " "),
+    }));
 
   const toggleSelectAll = () => {
     if (selectedRows.length === orders.length) {
@@ -694,70 +621,26 @@ export default function CourierHandoverPage() {
               </div>
 
               <div className="space-y-3 text-xs">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-start gap-2">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 mt-1 flex-shrink-0" />
-                    <div>
-                      <p className="font-semibold text-gray-900 text-[11px] leading-tight">
-                        Order HM-20261028-001 handed over to Delhivery
-                      </p>
-                      <p className="text-[10px] text-gray-500 font-mono mt-0.5">AWB: DEL123456789</p>
+                {hmDeliveries.length === 0 ? (
+                  <p className="text-[11px] text-gray-500">No courier handovers recorded yet.</p>
+                ) : (
+                  hmDeliveries.slice(0, 5).map((d) => (
+                    <div key={d.id} className="flex items-start justify-between gap-2">
+                      <div className="flex items-start gap-2">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500 mt-1 flex-shrink-0" />
+                        <div>
+                          <p className="font-semibold text-gray-900 text-[11px] leading-tight">
+                            Order {d.orderId} ({d.status.replace(/_/g, " ")})
+                          </p>
+                          <p className="text-[10px] text-gray-500 font-mono mt-0.5">Partner: {d.partnerId}</p>
+                        </div>
+                      </div>
+                      <span className="text-[10px] text-gray-400 font-medium flex-shrink-0">
+                        {new Date(d.assignedAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })}
+                      </span>
                     </div>
-                  </div>
-                  <span className="text-[10px] text-gray-400 font-medium flex-shrink-0">10:15 AM</span>
-                </div>
-
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-start gap-2">
-                    <span className="w-2 h-2 rounded-full bg-blue-500 mt-1 flex-shrink-0" />
-                    <div>
-                      <p className="font-semibold text-gray-900 text-[11px] leading-tight">
-                        Order HM-20261028-002 handed over to Blue Dart
-                      </p>
-                      <p className="text-[10px] text-gray-500 font-mono mt-0.5">AWB: BD987654321</p>
-                    </div>
-                  </div>
-                  <span className="text-[10px] text-gray-400 font-medium flex-shrink-0">10:12 AM</span>
-                </div>
-
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-start gap-2">
-                    <span className="w-2 h-2 rounded-full bg-amber-500 mt-1 flex-shrink-0" />
-                    <div>
-                      <p className="font-semibold text-gray-900 text-[11px] leading-tight">
-                        Pickup in progress by Ekart
-                      </p>
-                      <p className="text-[10px] text-gray-500 mt-0.5">40 orders</p>
-                    </div>
-                  </div>
-                  <span className="text-[10px] text-gray-400 font-medium flex-shrink-0">09:55 AM</span>
-                </div>
-
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-start gap-2">
-                    <span className="w-2 h-2 rounded-full bg-rose-500 mt-1 flex-shrink-0" />
-                    <div>
-                      <p className="font-semibold text-gray-900 text-[11px] leading-tight">
-                        Delay in pickup by DTDC
-                      </p>
-                      <p className="text-[10px] text-rose-500 font-medium mt-0.5">Reason: Vehicle delayed</p>
-                    </div>
-                  </div>
-                  <span className="text-[10px] text-gray-400 font-medium flex-shrink-0">09:30 AM</span>
-                </div>
-
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-start gap-2">
-                    <span className="w-2 h-2 rounded-full bg-amber-600 mt-1 flex-shrink-0" />
-                    <div>
-                      <p className="font-semibold text-gray-900 text-[11px] leading-tight">
-                        Pickup issue reported
-                      </p>
-                      <p className="text-[10px] text-gray-500 font-mono mt-0.5">Order HM-20261027-098</p>
-                    </div>
-                  </div>
-                  <span className="text-[10px] text-gray-400 font-medium flex-shrink-0">09:20 AM</span>
-                </div>
+                  ))
+                )}
               </div>
             </div>
           </div>

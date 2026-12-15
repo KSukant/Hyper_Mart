@@ -7,6 +7,9 @@ import "@fontsource/plus-jakarta-sans/700.css";
 import "@fontsource/plus-jakarta-sans/800.css";
 import "./globals.css";
 import { router } from "./router";
+import { initHmSync } from "@/store/hm";
+
+initHmSync();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

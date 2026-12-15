@@ -31,19 +31,12 @@ interface ApprovalItem {
   hasDocs: boolean;
 }
 
-const INITIAL_APPROVALS: ApprovalItem[] = [
-  { id: "app-1", sku: "10093872", name: "ZenSound Z5 Wireless Headphones", brand: "ZenSound", category: "Audio > Headphones", complianceScore: "4/4", price: 3999, cost: 2879, margin: 28, reviewer: "Jordan Diaz", reviewerInitials: "JD", status: "Pending", hasDocs: true },
-  { id: "app-2", sku: "10093871", name: "HomeNest Lounger Chair", brand: "HomeNest", category: "Home > Living Room", complianceScore: "3/4", price: 6499, cost: 4939, margin: 24, reviewer: "Maria Khan", reviewerInitials: "MK", status: "Pending", hasDocs: true },
-  { id: "app-3", sku: "10093870", name: "PureSip 1L Stainless Steel Bottle", brand: "PureSip", category: "Kitchen > Drinkware", complianceScore: "4/4", price: 1249, cost: 849, margin: 32, reviewer: "Arjun M.", reviewerInitials: "AM", status: "Pending", hasDocs: true },
-  { id: "app-4", sku: "10093869", name: "MovePro R2 Running Shoes", brand: "MovePro", category: "Sports > Running", complianceScore: "4/4", price: 4499, cost: 3329, margin: 26, reviewer: "Taylor Moore", reviewerInitials: "TM", status: "Pending", hasDocs: true },
-  { id: "app-5", sku: "10093868", name: "LumaDesk Pro LED Desk Lamp", brand: "Luma", category: "Home > Lighting", complianceScore: "2/4", price: 2499, cost: 2049, margin: 18, reviewer: "Maria Khan", reviewerInitials: "MK", status: "Changes requested", hasDocs: false },
-  { id: "app-6", sku: "10093867", name: "TrailPack 30L Hiking Backpack", brand: "TerraGear", category: "Outdoor > Backpacks", complianceScore: "4/4", price: 5999, cost: 4199, margin: 30, reviewer: "Arjun M.", reviewerInitials: "AM", status: "Pending", hasDocs: true },
-];
+const INITIAL_APPROVALS: ApprovalItem[] = [];
 
 export default function ProductApprovalsPage() {
   const [items, setItems] = useState<ApprovalItem[]>(INITIAL_APPROVALS);
   const [activeTab, setActiveTab] = useState<"pending" | "approved" | "changes">("pending");
-  const [selectedItem, setSelectedItem] = useState<ApprovalItem | null>(INITIAL_APPROVALS[0]);
+  const [selectedItem, setSelectedItem] = useState<ApprovalItem | null>(INITIAL_APPROVALS[0] ?? null);
   const [reviewNote, setReviewNote] = useState("");
 
   const pendingCount = items.filter((i) => i.status === "Pending").length;

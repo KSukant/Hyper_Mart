@@ -29,13 +29,13 @@ export default function ProofOfDeliveryPage() {
   const task = tasks.find((t) => t.id === id || t.orderId === id) || tasks[0];
 
   // Evidence state
-  const [photoUrl, setPhotoUrl] = useState<string | null>(task.proofOfDelivery?.photoUrl || null);
-  const [signatureData, setSignatureData] = useState<string | null>(task.proofOfDelivery?.signatureDataUrl || null);
-  const [receiptUrl, setReceiptUrl] = useState<string | null>(task.proofOfDelivery?.receiptUrl || null);
+  const [photoUrl, setPhotoUrl] = useState<string | null>(task?.proofOfDelivery?.photoUrl || null);
+  const [signatureData, setSignatureData] = useState<string | null>(task?.proofOfDelivery?.signatureDataUrl || null);
+  const [receiptUrl, setReceiptUrl] = useState<string | null>(task?.proofOfDelivery?.receiptUrl || null);
   const [gpsLocation, setGpsLocation] = useState({
     lat: 12.9352,
     lng: 77.6245,
-    address: `${task.address}, ${task.city}`,
+    address: task ? `${task.address}, ${task.city}` : '',
   });
   const [isCapturingSignature, setIsCapturingSignature] = useState(false);
   const [showWarning, setShowWarning] = useState(false);
@@ -43,6 +43,19 @@ export default function ProofOfDeliveryPage() {
   // Simple canvas signature pad
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
+
+  if (!task) {
+    return (
+      <div className="bg-white rounded-2xl border border-gray-200 p-8 text-center space-y-3">
+        <Camera className="w-8 h-8 text-gray-400 mx-auto" />
+        <h1 className="font-display text-xl font-black text-gray-900">No active Proof of Delivery task</h1>
+        <p className="text-xs text-gray-500">Select an active delivery from your Tasks queue to capture delivery proof.</p>
+        <Link to="/delivery-partner/tasks" className="inline-flex items-center gap-1.5 rounded-xl bg-[#073922] px-4 py-2 text-xs font-bold text-white">
+          <ArrowLeft className="w-3.5 h-3.5" /> Back to Tasks
+        </Link>
+      </div>
+    );
+  }
 
   const startDrawing = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
     setIsDrawing(true);

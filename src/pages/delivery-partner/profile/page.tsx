@@ -19,11 +19,18 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { useDeliveryStore } from '@/store/deliveryStore';
+import { useHm } from '@/store/hm';
+import { useStaffSession } from '@/store/staffSession';
+import { findStaff } from '@/lib/staff';
 import { MOCK_PARTNER } from '@/mocks/deliveryData';
 
 export default function ProfileAndHelpPage() {
-  const { partnerStatus, route, tasks } = useDeliveryStore(useShallow((s) => ({ partnerStatus: s.partnerStatus, route: s.route, tasks: s.tasks })));
-  const completedCount = tasks.filter((t) => t.status === 'delivered').length;
+  const { partnerStatus, route } = useDeliveryStore(useShallow((s) => ({ partnerStatus: s.partnerStatus, route: s.route })));
+  const me = useStaffSession((s) => s.sessions.delivery);
+  const partnerId = me?.employeeId ?? MOCK_PARTNER.employeeId;
+  const hmDeliveries = useHm((s) => s.deliveryAssignments).filter((d) => d.partnerId === partnerId);
+  const completedCount = hmDeliveries.filter((t) => t.status === 'delivered').length;
+  const partnerName = findStaff(partnerId)?.name ?? MOCK_PARTNER.name;
 
   return (
     <div className="space-y-6 pb-12 max-w-4xl mx-auto">
@@ -43,12 +50,12 @@ export default function ProfileAndHelpPage() {
         </div>
         <div className="flex-1 text-center sm:text-left">
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-            <h2 className="font-display font-black text-xl text-gray-900">{MOCK_PARTNER.name}</h2>
+            <h2 className="font-display font-black text-xl text-gray-900">{partnerName}</h2>
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
               Verified Partner
             </span>
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-mono">
-              {MOCK_PARTNER.employeeId}
+              {partnerId}
             </span>
           </div>
           <p className="text-xs text-gray-500 mt-1">
@@ -58,7 +65,7 @@ export default function ProfileAndHelpPage() {
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-4 mt-3 text-xs text-gray-600">
             <div className="flex items-center gap-1 font-semibold">
               <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-              <span>{MOCK_PARTNER.rating} Rating (1,420 deliveries)</span>
+              <span>{completedCount} completed deliveries</span>
             </div>
             <div className="flex items-center gap-1">
               <Phone className="w-3.5 h-3.5 text-gray-400" />
@@ -98,7 +105,7 @@ export default function ProfileAndHelpPage() {
             </div>
             <div className="py-2.5 flex justify-between">
               <span className="text-gray-500">Assigned Deliveries Today</span>
-              <span className="font-bold text-gray-800">{route.totalStops} stops</span>
+              <span className="font-bold text-gray-800">{hmDeliveries.length} stops</span>
             </div>
             <div className="py-2.5 flex justify-between">
               <span className="text-gray-500">Completed Deliveries</span>

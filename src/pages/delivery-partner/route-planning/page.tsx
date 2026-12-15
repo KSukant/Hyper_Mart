@@ -4,7 +4,8 @@ import { Link } from "react-router";
 import { useState } from 'react';
 import { ArrowLeft, Play, Navigation, MapPin, Package, Clock, ChevronRight, ChevronLeft } from 'lucide-react';
 import { useDeliveryStore } from '@/store/deliveryStore';
-import { MOCK_TASKS } from '@/mocks/deliveryData';
+import { useHm } from '@/store/hm';
+import { useStaffSession } from '@/store/staffSession';
 import { cn } from '@/lib/cn';
 
 const STATUS_STYLE = {
@@ -29,12 +30,32 @@ type StopFilter = 'all' | 'completed' | 'pending' | 'delayed';
 export default function RoutePlanningPage() {
   const { route, startRoute } = useDeliveryStore(useShallow((s) => ({ route: s.route, startRoute: s.startRoute })));
   const [filter, setFilter] = useState<StopFilter>('all');
+  const me = useStaffSession((s) => s.sessions.delivery);
+  const hmOrders = useHm((s) => s.orders);
+  const hmDeliveries = useHm((s) => s.deliveryAssignments).filter((d) => !me || d.partnerId === me.employeeId);
 
-  const sortedStops = [...MOCK_TASKS].sort((a, b) => a.stopNumber - b.stopNumber);
+  const sortedStops = hmDeliveries.map((d, idx) => {
+    const o = hmOrders.find((x) => x.id === d.orderId);
+    const status: 'delivered' | 'en_route' | 'failed' | 'active' | 'rescheduled' | 'arrived' =
+      d.status === 'delivered' ? 'delivered' : d.status === 'failed' ? 'failed' : d.status === 'out_for_delivery' ? 'en_route' : 'active';
+    return {
+      id: d.id,
+      stopNumber: idx + 1,
+      status,
+      customerName: o?.customerName ?? d.orderId,
+      address: o ? `${o.address.line1}, ${o.address.area}` : '',
+      deliverySlot: { start: o?.slot.slotLabel ?? 'Today', end: '' },
+      packages: d.packageIds.map((pid) => ({ id: pid })),
+      codAmount: o?.paymentMethod === 'cod' ? o.amounts.payable : 0,
+    };
+  });
+  const totalStops = sortedStops.length;
+  const completedStops = sortedStops.filter((t) => t.status === 'delivered').length;
+  const totalCod = sortedStops.reduce((a, t) => a + t.codAmount, 0);
   const filtered = sortedStops.filter((t) => {
     if (filter === 'completed') return t.status === 'delivered';
     if (filter === 'pending') return t.status === 'active' || t.status === 'en_route';
-    if (filter === 'delayed') return t.status === 'failed' || t.status === 'rescheduled';
+    if (filter === 'delayed') return t.status === 'failed';
     return true;
   });
 
@@ -85,10 +106,10 @@ export default function RoutePlanningPage() {
       {/* Metric Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { icon: Package, iconBg: 'bg-teal-50 text-teal-600', label: 'Total stops', value: route.totalStops, sub: `${route.completedStops} completed · ${route.totalStops - route.completedStops} remaining` },
+          { icon: Package, iconBg: 'bg-teal-50 text-teal-600', label: 'Total stops', value: totalStops, sub: `${completedStops} completed · ${Math.max(0, totalStops - completedStops)} remaining` },
           { icon: MapPin, iconBg: 'bg-blue-50 text-blue-600', label: 'Total distance', value: `${route.totalDistanceKm} km`, sub: 'Optimal route' },
-          { icon: Clock, iconBg: 'bg-amber-50 text-amber-500', label: 'Est. duration', value: '5h 20m', sub: 'Including service time' },
-          { icon: ChevronRight, iconBg: 'bg-emerald-50 text-emerald-600', label: 'Total COD', value: `₹${route.totalCodExpected.toLocaleString('en-IN')}`, sub: `From ${MOCK_TASKS.filter(t => t.codAmount > 0).length} orders` },
+          { icon: Clock, iconBg: 'bg-amber-50 text-amber-500', label: 'Est. duration', value: '—', sub: 'Live stop schedule' },
+          { icon: ChevronRight, iconBg: 'bg-emerald-50 text-emerald-600', label: 'Total COD', value: `₹${totalCod.toLocaleString('en-IN')}`, sub: `From ${sortedStops.filter((t) => t.codAmount > 0).length} orders` },
         ].map((m) => {
           const Icon = m.icon;
           return (
@@ -113,7 +134,7 @@ export default function RoutePlanningPage() {
           <div className="flex items-center justify-between mb-3">
             <div>
               <h2 className="font-display font-bold text-gray-900">Route Map</h2>
-              <p className="text-xs text-gray-400 mt-0.5">Your planned route with {route.totalStops} stops</p>
+              <p className="text-xs text-gray-400 mt-0.5">Your planned route with {totalStops} stops</p>
             </div>
             <div className="flex items-center gap-3 text-[10px] font-semibold text-gray-500">
               <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block border-2 border-blue-700" /> Current</span>
@@ -132,8 +153,8 @@ export default function RoutePlanningPage() {
             </svg>
             <div className="text-center relative z-10">
               <MapPin className="w-10 h-10 text-[#073922] mx-auto mb-2" />
-              <p className="text-sm font-bold text-[#073922]">Bengaluru Route</p>
-              <p className="text-xs text-gray-500 mt-1">{route.totalStops} stops · {route.totalDistanceKm} km · ~5h 20m</p>
+              <p className="text-sm font-bold text-[#073922]">{route.city} Route</p>
+              <p className="text-xs text-gray-500 mt-1">{totalStops} stops · {route.totalDistanceKm} km</p>
               <Link
                 to="https://maps.google.com"
                 target="_blank"
@@ -148,7 +169,7 @@ export default function RoutePlanningPage() {
         {/* Stop List */}
         <div className="bg-white rounded-2xl border border-gray-200 p-5 flex flex-col">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="font-display font-bold text-gray-900">Stops ({route.totalStops})</h2>
+            <h2 className="font-display font-bold text-gray-900">Stops ({totalStops})</h2>
             <select
               value={filter}
               onChange={(e) => setFilter(e.target.value as StopFilter)}

@@ -137,6 +137,8 @@ interface PortalState {
   markAllNotificationsRead: () => void;
 }
 
+let portalToastSeq = 0;
+
 export const usePortalStore = create<PortalState>((set, get) => ({
   // Data
   supportCases: INITIAL_SUPPORT_CASES,
@@ -201,7 +203,8 @@ export const usePortalStore = create<PortalState>((set, get) => ({
   closeConfirmation: () => set({ confirmationModal: null }),
 
   addToast: (title, message, type = 'info') => {
-    const id = 'toast-' + Date.now() + '-' + Math.random().toString(36).substr(2, 4);
+    portalToastSeq += 1;
+    const id = 'toast-' + Date.now() + '-' + portalToastSeq;
     const newToast: PortalToast = { id, title, message, type, timestamp: 'Just now' };
     set((state) => ({ toasts: [newToast, ...state.toasts.slice(0, 4)] }));
     setTimeout(() => {

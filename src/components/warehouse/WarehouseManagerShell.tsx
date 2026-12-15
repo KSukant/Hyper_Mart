@@ -57,7 +57,7 @@ const NAV_SECTIONS: NavSection[] = [
     id: "orders",
     label: "Orders",
     icon: Package,
-    href: "/warehouse/orders/HM-20261028-001",
+    href: "/warehouse/assignments",
   },
   {
     id: "assignments",

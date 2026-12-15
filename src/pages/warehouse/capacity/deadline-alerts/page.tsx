@@ -18,6 +18,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";
+import { useHm } from "@/store/hm";
 
 interface DeadlineTask {
   id: string;
@@ -31,123 +32,27 @@ interface DeadlineTask {
   assignedTo?: string;
 }
 
-const DEADLINE_TASKS: DeadlineTask[] = [
-  {
-    id: "TSK-10487",
-    orderId: "HM-20261029-0842",
-    process: "Picking",
-    zone: "A – Receiving",
-    dueBy: "23 Oct, 02:30 PM",
-    timeLeft: "-2h 18m",
-    priority: "High",
-    status: "Overdue",
-    assignedTo: "R. Praveen (Picker-12)",
-  },
-  {
-    id: "TSK-10488",
-    orderId: "HM-20261029-0846",
-    process: "Packing",
-    zone: "C – Picking",
-    dueBy: "23 Oct, 04:00 PM",
-    timeLeft: "-48m",
-    priority: "High",
-    status: "Overdue",
-    assignedTo: "K. Mohan (Packer-04)",
-  },
-  {
-    id: "TSK-10489",
-    orderId: "HM-20261029-0851",
-    process: "Handover",
-    zone: "E – Dispatch",
-    dueBy: "23 Oct, 05:00 PM",
-    timeLeft: "+12m",
-    priority: "High",
-    status: "Due Today",
-    assignedTo: "S. Arjun (Dock-02)",
-  },
-  {
-    id: "TSK-10490",
-    orderId: "HM-20261029-0856",
-    process: "Picking",
-    zone: "B – Storage",
-    dueBy: "23 Oct, 05:30 PM",
-    timeLeft: "+42m",
-    priority: "Medium",
-    status: "Due Today",
-    assignedTo: "L. Vignesh (Picker-08)",
-  },
-  {
-    id: "TSK-10491",
-    orderId: "HM-20261029-0861",
-    process: "Packing",
-    zone: "D – Packing",
-    dueBy: "23 Oct, 06:00 PM",
-    timeLeft: "+1h 12m",
-    priority: "Medium",
-    status: "Due Today",
-    assignedTo: "M. Karthik (Packer-02)",
-  },
-  {
-    id: "TSK-10492",
-    orderId: "HM-20261029-0863",
-    process: "QA Check",
-    zone: "C – Picking",
-    dueBy: "24 Oct, 10:00 AM",
-    timeLeft: "+16h 12m",
-    priority: "Medium",
-    status: "Due in 1 Day",
-    assignedTo: "A. Radhika (QC-01)",
-  },
-  {
-    id: "TSK-10493",
-    orderId: "HM-20261029-0867",
-    process: "Handover",
-    zone: "E – Dispatch",
-    dueBy: "24 Oct, 11:00 AM",
-    timeLeft: "+17h 12m",
-    priority: "Low",
-    status: "Due in 1 Day",
-    assignedTo: "T. Suresh (Dock-01)",
-  },
-  {
-    id: "TSK-10494",
-    orderId: "HM-20261029-0871",
-    process: "Picking",
-    zone: "A – Receiving",
-    dueBy: "24 Oct, 02:00 PM",
-    timeLeft: "+20h 12m",
-    priority: "Low",
-    status: "Due in 1 Day",
-    assignedTo: "D. Anand (Picker-05)",
-  },
-  {
-    id: "TSK-10495",
-    orderId: "HM-20261029-0874",
-    process: "Packing",
-    zone: "D – Packing",
-    dueBy: "25 Oct, 10:00 AM",
-    timeLeft: "+40h 12m",
-    priority: "Low",
-    status: "Due in 2 Days",
-    assignedTo: "P. Nivetha (Packer-06)",
-  },
-  {
-    id: "TSK-10496",
-    orderId: "HM-20261029-0876",
-    process: "Handover",
-    zone: "E – Dispatch",
-    dueBy: "25 Oct, 03:00 PM",
-    timeLeft: "+45h 12m",
-    priority: "Low",
-    status: "Due in 2 Days",
-    assignedTo: "V. Ganesh (Dock-03)",
-  },
-];
+const DEADLINE_TASKS: DeadlineTask[] = [];
 
 export default function DeadlineAlertsPage() {
-  const [selectedId, setSelectedId] = useState<string>("TSK-10487");
+  const hmOrders = useHm((s) => s.orders);
+  const liveTasks: DeadlineTask[] = hmOrders
+    .filter((o) => !["delivered", "cancelled", "returned_to_warehouse"].includes(o.status))
+    .map((o) => ({
+      id: `DL-${o.id}`,
+      orderId: o.id,
+      process: o.status.replace(/_/g, " "),
+      zone: o.warehouseId,
+      dueBy: o.slot.slotLabel,
+      timeLeft: "Active",
+      priority: "Medium",
+      status: "Due Today",
+      assignedTo: o.assignedPickerId || o.assignedPackerId || "Unassigned",
+    }));
+  const [selectedId, setSelectedId] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState("");
-  const selectedTask = DEADLINE_TASKS.find((t) => t.id === selectedId) || DEADLINE_TASKS[0];
+  const selectedTask = (liveTasks.find((t) => t.id === selectedId) || liveTasks[0]) as DeadlineTask | undefined;
+  void DEADLINE_TASKS;
 
   return (
     <WarehouseManagerShell
@@ -350,7 +255,7 @@ export default function DeadlineAlertsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#EDF2EE] text-[#1E3B2F]">
-                  {DEADLINE_TASKS.map((row) => {
+                  {liveTasks.map((row) => {
                     const isSelected = row.id === selectedId;
                     return (
                       <tr
@@ -460,6 +365,9 @@ export default function DeadlineAlertsPage() {
 
           {/* Right Selected Task Details Inspector (4 cols) */}
           <div className="lg:col-span-4 bg-white rounded-2xl p-4 border border-[#E1E8E3] shadow-xs flex flex-col justify-between">
+            {!selectedTask ? (
+              <p className="text-xs text-[#5B7564] py-8 text-center">No active deadline tasks right now.</p>
+            ) : (
             <div className="space-y-3.5">
               <div className="flex items-center justify-between pb-2 border-b border-[#EDF2EE]">
                 <div>
@@ -495,7 +403,7 @@ export default function DeadlineAlertsPage() {
                 </div>
                 <div className="flex justify-between py-1 border-b border-[#F4F7F5]">
                   <span className="text-[#5B7564]">Time Left</span>
-                  <span className="font-bold text-[#D32F2F]">{selectedTask.timeLeft} (Overdue)</span>
+                  <span className="font-bold text-[#D32F2F]">{selectedTask.timeLeft}</span>
                 </div>
                 <div className="flex justify-between py-1 border-b border-[#F4F7F5]">
                   <span className="text-[#5B7564]">Priority</span>
@@ -509,17 +417,14 @@ export default function DeadlineAlertsPage() {
                 </div>
               </div>
             </div>
+            )}
 
             {/* Actions */}
             <div className="space-y-2 pt-3 border-t border-[#EDF2EE]">
-              <button className="w-full py-2 px-3 rounded-xl bg-white border border-[#A5D6A7] text-[#2E7D32] text-xs font-bold hover:bg-[#E8F5E9] transition flex items-center justify-center gap-1.5 shadow-xs">
+              <Link to="/warehouse/dashboard" className="w-full py-2 px-3 rounded-xl bg-white border border-[#A5D6A7] text-[#2E7D32] text-xs font-bold hover:bg-[#E8F5E9] transition flex items-center justify-center gap-1.5 shadow-xs">
                 <Check className="w-4 h-4 stroke-[2.5]" />
-                Mark as Completed
-              </button>
-              <button className="w-full py-2 px-3 rounded-xl bg-white border border-[#CBD8D0] text-[#1E3B2F] text-xs font-semibold hover:bg-[#F2F7F4] transition flex items-center justify-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-[#5B7564]" />
-                Reschedule
-              </button>
+                Open Operations Board
+              </Link>
             </div>
           </div>
         </div>

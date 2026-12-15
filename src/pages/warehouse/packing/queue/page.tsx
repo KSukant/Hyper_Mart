@@ -15,6 +15,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";
+import { useHm } from "@/store/hm";
 
 export default function PackingQueuePage() {
   const [selectedPriority, setSelectedPriority] = useState("All Priorities");
@@ -23,108 +24,21 @@ export default function PackingQueuePage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
 
-  const tasks = [
-    {
-      id: "PP-20261029-001",
-      orderId: "HM-20261029-0145",
-      items: 6,
+  const hmPack = useHm((s) => s.packingTasks);
+  const hmOrders = useHm((s) => s.orders);
+  const tasks = hmPack.map((p) => {
+    const o = hmOrders.find((x) => x.id === p.orderId);
+    return {
+      id: p.id,
+      orderId: p.orderId,
+      items: o?.items.length ?? 0,
       station: "Station P1",
-      priority: "High",
-      status: "In Progress",
-      assignedTo: "Ravi S.",
-      dueTime: "11:30 AM",
-    },
-    {
-      id: "PP-20261029-002",
-      orderId: "HM-20261029-0146",
-      items: 4,
-      station: "Station P2",
-      priority: "High",
-      status: "Pending",
-      assignedTo: "—",
-      dueTime: "11:45 AM",
-    },
-    {
-      id: "PP-20261029-003",
-      orderId: "HM-20261029-0147",
-      items: 10,
-      station: "Station P1",
-      priority: "Medium",
-      status: "In Progress",
-      assignedTo: "Anand K.",
-      dueTime: "12:00 PM",
-    },
-    {
-      id: "PP-20261029-004",
-      orderId: "HM-20261029-0148",
-      items: 3,
-      station: "Station P3",
-      priority: "Medium",
-      status: "Pending",
-      assignedTo: "—",
-      dueTime: "12:15 PM",
-    },
-    {
-      id: "PP-20261029-005",
-      orderId: "HM-20261029-0149",
-      items: 8,
-      station: "Station P2",
-      priority: "High",
-      status: "Pending",
-      assignedTo: "—",
-      dueTime: "12:30 PM",
-    },
-    {
-      id: "PP-20261029-006",
-      orderId: "HM-20261029-0150",
-      items: 5,
-      station: "Station P4",
-      priority: "Low",
-      status: "In Progress",
-      assignedTo: "Divya M.",
-      dueTime: "01:00 PM",
-    },
-    {
-      id: "PP-20261029-007",
-      orderId: "HM-20261029-0151",
-      items: 12,
-      station: "Station P1",
-      priority: "Medium",
-      status: "Pending",
-      assignedTo: "—",
-      dueTime: "01:15 PM",
-    },
-    {
-      id: "PP-20261029-008",
-      orderId: "HM-20261029-0152",
-      items: 7,
-      station: "Station P3",
-      priority: "Low",
-      status: "In Progress",
-      assignedTo: "Karthik P.",
-      dueTime: "01:30 PM",
-    },
-    {
-      id: "PP-20261029-009",
-      orderId: "HM-20261029-0153",
-      items: 4,
-      station: "Station P4",
-      priority: "Medium",
-      status: "Pending",
-      assignedTo: "—",
-      dueTime: "01:45 PM",
-    },
-    {
-      id: "PP-20261029-010",
-      orderId: "HM-20261029-0154",
-      items: 9,
-      station: "Station P2",
-      priority: "High",
-      status: "Pending",
-      assignedTo: "—",
-      dueTime: "02:00 PM",
-    },
-  ];
+      priority: "Normal",
+      status: p.status === "completed" ? "Completed" : p.status === "in_progress" ? "In Progress" : "Pending",
+      assignedTo: p.assignedTo || "—",
+      dueTime: o?.slot.slotLabel ?? "Today",
+    };
+  });
 
   const toggleSelectAll = () => {
     if (selectedRows.length === tasks.length) {

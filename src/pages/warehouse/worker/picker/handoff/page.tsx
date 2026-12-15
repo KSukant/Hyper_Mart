@@ -61,7 +61,7 @@ export default function PickerCompletionHandoffPage() {
 
                 <div className="space-y-1 text-[11px] text-gray-600">
                   <p>Task ID : <strong className="font-mono text-gray-900">T-7841</strong></p>
-                  <p>Order ID : <strong className="font-mono text-gray-900">ORD-20261029-0841</strong></p>
+                  <p>Order ID : <strong className="font-mono text-gray-900">See Pick Queue</strong></p>
                   <p>Task Type : <strong className="text-gray-900">Pick</strong></p>
                   <p>Zone / Bin : <strong className="font-mono text-gray-900">A &nbsp;/&nbsp; A-12-03</strong></p>
                   <p>Picked By : <strong className="text-gray-900">Sukant K. (Picker)</strong></p>

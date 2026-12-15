@@ -232,7 +232,7 @@ export default function PackerIssueReportPage() {
                 </div>
                 <p>SKU : <strong className="font-mono text-gray-900">SK-BT-014</strong></p>
                 <p className="truncate">Item : <strong className="text-gray-900">Steel Water Bottle (750 ml)</strong></p>
-                <p>Order ID : <strong className="font-mono text-gray-900">ORD-20261029-0841</strong></p>
+                <p>Order ID : <strong className="font-mono text-gray-900">—</strong></p>
                 <p>Task ID : <strong className="font-mono text-gray-900">T-7841</strong></p>
                 <p>Station : <strong className="font-mono text-gray-900">PK-01</strong></p>
                 <p>Packaging : <strong className="text-gray-900">Medium Box</strong></p>
@@ -287,41 +287,7 @@ export default function PackerIssueReportPage() {
             </div>
 
             <div className="space-y-2">
-              <div className="p-2.5 rounded-xl border border-gray-100 bg-gray-50 space-y-1 text-xs">
-                <div className="flex justify-between items-center">
-                  <span className="font-mono font-bold text-gray-900 text-[11px]">ORD-20261029-0838</span>
-                  <span className="px-2 py-0.2 rounded bg-yellow-50 text-yellow-700 font-bold text-[9px]">In Review</span>
-                </div>
-                <p className="text-gray-600 text-[10px]">SK-BG-021 &nbsp; Damaged Item</p>
-                <span className="text-[9px] text-gray-400 block">Today, 02:18 PM</span>
-              </div>
-
-              <div className="p-2.5 rounded-xl border border-gray-100 bg-gray-50 space-y-1 text-xs">
-                <div className="flex justify-between items-center">
-                  <span className="font-mono font-bold text-gray-900 text-[11px]">ORD-20261029-0834</span>
-                  <span className="px-2 py-0.2 rounded bg-green-50 text-green-700 font-bold text-[9px]">Resolved</span>
-                </div>
-                <p className="text-gray-600 text-[10px]">SK-MS-007 &nbsp; Short Quantity</p>
-                <span className="text-[9px] text-gray-400 block">Today, 12:32 PM</span>
-              </div>
-
-              <div className="p-2.5 rounded-xl border border-gray-100 bg-gray-50 space-y-1 text-xs">
-                <div className="flex justify-between items-center">
-                  <span className="font-mono font-bold text-gray-900 text-[11px]">ORD-20261029-0831</span>
-                  <span className="px-2 py-0.2 rounded bg-blue-50 text-blue-700 font-bold text-[9px]">In Progress</span>
-                </div>
-                <p className="text-gray-600 text-[10px]">SK-HP-001 &nbsp; Barcode Issue</p>
-                <span className="text-[9px] text-gray-400 block">Today, 11:10 AM</span>
-              </div>
-
-              <div className="p-2.5 rounded-xl border border-gray-100 bg-gray-50 space-y-1 text-xs">
-                <div className="flex justify-between items-center">
-                  <span className="font-mono font-bold text-gray-900 text-[11px]">ORD-20261029-0829</span>
-                  <span className="px-2 py-0.2 rounded bg-green-50 text-green-700 font-bold text-[9px]">Resolved</span>
-                </div>
-                <p className="text-gray-600 text-[10px]">SK-BT-014 &nbsp; Wrong Item</p>
-                <span className="text-[9px] text-gray-400 block">Today, 10:26 AM</span>
-              </div>
+              <p className="text-xs text-gray-500">Submitted packing exceptions are tracked in the Manager Exceptions Queue.</p>
             </div>
           </div>
         </div>

@@ -112,6 +112,8 @@ function nextStep(current: DeliveryStep): DeliveryStep {
   return idx < STEP_ORDER.length - 1 ? STEP_ORDER[idx + 1] : current;
 }
 
+let deliveryHandoverSeq = 0;
+
 // ── Zustand Store ─────────────────────────────────────────────
 
 export const useDeliveryStore = create<DeliveryState>((set, get) => ({
@@ -279,7 +281,8 @@ export const useDeliveryStore = create<DeliveryState>((set, get) => ({
   },
 
   confirmReturnHandover: (returnId) => {
-    const handoverId = `WH-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${Math.floor(Math.random() * 9000 + 1000)}`;
+    deliveryHandoverSeq += 1;
+    const handoverId = `WH-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${String(deliveryHandoverSeq).padStart(4, '0')}`;
     set((s) => ({
       returns: s.returns.map((r) =>
         r.id === returnId

@@ -254,6 +254,7 @@ export const STAFF: StaffMember[] = [
   { employeeId: "OPS-301", name: "Priya Subramanian", role: "operations_manager", active: true },
   { employeeId: "WH-401", name: "Arjun Mehta", role: "warehouse_manager", active: true, warehouseId: DEMO_WAREHOUSE.id },
   { employeeId: "WH-411", name: "Kiran Patel", role: "picker", active: true, warehouseId: DEMO_WAREHOUSE.id },
+  { employeeId: "WH-412", name: "Ravi Shankar", role: "picker", active: true, warehouseId: DEMO_WAREHOUSE.id },
   { employeeId: "WH-421", name: "Suresh Babu", role: "packer", active: true, warehouseId: DEMO_WAREHOUSE.id },
   { employeeId: "WH-431", name: "Faisal Khan", role: "quality_checker", active: true, warehouseId: DEMO_WAREHOUSE.id },
   { employeeId: "WH-441", name: "Revathi Krishnan", role: "inventory_officer", active: true, warehouseId: DEMO_WAREHOUSE.id },

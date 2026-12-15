@@ -1,13 +1,36 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
-import { useShallow } from "zustand/react/shallow";
-import { Check, PackageCheck, ScanLine } from "lucide-react";
+import { PackageCheck, Printer, ScanLine, Scale, AlertTriangle, Plus, RotateCcw } from "lucide-react";
 import { WarehouseWorkerShell } from "@/components/warehouse/WarehouseWorkerShell";
-import { PACKAGING, useHub, type HubOrder, type ReturnInspection } from "@/store/hub";
+import { PACKAGING } from "@/store/hub";
+import { availableOf, useHm } from "@/store/hm";
+import type { HmOrder } from "@/store/hmTypes";
 import { ROLES, type StaffMember } from "@/lib/staff";
+import { staffActor } from "@/lib/api/types";
+import {
+  startPicking,
+  scanPickLine,
+  recordPickWeight,
+  reportPickShortage,
+  completePicking,
+  startPacking,
+  scanPackItem,
+  createPackage,
+  assignItemToPackage,
+  togglePackageChecklist,
+  printPackageLabel,
+  sendBackPacking,
+  completePacking,
+  toggleQcChecklist,
+  passQc,
+  failQc,
+  holdQc,
+} from "@/lib/api/fulfilment";
+import { requestStockAdjustment, receiveGoods } from "@/lib/api/inventory";
+import { inspectReturn } from "@/lib/api/returns";
 import { cn } from "@/lib/cn";
 import { useGateStaff } from "./StaffGate";
-import { ActionMessage, BigButton, EmptyNote, Panel, StatusPill, fmtTime, useHubAction } from "./ui";
+import { ActionMessage, BigButton, EmptyNote, Panel, SmallButton, StatusPill, fmtTime, useHubAction } from "./ui";
 
 const SHELL_ROLE: Record<string, string> = {
   picker: "PICKER",
@@ -16,7 +39,7 @@ const SHELL_ROLE: Record<string, string> = {
   inventory_officer: "INVENTORY_OFFICER",
 };
 
-/** /warehouse/worker: one page, a different desk per warehouse role. */
+/** /warehouse/worker: unified worker desk for signed-in role. */
 export function WorkerDesk() {
   const gate = useGateStaff();
   if (!gate) return null;
@@ -53,22 +76,13 @@ export function WorkerDesk() {
   );
 }
 
-function useMyOrders(field: "picker" | "packer" | "qc", me: string, statuses: HubOrder["status"][]) {
-  const orders = useHub((s) => s.orders);
-  return useMemo(() => orders.filter((o) => o[field] === me && statuses.includes(o.status)), [orders, field, me, statuses]);
-}
-
-const PICK_STATUSES: HubOrder["status"][] = ["assigned", "picking"];
-const PACK_STATUSES: HubOrder["status"][] = ["picked"];
-const QC_STATUSES: HubOrder["status"][] = ["packed", "qc_hold"];
-
-function OrderHeader({ o }: { o: HubOrder }) {
+function OrderHeader({ o }: { o: HmOrder }) {
   return (
     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
       <div>
         <p className="font-mono text-sm font-black text-gray-900">{o.id}</p>
         <p className="text-xs text-gray-500">
-          {o.customerName} · {o.lines.length} lines · updated {fmtTime(o.updatedAt)}
+          {o.customerName} · {o.items.length} lines · slot {o.slot.slotLabel} · updated {fmtTime(o.updatedAt)}
         </p>
       </div>
       <StatusPill status={o.status} />
@@ -76,225 +90,538 @@ function OrderHeader({ o }: { o: HubOrder }) {
   );
 }
 
-/* ── Picker ── */
-function PickerDesk({ me }: { me: StaffMember }) {
-  const orders = useMyOrders("picker", me.employeeId, PICK_STATUSES);
-  const { msg, run } = useHubAction();
+type RunAsync = ReturnType<typeof useHubAction>["runAsync"];
+
+/* ═══════════════════════════ G4: PICKER ═══════════════════════════ */
+
+export function PickerDesk({ me, focusTaskId }: { me: StaffMember; focusTaskId?: string }) {
+  const pickingTasks = useHm((s) => s.pickingTasks);
+  const orders = useHm((s) => s.orders);
+  const selfClaim = useHm((s) => s.settings.allowWorkerSelfClaim);
+  const { msg, runAsync } = useHubAction();
+
+  // Strictly scoped to this picker (unless self-claim enabled in settings)
+  const myTasks = useMemo(
+    () =>
+      pickingTasks.filter((t) => {
+        if (focusTaskId && t.id !== focusTaskId && t.orderId !== focusTaskId) return false;
+        const owned = t.assignedTo === me.employeeId || (!t.assignedTo && selfClaim);
+        return owned;
+      }),
+    [pickingTasks, me.employeeId, selfClaim, focusTaskId]
+  );
+
+  // Explicit URL protection if focusTaskId belongs to another picker
+  const foreignFocus = useMemo(() => {
+    if (!focusTaskId) return false;
+    const t = pickingTasks.find((x) => x.id === focusTaskId || x.orderId === focusTaskId);
+    return t && t.assignedTo && t.assignedTo !== me.employeeId && !selfClaim;
+  }, [focusTaskId, pickingTasks, me.employeeId, selfClaim]);
+
+  if (foreignFocus) {
+    return (
+      <Panel title="Access denied" testId="pick-list">
+        <p className="text-sm font-bold text-rose-700" role="alert">Not assigned to you.</p>
+      </Panel>
+    );
+  }
+
   return (
-    <Panel title="My pick list" subtitle="Tick each line as you pick it. Report anything you can't find." testId="pick-list">
+    <Panel title="My pick list" subtitle="Start picking, scan each item barcode (sorted by bin), weigh loose items (±10%), or report shortages." testId="pick-list">
       <div className="mb-3"><ActionMessage msg={msg} /></div>
-      {orders.length === 0 ? <EmptyNote>No orders assigned to you right now.</EmptyNote> : (
-        <div className="space-y-4">{orders.map((o) => <PickCard key={o.id} o={o} run={run} />)}</div>
+      {myTasks.length === 0 ? <EmptyNote>No picking tasks assigned to you right now.</EmptyNote> : (
+        <div className="space-y-4">
+          {myTasks.map((task) => {
+            const o = orders.find((x) => x.id === task.orderId);
+            if (!o) return null;
+            return <PickCard key={task.id} o={o} taskStatus={task.status} completedBy={task.completedBy} me={me} runAsync={runAsync} />;
+          })}
+        </div>
       )}
     </Panel>
   );
 }
 
-type Run = ReturnType<typeof useHubAction>["run"];
-
-function PickCard({ o, run }: { o: HubOrder; run: Run }) {
-  const { togglePicked, reportShort, finishPicking } = useHub(
-    useShallow((s) => ({ togglePicked: s.togglePicked, reportShort: s.reportShort, finishPicking: s.finishPicking })),
-  );
+function PickCard({
+  o,
+  taskStatus,
+  completedBy,
+  me,
+  runAsync,
+}: {
+  o: HmOrder;
+  taskStatus: string;
+  completedBy?: string;
+  me: StaffMember;
+  runAsync: RunAsync;
+}) {
+  const actor = staffActor(me);
+  const exceptions = useHm((s) => s.exceptions);
+  const [barcodes, setBarcodes] = useState<Record<string, string>>({});
+  const [weights, setWeights] = useState<Record<string, string>>({});
   const [shortFor, setShortFor] = useState<string | null>(null);
-  const [shortQty, setShortQty] = useState("1");
-  const done = o.lines.every((l) => l.picked || l.short > 0);
+  const [foundQty, setFoundQty] = useState("0");
+  const [shortReason, setShortReason] = useState("Not at location");
+
+  const sortedLines = useMemo(
+    () => [...o.items].sort((a, b) => a.bin.localeCompare(b.bin)),
+    [o.items]
+  );
+  const readOnly = taskStatus === "completed" || taskStatus === "blocked";
+  const hasOpenShortage = exceptions.some((e) => e.orderId === o.id && e.status === "open");
+  const readyToFinish =
+    taskStatus === "in_progress" &&
+    !hasOpenShortage &&
+    sortedLines.every((l) => l.itemStatus === "cancelled" || (l.scannedAtPick && (!l.soldByWeight || Boolean(l.actualWeightGrams))));
 
   return (
     <article className="rounded-xl border border-gray-200 p-3" data-testid="pick-card">
       <OrderHeader o={o} />
-      <ul className="space-y-2">
-        {o.lines.map((l) => (
-          <li key={l.productId} className="rounded-xl bg-gray-50 p-2">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => run(() => togglePicked(o.id, l.productId))}
-                aria-pressed={l.picked}
-                className={cn(
-                  "flex min-h-12 flex-1 items-center gap-3 rounded-xl border px-3 text-left text-sm font-semibold transition",
-                  l.picked ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-gray-300 bg-white text-gray-900",
-                )}
-              >
-                <span className={cn("grid h-7 w-7 flex-shrink-0 place-items-center rounded-lg border-2", l.picked ? "border-emerald-600 bg-emerald-600 text-white" : "border-gray-400")}>
-                  {l.picked && <Check className="h-4 w-4" aria-hidden />}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate">{l.name}</span>
-                  <span className="block text-xs font-medium text-gray-500">
-                    Qty {l.qty}{l.short > 0 && <span className="font-bold text-rose-600"> · {l.short} short</span>}
-                  </span>
-                </span>
-              </button>
-              <BigButton tone="plain" onClick={() => { setShortFor(shortFor === l.productId ? null : l.productId); setShortQty("1"); }}>
-                Short
-              </BigButton>
-            </div>
-            {shortFor === l.productId && (
-              <div className="mt-2 flex items-center gap-2">
-                <label className="text-xs font-bold text-gray-700" htmlFor={`short-${o.id}-${l.productId}`}>Missing qty</label>
-                <input
-                  id={`short-${o.id}-${l.productId}`}
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={l.qty}
-                  value={shortQty}
-                  onChange={(e) => setShortQty(e.target.value)}
-                  className="h-12 w-20 rounded-xl border border-gray-300 px-3 text-sm"
-                />
-                <BigButton tone="warn" onClick={() => run(() => reportShort(o.id, l.productId, Number(shortQty)), "Short pick reported.") && setShortFor(null)}>
-                  Report short
-                </BigButton>
+
+      {taskStatus === "assigned" && (
+        <div className="mb-3">
+          <BigButton className="w-full" onClick={() => runAsync(() => startPicking(actor, o.id), `Started picking ${o.id}.`)}>
+            <ScanLine className="h-4 w-4" aria-hidden /> Start Picking
+          </BigButton>
+        </div>
+      )}
+
+      {taskStatus === "completed" && (
+        <p className="mb-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800">
+          Completed by {completedBy ?? me.name} (read-only)
+        </p>
+      )}
+      {taskStatus === "blocked" && (
+        <p className="mb-2 rounded-lg bg-rose-50 px-3 py-2 text-xs font-bold text-rose-800">
+          Blocked by shortage exception — Warehouse Manager must resolve before packing.
+        </p>
+      )}
+
+      <ul className="space-y-2.5">
+        {sortedLines.map((l) => {
+          const cancelled = l.itemStatus === "cancelled";
+          return (
+            <li key={l.lineId} className={cn("rounded-xl border p-2.5 text-xs", l.scannedAtPick ? "border-emerald-300 bg-emerald-50/40" : "border-gray-200 bg-gray-50")}>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="flex items-start gap-2.5">
+                  {l.image && <img src={l.image} alt={l.name} className="h-10 w-10 rounded-lg object-cover border border-gray-200" />}
+                  <div>
+                    <p className="font-bold text-gray-900 text-sm">{l.name}</p>
+                    <p className="text-gray-600">
+                      Bin <strong className="font-mono text-gray-900">{l.bin}</strong> · SKU <span className="font-mono">{l.sku}</span> · Barcode <span className="font-mono font-bold text-[#087A4A]">{l.barcode}</span>
+                    </p>
+                    <p className="text-gray-500">
+                      Req qty: <strong>{l.qtyOrdered}</strong>
+                      {l.batchNo && <> · Batch {l.batchNo}</>}
+                      {l.expiryDate && <> (Exp {l.expiryDate})</>}
+                      {l.handling.length > 0 && <> · Handling: {l.handling.join(", ")}</>}
+                      {l.soldByWeight && l.estimatedWeightGrams && <> · Est weight: {l.estimatedWeightGrams}g (±10%)</>}
+                      {l.actualWeightGrams && <strong className="ml-1 text-emerald-700">· Actual: {l.actualWeightGrams}g</strong>}
+                      {l.shortQty > 0 && <strong className="ml-1 text-rose-700">· Short: {l.shortQty} ({l.shortReason})</strong>}
+                    </p>
+                  </div>
+                </div>
+                {cancelled && <span className="rounded-full bg-gray-200 px-2 py-0.5 font-bold text-gray-700">Cancelled</span>}
               </div>
-            )}
-          </li>
-        ))}
+
+              {!readOnly && !cancelled && taskStatus === "in_progress" && (
+                <div className="mt-2 space-y-2 border-t border-gray-200 pt-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      aria-label={`Scan barcode for ${l.name}`}
+                      value={barcodes[l.lineId] ?? ""}
+                      onChange={(e) => setBarcodes({ ...barcodes, [l.lineId]: e.target.value })}
+                      placeholder={`Enter/scan barcode (${l.barcode})`}
+                      className="h-9 flex-1 rounded-lg border border-gray-300 bg-white px-2 font-mono text-xs"
+                    />
+                    <SmallButton onClick={() => runAsync(() => scanPickLine(actor, o.id, l.lineId, barcodes[l.lineId] ?? l.barcode), `Scanned ${l.name}.`)}>
+                      {l.scannedAtPick ? "Re-verify Scan" : "Scan Barcode"}
+                    </SmallButton>
+                    <SmallButton tone="plain" onClick={() => { setShortFor(shortFor === l.lineId ? null : l.lineId); setFoundQty("0"); }}>
+                      Report shortage
+                    </SmallButton>
+                  </div>
+
+                  {l.soldByWeight && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Scale className="h-3.5 w-3.5 text-gray-500" />
+                      <input
+                        aria-label={`Actual grams for ${l.name}`}
+                        type="number"
+                        value={weights[l.lineId] ?? String(l.actualWeightGrams ?? l.estimatedWeightGrams ?? "")}
+                        onChange={(e) => setWeights({ ...weights, [l.lineId]: e.target.value })}
+                        placeholder="Actual grams"
+                        className="h-9 w-36 rounded-lg border border-gray-300 bg-white px-2 font-mono text-xs"
+                      />
+                      <SmallButton tone="plain" onClick={() => runAsync(() => recordPickWeight(actor, o.id, l.lineId, Number(weights[l.lineId] ?? l.estimatedWeightGrams)))}>
+                        Save Weight (g)
+                      </SmallButton>
+                    </div>
+                  )}
+
+                  {shortFor === l.lineId && (
+                    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2">
+                      <label className="text-xs font-bold">
+                        Found qty
+                        <input
+                          type="number"
+                          min={0}
+                          max={l.qtyOrdered - 1}
+                          value={foundQty}
+                          onChange={(e) => setFoundQty(e.target.value)}
+                          className="ml-1 h-8 w-16 rounded border border-gray-300 bg-white px-2"
+                        />
+                      </label>
+                      <select value={shortReason} onChange={(e) => setShortReason(e.target.value)} className="h-8 rounded border border-gray-300 bg-white px-2 text-xs">
+                        <option value="Not at location">Not at location</option>
+                        <option value="Damaged">Damaged</option>
+                        <option value="Expired">Expired</option>
+                        <option value="Other">Other</option>
+                      </select>
+                      <SmallButton tone="danger" onClick={() => runAsync(() => reportPickShortage(actor, o.id, l.lineId, Number(foundQty), shortReason)).then((ok) => { if (ok) setShortFor(null); })}>
+                        Submit Shortage Exception
+                      </SmallButton>
+                    </div>
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
       </ul>
-      <div className="mt-3 space-y-2">
-        <BigButton className="w-full" disabled={!done} onClick={() => run(() => finishPicking(o.id), "Picking finished. Sent to packing.")}>
-          <ScanLine className="h-4 w-4" aria-hidden /> Finish picking
-        </BigButton>
-      </div>
+
+      {!readOnly && (
+        <div className="mt-3">
+          <BigButton
+            className="w-full"
+            disabled={!readyToFinish}
+            onClick={() => runAsync(() => completePicking(actor, o.id), `Picking completed for ${o.id}. Moved to packing queue.`)}
+          >
+            <ScanLine className="h-4 w-4" aria-hidden /> Complete Picking
+          </BigButton>
+        </div>
+      )}
     </article>
   );
 }
 
-/* ── Packer ── */
-function PackerDesk({ me }: { me: StaffMember }) {
-  const orders = useMyOrders("packer", me.employeeId, PACK_STATUSES);
-  const { msg, run } = useHubAction();
+/* ═══════════════════════════ G5: PACKER ═══════════════════════════ */
+
+export function PackerDesk({ me, focusTaskId }: { me: StaffMember; focusTaskId?: string }) {
+  const packingTasks = useHm((s) => s.packingTasks);
+  const orders = useHm((s) => s.orders);
+  const selfClaim = useHm((s) => s.settings.allowWorkerSelfClaim);
+  const { msg, runAsync } = useHubAction();
+
+  const myTasks = useMemo(
+    () =>
+      packingTasks.filter((t) => {
+        if (focusTaskId && t.id !== focusTaskId && t.orderId !== focusTaskId) return false;
+        return t.assignedTo === me.employeeId || (!t.assignedTo && selfClaim);
+      }),
+    [packingTasks, me.employeeId, selfClaim, focusTaskId]
+  );
+
   return (
-    <Panel title="My packing queue" subtitle="Check each item, choose the packaging, then finish." testId="pack-queue">
+    <Panel title="My packing queue" subtitle="Verify each picked item by barcode scan, create packages (-P1, -P2…), tick domain checklists, print labels & complete packing." testId="pack-queue">
       <div className="mb-3"><ActionMessage msg={msg} /></div>
-      {orders.length === 0 ? <EmptyNote>No picked orders waiting for you.</EmptyNote> : (
-        <div className="space-y-4">{orders.map((o) => <PackCard key={o.id} o={o} run={run} />)}</div>
+      {myTasks.length === 0 ? <EmptyNote>No picked orders waiting for packing.</EmptyNote> : (
+        <div className="space-y-4">
+          {myTasks.map((t) => {
+            const o = orders.find((x) => x.id === t.orderId);
+            if (!o) return null;
+            return <PackCard key={t.id} o={o} taskStatus={t.status} completedBy={t.completedBy} me={me} runAsync={runAsync} />;
+          })}
+        </div>
       )}
     </Panel>
   );
 }
 
-function PackCard({ o, run }: { o: HubOrder; run: Run }) {
-  const { togglePackChecked, finishPacking } = useHub(useShallow((s) => ({ togglePackChecked: s.togglePackChecked, finishPacking: s.finishPacking })));
-  const [pkg, setPkg] = useState<string>("");
-  const allChecked = o.lines.every((l) => l.packChecked || l.short >= l.qty);
+function PackCard({
+  o,
+  taskStatus,
+  completedBy,
+  me,
+  runAsync,
+}: {
+  o: HmOrder;
+  taskStatus: string;
+  completedBy?: string;
+  me: StaffMember;
+  runAsync: RunAsync;
+}) {
+  const actor = staffActor(me);
+  const packages = useHm((s) => s.packages).filter((p) => p.orderId === o.id);
+  const [scanInput, setScanInput] = useState("");
+  const [pkgType, setPkgType] = useState<(typeof PACKAGING)[number]>("Box M");
+  const [pkgWeight, setPkgWeight] = useState("1.0");
+  const [sendBackOpen, setSendBackOpen] = useState(false);
+  const [sendBackReason, setSendBackReason] = useState("Missing or damaged unit found at packing station");
+  const [previewLabelPkgId, setPreviewLabelPkgId] = useState<string | null>(null);
+
+  const readOnly = taskStatus === "completed" || taskStatus === "sent_back";
+  const expectedLines = o.items.filter((l) => l.itemStatus !== "cancelled" && l.pickedQty > 0);
+  const allScanned = expectedLines.every((l) => l.scannedAtPackQty >= l.pickedQty);
+  const allAssigned = packages.length > 0 && expectedLines.every((l) => Boolean(l.packageId && packages.some((p) => p.id === l.packageId)));
+  const allChecklist = packages.length > 0 && packages.every((p) => p.checklist.every((c) => c.checked));
+  const allPrinted = packages.length > 0 && packages.every((p) => p.labelPrinted);
+  const canComplete = taskStatus === "in_progress" && allScanned && allAssigned && allChecklist && allPrinted;
+
   return (
-    <article className="rounded-xl border border-gray-200 p-3" data-testid="pack-card">
+    <article className="rounded-xl border border-gray-200 p-3 space-y-3" data-testid="pack-card">
       <OrderHeader o={o} />
-      <ul className="space-y-2">
-        {o.lines.filter((l) => l.short < l.qty).map((l) => (
-          <li key={l.productId}>
-            <button
-              type="button"
-              aria-pressed={l.packChecked}
-              onClick={() => run(() => togglePackChecked(o.id, l.productId))}
-              className={cn(
-                "flex min-h-12 w-full items-center gap-3 rounded-xl border px-3 text-left text-sm font-semibold",
-                l.packChecked ? "border-emerald-300 bg-emerald-50" : "border-gray-300 bg-white",
-              )}
-            >
-              <span className={cn("grid h-7 w-7 place-items-center rounded-lg border-2", l.packChecked ? "border-emerald-600 bg-emerald-600 text-white" : "border-gray-400")}>
-                {l.packChecked && <Check className="h-4 w-4" aria-hidden />}
-              </span>
-              <span className="flex-1 truncate">{l.name}</span>
-              <span className="text-xs text-gray-500">× {l.qty - l.short}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <fieldset className="mt-3">
-        <legend className="mb-1 text-xs font-bold text-gray-700">Packaging</legend>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {PACKAGING.map((p) => (
-            <button
-              key={p}
-              type="button"
-              aria-pressed={pkg === p}
-              onClick={() => setPkg(p)}
-              className={cn("min-h-12 rounded-xl border px-2 text-sm font-semibold", pkg === p ? "border-[#087A4A] bg-[#EAF7EF] text-[#033129]" : "border-gray-300 bg-white")}
-            >
-              {p}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-      <div className="mt-3 space-y-2">
-        <BigButton className="w-full" disabled={!allChecked || !pkg} onClick={() => run(() => finishPacking(o.id, pkg), "Packed. Sent to QC.")}>
-          <PackageCheck className="h-4 w-4" aria-hidden /> Finish packing
+
+      {taskStatus === "assigned" || taskStatus === "unassigned" ? (
+        <BigButton className="w-full" onClick={() => runAsync(() => startPacking(actor, o.id), `Started packing ${o.id}.`)}>
+          Start Packing
         </BigButton>
+      ) : null}
+
+      {taskStatus === "completed" && (
+        <p className="rounded-lg bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800">
+          Packed by {completedBy ?? me.name} (read-only) · {packages.length} package(s)
+        </p>
+      )}
+
+      {/* 1. Scan verification */}
+      <div className="space-y-2">
+        <h4 className="text-xs font-black uppercase tracking-wider text-gray-500">1. Item Scan Verification</h4>
+        {!readOnly && taskStatus === "in_progress" && (
+          <div className="flex gap-2">
+            <input
+              aria-label={`Pack scan barcode for ${o.id}`}
+              value={scanInput}
+              onChange={(e) => setScanInput(e.target.value)}
+              placeholder="Scan/type item barcode…"
+              className="h-9 flex-1 rounded-lg border border-gray-300 px-2 font-mono text-xs"
+            />
+            <SmallButton onClick={() => runAsync(() => scanPackItem(actor, o.id, scanInput)).then((ok) => { if (ok) setScanInput(""); })}>
+              Verify Scan
+            </SmallButton>
+          </div>
+        )}
+        <ul className="space-y-1.5 text-xs">
+          {expectedLines.map((l) => (
+            <li key={l.lineId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-gray-50 px-2.5 py-2">
+              <span>
+                <strong>{l.name}</strong> · <span className="font-mono text-gray-500">{l.barcode}</span>
+                {l.packageId && <span className="ml-2 rounded bg-indigo-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-indigo-800">{l.packageId}</span>}
+              </span>
+              <div className="flex items-center gap-2">
+                <span className={cn("font-mono font-bold", l.scannedAtPackQty >= l.pickedQty ? "text-emerald-700" : "text-amber-700")}>
+                  Scanned {l.scannedAtPackQty}/{l.pickedQty}
+                </span>
+                {!readOnly && taskStatus === "in_progress" && l.scannedAtPackQty < l.pickedQty && (
+                  <SmallButton tone="plain" onClick={() => runAsync(() => scanPackItem(actor, o.id, l.barcode))}>
+                    Scan 1
+                  </SmallButton>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
       </div>
+
+      {/* 2. Packages & checklists */}
+      {taskStatus === "in_progress" && (
+        <div className="space-y-2 border-t border-gray-200 pt-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className="text-xs font-black uppercase tracking-wider text-gray-500">2. Packages ({packages.length})</h4>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <select value={pkgType} onChange={(e) => setPkgType(e.target.value as (typeof PACKAGING)[number])} className="h-8 rounded-lg border border-gray-300 px-2 text-xs">
+                {PACKAGING.map((p) => <option key={p} value={p}>{p}</option>)}
+              </select>
+              <input value={pkgWeight} onChange={(e) => setPkgWeight(e.target.value)} type="number" step="0.1" min="0.1" className="h-8 w-16 rounded-lg border border-gray-300 px-2 text-xs" aria-label="Package weight kg" />
+              <SmallButton onClick={() => runAsync(() => createPackage(actor, o.id, pkgType, Number(pkgWeight)), "Package created.")}>
+                <Plus className="h-3.5 w-3.5" /> Create Package
+              </SmallButton>
+            </div>
+          </div>
+
+          {packages.map((pkg, idx) => (
+            <div key={pkg.id} className="space-y-2 rounded-xl border border-gray-200 bg-gray-50/70 p-2.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono font-black text-gray-900">{pkg.id} ({pkg.packagingType} · {pkg.weightKg} kg)</span>
+                <SmallButton
+                  tone={pkg.labelPrinted ? "plain" : "primary"}
+                  onClick={() => {
+                    setPreviewLabelPkgId(pkg.id);
+                    void runAsync(() => printPackageLabel(actor, o.id, pkg.id), `Label printed for ${pkg.id}.`);
+                  }}
+                >
+                  <Printer className="h-3.5 w-3.5" /> {pkg.labelPrinted ? "Label Printed ✓" : "Print Label"}
+                </SmallButton>
+              </div>
+
+              {/* Assign items to this package */}
+              <div className="flex flex-wrap gap-1.5">
+                {expectedLines.map((l) => {
+                  const inThis = pkg.itemLineIds.includes(l.lineId);
+                  return (
+                    <button
+                      key={l.lineId}
+                      type="button"
+                      onClick={() => runAsync(() => assignItemToPackage(actor, o.id, pkg.id, l.lineId))}
+                      className={cn("rounded-lg border px-2 py-1 text-[11px] font-semibold", inThis ? "border-[#087A4A] bg-[#EAF7EF] text-[#033129]" : "border-gray-300 bg-white text-gray-700")}
+                    >
+                      {inThis ? "✓ " : "+ "}{l.name}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Domain Checklist */}
+              <div className="space-y-1 pt-1">
+                {pkg.checklist.map((chk) => (
+                  <label key={chk.id} className="flex cursor-pointer items-center gap-2 text-xs">
+                    <input
+                      type="checkbox"
+                      checked={chk.checked}
+                      onChange={() => void runAsync(() => togglePackageChecklist(actor, o.id, pkg.id, chk.id))}
+                    />
+                    <span>{chk.label}</span>
+                  </label>
+                ))}
+              </div>
+
+              {previewLabelPkgId === pkg.id && (
+                <div className="rounded-lg border border-dashed border-gray-400 bg-white p-2.5 text-[11px] font-mono">
+                  <p className="font-bold">HYPERMART SHIPPING LABEL — {pkg.id}</p>
+                  <p>Order: {o.id} · Package {idx + 1} of {packages.length}</p>
+                  <p>PIN: {o.address.pincode} ({o.address.area}) · Slot: {o.slot.slotLabel}</p>
+                  <p>Handling: {o.items.flatMap((x) => x.handling).filter((v, i, a) => a.indexOf(v) === i).join(", ") || "Standard"}{o.paymentMethod === "cod" ? " · [COD]" : " · [PREPAID]"}</p>
+                </div>
+              )}
+            </div>
+          ))}
+
+          <div className="flex flex-wrap gap-2 pt-1">
+            <BigButton className="flex-1" disabled={!canComplete} onClick={() => runAsync(() => completePacking(actor, o.id), `Packing completed for ${o.id}. Sent to QC.`)}>
+              <PackageCheck className="h-4 w-4" aria-hidden /> Complete Packing
+            </BigButton>
+            <SmallButton tone="danger" onClick={() => setSendBackOpen(!sendBackOpen)}>
+              <RotateCcw className="h-3.5 w-3.5" /> Send Back
+            </SmallButton>
+          </div>
+
+          {sendBackOpen && (
+            <div className="flex gap-2">
+              <input value={sendBackReason} onChange={(e) => setSendBackReason(e.target.value)} className="h-9 flex-1 rounded-lg border border-gray-300 px-2 text-xs" />
+              <SmallButton tone="danger" onClick={() => runAsync(() => sendBackPacking(actor, o.id, sendBackReason)).then((ok) => { if (ok) setSendBackOpen(false); })}>
+                Confirm Send Back
+              </SmallButton>
+            </div>
+          )}
+        </div>
+      )}
     </article>
   );
 }
 
-/* ── Quality checker ── */
-function QcDesk({ me }: { me: StaffMember }) {
-  const orders = useMyOrders("qc", me.employeeId, QC_STATUSES);
-  const { msg, run } = useHubAction();
+/* ═══════════════════════════ G6: QUALITY CHECKER ═══════════════════════════ */
+
+export function QcDesk({ me, focusTaskId }: { me: StaffMember; focusTaskId?: string }) {
+  const qcTasks = useHm((s) => s.qcTasks);
+  const orders = useHm((s) => s.orders);
+  const selfClaim = useHm((s) => s.settings.allowWorkerSelfClaim);
+  const { msg, runAsync } = useHubAction();
+
+  const myTasks = useMemo(
+    () =>
+      qcTasks.filter((t) => {
+        if (focusTaskId && t.id !== focusTaskId && t.orderId !== focusTaskId) return false;
+        if (t.status === "passed") return false;
+        return t.assignedTo === me.employeeId || !t.assignedTo || selfClaim;
+      }),
+    [qcTasks, me.employeeId, selfClaim, focusTaskId]
+  );
+
   return (
     <>
-      <Panel title="My inspection queue" subtitle="Pass, fail or hold each packed order. Fail and hold need a reason." testId="qc-queue">
+      <Panel title="My QC Inspection Queue" subtitle="Complete domain inspection checklists. Failed/Hold orders block dispatch and return for Manager resolution." testId="qc-queue">
         <div className="mb-3"><ActionMessage msg={msg} /></div>
-        {orders.length === 0 ? <EmptyNote>No packed orders waiting for you.</EmptyNote> : (
-          <div className="space-y-4">{orders.map((o) => <QcCard key={o.id} o={o} run={run} />)}</div>
+        {myTasks.length === 0 ? <EmptyNote>No packed orders waiting for QC inspection.</EmptyNote> : (
+          <div className="space-y-4">
+            {myTasks.map((t) => {
+              const o = orders.find((x) => x.id === t.orderId);
+              if (!o) return null;
+              return <QcCard key={t.id} o={o} qc={t} me={me} runAsync={runAsync} />;
+            })}
+          </div>
         )}
       </Panel>
-      <ReturnInspectionForm />
-      <p className="text-center text-xs text-gray-500">
-        More quality tools: <Link className="font-bold underline" to="/warehouse/quality">Quality overview</Link>
-      </p>
+      <ReturnInspectionPanel me={me} />
     </>
   );
 }
 
-function QcCard({ o, run }: { o: HubOrder; run: Run }) {
-  const qcDecision = useHub((s) => s.qcDecision);
-  const [reason, setReason] = useState(o.qcReason ?? "");
+function QcCard({
+  o,
+  qc,
+  me,
+  runAsync,
+}: {
+  o: HmOrder;
+  qc: ReturnType<typeof useHm.getState>["qcTasks"][number];
+  me: StaffMember;
+  runAsync: RunAsync;
+}) {
+  const actor = staffActor(me);
+  const packages = useHm((s) => s.packages).filter((p) => p.orderId === o.id);
+  const [reason, setReason] = useState(qc.reason ?? "");
+  const allChecked = qc.checklist.every((c) => c.checked);
+
   return (
-    <article className="rounded-xl border border-gray-200 p-3" data-testid="qc-card">
+    <article className="rounded-xl border border-gray-200 p-3 space-y-2.5" data-testid="qc-card">
       <OrderHeader o={o} />
-      <p className="mb-2 text-xs text-gray-600">Packaging: <strong>{o.packaging}</strong> · {o.lines.map((l) => `${l.name} × ${l.qty - l.short}`).join(", ")}</p>
-      <label className="block text-xs font-bold text-gray-700" htmlFor={`qc-${o.id}`}>Reason (needed to fail or hold)</label>
-      <textarea id={`qc-${o.id}`} value={reason} onChange={(e) => setReason(e.target.value)} rows={2} className="mt-1 w-full rounded-xl border border-gray-300 p-2 text-sm" />
-      <div className="mt-2 grid grid-cols-3 gap-2">
-        <BigButton onClick={() => run(() => qcDecision(o.id, "pass", reason), "QC passed.")}>Pass</BigButton>
-        <BigButton tone="warn" onClick={() => run(() => qcDecision(o.id, "hold", reason), "Put on hold.")}>Hold</BigButton>
-        <BigButton tone="danger" onClick={() => run(() => qcDecision(o.id, "fail", reason), "QC failed. Manager will reassign.")}>Fail</BigButton>
+      {qc.linkedPriorQcId && (
+        <p className="rounded bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-900">
+          Re-inspection linked to prior QC {qc.linkedPriorQcId}
+        </p>
+      )}
+      <p className="text-xs text-gray-600">
+        Packages: <strong>{packages.map((p) => p.id).join(", ") || "1 package"}</strong> · {o.items.map((l) => `${l.name} × ${l.pickedQty}`).join(", ")}
+      </p>
+      <div className="space-y-1 rounded-lg bg-gray-50 p-2">
+        {qc.checklist.map((chk) => (
+          <label key={chk.id} className="flex cursor-pointer items-center gap-2 text-xs">
+            <input type="checkbox" checked={chk.checked} onChange={() => void runAsync(() => toggleQcChecklist(actor, qc.id, chk.id))} />
+            <span>{chk.label}</span>
+          </label>
+        ))}
+      </div>
+      <label className="block text-xs font-bold text-gray-700" htmlFor={`qc-${qc.id}`}>Reason (required for Fail or Hold)</label>
+      <textarea id={`qc-${qc.id}`} value={reason} onChange={(e) => setReason(e.target.value)} rows={2} className="w-full rounded-xl border border-gray-300 p-2 text-sm" />
+      <div className="grid grid-cols-3 gap-2">
+        <BigButton disabled={!allChecked} onClick={() => runAsync(() => passQc(actor, qc.id), `QC passed for ${o.id}. Ready for dispatch.`)}>Pass</BigButton>
+        <BigButton tone="warn" onClick={() => runAsync(() => holdQc(actor, qc.id, reason), `QC hold placed on ${o.id}.`)}>Hold</BigButton>
+        <BigButton tone="danger" onClick={() => runAsync(() => failQc(actor, qc.id, reason), `QC failed for ${o.id}. Dispatch blocked.`)}>Fail</BigButton>
       </div>
     </article>
   );
 }
 
-function ReturnInspectionForm() {
-  const inspectReturn = useHub((s) => s.inspectReturn);
-  const recent = useHub((s) => s.returnInspections);
-  const { msg, run } = useHubAction();
-  const [orderId, setOrderId] = useState("");
-  const [result, setResult] = useState<ReturnInspection["result"]>("restock");
-  const [reason, setReason] = useState("");
+function ReturnInspectionPanel({ me }: { me: StaffMember }) {
+  const actor = staffActor(me);
+  const returns = useHm((s) => s.returns);
+  const pendingReturns = useMemo(() => returns.filter((r) => r.status === "handed_to_warehouse"), [returns]);
+  const { msg, runAsync } = useHubAction();
+
   return (
-    <Panel title="Inspect a returned item">
-      <form
-        className="grid gap-2 sm:grid-cols-[1fr_auto]"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (run(() => inspectReturn(orderId, result, reason), "Return inspection saved.")) { setOrderId(""); setReason(""); }
-        }}
-      >
-        <input value={orderId} onChange={(e) => setOrderId(e.target.value)} placeholder="Order or return ID" className="h-12 rounded-xl border border-gray-300 px-3 text-sm" />
-        <select value={result} onChange={(e) => setResult(e.target.value as ReturnInspection["result"])} className="h-12 rounded-xl border border-gray-300 px-3 text-sm">
-          <option value="restock">Restock</option>
-          <option value="refurbish">Refurbish</option>
-          <option value="damaged">Damaged</option>
-        </select>
-        <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason" className="h-12 rounded-xl border border-gray-300 px-3 text-sm sm:col-span-2" />
-        <BigButton type="submit" className="sm:col-span-2">Save inspection</BigButton>
-      </form>
-      <div className="mt-2"><ActionMessage msg={msg} /></div>
-      {recent.length > 0 && (
-        <ul className="mt-3 divide-y divide-gray-100 text-xs">
-          {recent.slice(0, 5).map((r) => (
-            <li key={r.id} className="py-1.5"><strong>{r.orderId}</strong> · {r.result} · {r.reason} · {fmtTime(r.at)}</li>
+    <Panel title="Returned Item QC Inspection" subtitle="Returns handed back by delivery partners await inspection (restock / refurbish / damaged).">
+      <div className="mb-2"><ActionMessage msg={msg} /></div>
+      {pendingReturns.length === 0 ? <EmptyNote>No returned parcels waiting inspection.</EmptyNote> : (
+        <ul className="space-y-2 text-xs">
+          {pendingReturns.map((r) => (
+            <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200 p-2.5">
+              <span><strong className="font-mono">{r.id}</strong> · Order {r.orderId} · Reason: {r.reason} · ₹{r.amount}</span>
+              <div className="flex gap-1.5">
+                <SmallButton onClick={() => runAsync(() => inspectReturn(actor, r.id, "restock"), `${r.id} accepted & restocked.`)}>Accept &amp; Restock</SmallButton>
+                <SmallButton tone="warn" onClick={() => runAsync(() => inspectReturn(actor, r.id, "refurbish"), `${r.id} marked refurbish.`)}>Refurbish</SmallButton>
+                <SmallButton tone="danger" onClick={() => runAsync(() => inspectReturn(actor, r.id, "damaged"), `${r.id} marked damaged.`)}>Damaged</SmallButton>
+              </div>
+            </li>
           ))}
         </ul>
       )}
@@ -302,82 +629,76 @@ function ReturnInspectionForm() {
   );
 }
 
-/* ── Inventory officer ── */
-function InventoryDesk({ me }: { me: StaffMember }) {
-  const { stock, adjustments, recordAdjustment, recordStockTake } = useHub(
-    useShallow((s) => ({ stock: s.stock, adjustments: s.adjustments, recordAdjustment: s.recordAdjustment, recordStockTake: s.recordStockTake })),
-  );
-  const adj = useHubAction();
-  const take = useHubAction();
-  const [sku, setSku] = useState("");
+/* ═══════════════════════════ G7: INVENTORY OFFICER ═══════════════════════════ */
+
+export function InventoryDesk({ me }: { me: StaffMember }) {
+  const actor = staffActor(me);
+  const stock = useHm((s) => s.stock);
+  const adjustments = useHm((s) => s.stockAdjustments);
+  const { msg, runAsync } = useHubAction();
+  const [selectedKey, setSelectedKey] = useState("");
   const [delta, setDelta] = useState("");
   const [reason, setReason] = useState("");
-  const [counts, setCounts] = useState<Record<string, string>>({});
-  const mine = useMemo(() => adjustments.filter((a) => a.by === me.employeeId).slice(0, 8), [adjustments, me.employeeId]);
+  const [receiveQty, setReceiveQty] = useState("10");
+  const [receiveBatch, setReceiveBatch] = useState("");
+  const cbeRows = useMemo(() => stock.filter((r) => r.warehouseId === "wh-cbe-01").slice(0, 35), [stock]);
 
   return (
-    <>
-      <Panel title="Stock desk" subtitle="Current stock at this warehouse." testId="stock-desk"
+    <div className="space-y-4">
+      <Panel title="Live Warehouse Inventory (wh-cbe-01)" subtitle="Available = On-hand − Reserved − Picked − Packed − Damaged" testId="stock-desk"
         right={<Link to="/warehouse/inventory" className="text-xs font-bold text-[#087A4A] underline">Full inventory</Link>}>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs text-gray-500"><tr><th className="py-1">Item</th><th>Bin</th><th className="text-right">Qty</th><th className="text-right">Counted</th></tr></thead>
+          <table className="w-full text-left text-xs">
+            <thead className="text-gray-500"><tr><th className="py-1">SKU / Product</th><th>Bin</th><th className="text-right">On hand</th><th className="text-right">Reserved</th><th className="text-right">Picked</th><th className="text-right">Packed</th><th className="text-right">Available</th></tr></thead>
             <tbody className="divide-y divide-gray-100">
-              {stock.map((s) => (
-                <tr key={s.sku}>
-                  <td className="py-1.5 pr-2"><span className="block font-semibold">{s.name}</span><span className="font-mono text-[11px] text-gray-500">{s.sku}</span></td>
-                  <td className="font-mono text-xs">{s.bin}</td>
-                  <td className="text-right font-bold">{s.qty}</td>
-                  <td className="text-right">
-                    <input aria-label={`Counted ${s.name}`} inputMode="numeric" value={counts[s.sku] ?? ""} onChange={(e) => setCounts({ ...counts, [s.sku]: e.target.value.replace(/\D/g, "") })} className="h-10 w-20 rounded-lg border border-gray-300 px-2 text-right" />
-                  </td>
-                </tr>
-              ))}
+              {cbeRows.map((s) => {
+                const avail = availableOf(s);
+                return (
+                  <tr key={`${s.sku}-${s.warehouseId}`}>
+                    <td className="py-1.5 pr-2"><span className="block font-semibold">{s.name}</span><span className="font-mono text-[10px] text-gray-500">{s.barcode}</span></td>
+                    <td className="font-mono">{s.bin}</td>
+                    <td className="text-right">{s.onHand}</td>
+                    <td className="text-right text-amber-700 font-semibold">{s.reserved}</td>
+                    <td className="text-right text-sky-700">{s.picked}</td>
+                    <td className="text-right text-violet-700">{s.packed}</td>
+                    <td className={cn("text-right font-bold", avail <= s.reorderLevel ? "text-rose-700" : "text-emerald-700")}>{avail}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
-        <div className="mt-3 space-y-2">
-          <BigButton
-            className="w-full"
-            onClick={() => {
-              const list = Object.entries(counts).filter(([, v]) => v !== "").map(([k, v]) => ({ sku: k, counted: Number(v) }));
-              if (take.run(() => recordStockTake(list), `Stock take saved (${list.length} items).`)) setCounts({});
-            }}
-          >
-            Save stock take
-          </BigButton>
-          <ActionMessage msg={take.msg} />
-        </div>
       </Panel>
 
-      <Panel title="Record a stock adjustment" subtitle="The warehouse manager approves it before stock changes.">
-        <form
-          className="grid gap-2 sm:grid-cols-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (adj.run(() => recordAdjustment(sku, Number(delta), reason), "Adjustment sent for approval.")) { setDelta(""); setReason(""); }
-          }}
-        >
-          <select value={sku} onChange={(e) => setSku(e.target.value)} className="h-12 rounded-xl border border-gray-300 px-3 text-sm sm:col-span-2" aria-label="Stock item">
-            <option value="">Choose an item…</option>
-            {stock.map((s) => <option key={s.sku} value={s.sku}>{s.name} ({s.qty})</option>)}
+      <Panel title="Goods Receiving & Adjustment Request" subtitle="Receiving adds to On-hand immediately; adjustments require Warehouse Manager approval.">
+        <div className="mb-2"><ActionMessage msg={msg} /></div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <select value={selectedKey} onChange={(e) => setSelectedKey(e.target.value)} className="h-10 rounded-xl border border-gray-300 px-3 text-xs sm:col-span-2" aria-label="Choose SKU">
+            <option value="">Choose SKU…</option>
+            {cbeRows.map((s) => <option key={s.sku} value={s.sku}>{s.name} (Avail: {availableOf(s)})</option>)}
           </select>
-          <input value={delta} onChange={(e) => setDelta(e.target.value)} inputMode="numeric" placeholder="Change, e.g. -3 or 10" aria-label="Quantity change" className="h-12 rounded-xl border border-gray-300 px-3 text-sm" />
-          <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason (damaged, found, expired…)" aria-label="Reason" className="h-12 rounded-xl border border-gray-300 px-3 text-sm" />
-          <BigButton type="submit" className="sm:col-span-2">Record adjustment</BigButton>
-        </form>
-        <div className="mt-2"><ActionMessage msg={adj.msg} /></div>
-        {mine.length > 0 && (
+          <div className="flex gap-2">
+            <input value={receiveQty} onChange={(e) => setReceiveQty(e.target.value)} type="number" min="1" className="h-10 w-20 rounded-lg border border-gray-300 px-2 text-xs" />
+            <input value={receiveBatch} onChange={(e) => setReceiveBatch(e.target.value)} placeholder="Batch (optional)" className="h-10 flex-1 rounded-lg border border-gray-300 px-2 text-xs" />
+            <SmallButton onClick={() => runAsync(() => receiveGoods(actor, selectedKey, "wh-cbe-01", Number(receiveQty), receiveBatch || undefined), "Goods received.")}>Receive</SmallButton>
+          </div>
+          <div className="flex gap-2">
+            <input value={delta} onChange={(e) => setDelta(e.target.value)} placeholder="Delta (-2 or +5)" className="h-10 w-24 rounded-lg border border-gray-300 px-2 text-xs" />
+            <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason…" className="h-10 flex-1 rounded-lg border border-gray-300 px-2 text-xs" />
+            <SmallButton tone="warn" onClick={() => runAsync(() => requestStockAdjustment(actor, selectedKey, "wh-cbe-01", Number(delta), reason), "Adjustment requested.")}>Request Adj</SmallButton>
+          </div>
+        </div>
+        {adjustments.length > 0 && (
           <ul className="mt-3 divide-y divide-gray-100 text-xs">
-            {mine.map((a) => (
+            {adjustments.slice(0, 8).map((a) => (
               <li key={a.id} className="flex justify-between py-1.5">
-                <span>{a.name} · {a.delta > 0 ? "+" : ""}{a.delta} · {a.reason}</span>
-                <span className={cn("font-bold", a.status === "approved" ? "text-emerald-700" : a.status === "rejected" ? "text-rose-700" : "text-amber-700")}>{a.status}</span>
+                <span><strong className="font-mono">{a.id}</strong> · {a.sku} · {a.qtyDelta > 0 ? `+${a.qtyDelta}` : a.qtyDelta} · {a.reason}</span>
+                <span className="font-bold">{a.status}</span>
               </li>
             ))}
           </ul>
         )}
       </Panel>
-    </>
+    </div>
   );
 }

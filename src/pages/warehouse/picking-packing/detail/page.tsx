@@ -16,6 +16,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";
+import { useHm } from "@/store/hm";
 
 export default function PickingPackingMonitorPage() {
   const [autoRefresh, setAutoRefresh] = useState(true);
@@ -23,62 +24,32 @@ export default function PickingPackingMonitorPage() {
   const [selectedPriority, setSelectedPriority] = useState("All Priorities");
   const [selectedZone, setSelectedZone] = useState("All Zones");
 
+  const hmPick = useHm((s) => s.pickingTasks);
+  const hmPack = useHm((s) => s.packingTasks);
+  const hmOrders = useHm((s) => s.orders);
   const activeTasks = [
-    {
-      id: "PK-20261029-001",
-      orderId: "HM-20261029-0145",
+    ...hmPick.map((p) => ({
+      id: p.id,
+      orderId: p.orderId,
       type: "Picking",
-      items: 6,
-      zone: "Aisle A",
-      priority: "High",
-      status: "In Progress",
-      assignedTo: "Ravi S.",
-      elapsed: "05:24",
-    },
-    {
-      id: "PP-20261029-002",
-      orderId: "HM-20261029-0146",
+      items: hmOrders.find((x) => x.id === p.orderId)?.items.length ?? 0,
+      zone: "Warehouse",
+      priority: "Normal",
+      status: p.status === "completed" ? "Completed" : p.status === "in_progress" ? "In Progress" : "Pending",
+      assignedTo: p.assignedTo || "—",
+      elapsed: "Active",
+    })),
+    ...hmPack.map((p) => ({
+      id: p.id,
+      orderId: p.orderId,
       type: "Packing",
-      items: 4,
-      zone: "Station P2",
-      priority: "High",
-      status: "Pending",
-      assignedTo: "—",
-      elapsed: "02:10",
-    },
-    {
-      id: "PK-20261029-003",
-      orderId: "HM-20261029-0147",
-      type: "Picking",
-      items: 10,
-      zone: "Aisle C",
-      priority: "Medium",
-      status: "In Progress",
-      assignedTo: "Anand K.",
-      elapsed: "06:18",
-    },
-    {
-      id: "PP-20261029-004",
-      orderId: "HM-20261029-0148",
-      type: "Packing",
-      items: 3,
-      zone: "Station P3",
-      priority: "Medium",
-      status: "In Progress",
-      assignedTo: "Divya M.",
-      elapsed: "04:37",
-    },
-    {
-      id: "PK-20261029-005",
-      orderId: "HM-20261029-0149",
-      type: "Picking",
-      items: 8,
-      zone: "Aisle D",
-      priority: "High",
-      status: "In Progress",
-      assignedTo: "Karthik P.",
-      elapsed: "07:02",
-    },
+      items: hmOrders.find((x) => x.id === p.orderId)?.items.length ?? 0,
+      zone: "Packing Station",
+      priority: "Normal",
+      status: p.status === "completed" ? "Completed" : p.status === "in_progress" ? "In Progress" : "Pending",
+      assignedTo: p.assignedTo || "—",
+      elapsed: "Active",
+    })),
   ];
 
   return (
@@ -544,53 +515,7 @@ export default function PickingPackingMonitorPage() {
             </div>
 
             <div className="space-y-2.5 text-xs">
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-start gap-2">
-                  <span className="w-2 h-2 rounded-full bg-rose-500 mt-1 flex-shrink-0" />
-                  <div>
-                    <p className="font-semibold text-gray-900 text-[11px] leading-tight">
-                      Order HM-20261029-0158 delayed (Picking)
-                    </p>
-                  </div>
-                </div>
-                <span className="text-[10px] text-gray-400 font-medium flex-shrink-0">5 min ago</span>
-              </div>
-
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-start gap-2">
-                  <span className="w-2 h-2 rounded-full bg-amber-500 mt-1 flex-shrink-0" />
-                  <div>
-                    <p className="font-semibold text-gray-900 text-[11px] leading-tight">
-                      Item out of stock: HM-BAG-021 (Aisle C)
-                    </p>
-                  </div>
-                </div>
-                <span className="text-[10px] text-gray-400 font-medium flex-shrink-0">12 min ago</span>
-              </div>
-
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-start gap-2">
-                  <span className="w-2 h-2 rounded-full bg-amber-400 mt-1 flex-shrink-0" />
-                  <div>
-                    <p className="font-semibold text-gray-900 text-[11px] leading-tight">
-                      Packing station P3 overloaded (92% utilization)
-                    </p>
-                  </div>
-                </div>
-                <span className="text-[10px] text-gray-400 font-medium flex-shrink-0">18 min ago</span>
-              </div>
-
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-start gap-2">
-                  <span className="w-2 h-2 rounded-full bg-rose-500 mt-1 flex-shrink-0" />
-                  <div>
-                    <p className="font-semibold text-gray-900 text-[11px] leading-tight">
-                      SLA risk: 4 orders due in next 30 mins
-                    </p>
-                  </div>
-                </div>
-                <span className="text-[10px] text-gray-400 font-medium flex-shrink-0">25 min ago</span>
-              </div>
+              <p className="text-[11px] text-gray-500">Live alerts and exceptions appear on the Operations and Exceptions boards.</p>
             </div>
           </div>
         </div>

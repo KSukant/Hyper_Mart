@@ -19,50 +19,55 @@ import {
   BookOpen,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { products, brands } from "@/data/catalog";
+import { STAFF } from "@/data/staff";
+import { computeDashboardMetrics, useHm } from "@/store/hm";
+import { formatINR } from "@/lib/format";
 
 export default function AdminBusinessDashboardPage() {
-
+  const hmState = useHm();
+  const metrics = computeDashboardMetrics(hmState);
   const businessKpis = [
     {
-      title: "Active Catalog SKUs",
-      value: "2,840",
-      delta: "+140 this month",
+      title: "Total Orders",
+      value: String(metrics.totalOrders),
+      delta: `Net revenue ${formatINR(metrics.netRevenue)} · AOV ${formatINR(metrics.averageOrderValue)}`,
       positive: true,
       icon: Package,
       color: "text-emerald-700 bg-emerald-50",
-      href: "/admin/products",
+      href: "/portal/orders",
     },
     {
-      title: "Pending QA Approvals",
-      value: "12",
-      delta: "4 require FSSAI check",
-      positive: false,
+      title: "Delivered Orders",
+      value: String(metrics.deliveredCount),
+      delta: `${metrics.pendingAdjustmentsCount} stock adj · ${metrics.pendingRefundsCount} refunds`,
+      positive: true,
       icon: CheckSquare,
       color: "text-amber-700 bg-amber-50",
       href: "/admin/approvals",
     },
     {
-      title: "Brand Agreements",
-      value: "48",
-      delta: "3 renewals due",
+      title: "Active Catalog SKUs",
+      value: String(products.length),
+      delta: `${brands.length} authorised brands`,
       positive: true,
       icon: Building2,
       color: "text-blue-700 bg-blue-50",
-      href: "/admin/brands",
+      href: "/admin/products",
     },
     {
-      title: "Active Promotions",
-      value: "09",
-      delta: "2 flash sales live",
-      positive: true,
+      title: "Low / Out of Stock",
+      value: `${metrics.lowStockCount} / ${metrics.outOfStockCount}`,
+      delta: `${metrics.openExceptionsCount} open exceptions`,
+      positive: metrics.lowStockCount === 0,
       icon: Percent,
       color: "text-purple-700 bg-purple-50",
-      href: "/admin/promotions",
+      href: "/warehouse/inventory",
     },
     {
       title: "Authorized Operators",
-      value: "34",
-      delta: "100% 2FA compliant",
+      value: String(STAFF.length),
+      delta: "Live staff directory",
       positive: true,
       icon: Users,
       color: "text-indigo-700 bg-indigo-50",
@@ -70,8 +75,8 @@ export default function AdminBusinessDashboardPage() {
     },
     {
       title: "System Audit Events",
-      value: "142",
-      delta: "Recorded today",
+      value: String(hmState.auditLog.length),
+      delta: "Live store events",
       positive: true,
       icon: ShieldCheck,
       color: "text-teal-700 bg-teal-50",
@@ -296,31 +301,21 @@ export default function AdminBusinessDashboardPage() {
             </Link>
           </div>
           <div className="divide-y divide-neutral-100 text-xs space-y-2">
-            {[
-              {
-                user: "Dev K. (Super Admin)",
-                action: "Approved High-Value Refund (RF-88321)",
-                time: "10 mins ago",
-              },
-              {
-                user: "Priya N. (Catalogue)",
-                action: "Published 4 new SKUs in Organic Grocery",
-                time: "32 mins ago",
-              },
-              {
-                user: "Dev K. (Super Admin)",
-                action: "Updated Free Delivery threshold to ₹499",
-                time: "2 hours ago",
-              },
-            ].map((a, i) => (
-              <div key={i} className="pt-2 flex justify-between items-start">
-                <div>
-                  <p className="font-bold text-neutral-900 leading-snug">{a.action}</p>
-                  <p className="text-[10px] text-neutral-400">{a.user}</p>
+            {hmState.auditLog.length === 0 ? (
+              <p className="text-neutral-500 py-2">No recent staff audit actions logged yet.</p>
+            ) : (
+              hmState.auditLog.slice(0, 4).map((a) => (
+                <div key={a.id} className="pt-2 flex justify-between items-start">
+                  <div>
+                    <p className="font-bold text-neutral-900 leading-snug">{a.action.replace(/_/g, " ")} ({a.entityId})</p>
+                    <p className="text-[10px] text-neutral-400">{a.actor} · {a.role}</p>
+                  </div>
+                  <span className="text-[10px] text-neutral-400 font-mono whitespace-nowrap">
+                    {new Date(a.at).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })}
+                  </span>
                 </div>
-                <span className="text-[10px] text-neutral-400 font-mono whitespace-nowrap">{a.time}</span>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
 
@@ -334,9 +329,9 @@ export default function AdminBusinessDashboardPage() {
           </div>
           <div className="space-y-2.5">
             {[
-              { label: "Net Revenue Today", value: "₹4,12,800", delta: "+14.2% YoY" },
-              { label: "Gross Margin Rate", value: "31.8%", delta: "+1.2% vs target" },
-              { label: "Customer Return Rate", value: "2.4%", delta: "-0.6% vs avg" },
+              { label: "Net Revenue", value: formatINR(metrics.netRevenue), delta: `${metrics.activeOrderCount} active orders` },
+              { label: "Average Order Value", value: formatINR(metrics.averageOrderValue), delta: `${metrics.deliveredCount} delivered` },
+              { label: "Open Exceptions", value: String(metrics.openExceptionsCount), delta: `${metrics.pendingRefundsCount} refunds queued` },
             ].map((m) => (
               <div key={m.label} className="p-2.5 rounded-xl bg-neutral-50 border border-neutral-100 flex justify-between items-center text-xs">
                 <div>

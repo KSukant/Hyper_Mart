@@ -24,104 +24,18 @@ export default function StockTakePage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
 
-  const stockTakes = [
-    {
-      id: "ST-20261029-001",
-      location: "Aisle A",
-      type: "Cycle Count",
-      scheduledDate: "29 Oct 2026",
-      startedAt: "10:05 AM",
-      completedAt: "—",
-      itemsCount: "520",
-      variance: "—",
-      status: "In Progress",
-      statusBadge: "bg-blue-50 text-blue-700 border-blue-200",
-    },
-    {
-      id: "ST-20261027-004",
-      location: "Aisle B",
-      type: "Full Count",
-      scheduledDate: "27 Oct 2026",
-      startedAt: "09:20 AM",
-      completedAt: "04:35 PM",
-      itemsCount: "1,248",
-      variance: "0.6%",
-      status: "Completed",
-      statusBadge: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    },
-    {
-      id: "ST-20261025-003",
-      location: "Aisle C",
-      type: "Cycle Count",
-      scheduledDate: "25 Oct 2026",
-      startedAt: "11:10 AM",
-      completedAt: "03:40 PM",
-      itemsCount: "638",
-      variance: "1.2%",
-      status: "Completed",
-      statusBadge: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    },
-    {
-      id: "ST-20261022-002",
-      location: "Aisle D",
-      type: "Full Count",
-      scheduledDate: "22 Oct 2026",
-      startedAt: "09:00 AM",
-      completedAt: "04:50 PM",
-      itemsCount: "1,580",
-      variance: "0.4%",
-      status: "Completed",
-      statusBadge: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    },
-    {
-      id: "ST-20261020-003",
-      location: "Bulk Zone",
-      type: "Cycle Count",
-      scheduledDate: "20 Oct 2026",
-      startedAt: "02:15 PM",
-      completedAt: "—",
-      itemsCount: "312",
-      variance: "—",
-      status: "In Progress",
-      statusBadge: "bg-blue-50 text-blue-700 border-blue-200",
-    },
-    {
-      id: "ST-20261018-001",
-      location: "Return Zone",
-      type: "Spot Count",
-      scheduledDate: "18 Oct 2026",
-      startedAt: "10:00 AM",
-      completedAt: "11:35 AM",
-      itemsCount: "186",
-      variance: "0.0%",
-      status: "Completed",
-      statusBadge: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    },
-    {
-      id: "ST-20261015-002",
-      location: "Aisle E",
-      type: "Cycle Count",
-      scheduledDate: "15 Oct 2026",
-      startedAt: "09:40 AM",
-      completedAt: "12:20 PM",
-      itemsCount: "470",
-      variance: "0.5%",
-      status: "Completed",
-      statusBadge: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    },
-    {
-      id: "ST-20261012-001",
-      location: "Aisle A",
-      type: "Full Count",
-      scheduledDate: "12 Oct 2026",
-      startedAt: "09:00 AM",
-      completedAt: "05:10 PM",
-      itemsCount: "1,264",
-      variance: "1.4%",
-      status: "Completed",
-      statusBadge: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    },
-  ];
+  const stockTakes: Array<{
+    id: string;
+    location: string;
+    type: string;
+    scheduledDate: string;
+    startedAt: string;
+    completedAt: string;
+    itemsCount: string;
+    variance: string;
+    status: string;
+    statusBadge: string;
+  }> = [];
 
   const toggleSelectAll = () => {
     if (selectedRows.length === stockTakes.length) {

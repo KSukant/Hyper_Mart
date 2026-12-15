@@ -20,11 +20,29 @@ import {
   Award,
 } from 'lucide-react';
 import { useAdminStore } from '@/store/adminStore';
+import { useHm } from '@/store/hm';
+import { ORDER_STATUS_META } from '@/lib/orderFlow';
+import { demoCustomers } from '@/data/customers';
+import { formatINR } from '@/lib/format';
 
 export default function CustomerProfilePage() {
   const params = useParams();
   const addToast = useAdminStore((s) => s.addToast);
-  const customerId = (params.id as string) || 'CUS-104832';
+  const customerId = (params.id as string) || 'cu-001';
+  const hmOrders = useHm((s) => s.orders).filter((o) => o.customerId === customerId);
+  const hmReturns = useHm((s) => s.returns).filter((r) => hmOrders.some((o) => o.id === r.orderId));
+  const hmCases = useHm((s) => s.supportCases).filter((c) => c.customerId === customerId);
+  const foundProfile = demoCustomers.find((c) => c.id === customerId);
+  const profile = {
+    id: customerId,
+    name: foundProfile?.name ?? hmOrders[0]?.customerName ?? 'Customer',
+    phone: foundProfile?.phone ?? hmOrders[0]?.customerPhone ?? '—',
+    email: foundProfile?.email ?? 'customer@hypermart.in',
+    tier: foundProfile?.isMember ? 'Member' : 'Standard',
+    savedAddresses: foundProfile?.addresses ?? [],
+  };
+  const lifetimeSpend = hmOrders.filter((o) => o.status !== 'cancelled').reduce((s, o) => s + o.amounts.payable, 0);
+  const avgOrder = hmOrders.length > 0 ? Math.round(lifetimeSpend / hmOrders.length) : 0;
 
   const [activeTab, setActiveTab] = useState<'orders' | 'addresses' | 'refunds' | 'activity'>('orders');
   const [accountStatus, setAccountStatus] = useState<'Active' | 'Suspended'>('Active');
@@ -65,7 +83,7 @@ export default function CustomerProfilePage() {
               </span>
             </div>
             <h1 className="text-2xl font-bold text-[#202A25] tracking-tight mt-0.5">
-              Priya Sharma
+              {profile.name}
             </h1>
           </div>
         </div>
@@ -103,24 +121,24 @@ export default function CustomerProfilePage() {
             </div>
             <div>
               <div className="flex items-center gap-1 text-xs font-bold text-[#07563B]">
-                <Award className="w-3.5 h-3.5" /> Gold Member
+                <Award className="w-3.5 h-3.5" /> {profile.tier} Member
               </div>
-              <div className="text-xs text-[#6B756F]">Joined Jan 14, 2024</div>
+              <div className="text-xs text-[#6B756F]">ID: {profile.id}</div>
             </div>
           </div>
 
           <div className="space-y-1.5 text-xs pt-2 border-t border-[#E1E8E1]">
             <div className="flex items-center gap-2 text-[#202A25]">
               <Phone className="w-3.5 h-3.5 text-[#07563B]" />
-              <span>+91 98765 43210</span>
+              <span>+91 {profile.phone}</span>
             </div>
             <div className="flex items-center gap-2 text-[#202A25]">
               <Mail className="w-3.5 h-3.5 text-[#07563B]" />
-              <span>priya.sharma@gmail.com</span>
+              <span>{profile.email}</span>
             </div>
             <div className="flex items-center gap-2 text-[#202A25]">
               <MapPin className="w-3.5 h-3.5 text-[#07563B]" />
-              <span>Bengaluru, Karnataka</span>
+              <span>{profile.savedAddresses[0]?.city ?? 'Coimbatore'}</span>
             </div>
           </div>
         </div>
@@ -130,31 +148,31 @@ export default function CustomerProfilePage() {
           <span className="text-[11px] font-semibold text-[#6B756F] uppercase tracking-wider block">
             Lifetime Spend
           </span>
-          <div className="text-3xl font-black text-[#07563B] mt-1">₹28,490</div>
-          <p className="text-xs text-[#6B756F] mt-1">Average basket size: <strong>₹1,187</strong> across 24 orders</p>
+          <div className="text-3xl font-black text-[#07563B] mt-1">{formatINR(lifetimeSpend)}</div>
+          <p className="text-xs text-[#6B756F] mt-1">Average basket size: <strong>{formatINR(avgOrder)}</strong> across {hmOrders.length} orders</p>
         </div>
 
         {/* Loyalty Wallet */}
         <div className="p-5 rounded-2xl bg-white border border-[#E1E8E1] shadow-xs">
           <span className="text-[11px] font-semibold text-[#6B756F] uppercase tracking-wider block">
-            Loyalty Wallet & Credits
+            Active Support Cases
           </span>
-          <div className="text-3xl font-black text-[#202A25] mt-1">₹320.00</div>
-          <p className="text-xs text-[#07563B] font-semibold mt-1">3,200 HyperPoints available</p>
+          <div className="text-3xl font-black text-[#202A25] mt-1">{hmCases.length}</div>
+          <p className="text-xs text-[#07563B] font-semibold mt-1">{hmCases.filter((c) => c.status !== 'resolved').length} open cases</p>
         </div>
 
         {/* Trust & Risk Score */}
         <div className="p-5 rounded-2xl bg-white border border-[#E1E8E1] shadow-xs">
           <span className="text-[11px] font-semibold text-[#6B756F] uppercase tracking-wider block">
-            Risk & Fraud Profile
+            Returns Filed
           </span>
           <div className="flex items-center gap-2 mt-1">
-            <span className="text-2xl font-black text-[#07563B]">98 / 100</span>
+            <span className="text-2xl font-black text-[#07563B]">{hmReturns.length}</span>
             <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-[#EAF5E9] text-[#07563B]">
-              Trusted
+              Verified
             </span>
           </div>
-          <p className="text-xs text-[#6B756F] mt-1">0 chargebacks, 1 doorstep return claim</p>
+          <p className="text-xs text-[#6B756F] mt-1">Synced live with shared store</p>
         </div>
       </div>
 
@@ -168,7 +186,7 @@ export default function CustomerProfilePage() {
               : 'text-[#6B756F] hover:bg-white hover:text-[#202A25]'
           }`}
         >
-          Order History (24)
+          Order History ({hmOrders.length})
         </button>
         <button
           onClick={() => setActiveTab('addresses')}
@@ -178,7 +196,7 @@ export default function CustomerProfilePage() {
               : 'text-[#6B756F] hover:bg-white hover:text-[#202A25]'
           }`}
         >
-          Saved Addresses (3)
+          Saved Addresses ({profile.savedAddresses.length})
         </button>
         <button
           onClick={() => setActiveTab('refunds')}
@@ -188,7 +206,7 @@ export default function CustomerProfilePage() {
               : 'text-[#6B756F] hover:bg-white hover:text-[#202A25]'
           }`}
         >
-          Refunds & Claims (1)
+          Refunds & Claims ({hmReturns.length})
         </button>
         <button
           onClick={() => setActiveTab('activity')}
@@ -222,46 +240,38 @@ export default function CustomerProfilePage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E1E8E1]">
-              <tr className="hover:bg-[#F7F7F0]/60">
-                <td className="py-3 px-4 font-bold text-[#07563B] font-mono">HM784321</td>
-                <td className="py-3 px-4 text-[#6B756F]">Today, 10:24 AM</td>
-                <td className="py-3 px-4 text-[#202A25]">Tide Matic 2kg, Amul Milk 1L, Atta 5kg</td>
-                <td className="py-3 px-4 font-bold text-[#07563B]">₹349</td>
-                <td className="py-3 px-4">UPI (Instant)</td>
-                <td className="py-3 px-4">
-                  <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-[#EAF5E9] text-[#07563B]">
-                    Delivered
-                  </span>
-                </td>
-                <td className="py-3 px-4 text-right">
-                  <Link
-                    to="/portal/orders/ord-88219"
-                    className="text-[#07563B] hover:underline font-semibold"
-                  >
-                    Inspect
-                  </Link>
-                </td>
-              </tr>
-              <tr className="hover:bg-[#F7F7F0]/60">
-                <td className="py-3 px-4 font-bold text-[#07563B] font-mono">HM761102</td>
-                <td className="py-3 px-4 text-[#6B756F]">Apr 22, 2025</td>
-                <td className="py-3 px-4 text-[#202A25]">Aashirvaad Atta 10kg, Fortune Oil</td>
-                <td className="py-3 px-4 font-bold text-[#07563B]">₹1,240</td>
-                <td className="py-3 px-4">Credit Card</td>
-                <td className="py-3 px-4">
-                  <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-[#EAF5E9] text-[#07563B]">
-                    Delivered
-                  </span>
-                </td>
-                <td className="py-3 px-4 text-right">
-                  <Link
-                    to="/portal/orders/ord-88219"
-                    className="text-[#07563B] hover:underline font-semibold"
-                  >
-                    Inspect
-                  </Link>
-                </td>
-              </tr>
+              {hmOrders.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-8 text-center text-xs text-[#6B756F]">
+                    No orders placed by this customer yet.
+                  </td>
+                </tr>
+              ) : (
+                hmOrders.map((o) => (
+                  <tr key={o.id} className="hover:bg-[#F7F7F0]/60">
+                    <td className="py-3 px-4 font-bold text-[#07563B] font-mono">{o.id}</td>
+                    <td className="py-3 px-4 text-[#6B756F]">
+                      {new Date(o.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
+                    </td>
+                    <td className="py-3 px-4 text-[#202A25]">{o.items.map((i) => `${i.name} ×${i.qtyOrdered}`).join(', ')}</td>
+                    <td className="py-3 px-4 font-bold text-[#07563B]">{formatINR(o.amounts.payable)}</td>
+                    <td className="py-3 px-4 uppercase">{o.paymentMethod}</td>
+                    <td className="py-3 px-4">
+                      <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-[#EAF5E9] text-[#07563B]">
+                        {ORDER_STATUS_META[o.status]?.label ?? o.status}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 text-right">
+                      <Link
+                        to={`/portal/orders/${o.id}`}
+                        className="text-[#07563B] hover:underline font-semibold"
+                      >
+                        Inspect
+                      </Link>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
@@ -269,66 +279,72 @@ export default function CustomerProfilePage() {
 
       {activeTab === 'addresses' && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="p-5 rounded-2xl bg-white border border-[#07563B] shadow-xs space-y-2 text-xs">
-            <div className="flex justify-between items-center">
-              <span className="font-bold text-[#07563B] uppercase text-[11px]">Primary Residence</span>
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#EAF5E9] text-[#07563B]">
-                Default
-              </span>
-            </div>
-            <p className="font-bold text-sm text-[#202A25]">B-302, Lake View Apartments</p>
-            <p className="text-[#6B756F]">28th Main Road, Sector 1, HSR Layout, Bengaluru 560102</p>
-            <p className="text-[#6B756F] pt-2 border-t border-[#E1E8E1]">Contact: +91 98765 43210</p>
-          </div>
-
-          <div className="p-5 rounded-2xl bg-white border border-[#E1E8E1] shadow-xs space-y-2 text-xs">
-            <span className="font-bold text-[#6B756F] uppercase text-[11px] block">Work / Office</span>
-            <p className="font-bold text-sm text-[#202A25]">Tech Park 4, 3rd Floor</p>
-            <p className="text-[#6B756F]">Koramangala Ring Road, Bengaluru 560095</p>
-            <p className="text-[#6B756F] pt-2 border-t border-[#E1E8E1]">Gate security passcode enabled</p>
-          </div>
+          {profile.savedAddresses.length === 0 ? (
+            <p className="text-xs text-[#6B756F]">No saved addresses on file.</p>
+          ) : (
+            profile.savedAddresses.map((addr, idx) => (
+              <div key={addr.id} className="p-5 rounded-2xl bg-white border border-[#E1E8E1] shadow-xs space-y-2 text-xs">
+                <div className="flex justify-between items-center">
+                  <span className="font-bold text-[#07563B] uppercase text-[11px]">{addr.label}</span>
+                  {idx === 0 && (
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#EAF5E9] text-[#07563B]">
+                      Default
+                    </span>
+                  )}
+                </div>
+                <p className="font-bold text-sm text-[#202A25]">{addr.line1}</p>
+                <p className="text-[#6B756F]">{addr.area}, {addr.city} {addr.pincode}</p>
+                <p className="text-[#6B756F] pt-2 border-t border-[#E1E8E1]">Contact: +91 {addr.phone}</p>
+              </div>
+            ))
+          )}
         </div>
       )}
 
       {activeTab === 'refunds' && (
         <div className="p-5 rounded-2xl bg-white border border-[#E1E8E1] shadow-xs space-y-3 text-xs">
           <div className="flex justify-between items-center">
-            <span className="font-bold text-sm text-[#202A25]">Refund Claims History</span>
+            <span className="font-bold text-sm text-[#202A25]">Return & Refund Requests</span>
             <Link to="/portal/refund-processing" className="text-[#07563B] hover:underline font-semibold">
               Refund Operations Queue
             </Link>
           </div>
-          <div className="p-3.5 rounded-xl bg-[#F7F7F0] border border-[#E1E8E1] flex justify-between items-center">
-            <div>
-              <div className="font-bold text-[#202A25]">Claim #CP-44321 • Order #HM784321</div>
-              <p className="text-[#6B756F] mt-0.5">Leaked milk pouch compensation (₹349)</p>
-            </div>
-            <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">
-              Pending Tier-1 Approval
-            </span>
-          </div>
+          {hmReturns.length === 0 ? (
+            <p className="text-xs text-[#6B756F]">No return or refund claims for this customer yet.</p>
+          ) : (
+            hmReturns.map((rt) => (
+              <div key={rt.id} className="p-3.5 rounded-xl bg-[#F7F7F0] border border-[#E1E8E1] flex justify-between items-center">
+                <div>
+                  <div className="font-bold text-[#202A25]">Return {rt.id} • Order {rt.orderId}</div>
+                  <p className="text-[#6B756F] mt-0.5">{rt.reason}</p>
+                </div>
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 uppercase">
+                  {rt.status.replace(/_/g, ' ')}
+                </span>
+              </div>
+            ))
+          )}
         </div>
       )}
 
       {activeTab === 'activity' && (
         <div className="p-5 rounded-2xl bg-white border border-[#E1E8E1] shadow-xs space-y-4 text-xs">
           <h3 className="font-bold text-sm text-[#202A25]">Customer Lifecycle & Care Audit</h3>
-          <div className="space-y-3">
-            <div className="flex items-start gap-3">
-              <div className="w-2.5 h-2.5 rounded-full bg-[#07563B] mt-1" />
-              <div>
-                <strong className="text-[#202A25] block">Customer Service Ticket Opened</strong>
-                <span className="text-[#6B756F]">Priya Sharma reported milk leakage via In-App Chat • Today 10:35 AM</span>
-              </div>
+          {hmCases.length === 0 ? (
+            <p className="text-xs text-[#6B756F]">No support tickets or lifecycle care notes yet.</p>
+          ) : (
+            <div className="space-y-3">
+              {hmCases.map((c) => (
+                <div key={c.id} className="flex items-start gap-3">
+                  <div className="w-2.5 h-2.5 rounded-full bg-[#07563B] mt-1" />
+                  <div>
+                    <strong className="text-[#202A25] block">Case {c.id} · Order {c.orderId} ({c.status})</strong>
+                    <span className="text-[#6B756F]">{c.messages[0]?.body ?? ''}</span>
+                  </div>
+                </div>
+              ))}
             </div>
-            <div className="flex items-start gap-3">
-              <div className="w-2.5 h-2.5 rounded-full bg-[#07563B] mt-1" />
-              <div>
-                <strong className="text-[#202A25] block">Delivered Order HM784321</strong>
-                <span className="text-[#6B756F]">Driver Ramesh Kumar verified doorstep handoff • Today 10:24 AM</span>
-              </div>
-            </div>
-          </div>
+          )}
         </div>
       )}
     </div>

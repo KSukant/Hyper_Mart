@@ -17,10 +17,28 @@ import {
   Users,
 } from "lucide-react";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";
+import { useHm } from "@/store/hm";
 import { cn } from "@/lib/cn";
 
 export default function PickingPackingMonitorPage() {
   const [activeTab, setActiveTab] = useState("all");
+  const hmOrders = useHm((s) => s.orders);
+  const rows = hmOrders.map((row) => ({
+    id: row.id,
+    cust: row.customerName,
+    loc: row.address.city,
+    count: row.items.length,
+    prio: "Normal",
+    prioColor: "bg-amber-50 text-amber-700 border border-amber-200",
+    stage: row.status.replace(/_/g, " "),
+    stageColor: "bg-[#EAF7EF] text-[#087A4A]",
+    prog: row.status === "delivered" ? 100 : row.status === "qc_pending" || row.status === "packed" ? 80 : row.status === "picked" || row.status === "packing" ? 55 : 25,
+    user: row.assignedPickerId || row.assignedPackerId || "—",
+    sla: row.slot.slotLabel,
+  }));
+  const completedRows = hmOrders
+    .filter((o) => ["packed", "qc_pending", "qc_passed", "ready_for_dispatch", "delivered"].includes(o.status))
+    .slice(0, 5);
 
   return (
     <WarehouseManagerShell pageNumber={6} pageTitle="Picking & Packing Monitor">
@@ -249,18 +267,9 @@ export default function PickingPackingMonitorPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
-                  {[
-                    { id: "HM-20261028-001", cust: "Rahul Mathias", loc: "Chennai", count: 3, prio: "High", prioColor: "bg-red-50 text-red-600 border border-red-200", stage: "Picking", stageColor: "bg-[#EAF7EF] text-[#087A4A]", prog: 70, user: "Arjun K", sla: "1h 20m" },
-                    { id: "HM-20261028-002", cust: "Sneha Iyer", loc: "Bangalore", count: 1, prio: "Normal", prioColor: "bg-amber-50 text-amber-700 border border-amber-200", stage: "Packing", stageColor: "bg-blue-50 text-blue-600", prog: 45, user: "Priya S", sla: "2h 10m" },
-                    { id: "HM-20261028-003", cust: "Arun Sharma", loc: "Hyderabad", count: 2, prio: "High", prioColor: "bg-red-50 text-red-600 border border-red-200", stage: "Quality Check", stageColor: "bg-purple-50 text-purple-700", prog: 90, user: "Suresh R", sla: "45m" },
-                    { id: "HM-20261028-004", cust: "Kavya Nair", loc: "Cochin", count: 1, prio: "Normal", prioColor: "bg-amber-50 text-amber-700 border border-amber-200", stage: "Picking", stageColor: "bg-[#EAF7EF] text-[#087A4A]", prog: 30, user: "Deepak V", sla: "3h 05m" },
-                    { id: "HM-20261028-005", cust: "Rohan Gupta", loc: "Delhi", count: 4, prio: "Low", prioColor: "bg-blue-50 text-blue-700 border border-blue-200", stage: "Packing", stageColor: "bg-blue-50 text-blue-600", prog: 60, user: "Manoj K", sla: "4h 20m" },
-                    { id: "HM-20261028-006", cust: "Priya Verma", loc: "Pune", count: 2, prio: "High", prioColor: "bg-red-50 text-red-600 border border-red-200", stage: "Ready", stageColor: "bg-rose-50 text-rose-700", prog: 100, user: "Anita S", sla: "Completed" },
-                    { id: "HM-20261028-007", cust: "Arjun Lal", loc: "Mumbai", count: 1, prio: "Normal", prioColor: "bg-amber-50 text-amber-700 border border-amber-200", stage: "Picking", stageColor: "bg-[#EAF7EF] text-[#087A4A]", prog: 50, user: "Vikram D", sla: "2h 40m" },
-                    { id: "HM-20261028-008", cust: "Meera Singh", loc: "Kolkata", count: 3, prio: "Low", prioColor: "bg-blue-50 text-blue-700 border border-blue-200", stage: "Packing", stageColor: "bg-blue-50 text-blue-600", prog: 20, user: "Divya M", sla: "5h 15m" },
-                    { id: "HM-20261028-009", cust: "Vikram Desai", loc: "Ahmedabad", count: 1, prio: "Normal", prioColor: "bg-amber-50 text-amber-700 border border-amber-200", stage: "Quality Check", stageColor: "bg-purple-50 text-purple-700", prog: 80, user: "Karthik P", sla: "1h 10m" },
-                    { id: "HM-20261028-010", cust: "Aishwarya Reddy", loc: "Chennai", count: 2, prio: "High", prioColor: "bg-red-50 text-red-600 border border-red-200", stage: "Picking", stageColor: "bg-[#EAF7EF] text-[#087A4A]", prog: 40, user: "Neha T", sla: "2h 50m" },
-                  ].map((row) => (
+                  {rows.length === 0 ? (
+                    <tr><td colSpan={10} className="py-6 text-center text-xs text-gray-500">No active orders in picking/packing pipeline.</td></tr>
+                  ) : rows.map((row) => (
                     <tr key={row.id} className="hover:bg-gray-50/80 transition">
                       <td className="py-2.5">
                         <input type="checkbox" className="rounded-sm" />
@@ -445,19 +454,17 @@ export default function PickingPackingMonitorPage() {
               </div>
 
               <div className="space-y-2 text-xs">
-                {[
-                  { id: "HM-20261028-095", time: "10:18 AM", items: 3, dur: "28m" },
-                  { id: "HM-20261028-094", time: "10:12 AM", items: 5, dur: "42m" },
-                  { id: "HM-20261028-093", time: "10:05 AM", items: 2, dur: "25m" },
-                  { id: "HM-20261028-092", time: "09:58 AM", items: 4, dur: "38m" },
-                  { id: "HM-20261028-091", time: "09:45 AM", items: 1, dur: "20m" },
-                ].map((o) => (
+                {completedRows.length === 0 ? (
+                  <p className="text-xs text-gray-500 py-4 text-center">No completed packing orders yet.</p>
+                ) : completedRows.map((o) => (
                   <div key={o.id} className="flex items-center justify-between p-2 rounded-xl bg-gray-50">
                     <div>
                       <p className="font-semibold text-gray-900">{o.id}</p>
-                      <p className="text-[10px] text-gray-400">{o.time} • {o.items} items</p>
+                      <p className="text-[10px] text-gray-400">
+                        {new Date(o.createdAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })} • {o.items.length} items
+                      </p>
                     </div>
-                    <span className="text-[10px] font-bold text-gray-600 font-mono">{o.dur}</span>
+                    <span className="text-[10px] font-bold text-gray-600 font-mono">{o.status.replace(/_/g, " ")}</span>
                   </div>
                 ))}
               </div>

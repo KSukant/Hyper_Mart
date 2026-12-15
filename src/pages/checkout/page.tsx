@@ -223,20 +223,14 @@ export default function Checkout() {
 
       if (data.paymentStatus === "pending") {
         setState("pending");
-        addOrder(data.order);
-        useHub.getState().ingestShopOrder(data.order);
         clear();
         toast("Payment pending bank confirmation", `/orders/${data.order.id}`, "View order");
-        setTimeout(() => {
-          navigate(`/orders/${data.order.id}`);
-        }, 1500);
+        navigate(`/orders/${data.order.id}`);
         return;
       }
 
-      // Successful order placement
+      // Successful order placement (already stored & reserved in useHm via submitCheckout)
       setState("idle");
-      addOrder(data.order);
-      useHub.getState().ingestShopOrder(data.order);
       clear();
       toast("Order placed successfully!", `/orders/${data.order.id}`, "View order");
       navigate(`/orders/${data.order.id}`);

@@ -22,6 +22,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";
+import { useHm } from "@/store/hm";
 
 interface ReturnItem {
   id: string;
@@ -38,156 +39,35 @@ interface ReturnItem {
   image: string;
 }
 
-const RETURN_RECORDS: ReturnItem[] = [
-  {
-    id: "RT-20261029-001",
-    orderId: "HM-20261024-0834",
-    customer: "Arun Prakash",
-    actionType: "Refund",
-    amount: 2499,
-    paymentMode: "Original (UPI)",
-    status: "Completed",
-    processedOn: "29 Oct, 10:40 AM",
-    items: "1 (Men Running Shoes)",
-    approvedOn: "29 Oct 2026, 10:15 AM",
-    slaDueBy: "31 Oct 2026, 10:15 AM",
-    image: "/images/products/running-shoes.png",
-  },
-  {
-    id: "RT-20261029-002",
-    orderId: "HM-20261024-0837",
-    customer: "Divya S.",
-    actionType: "Replacement",
-    amount: 1599,
-    paymentMode: "N/A",
-    status: "Completed",
-    processedOn: "29 Oct, 10:55 AM",
-    items: "1 (Wireless Earbuds)",
-    approvedOn: "29 Oct 2026, 10:25 AM",
-    slaDueBy: "31 Oct 2026, 10:25 AM",
-    image: "/images/products/running-shoes.png",
-  },
-  {
-    id: "RT-20261029-003",
-    orderId: "HM-20261024-0842",
-    customer: "Karthik R.",
-    actionType: "Refund",
-    amount: 999,
-    paymentMode: "Card",
-    status: "In Process",
-    processedOn: "-",
-    items: "1 (Stainless Steel Flask)",
-    approvedOn: "29 Oct 2026, 10:45 AM",
-    slaDueBy: "31 Oct 2026, 10:45 AM",
-    image: "/images/products/running-shoes.png",
-  },
-  {
-    id: "RT-20261029-004",
-    orderId: "HM-20261024-0846",
-    customer: "Meena K.",
-    actionType: "Replacement",
-    amount: 3299,
-    paymentMode: "N/A",
-    status: "Pending",
-    processedOn: "-",
-    items: "1 (Running Shoes)",
-    approvedOn: "29 Oct 2026, 11:18 AM",
-    slaDueBy: "31 Oct 2026, 11:18 AM",
-    image: "/images/products/running-shoes.png",
-  },
-  {
-    id: "RT-20261029-005",
-    orderId: "HM-20261025-0851",
-    customer: "Suresh M.",
-    actionType: "Refund",
-    amount: 799,
-    paymentMode: "UPI",
-    status: "Completed",
-    processedOn: "29 Oct, 11:32 AM",
-    items: "2 (Organic Cotton Tee)",
-    approvedOn: "29 Oct 2026, 11:00 AM",
-    slaDueBy: "31 Oct 2026, 11:00 AM",
-    image: "/images/products/running-shoes.png",
-  },
-  {
-    id: "RT-20261029-006",
-    orderId: "HM-20261025-0856",
-    customer: "Priya N.",
-    actionType: "Replacement",
-    amount: 1999,
-    paymentMode: "N/A",
-    status: "In Process",
-    processedOn: "-",
-    items: "1 (Smart Band Pro)",
-    approvedOn: "29 Oct 2026, 11:10 AM",
-    slaDueBy: "31 Oct 2026, 11:10 AM",
-    image: "/images/products/running-shoes.png",
-  },
-  {
-    id: "RT-20261029-007",
-    orderId: "HM-20261025-0860",
-    customer: "Rahul V.",
-    actionType: "Refund",
-    amount: 1299,
-    paymentMode: "Card",
-    status: "Completed",
-    processedOn: "29 Oct, 12:05 PM",
-    items: "1 (Ceramic Cookware Pan)",
-    approvedOn: "29 Oct 2026, 11:30 AM",
-    slaDueBy: "31 Oct 2026, 11:30 AM",
-    image: "/images/products/running-shoes.png",
-  },
-  {
-    id: "RT-20261029-008",
-    orderId: "HM-20261025-0863",
-    customer: "Akash P.",
-    actionType: "Replacement",
-    amount: 2499,
-    paymentMode: "N/A",
-    status: "Pending",
-    processedOn: "-",
-    items: "1 (Mechanical Keyboard)",
-    approvedOn: "29 Oct 2026, 11:45 AM",
-    slaDueBy: "31 Oct 2026, 11:45 AM",
-    image: "/images/products/running-shoes.png",
-  },
-  {
-    id: "RT-20261029-009",
-    orderId: "HM-20261025-0867",
-    customer: "Nandhini R.",
-    actionType: "Refund",
-    amount: 599,
-    paymentMode: "UPI",
-    status: "Completed",
-    processedOn: "29 Oct, 12:37 PM",
-    items: "1 (Glass Food Storage)",
-    approvedOn: "29 Oct 2026, 12:00 PM",
-    slaDueBy: "31 Oct 2026, 12:00 PM",
-    image: "/images/products/running-shoes.png",
-  },
-  {
-    id: "RT-20261029-010",
-    orderId: "HM-20261025-0871",
-    customer: "Vignesh K.",
-    actionType: "Replacement",
-    amount: 1499,
-    paymentMode: "N/A",
-    status: "In Process",
-    processedOn: "-",
-    items: "1 (Gaming Mouse RGB)",
-    approvedOn: "29 Oct 2026, 12:15 PM",
-    slaDueBy: "31 Oct 2026, 12:15 PM",
-    image: "/images/products/running-shoes.png",
-  },
-];
+const RETURN_RECORDS: ReturnItem[] = [];
 
 export default function ReturnsRefundReplacementPage() {
-  const [selectedId, setSelectedId] = useState<string>("RT-20261029-004");
+  const hmReturns = useHm((s) => s.returns);
+  const hmOrders = useHm((s) => s.orders);
+  const liveRecords: ReturnItem[] = hmReturns.map((r) => {
+    const o = hmOrders.find((x) => x.id === r.orderId);
+    return {
+      id: r.id,
+      orderId: r.orderId,
+      customer: o?.customerName ?? r.customerId,
+      actionType: "Refund",
+      amount: o?.amounts.payable ?? 0,
+      paymentMode: o?.paymentMethod.toUpperCase() ?? "UPI",
+      status: r.status === "inspected_accepted" || r.status === "inspected_damaged" ? "Completed" : "Pending",
+      processedOn: new Date(r.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
+      items: `${r.lineIds.length} item(s)`,
+      approvedOn: r.decidedAt ? new Date(r.decidedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) : "—",
+      slaDueBy: "—",
+      image: o?.items[0]?.image ?? "",
+    };
+  });
+  const [selectedId, setSelectedId] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState("");
   const [filterAction, setFilterAction] = useState("All");
   const [filterStatus, setFilterStatus] = useState("All");
 
-  const selectedItem = RETURN_RECORDS.find((r) => r.id === selectedId) || RETURN_RECORDS[3];
+  const selectedItem = liveRecords.find((r) => r.id === selectedId) || liveRecords[0];
+  void RETURN_RECORDS;
 
   return (
     <WarehouseManagerShell
@@ -386,7 +266,7 @@ export default function ReturnsRefundReplacementPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#EDF2EE] text-[#1E3B2F]">
-                  {RETURN_RECORDS.map((row) => {
+                  {liveRecords.map((row) => {
                     const isSelected = row.id === selectedId;
                     return (
                       <tr
@@ -470,6 +350,9 @@ export default function ReturnsRefundReplacementPage() {
 
           {/* Right Selected Return Details Inspector (4 cols) */}
           <div className="lg:col-span-4 bg-white rounded-2xl p-4 border border-[#E1E8E3] shadow-xs flex flex-col justify-between">
+            {!selectedItem ? (
+              <p className="text-xs text-[#5B7564] py-8 text-center">No returns queued yet.</p>
+            ) : (
             <div className="space-y-3.5">
               <div className="flex items-center justify-between pb-2 border-b border-[#EDF2EE]">
                 <div>
@@ -481,7 +364,6 @@ export default function ReturnsRefundReplacementPage() {
                 </span>
               </div>
 
-              {/* Key Specs */}
               <div className="space-y-1.5 text-xs">
                 <div className="flex justify-between py-1 border-b border-[#F4F7F5]">
                   <span className="text-[#5B7564]">Order ID</span>
@@ -497,54 +379,21 @@ export default function ReturnsRefundReplacementPage() {
                 </div>
                 <div className="flex justify-between py-1 border-b border-[#F4F7F5]">
                   <span className="text-[#5B7564]">Amount</span>
-                  <span className="font-black text-[#033129]">₹{selectedItem.amount.toLocaleString()}</span>
+                  <span className="font-black text-[#033129]">₹{selectedItem.amount.toLocaleString("en-IN")}</span>
                 </div>
                 <div className="flex justify-between py-1 border-b border-[#F4F7F5]">
                   <span className="text-[#5B7564]">Item(s)</span>
                   <span className="font-semibold text-[#033129]">{selectedItem.items}</span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-[#F4F7F5]">
-                  <span className="text-[#5B7564]">Approved On</span>
-                  <span className="font-medium text-[#1E3B2F]">{selectedItem.approvedOn}</span>
-                </div>
-                <div className="flex justify-between py-1 border-b border-[#F4F7F5]">
-                  <span className="text-[#5B7564]">SLA Due By</span>
-                  <span className="font-medium text-[#D32F2F]">{selectedItem.slaDueBy}</span>
-                </div>
-              </div>
-
-              {/* Product Thumbnail from Reference */}
-              <div className="p-3 rounded-xl bg-[#FAFCFA] border border-[#E1E8E3] flex items-center justify-center">
-                <div className="w-32 h-24 rounded-lg bg-white border border-[#EDF2EE] flex items-center justify-center shadow-inner overflow-hidden">
-                  <div className="text-center p-2">
-                    <Package className="w-10 h-10 text-[#7A9385] mx-auto mb-1 stroke-1" />
-                    <span className="text-[10px] text-[#5B7564] font-medium block leading-tight">
-                      Running Shoes (White)
-                    </span>
-                  </div>
-                </div>
               </div>
             </div>
+            )}
 
-            {/* Process Action Buttons */}
             <div className="space-y-2 pt-3 border-t border-[#EDF2EE]">
-              <div className="text-[11px] font-bold text-[#5B7564]">Process Action</div>
-              <button className="w-full py-2 px-3 rounded-xl bg-[#087A4A] text-white text-xs font-bold hover:bg-[#06633C] transition flex items-center justify-center gap-1.5 shadow-xs">
+              <Link to="/warehouse/returns/inspect-approve" className="w-full py-2 px-3 rounded-xl bg-[#087A4A] text-white text-xs font-bold hover:bg-[#06633C] transition flex items-center justify-center gap-1.5 shadow-xs">
                 <CheckCircle2 className="w-4 h-4" />
-                Process Replacement
-              </button>
-              <button className="w-full py-2 px-3 rounded-xl bg-white border border-[#CBD8D0] text-[#1E3B2F] text-xs font-semibold hover:bg-[#F2F7F4] transition flex items-center justify-center gap-1.5">
-                <RefreshCw className="w-3.5 h-3.5 text-[#5B7564]" />
-                Mark as Completed
-              </button>
-              <button className="w-full py-2 px-3 rounded-xl bg-white border border-[#CBD8D0] text-[#1E3B2F] text-xs font-semibold hover:bg-[#F2F7F4] transition flex items-center justify-center gap-1.5">
-                <FileText className="w-3.5 h-3.5 text-[#5B7564]" />
-                Request Payment Review
-              </button>
-              <button className="w-full py-2 px-3 rounded-xl bg-white border border-[#FFCDD2] text-[#D32F2F] text-xs font-semibold hover:bg-[#FFEBEE] transition flex items-center justify-center gap-1.5">
-                <XCircle className="w-3.5 h-3.5" />
-                Cancel Processing
-              </button>
+                Inspect Returns
+              </Link>
             </div>
           </div>
         </div>

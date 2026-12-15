@@ -43,78 +43,7 @@ interface WaveRow {
   priority: 'High' | 'Normal' | 'Critical';
 }
 
-const INITIAL_WAVES: WaveRow[] = [
-  {
-    id: 'W-7241',
-    destination: 'Coimbatore Urban Core (Slots 1-4)',
-    hub: 'Coimbatore DC',
-    totalOrders: 420,
-    packedOrders: 420,
-    dockGate: 'Gate D-02',
-    targetCutoff: '14:00',
-    timeRemaining: 'Departed (13:54)',
-    status: 'Departed',
-    carrier: 'HyperMart Fleet 12',
-    vehicleNo: 'TN-38-BK-4012',
-    priority: 'Normal',
-  },
-  {
-    id: 'W-7242',
-    destination: 'Chennai South & OMR Corridor',
-    hub: 'Chennai FC',
-    totalOrders: 680,
-    packedOrders: 612,
-    dockGate: 'Gate D-04',
-    targetCutoff: '15:30',
-    timeRemaining: '1h 12m',
-    status: 'Loading',
-    carrier: 'BlueDart Linehaul',
-    vehicleNo: 'TN-09-CQ-8941',
-    priority: 'Critical',
-  },
-  {
-    id: 'W-7243',
-    destination: 'Bangalore Electronic City Interstate Transfer',
-    hub: 'Coimbatore DC',
-    totalOrders: 940,
-    packedOrders: 658,
-    dockGate: 'Gate D-07',
-    targetCutoff: '17:00',
-    timeRemaining: '2h 36m',
-    status: 'Staging',
-    carrier: 'Delhivery CrossDock',
-    vehicleNo: 'KA-01-MJ-6720',
-    priority: 'High',
-  },
-  {
-    id: 'W-7244',
-    destination: 'Salem & Erode Regional Feeder',
-    hub: 'Coimbatore DC',
-    totalOrders: 310,
-    packedOrders: 210,
-    dockGate: 'Gate D-09',
-    targetCutoff: '18:15',
-    timeRemaining: '3h 51m',
-    status: 'Packing',
-    carrier: 'HyperMart Line 04',
-    vehicleNo: 'TN-33-AB-1982',
-    priority: 'Normal',
-  },
-  {
-    id: 'W-7245',
-    destination: 'Madurai Cross-dock Feeder',
-    hub: 'Chennai FC',
-    totalOrders: 510,
-    packedOrders: 395,
-    dockGate: 'Gate D-05',
-    targetCutoff: '16:00',
-    timeRemaining: '1h 42m',
-    status: 'Delayed',
-    carrier: 'Shadowfax Express',
-    vehicleNo: 'TN-58-KL-7721',
-    priority: 'Critical',
-  },
-];
+const INITIAL_WAVES: WaveRow[] = [];
 
 export default function WarehouseReadinessPage() {
   const { currentFacility, setFacility, addToast } = useAdminStore(useShallow((s) => ({ currentFacility: s.currentFacility, setFacility: s.setFacility, addToast: s.addToast })));
@@ -122,7 +51,7 @@ export default function WarehouseReadinessPage() {
   const [waves, setWaves] = useState<WaveRow[]>(INITIAL_WAVES);
   const [selectedWave, setSelectedWave] = useState<WaveRow | null>(null);
   const [isLiveStream, setIsLiveStream] = useState(true);
-  const [lastHeartbeat, setLastHeartbeat] = useState('Just now');
+  const [lastHeartbeat] = useState(() => new Date().toLocaleTimeString('en-IN', { hour12: false }));
   const [gateHoldModal, setGateHoldModal] = useState<string | null>(null);
 
   // Sync facility if selected
@@ -130,16 +59,6 @@ export default function WarehouseReadinessPage() {
     if (currentFacility === 'Coimbatore DC') setSelectedHub('Coimbatore DC');
     else if (currentFacility === 'Chennai FC') setSelectedHub('Chennai FC');
   }, [currentFacility]);
-
-  // Live seconds ticker simulation
-  useEffect(() => {
-    if (!isLiveStream) return;
-    const interval = setInterval(() => {
-      const now = new Date();
-      setLastHeartbeat(now.toLocaleTimeString('en-IN', { hour12: false }));
-    }, 4000);
-    return () => clearInterval(interval);
-  }, [isLiveStream]);
 
   const filteredWaves = waves.filter((w) => {
     if (selectedHub === 'all') return true;

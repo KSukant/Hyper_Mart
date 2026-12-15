@@ -15,6 +15,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";
+import { useHm } from "@/store/hm";
 
 export default function PickListPage() {
   const [selectedStatus, setSelectedStatus] = useState("All Statuses");
@@ -22,119 +23,33 @@ export default function PickListPage() {
   const [selectedZone, setSelectedZone] = useState("All Zones");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
-  const [activePickListId, setActivePickListId] = useState("PL-20261029-001");
+  const hmPick = useHm((s) => s.pickingTasks);
+  const hmOrders = useHm((s) => s.orders);
+  const [activePickListId, setActivePickListId] = useState("");
 
-  const pickLists = [
-    {
-      id: "PL-20261029-001",
-      orderId: "HM-20261029-0145",
-      items: 6,
-      zone: "Aisle A",
-      priority: "High",
-      status: "In Progress",
-      assignedTo: "Ravi S.",
-      createdAt: "10:30 AM",
-    },
-    {
-      id: "PL-20261029-002",
-      orderId: "HM-20261029-0146",
-      items: 4,
-      zone: "Aisle B",
-      priority: "High",
-      status: "Pending",
-      assignedTo: "—",
-      createdAt: "10:45 AM",
-    },
-    {
-      id: "PL-20261029-003",
-      orderId: "HM-20261029-0147",
-      items: 10,
-      zone: "Aisle C",
-      priority: "Medium",
-      status: "In Progress",
-      assignedTo: "Anand K.",
-      createdAt: "11:00 AM",
-    },
-    {
-      id: "PL-20261029-004",
-      orderId: "HM-20261029-0148",
-      items: 3,
-      zone: "Aisle A",
-      priority: "Medium",
-      status: "Pending",
-      assignedTo: "—",
-      createdAt: "11:10 AM",
-    },
-    {
-      id: "PL-20261029-005",
-      orderId: "HM-20261029-0149",
-      items: 8,
-      zone: "Aisle D",
-      priority: "High",
-      status: "In Progress",
-      assignedTo: "Divya M.",
-      createdAt: "11:25 AM",
-    },
-    {
-      id: "PL-20261029-006",
-      orderId: "HM-20261029-0150",
-      items: 5,
-      zone: "Bulk Zone",
-      priority: "Low",
-      status: "Completed",
-      assignedTo: "Karthik P.",
-      createdAt: "09:50 AM",
-    },
-    {
-      id: "PL-20261029-007",
-      orderId: "HM-20261029-0151",
-      items: 12,
-      zone: "Aisle E",
-      priority: "Medium",
-      status: "In Progress",
-      assignedTo: "Ravi S.",
-      createdAt: "11:40 AM",
-    },
-    {
-      id: "PL-20261029-008",
-      orderId: "HM-20261029-0152",
-      items: 7,
-      zone: "Aisle C",
-      priority: "Low",
-      status: "Pending",
-      assignedTo: "—",
-      createdAt: "11:55 AM",
-    },
-    {
-      id: "PL-20261029-009",
-      orderId: "HM-20261029-0153",
-      items: 4,
-      zone: "Aisle D",
-      priority: "Medium",
-      status: "Completed",
-      assignedTo: "Divya M.",
-      createdAt: "09:30 AM",
-    },
-    {
-      id: "PL-20261029-010",
-      orderId: "HM-20261029-0154",
-      items: 9,
-      zone: "Aisle B",
-      priority: "High",
-      status: "In Progress",
-      assignedTo: "Anand K.",
-      createdAt: "12:05 PM",
-    },
-  ];
-
-  const items = [
-    { num: 1, sku: "HM-BAG-001", name: "Backpack 30L", loc: "A-01-02", qty: 1, picked: true },
-    { num: 2, sku: "HM-SHO-021", name: "Running Shoes", loc: "A-02-03", qty: 1, picked: true },
-    { num: 3, sku: "HM-APP-008", name: "T-Shirt (L)", loc: "A-03-01", qty: 2, picked: false },
-    { num: 4, sku: "HM-ACC-017", name: "Bluetooth Speaker", loc: "A-04-02", qty: 1, picked: false },
-    { num: 5, sku: "HM-DRK-002", name: "Water Bottle 1L", loc: "A-04-05", qty: 1, picked: false },
-    { num: 6, sku: "HM-KIT-003", name: "Kitchen Knife Set", loc: "A-05-01", qty: 1, picked: false },
-  ];
+  const pickLists = hmPick.map((p) => {
+    const o = hmOrders.find((x) => x.id === p.orderId);
+    return {
+      id: p.id,
+      orderId: p.orderId,
+      items: o?.items.length ?? 0,
+      zone: o?.items[0]?.bin ?? o?.warehouseId ?? "",
+      priority: "Normal",
+      status: p.status === "completed" ? "Completed" : p.status === "in_progress" ? "In Progress" : "Pending",
+      assignedTo: p.assignedTo || "—",
+      createdAt: new Date(p.createdAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" }),
+    };
+  });
+  const activePick = pickLists.find((p) => p.id === activePickListId) || pickLists[0];
+  const activePickOrder = activePick ? hmOrders.find((x) => x.id === activePick.orderId) : undefined;
+  const items = (activePickOrder?.items ?? []).map((it, idx) => ({
+    num: idx + 1,
+    sku: it.sku,
+    name: it.name,
+    loc: it.bin,
+    qty: it.qtyOrdered,
+    picked: it.pickedQty >= it.qtyOrdered,
+  }));
 
   const toggleSelectAll = () => {
     if (selectedRows.length === pickLists.length) {
@@ -408,34 +323,34 @@ export default function PickListPage() {
               <div className="grid grid-cols-2 gap-y-2 text-xs">
                 <div>
                   <span className="text-gray-400 block text-[11px]">Pick List ID</span>
-                  <span className="font-bold text-gray-900">PL-20261029-001</span>
+                  <span className="font-bold text-gray-900">{activePick?.id ?? "—"}</span>
                 </div>
                 <div>
                   <span className="text-gray-400 block text-[11px]">Order ID</span>
-                  <span className="font-bold text-gray-900 font-mono text-[11px]">HM-20261029-0145</span>
+                  <span className="font-bold text-gray-900 font-mono text-[11px]">{activePick?.orderId ?? "—"}</span>
                 </div>
                 <div>
                   <span className="text-gray-400 block text-[11px]">Assigned To</span>
-                  <span className="font-bold text-gray-900">Ravi S.</span>
+                  <span className="font-bold text-gray-900">{activePick?.assignedTo ?? "—"}</span>
                 </div>
                 <div>
                   <span className="text-gray-400 block text-[11px]">Zone</span>
-                  <span className="font-bold text-gray-900">Aisle A</span>
+                  <span className="font-bold text-gray-900">{activePick?.zone ?? "—"}</span>
                 </div>
                 <div>
                   <span className="text-gray-400 block text-[11px]">Items</span>
-                  <span className="font-bold text-gray-900">6</span>
+                  <span className="font-bold text-gray-900">{activePick?.items ?? 0}</span>
                 </div>
                 <div>
                   <span className="text-gray-400 block text-[11px]">Created At</span>
-                  <span className="font-bold text-gray-900">29 Oct 2026, 10:30 AM</span>
+                  <span className="font-bold text-gray-900">{activePick?.createdAt ?? "—"}</span>
                 </div>
               </div>
             </div>
 
-            {/* Pick List Items (6) */}
+            {/* Pick List Items */}
             <div className="bg-white rounded-2xl p-4 border border-gray-200 shadow-2xs">
-              <h2 className="text-xs font-bold text-gray-900 mb-2.5">Pick List Items (6)</h2>
+              <h2 className="text-xs font-bold text-gray-900 mb-2.5">Pick List Items ({items.length})</h2>
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">

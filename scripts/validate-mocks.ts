@@ -1,5 +1,5 @@
 // Run: npx tsx scripts/validate-mocks.ts  — checks the mock data is internally consistent.
-import { products, brands, categories, returnPolicies, offers, stock, warehouses, pincodes, codRules, demoOrders, reviews, cities } from "../src/mocks";
+import { products, brands, categories, returnPolicies, offers, stock, warehouses, pincodes, codRules, reviews, cities } from "../src/mocks";
 const errs: string[] = [];
 const ids = new Set<string>();
 for (const p of products) {
@@ -26,12 +26,6 @@ for (const o of offers) {
 }
 for (const s of stock) if (!warehouses.find((w) => w.id === s.warehouseId)) errs.push(`stock: unknown warehouse ${s.warehouseId}`);
 for (const pc of pincodes) if (!/^\d{6}$/.test(pc.pincode)) errs.push(`bad pincode ${pc.pincode}`);
-for (const o of demoOrders) {
-  const sum = o.lines.reduce((a, l) => a + l.unitPrice * l.qty, 0);
-  if (sum !== o.charges.itemsTotal) errs.push(`${o.id}: itemsTotal ${o.charges.itemsTotal} ≠ ${sum}`);
-  const c = o.charges; const tot = c.itemsTotal + c.delivery + c.coldChain + c.heavy + c.cod - c.discount;
-  if (tot !== c.total) errs.push(`${o.id}: total ${c.total} ≠ ${tot}`);
-}
 for (const r of reviews) if (!products.find((p) => p.id === r.productId)) errs.push(`${r.id}: unknown product`);
 console.log(`products ${products.length}, offers ${offers.length}, stock rows ${stock.length}, pincodes ${pincodes.length}`);
 console.log(errs.length ? errs.join("\n") : "All checks passed");

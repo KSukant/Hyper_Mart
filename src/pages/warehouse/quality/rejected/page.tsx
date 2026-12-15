@@ -16,6 +16,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";
+import { useHm } from "@/store/hm";
 
 export default function RejectedItemsPage() {
   const [selectedReason, setSelectedReason] = useState("All Rejection Reasons");
@@ -24,108 +25,21 @@ export default function RejectedItemsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
 
-  const rejectedItems = [
-    {
-      id: "RJ-20261029-001",
-      orderId: "HM-20261029-0142",
-      sku: "HM-BAG-001",
-      name: "Backpack 30L",
-      qty: 4,
-      reason: "Material Defect",
+  const hmQc = useHm((s) => s.qcTasks).filter((q) => q.status === "failed");
+  const hmOrders = useHm((s) => s.orders);
+  const rejectedItems = hmQc.map((q) => {
+    const o = hmOrders.find((x) => x.id === q.orderId);
+    return {
+      id: q.id,
+      orderId: q.orderId,
+      sku: o?.items[0]?.sku ?? q.orderId,
+      name: o?.items[0]?.name ?? "Order items",
+      qty: o?.items[0]?.qtyOrdered ?? 1,
+      reason: q.reason || "QC Failed",
       action: "Rework",
       status: "Pending",
-    },
-    {
-      id: "RJ-20261029-002",
-      orderId: "HM-20261029-0141",
-      sku: "HM-SHO-021",
-      name: "Running Shoes",
-      qty: 2,
-      reason: "Size Mismatch",
-      action: "Return",
-      status: "In Progress",
-    },
-    {
-      id: "RJ-20261029-003",
-      orderId: "HM-20261029-0139",
-      sku: "HM-DRK-002",
-      name: "Water Bottle 1L",
-      qty: 6,
-      reason: "Functional Defect",
-      action: "Dispose",
-      status: "Pending",
-    },
-    {
-      id: "RJ-20261029-004",
-      orderId: "HM-20261029-0137",
-      sku: "HM-ACC-017",
-      name: "Bluetooth Speaker",
-      qty: 3,
-      reason: "Quality Not Standard",
-      action: "Rework",
-      status: "In Progress",
-    },
-    {
-      id: "RJ-20261029-005",
-      orderId: "HM-20261029-0136",
-      sku: "HM-APP-008",
-      name: "T-Shirt (L)",
-      qty: 5,
-      reason: "Stitching Issue",
-      action: "Rework",
-      status: "Completed",
-    },
-    {
-      id: "RJ-20261029-006",
-      orderId: "HM-20261029-0135",
-      sku: "HM-KIT-003",
-      name: "Kitchen Knife Set",
-      qty: 1,
-      reason: "Damaged Item",
-      action: "Dispose",
-      status: "Pending",
-    },
-    {
-      id: "RJ-20261029-007",
-      orderId: "HM-20261029-0133",
-      sku: "HM-BAG-001",
-      name: "Backpack 30L",
-      qty: 3,
-      reason: "Incorrect Item",
-      action: "Return",
-      status: "In Progress",
-    },
-    {
-      id: "RJ-20261029-008",
-      orderId: "HM-20261029-0131",
-      sku: "HM-SHO-021",
-      name: "Running Shoes",
-      qty: 4,
-      reason: "Damaged Item",
-      action: "Rework",
-      status: "Pending",
-    },
-    {
-      id: "RJ-20261029-009",
-      orderId: "HM-20261029-0130",
-      sku: "HM-DRK-002",
-      name: "Water Bottle 1L",
-      qty: 2,
-      reason: "Leakage",
-      action: "Dispose",
-      status: "Completed",
-    },
-    {
-      id: "RJ-20261029-010",
-      orderId: "HM-20261029-0129",
-      sku: "HM-APP-008",
-      name: "T-Shirt (L)",
-      qty: 6,
-      reason: "Color Variation",
-      action: "Rework",
-      status: "Pending",
-    },
-  ];
+    };
+  });
 
   const toggleSelectAll = () => {
     if (selectedRows.length === rejectedItems.length) {

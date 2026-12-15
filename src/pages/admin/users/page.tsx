@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { AUDIT_EVENTS, AuditEvent } from '@/mocks/adminData';
 import { useAdminStore } from '@/store/adminStore';
+import { STAFF, ROLES } from '@/data/staff';
 
 interface SystemUser {
   id: string;
@@ -35,58 +36,24 @@ interface SystemUser {
   status: 'Active' | 'Suspended';
 }
 
-const INITIAL_USERS: SystemUser[] = [
-  {
-    id: 'u-1',
-    name: 'Dev K.',
-    email: 'dev.k@hypermart.in',
-    role: 'Super Admin',
-    facility: 'All Hubs',
-    twoFactorEnabled: true,
-    lastLogin: 'Today, 12:41 PM',
-    status: 'Active',
-  },
-  {
-    id: 'u-2',
-    name: 'Priya S.',
-    email: 'priya.s@hypermart.in',
-    role: 'Catalogue & Merchandising',
-    facility: 'Corporate HQ',
-    twoFactorEnabled: true,
-    lastLogin: 'Today, 11:02 AM',
-    status: 'Active',
-  },
-  {
-    id: 'u-3',
-    name: 'Arjun M.',
-    email: 'arjun.m@hypermart.in',
-    role: 'Warehouse & Logistics',
+const INITIAL_USERS: SystemUser[] = STAFF.map((s) => {
+  const portal = ROLES[s.role].portal;
+  return {
+    id: s.employeeId,
+    name: s.name,
+    email: `${s.employeeId.toLowerCase()}@hypermart.local`,
+    role:
+      portal === 'admin'
+        ? 'Super Admin'
+        : portal === 'warehouse' || portal === 'operations'
+        ? 'Warehouse & Logistics'
+        : 'Customer Care & Finance',
     facility: 'Coimbatore DC',
     twoFactorEnabled: true,
-    lastLogin: 'Today, 09:18 AM',
+    lastLogin: '—',
     status: 'Active',
-  },
-  {
-    id: 'u-4',
-    name: 'Riya A.',
-    email: 'riya.a@hypermart.in',
-    role: 'Warehouse & Logistics',
-    facility: 'Chennai FC',
-    twoFactorEnabled: true,
-    lastLogin: 'Yesterday, 18:27 PM',
-    status: 'Active',
-  },
-  {
-    id: 'u-5',
-    name: 'Jordan Diaz',
-    email: 'jordan.d@hypermart.in',
-    role: 'Customer Care & Finance',
-    facility: 'Support Central',
-    twoFactorEnabled: false,
-    lastLogin: 'Today, 08:30 AM',
-    status: 'Active',
-  },
-];
+  };
+});
 
 interface PermissionRow {
   permission: string;

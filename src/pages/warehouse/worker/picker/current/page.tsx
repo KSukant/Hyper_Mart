@@ -44,7 +44,7 @@ export default function PickerCurrentTaskPage() {
               <div className="flex items-center gap-2">
                 <span className="text-xs text-gray-500 font-medium">Picking Task</span>
                 <span className="text-base font-black text-gray-900 font-mono flex items-center gap-1">
-                  ORD-20261029-0841
+                  Active Queue
                   <ExternalLink className="w-3.5 h-3.5 text-gray-400 cursor-pointer" />
                 </span>
               </div>

@@ -83,7 +83,7 @@ export default function PickerIssueReportPage() {
                   <ShoppingCart className="w-4 h-4 text-gray-500 flex-shrink-0" />
                   <div className="truncate">
                     <span className="text-[11px] font-bold block truncate">Order</span>
-                    <span className="text-[9px] text-gray-500 font-mono truncate">(ORD-20261029-0841)</span>
+                    <span className="text-[9px] text-gray-500 font-mono truncate">(Active Order)</span>
                   </div>
                 </button>
 
@@ -229,7 +229,7 @@ export default function PickerIssueReportPage() {
 
                 <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-[11px] text-gray-600">
                   <p>Task ID : <strong className="font-mono text-gray-900">T-7841</strong></p>
-                  <p>Order ID : <strong className="font-mono text-gray-900">ORD-20261029-0841</strong></p>
+                  <p>Order ID : <strong className="font-mono text-gray-900">—</strong></p>
                   <p>Item SKU : <strong className="font-mono text-gray-900">SK-BT-014</strong></p>
                   <p>Item : <strong className="text-gray-900 truncate">Steel Water Bottle (750 ml)</strong></p>
                   <p>Location (Bin) : <span className="px-1.5 py-0.2 rounded bg-blue-50 text-blue-700 font-mono text-[10px]">A-12-03</span></p>
@@ -350,7 +350,7 @@ export default function PickerIssueReportPage() {
                   </tr>
                   <tr>
                     <td className="py-2 font-mono font-semibold text-gray-800">ISS-1041</td>
-                    <td className="py-2 font-mono text-gray-600">ORD-20261029-0838</td>
+                    <td className="py-2 font-mono text-gray-600">—</td>
                     <td className="py-2 text-gray-700 flex items-center gap-1">
                       <Barcode className="w-3 h-3 text-purple-600" /> Barcode Issue
                     </td>

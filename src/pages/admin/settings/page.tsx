@@ -1,13 +1,29 @@
 import React, { useState } from 'react';
 import { Link } from "react-router";
-import { Settings, ArrowLeft, Save, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Save, ShieldCheck, RotateCcw } from 'lucide-react';
 import { useAdminStore } from '@/store/adminStore';
+import { resetAllActivityData } from '@/lib/api/settings';
+import { useGateStaff } from '@/components/hub/StaffGate';
 
 export default function OperationalSettingsDirectPage() {
   const addToast = useAdminStore((s) => s.addToast);
+  const gate = useGateStaff();
   const [deliveryThreshold, setDeliveryThreshold] = useState('499');
   const [autoRefundDays, setAutoRefundDays] = useState('5');
   const [require2FA, setRequire2FA] = useState(true);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+
+  const handleResetAllActivity = async () => {
+    const res = await resetAllActivityData(gate?.staff.role ?? 'super_admin');
+    setConfirmResetOpen(false);
+    addToast({
+      title: res.ok ? 'Activity data cleared' : 'Reset failed',
+      description: res.ok
+        ? res.message
+        : res.error.message,
+      type: res.ok ? 'success' : 'error',
+    });
+  };
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -106,6 +122,53 @@ export default function OperationalSettingsDirectPage() {
           </div>
         </form>
       </div>
+
+      {/* Admin-only Activity Data Reset */}
+      <div className="p-6 rounded-2xl bg-white border border-rose-200 shadow-xs space-y-4 max-w-2xl text-xs">
+        <div>
+          <h3 className="text-base font-bold text-[#202A25]">Reset All Activity Data</h3>
+          <p className="text-[#6B756F] mt-0.5">
+            Clears all customer orders, warehouse tasks, shipments, payments, refunds, returns, support cases and audit events, and restores master starting stock while keeping accounts and settings intact.
+          </p>
+        </div>
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() => setConfirmResetOpen(true)}
+            className="px-4 py-2 rounded-xl bg-rose-600 text-white font-bold text-xs hover:bg-rose-700 flex items-center gap-1.5 shadow-xs transition-colors"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            Reset all activity data
+          </button>
+        </div>
+      </div>
+
+      {confirmResetOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-md rounded-2xl bg-white border border-[#E1E8E1] p-6 shadow-xl space-y-4 text-xs">
+            <h4 className="text-base font-bold text-[#202A25]">Confirm activity data reset</h4>
+            <p className="text-[#6B756F]">
+              This will permanently clear all orders, stock movements, tasks, payments, COD deposits, returns, refunds, cases and notifications, and restore master inventory quantities. Staff accounts and settings are preserved.
+            </p>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmResetOpen(false)}
+                className="px-4 py-2 rounded-xl border border-[#E1E8E1] bg-white font-bold text-[#202A25] hover:bg-[#F7F7F0]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleResetAllActivity}
+                className="px-4 py-2 rounded-xl bg-rose-600 font-bold text-white hover:bg-rose-700"
+              >
+                Yes, reset activity data
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

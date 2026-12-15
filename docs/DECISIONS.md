@@ -67,3 +67,11 @@ Deferred post-launch: subscriptions, trade-in, beauty routines, WhatsApp bot, au
 
 - Five realistic delivered orders (`S1`–`S5` in `seed/sample-orders.json` + `src/data/seed/sampleOrders.ts`) are replayed through real checkout/fulfilment/delivery/finance endpoints rather than raw table inserts, tagged with `source = "sample"`.
 - Super Admin sample management endpoints (`/api/v1/admin/samples/*` and activity reset) must be gated by role and disabled in `production` (`ENABLE_SAMPLE_ENDPOINTS=false`).
+
+## I. Phase 0 Conflict Decisions (Accepted)
+
+- **COD Order-Value Limit:** Stored as a nullable backend setting (`cod_max_order_paise`, `NULL` = no limit by default); the frontend's current `10000` mock limit will be updated when switching `VITE_DATA_SOURCE=api`.
+- **Weight-Adjustment Credit Timing:** Weight-difference credits/refunds are finalised at **packing completion** (not picking).
+- **Single Checkout Endpoint:** Checkout has one canonical backend endpoint (`POST /api/v1/checkout`); the two frontend paths (`src/lib/api/checkout.ts` and `src/lib/api/orders.ts`) merge at switch-over.
+- **Delivery-Code Security:** Stored hashed (`delivery_codes.code_hash`) for verification, plus an encrypted copy (`code_enc`) revealed only to the order's verified customer.
+- **Order Packing → QC Transition:** Orders transition `packing -> qc_pending` directly (with packages marked `sealed = true`); there is no separate `"packed"` order status in the backend.

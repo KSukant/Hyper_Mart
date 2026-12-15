@@ -119,7 +119,7 @@ stateDiagram-v2
 
 ## 3. Code Gaps & Recommended Backend Fixes
 
-1. **`packed` vs `qc_pending` in `orderFlow.ts`:** `ALLOWED_ORDER_TRANSITIONS` defines `packing -> packed -> qc_pending`, while `completePacking()` jumps directly from `packing` to `qc_pending`. Recommend keeping `packing -> qc_pending` (with `packages[].sealed = true` representing packed completion) and removing dead `packed` ambiguity.
+1. **`packing -> qc_pending` (Resolved in Phase 0 Section I):** Backend orders transition `packing -> qc_pending` directly when packing completes (with `packages[].sealed = true`), removing the separate `"packed"` order status.
 2. **Delivery Partner `acceptDeliveryAssignment` Skip:** Currently `startDelivery` allows `accepted` or `assigned` directly without forcing `accept`. Recommend keeping `accept` optional or explicit in FastAPI so partner UX does not break.
 3. **15-Minute Unpaid Order Expiry:** `orderFlow.ts` lacks a timer for `placed` unpaid orders; Phase 7 ARQ worker must transition stale `placed` orders (>15 min) to `cancelled` (`system` actor) and release `reserved -> available`.
 4. **Post-Pack Customer Order Edits:** Backend should reject any address/slot/item modification once status reaches `released` (currently only checkout prevents modification).

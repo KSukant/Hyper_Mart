@@ -1,0 +1,47 @@
+from uuid import UUID
+
+from sqlalchemy import CheckConstraint, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base, UUIDTimestampMixin
+
+
+class Cart(Base, UUIDTimestampMixin):
+    __tablename__ = "carts"
+
+    customer_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("customers.id", ondelete="CASCADE"),
+        unique=True,
+        nullable=False,
+    )
+
+
+class CartItem(Base, UUIDTimestampMixin):
+    __tablename__ = "cart_items"
+    __table_args__ = (
+        CheckConstraint("qty > 0", name="cart_items_qty_pos"),
+        UniqueConstraint("cart_id", "sku_id", "grade", name="uq_cart_items_sku_grade"),
+    )
+
+    cart_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("carts.id", ondelete="CASCADE"), nullable=False
+    )
+    sku_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("skus.id", ondelete="CASCADE"), nullable=False
+    )
+    qty: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    grade: Mapped[str] = mapped_column(String(4), nullable=False, default="A")
+
+
+class Wishlist(Base, UUIDTimestampMixin):
+    __tablename__ = "wishlists"
+    __table_args__ = (UniqueConstraint("customer_id", "product_id", name="uq_wishlists_cust_prod"),)
+
+    customer_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("customers.id", ondelete="CASCADE"), nullable=False
+    )
+    product_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("products.id", ondelete="CASCADE"), nullable=False
+    )

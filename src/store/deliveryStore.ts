@@ -11,17 +11,60 @@ import type {
   ReturnStatus,
   PartnerStatus,
   ProofOfDelivery,
+  Route,
+  DeliveryNotification,
+  UrgentItem,
 } from '@/types/delivery';
-import {
-  MOCK_PARTNER,
-  MOCK_ROUTE,
-  MOCK_TASKS,
-  MOCK_COD_SETTLEMENT,
-  MOCK_RETURNS,
-  MOCK_EXCEPTION,
-  MOCK_NOTIFICATIONS,
-  MOCK_URGENT_ITEMS,
-} from '@/mocks/deliveryData';
+
+const EMPTY_ROUTE: Route = {
+  id: 'NO-ROUTE',
+  shift: 'Active shift',
+  hub: 'Coimbatore Hub',
+  city: 'Coimbatore',
+  date: new Date().toISOString().slice(0, 10),
+  status: 'planned',
+  totalStops: 0,
+  completedStops: 0,
+  delayedStops: 0,
+  totalDistanceKm: 0,
+  estimatedDurationMin: 0,
+  totalCodExpected: 0,
+  codCollected: 0,
+  estimatedCompletion: '—',
+};
+
+const EMPTY_COD_SETTLEMENT: CodSettlement = {
+  id: '',
+  routeId: '',
+  date: '',
+  status: 'open',
+  handoverLocation: 'Warehouse Finance Desk',
+  handoverAddress: '—',
+  supervisorName: '—',
+  supervisorTitle: 'Finance Verification',
+  depositBagNumber: '',
+  expectedCash: 0,
+  actualCash: 0,
+  variance: 0,
+  transactions: [],
+};
+
+const EMPTY_EXCEPTION: DeliveryException = {
+  id: '',
+  orderId: '',
+  taskId: '',
+  category: 'customer',
+  title: 'No exception selected',
+  description: '',
+  contactAttempts: [],
+  gpsLat: 0,
+  gpsLng: 0,
+  gpsAddress: '',
+  evidenceTime: '',
+  photos: [],
+  status: 'pending',
+  createdAt: '',
+};
 
 // ── Toast ─────────────────────────────────────────────────────
 
@@ -37,13 +80,13 @@ export interface DeliveryToast {
 interface DeliveryState {
   // Data
   partnerStatus: PartnerStatus;
-  route: typeof MOCK_ROUTE;
+  route: Route;
   tasks: DeliveryTask[];
   codSettlement: CodSettlement;
   returns: ReturnTask[];
   exception: DeliveryException;
-  notifications: typeof MOCK_NOTIFICATIONS;
-  urgentItems: typeof MOCK_URGENT_ITEMS;
+  notifications: DeliveryNotification[];
+  urgentItems: UrgentItem[];
   toasts: DeliveryToast[];
 
   // Task detail state
@@ -117,20 +160,20 @@ let deliveryHandoverSeq = 0;
 // ── Zustand Store ─────────────────────────────────────────────
 
 export const useDeliveryStore = create<DeliveryState>((set, get) => ({
-  partnerStatus: MOCK_PARTNER.status,
-  route: { ...MOCK_ROUTE },
-  tasks: MOCK_TASKS,
-  codSettlement: { ...MOCK_COD_SETTLEMENT },
-  returns: MOCK_RETURNS,
-  exception: { ...MOCK_EXCEPTION },
-  notifications: MOCK_NOTIFICATIONS,
-  urgentItems: MOCK_URGENT_ITEMS,
+  partnerStatus: 'online',
+  route: { ...EMPTY_ROUTE },
+  tasks: [],
+  codSettlement: { ...EMPTY_COD_SETTLEMENT },
+  returns: [],
+  exception: { ...EMPTY_EXCEPTION },
+  notifications: [],
+  urgentItems: [],
   toasts: [],
   selectedTaskId: null,
   taskFilter: 'all',
   taskSearch: '',
   currentReturnIndex: 0,
-  codActualCash: MOCK_COD_SETTLEMENT.actualCash,
+  codActualCash: 0,
   codSignatureDataUrl: null,
 
   setPartnerStatus: (status) => set({ partnerStatus: status }),

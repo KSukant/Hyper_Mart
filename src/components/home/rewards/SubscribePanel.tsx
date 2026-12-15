@@ -27,7 +27,7 @@ export function SubscribePanel({
       id: "eggs",
       name: "Eggs",
       src: "/sub-thumb-eggs.png",
-      href: "/category/food",
+      href: "/product/farm-fresh-eggs-12",
       bgTint: "bg-[#FEF3C7] border-[#FDE68A]",
     },
     {

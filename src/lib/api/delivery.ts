@@ -1,13 +1,17 @@
 import { performAction } from "@/lib/orderFlow";
 import { useHm } from "@/store/hm";
 import type { HmActor, HmDeliveryAssignment, HmOrder } from "@/store/hmTypes";
+import { apiRequest, withDataSource } from "./http";
 import type { ApiResult } from "./types";
 
 export async function listDeliveryAssignments(partnerId?: string): Promise<ApiResult<HmDeliveryAssignment[]>> {
-  const list = useHm
-    .getState()
-    .deliveryAssignments.filter((d) => !partnerId || d.partnerId === partnerId);
-  return { ok: true, data: list };
+  return withDataSource(
+    () => ({
+      ok: true,
+      data: useHm.getState().deliveryAssignments.filter((d) => !partnerId || d.partnerId === partnerId),
+    }),
+    () => apiRequest<HmDeliveryAssignment[]>("GET", `/delivery${partnerId ? `?partnerId=${encodeURIComponent(partnerId)}` : ""}`)
+  );
 }
 
 export async function assignDeliveryPartner(

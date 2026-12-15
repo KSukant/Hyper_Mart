@@ -13,7 +13,8 @@ import {
   RotateCcw,
   Package,
 } from "lucide-react";
-import { ADMIN_PRODUCTS, type AdminProduct } from "@/mocks/adminData";
+import { buildAdminProducts } from "@/data/catalog";
+import { useHm } from "@/store/hm";
 import { toast } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 
@@ -21,8 +22,12 @@ export default function ProductEditorPage() {
   const navigate = useNavigate();
   const params = useParams();
   const id = params?.id as string;
+  const catalogOverrides = useHm((s) => s.catalogOverrides);
+  const hmStock = useHm((s) => s.stock);
+  const setCatalogOverride = useHm((s) => s.setCatalogOverride);
+  const adminProducts = buildAdminProducts(catalogOverrides, hmStock);
 
-  const existing = ADMIN_PRODUCTS.find((p) => p.id === id) || ADMIN_PRODUCTS[4]; // Default to Hydro Flask as in PDF Page 7
+  const existing = adminProducts.find((p) => p.id === id) || adminProducts[0];
 
   const [name, setName] = useState(existing.name);
   const [brand, setBrand] = useState(existing.brand);
@@ -54,7 +59,14 @@ export default function ProductEditorPage() {
 
   const handleSave = (publish: boolean) => {
     setStatus(publish ? "Live" : "Draft");
-    toast(publish ? "Product published live to HyperMart catalog!" : "Draft changes saved successfully.");
+    setCatalogOverride(existing.id, {
+      name: name.trim() || existing.name,
+      description: description.trim() || existing.description,
+      price: Math.max(1, Math.round(Number(price) || existing.price)),
+      mrp: Math.max(Math.round(Number(comparePrice) || existing.compareAtPrice || existing.price), Math.round(Number(price) || existing.price)),
+      active: publish,
+    });
+    toast(publish ? "Product published live to HyperMart catalog!" : "Draft saved & product hidden from storefront.");
     navigate("/admin/products");
   };
 

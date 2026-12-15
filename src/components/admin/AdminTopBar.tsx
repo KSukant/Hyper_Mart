@@ -20,11 +20,17 @@ import {
 } from "lucide-react";
 import { useAdminStore, ADMIN_USERS } from "@/store/adminStore";
 import { StaffUserChip } from "@/components/hub/StaffUserChip";
-import { ADMIN_PRODUCTS, ADMIN_ORDERS } from "@/mocks/adminData";
+import { buildAdminProducts } from "@/data/catalog";
+import { useHm } from "@/store/hm";
+import { ORDER_STATUS_META } from "@/lib/orderFlow";
 import { cn } from "@/lib/cn";
 
 export function AdminTopBar() {
-    const { currentUser, setCurrentUser, activeFacility, setActiveFacility, notifications, markNotificationAsRead, markAllNotificationsAsRead } = useAdminStore(useShallow((s) => ({ currentUser: s.currentUser, setCurrentUser: s.setCurrentUser, activeFacility: s.activeFacility, setActiveFacility: s.setActiveFacility, notifications: s.notifications, markNotificationAsRead: s.markNotificationAsRead, markAllNotificationsAsRead: s.markAllNotificationsAsRead })));
+  const { currentUser, setCurrentUser, activeFacility, setActiveFacility, notifications, markNotificationAsRead, markAllNotificationsAsRead } = useAdminStore(useShallow((s) => ({ currentUser: s.currentUser, setCurrentUser: s.setCurrentUser, activeFacility: s.activeFacility, setActiveFacility: s.setActiveFacility, notifications: s.notifications, markNotificationAsRead: s.markNotificationAsRead, markAllNotificationsAsRead: s.markAllNotificationsAsRead })));
+  const hmOrders = useHm((s) => s.orders);
+  const hmStock = useHm((s) => s.stock);
+  const catalogOverrides = useHm((s) => s.catalogOverrides);
+  const adminProducts = buildAdminProducts(catalogOverrides, hmStock);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
@@ -59,7 +65,7 @@ export function AdminTopBar() {
 
   // Filtered search results
   const filteredProducts = searchQuery.trim()
-    ? ADMIN_PRODUCTS.filter(
+    ? adminProducts.filter(
         (p) =>
           p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
           p.sku.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -68,11 +74,19 @@ export function AdminTopBar() {
     : [];
 
   const filteredOrders = searchQuery.trim()
-    ? ADMIN_ORDERS.filter(
-        (o) =>
-          o.orderNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          o.customerName.toLowerCase().includes(searchQuery.toLowerCase())
-      ).slice(0, 3)
+    ? hmOrders
+        .filter(
+          (o) =>
+            o.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            o.customerName.toLowerCase().includes(searchQuery.toLowerCase())
+        )
+        .slice(0, 3)
+        .map((o) => ({
+          id: o.id,
+          orderNumber: o.id,
+          customerName: o.customerName,
+          stage: ORDER_STATUS_META[o.status].label,
+        }))
     : [];
 
   const unreadCount = notifications.filter((n) => !n.read).length;

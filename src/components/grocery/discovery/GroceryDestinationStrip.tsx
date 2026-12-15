@@ -1,5 +1,6 @@
 import React from "react";
 import { ArrowRight, Leaf, Milk, Wheat, Cookie } from "lucide-react";
+import { useCatalog, countDepartmentCategories } from "@/lib/catalog";
 import { cn } from "@/lib/cn";
 
 export interface DestinationItem {
@@ -70,6 +71,8 @@ export function GroceryDestinationStrip({
   onSelectCategory,
   activeCategory,
 }: GroceryDestinationStripProps) {
+  const { products } = useCatalog();
+  const counts = countDepartmentCategories(products.filter((p) => p.department === "food"));
   return (
     <section className="w-full flex flex-col gap-4">
       <div className="flex items-center justify-between">
@@ -134,7 +137,7 @@ export function GroceryDestinationStrip({
                   {dest.deliveryNote}
                 </span>
                 <span className="inline-flex items-center gap-1 font-bold text-[#0B5132] group-hover:translate-x-0.5 transition">
-                  <span className="text-[11px]">{dest.itemCount} items</span>
+                  <span className="text-[11px]">{counts[dest.id] ?? dest.itemCount} items</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </span>
               </div>

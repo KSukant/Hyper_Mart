@@ -1,12 +1,18 @@
 import { STAFF, ROLES, staffList, type StaffRole } from "@/lib/staff";
 import { useStaffSession } from "@/store/staffSession";
 import { useHm } from "@/store/hm";
+import { apiRequest, withDataSource } from "./http";
 import type { ApiResult } from "./types";
 
 export async function listStaffDirectory(roleFilter?: StaffRole) {
-  const { overrides } = useStaffSession.getState();
-  const list = staffList(overrides).filter((s) => !roleFilter || s.role === roleFilter);
-  return { ok: true as const, data: list };
+  return withDataSource(
+    () => {
+      const { overrides } = useStaffSession.getState();
+      const list = staffList(overrides).filter((s) => !roleFilter || s.role === roleFilter);
+      return { ok: true as const, data: list };
+    },
+    () => apiRequest("GET", `/staff${roleFilter ? `?role=${encodeURIComponent(roleFilter)}` : ""}`)
+  );
 }
 
 export function getOpenTaskCountsByStaff(): Record<string, number> {

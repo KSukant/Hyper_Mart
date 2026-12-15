@@ -5,10 +5,14 @@ import { DealsHeaderAndCountdown } from "./DealsHeaderAndCountdown";
 import { DealsCategoryFilters } from "./DealsCategoryFilters";
 import { DealsArchShowcase } from "./DealsArchShowcase";
 import { DealsServiceStrip } from "./DealsServiceStrip";
-import { MASTER_DEALS } from "./dealsData";
+import { buildLiveDeals } from "./dealsData";
+import { useNow, useShopper } from "@/lib/hooks";
 
 export function DealsSection() {
   useSnapRegister("deals", "Deals ending soon");
+  const { cityId, isMember } = useShopper();
+  const now = useNow(30_000);
+  const liveDeals = buildLiveDeals(cityId, isMember, now);
 
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
@@ -92,7 +96,7 @@ export function DealsSection() {
 
             {/* 4 Arch Product Showcases */}
             <DealsArchShowcase
-              deals={MASTER_DEALS}
+              deals={liveDeals}
               selectedCategory={selectedCategory}
               isVisible={isVisible}
               prefersReducedMotion={prefersReducedMotion}

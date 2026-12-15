@@ -15,21 +15,59 @@ import {
   PortalNotification,
   PortalToast,
 } from '@/types/portal';
-import {
-  INITIAL_SUPPORT_CASES,
-  INITIAL_COMPLAINT_DETAIL,
-  INITIAL_RETURNS_REFUNDS,
-  INITIAL_WARRANTY_CASES,
-  INITIAL_ESCALATIONS,
-  INITIAL_PAYMENT_LEDGER,
-  INITIAL_COD_SETTLEMENTS,
-  INITIAL_REFUND_PROCESSING,
-  INITIAL_PAYMENT_EXCEPTIONS,
-  INITIAL_RECONCILIATION_REPORTS,
-  INITIAL_AUDIT_EVENTS,
-  INITIAL_TEAM_AGENTS,
-  INITIAL_PORTAL_NOTIFICATIONS,
-} from '@/mocks/portalData';
+import { STAFF, ROLES } from '@/data/staff';
+
+const EMPTY_COMPLAINT_DETAIL: ComplaintDetail = {
+  id: '',
+  caseNumber: '',
+  priority: 'Low',
+  dueIn: '—',
+  customerName: 'No active complaint',
+  memberTier: '—',
+  priorCases: 0,
+  orderValue: 0,
+  paymentMethod: '—',
+  assignedOwner: 'Unassigned',
+  ownerStatus: '—',
+  productName: '—',
+  sku: '—',
+  orderNumber: '—',
+  shipmentNumber: '—',
+  issue: 'No open complaint selected.',
+  evidenceSummary: '—',
+  policyCategory: '—',
+  customerAsk: '—',
+  managerRequired: false,
+  originalMessage: '',
+  policyResult: '—',
+  resolutionOptions: [],
+  timeline: [],
+  customerPhotos: [],
+  warehousePhotoStatus: 'Not required',
+  lastAction: '—',
+  actor: '—',
+};
+
+const INITIAL_TEAM_AGENTS: TeamAgent[] = STAFF.filter((s) => {
+  const portal = ROLES[s.role].portal;
+  return portal === 'support' || portal === 'finance' || portal === 'operations';
+}).map((s) => {
+  const portal = ROLES[s.role].portal;
+  return {
+    id: s.employeeId,
+    name: s.name,
+    role: ROLES[s.role].label,
+    status: 'Online',
+    casesCount: 0,
+    slaRiskCount: 0,
+    csat: 0,
+    workloadPercent: 0,
+    assignedQueues: portal.toUpperCase(),
+    skills: [s.role],
+    shiftHours: 'IST Shift',
+    coachingTopic: 'Standard SOP',
+  };
+});
 
 export interface ConfirmationModalState {
   title: string;
@@ -141,32 +179,32 @@ let portalToastSeq = 0;
 
 export const usePortalStore = create<PortalState>((set, get) => ({
   // Data
-  supportCases: INITIAL_SUPPORT_CASES,
-  complaintDetail: INITIAL_COMPLAINT_DETAIL,
-  returnRefundCases: INITIAL_RETURNS_REFUNDS,
-  warrantyCases: INITIAL_WARRANTY_CASES,
-  escalationCases: INITIAL_ESCALATIONS,
-  paymentLedgerEntries: INITIAL_PAYMENT_LEDGER,
-  codSettlementEntries: INITIAL_COD_SETTLEMENTS,
-  refundProcessingEntries: INITIAL_REFUND_PROCESSING,
-  paymentExceptionEntries: INITIAL_PAYMENT_EXCEPTIONS,
-  reconciliationReports: INITIAL_RECONCILIATION_REPORTS,
-  auditHistoryEvents: INITIAL_AUDIT_EVENTS,
+  supportCases: [],
+  complaintDetail: EMPTY_COMPLAINT_DETAIL,
+  returnRefundCases: [],
+  warrantyCases: [],
+  escalationCases: [],
+  paymentLedgerEntries: [],
+  codSettlementEntries: [],
+  refundProcessingEntries: [],
+  paymentExceptionEntries: [],
+  reconciliationReports: [],
+  auditHistoryEvents: [],
   teamAgents: INITIAL_TEAM_AGENTS,
-  notifications: INITIAL_PORTAL_NOTIFICATIONS,
+  notifications: [],
 
   // Selected records defaults
-  selectedSupportCaseId: 'sc-1',
-  selectedReturnCaseId: 'ret-1',
-  selectedWarrantyCaseId: 'wr-1',
-  selectedEscalationId: 'es-1',
-  selectedLedgerTxnId: 'pl-1',
-  selectedCodRouteId: 'cod-1',
-  selectedRefundId: 'ref-1',
-  selectedExceptionId: 'pex-1',
-  selectedReportId: 'rec-1',
-  selectedAuditEventId: 'aud-1',
-  selectedAgentId: 'ag-1',
+  selectedSupportCaseId: '',
+  selectedReturnCaseId: '',
+  selectedWarrantyCaseId: '',
+  selectedEscalationId: '',
+  selectedLedgerTxnId: '',
+  selectedCodRouteId: '',
+  selectedRefundId: '',
+  selectedExceptionId: '',
+  selectedReportId: '',
+  selectedAuditEventId: '',
+  selectedAgentId: '',
 
   // Global state
   activeFacility: 'Coimbatore DC (Regional Hub)',

@@ -42,10 +42,9 @@ function batchFor(p: Product, wh: string): Stock["batch"] | undefined {
   return undefined;
 }
 
-// Products deliberately NOT stocked in a city (shows "Not available in your city")
+// Products deliberately NOT stocked in inactive cities (Coimbatore has starting stock for every catalogue SKU)
 const notStocked: Record<string, string[]> = {
   "wh-kochi-01": ["p-fash-002"], // silk saree not stocked in Kochi
-  "wh-cbe-01": ["p-elec-008"], // refurbished iPhone not in Coimbatore
 };
 
 // Explicit overrides: [productId, warehouseId, variantKey, available, restockInDays?]
@@ -60,6 +59,7 @@ const overrides: [string, string, string, number, number?][] = [
   ["p-beau-002", "wh-blr-01", "shade:355", 3],
   ["p-elec-002", "wh-kochi-01", "default", 2],
   ["p-elec-003", "wh-che-01", "default", 0, 4],
+  ["p-elec-008", "wh-cbe-01", "default", 4],
 ];
 
 const base: Stock[] = [];

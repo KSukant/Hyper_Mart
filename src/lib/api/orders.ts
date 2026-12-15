@@ -1,7 +1,7 @@
 import { allocateId, availableOf, broadcastHmChange, toLegacyPlacedOrder, useHm } from "@/store/hm";
 import type { HmActor, HmOrder, HmOrderLine, HmPayment, HmStockMovement } from "@/store/hmTypes";
-import { evaluateReleaseChecklist, performAction } from "@/lib/orderFlow";
-import { getPincodeArea, getProductById, getReturnPolicy } from "@/lib/catalog";
+import { evaluateReleaseChecklist, getActiveSeedContext, performAction } from "@/lib/orderFlow";
+import { getPincodeArea, getProductById, getReturnPolicy, skuCodeForProduct } from "@/lib/catalog";
 import { getCartCharges, codBlockReason } from "@/lib/delivery";
 import { getPrice } from "@/lib/pricing";
 import { deliverySlots, demoCustomers } from "@/mocks";
@@ -9,6 +9,7 @@ import { barcodeForProduct, binCodeForProduct } from "@/data/inventory";
 import { isoDay } from "@/lib/format";
 import { useOrders, type PlacedOrder } from "@/store";
 import type { CartItem, SavedAddress } from "@/types";
+import { apiRequest, withDataSource } from "./http";
 import type { ApiResult } from "./types";
 
 export interface PlaceOrderInput {
@@ -74,13 +75,16 @@ export async function placeOrder(input: PlaceOrderInput): Promise<ApiResult<Plac
     };
   }
 
+  const seedCtx = getActiveSeedContext();
+  const isSample = seedCtx?.source === "sample";
   const warehouseId = area.warehouseId;
-  const nowDate = new Date();
+  const nowDate = seedCtx ? new Date(seedCtx.at) : new Date();
   const nowIso = nowDate.toISOString();
+  const pricingNow = Date.now();
   const state = useHm.getState();
 
   // Recompute charges using canonical pricing helpers (integer rupees)
-  const charges = getCartCharges(items, area, cityId, isMember, nowDate.getTime(), {
+  const charges = getCartCharges(items, area, cityId, isMember, pricingNow, {
     cod: paymentMethod === "cod",
     giftWrap: Boolean(gift && gift.recipientName),
     installation: Boolean(installationSlot),
@@ -92,7 +96,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<ApiResult<Plac
     };
   }
   if (paymentMethod === "cod") {
-    const block = codBlockReason(items, charges.total, cityId, nowDate.getTime());
+    const block = codBlockReason(items, charges.total, cityId, pricingNow);
     if (block) {
       return { ok: false, error: { code: "VALIDATION_ERROR", message: block } };
     }
@@ -173,7 +177,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<ApiResult<Plac
     const stockRow = state.stock.find(
       (r) => r.warehouseId === warehouseId && r.productId === p.id && r.variantKey === cleanKey
     );
-    const unitPrice = getPrice(p, cityId, isMember, nowDate.getTime()).finalPrice;
+    const unitPrice = getPrice(p, cityId, isMember, pricingNow).finalPrice;
     const loc = binCodeForProduct(p.id, p.department);
     const isSoldByWeight = p.attrs.department === "food" && Boolean(p.attrs.soldByWeight);
     const isSerialTracked = p.attrs.department === "electronics" && Boolean(p.attrs.serialTracked);
@@ -182,7 +186,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<ApiResult<Plac
     return {
       lineId: `${orderId}-L${idx + 1}`,
       productId: p.id,
-      sku: `${p.id.toUpperCase()}:${cleanKey}`,
+      sku: skuCodeForProduct(p.id, cleanKey),
       barcode: stockRow?.barcode ?? barcodeForProduct(p.id, cleanKey),
       variantKey: it.variantKey,
       department: p.department,
@@ -191,6 +195,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<ApiResult<Plac
       bin: stockRow?.bin ?? loc.bin,
       batchNo: stockRow?.batchNo,
       expiryDate: stockRow?.expiryDate,
+      serialTracked: isSerialTracked,
       serialNo: isSerialTracked
         ? `SN-${orderId.replace(/[^A-Z0-9]/g, "")}-${idx + 1}`
         : undefined,
@@ -226,6 +231,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<ApiResult<Plac
 
   const hmOrder: HmOrder = {
     id: orderId,
+    ...(isSample ? { source: "sample" as const, scenarioKey: seedCtx?.scenarioKey } : { source: "real" as const }),
     customerId,
     customerName: address.name,
     customerPhone: address.phone,
@@ -275,6 +281,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<ApiResult<Plac
 
   const hmPayment: HmPayment = {
     id: paymentId,
+    ...(isSample ? { source: "sample" as const } : { source: "real" as const }),
     orderId,
     method: paymentMethod,
     amount: charges.total,
@@ -292,6 +299,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<ApiResult<Plac
     if (!req) return rec;
     movs.push({
       id: nextId("MOV"),
+      ...(isSample ? { source: "sample" as const } : { source: "real" as const }),
       sku: rec.sku,
       warehouseId: rec.warehouseId,
       qty: req.qty,
@@ -317,6 +325,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<ApiResult<Plac
     notifications: [
       {
         id: opsNotifId,
+        ...(isSample ? { source: "sample" as const } : { source: "real" as const }),
         targetRole: "operations_manager",
         type: "action",
         message: `New order ${orderId} (${paymentMethod.toUpperCase()} · ₹${charges.total}) awaiting release.`,
@@ -329,6 +338,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<ApiResult<Plac
     auditLog: [
       {
         id: audId,
+        ...(isSample ? { source: "sample" as const } : { source: "real" as const }),
         actor: address.name,
         role: "customer",
         action: "place_order",
@@ -357,10 +367,15 @@ export async function placeOrder(input: PlaceOrderInput): Promise<ApiResult<Plac
 }
 
 export async function listOrders(filter?: { status?: string; customerId?: string }): Promise<ApiResult<HmOrder[]>> {
-  let list = useHm.getState().orders;
-  if (filter?.status) list = list.filter((o) => o.status === filter.status);
-  if (filter?.customerId) list = list.filter((o) => o.customerId === filter.customerId);
-  return { ok: true, data: list };
+  return withDataSource(
+    () => {
+      let list = useHm.getState().orders;
+      if (filter?.status) list = list.filter((o) => o.status === filter.status);
+      if (filter?.customerId) list = list.filter((o) => o.customerId === filter.customerId);
+      return { ok: true, data: list };
+    },
+    () => apiRequest<HmOrder[]>("GET", "/orders")
+  );
 }
 
 export async function getOrder(orderId: string): Promise<ApiResult<HmOrder>> {

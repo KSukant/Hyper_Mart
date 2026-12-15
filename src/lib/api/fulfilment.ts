@@ -1,5 +1,6 @@
 import { performAction } from "@/lib/orderFlow";
 import type { HmActor, HmException, HmOrder, HmPackage, HmPackingTask, HmPickingTask } from "@/store/hmTypes";
+import { apiRequest, withDataSource } from "./http";
 import type { ApiResult } from "./types";
 
 export async function assignWarehouseStaff(
@@ -7,13 +8,17 @@ export async function assignWarehouseStaff(
   orderId: string,
   assignments: { pickerId?: string; packerId?: string; qcId?: string }
 ): Promise<ApiResult<HmOrder>> {
-  return performAction({
-    actor,
-    action: "assign_warehouse_staff",
-    entity: "order",
-    id: orderId,
-    payload: assignments,
-  }) as ApiResult<HmOrder>;
+  return withDataSource(
+    () =>
+      performAction({
+        actor,
+        action: "assign_warehouse_staff",
+        entity: "order",
+        id: orderId,
+        payload: assignments,
+      }) as ApiResult<HmOrder>,
+    () => apiRequest<HmOrder>("POST", `/fulfilment/orders/${encodeURIComponent(orderId)}/assign-staff`, { actor, ...assignments })
+  );
 }
 
 export async function confirmHandover(
@@ -40,14 +45,15 @@ export async function scanPickLine(
   taskIdOrOrderId: string,
   lineId: string,
   barcode: string,
-  qty?: number
+  qty?: number,
+  serialNo?: string
 ): Promise<ApiResult<HmOrder>> {
   return performAction({
     actor,
     action: "scan_line",
     entity: "picking_task",
     id: taskIdOrOrderId,
-    payload: { lineId, barcode, qty },
+    payload: { lineId, barcode, qty, serialNo },
   }) as ApiResult<HmOrder>;
 }
 
@@ -193,8 +199,18 @@ export async function toggleQcChecklist(
   }) as ApiResult<{ id: string; checkId: string }>;
 }
 
-export async function passQc(actor: HmActor, qcTaskOrOrderId: string): Promise<ApiResult<HmOrder>> {
-  return performAction({ actor, action: "pass", entity: "qc_task", id: qcTaskOrOrderId }) as ApiResult<HmOrder>;
+export async function passQc(
+  actor: HmActor,
+  qcTaskOrOrderId: string,
+  serialNumbers?: Record<string, string[]>
+): Promise<ApiResult<HmOrder>> {
+  return performAction({
+    actor,
+    action: "pass",
+    entity: "qc_task",
+    id: qcTaskOrOrderId,
+    payload: serialNumbers ? { serialNumbers } : undefined,
+  }) as ApiResult<HmOrder>;
 }
 
 export async function failQc(actor: HmActor, qcTaskOrOrderId: string, reason: string, photo?: string): Promise<ApiResult<HmException>> {

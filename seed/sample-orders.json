@@ -1,0 +1,416 @@
+{
+  "schemaVersion": 1,
+  "exportedAt": "2026-12-15T16:14:26.201Z",
+  "notes": "Scenario inputs replayed through the real API / performAction pipeline on PostgreSQL seeding. Each created record is tagged source = 'sample'.",
+  "scenarios": [
+    {
+      "key": "S1",
+      "label": "Food & Groceries (Prepaid UPI + loose weight refund)",
+      "domains": [
+        "food"
+      ],
+      "customerId": "cu-001",
+      "addressId": "ad-001",
+      "pincode": "641004",
+      "paymentMethod": "upi",
+      "upiId": "priya@okaxis",
+      "slotId": "s-09",
+      "daysAgo": 6,
+      "packageTypes": [
+        "Insulated cold box"
+      ],
+      "packageWeightsKg": [
+        7.9
+      ],
+      "items": [
+        {
+          "productId": "p-food-001",
+          "variantKey": "default",
+          "skuCode": "HM-PFOOD001-DEF",
+          "barcode": "8900000000012",
+          "qty": 2,
+          "packageIndex": 0,
+          "actualWeightGrams": 1840
+        },
+        {
+          "productId": "p-food-003",
+          "variantKey": "default",
+          "skuCode": "HM-PFOOD003-DEF",
+          "barcode": "8900000000036",
+          "qty": 2,
+          "packageIndex": 0
+        },
+        {
+          "productId": "p-food-004",
+          "variantKey": "default",
+          "skuCode": "HM-PFOOD004-DEF",
+          "barcode": "8900000000043",
+          "qty": 1,
+          "packageIndex": 0
+        }
+      ],
+      "actors": {
+        "operationsId": "OPS-301",
+        "warehouseManagerId": "WH-401",
+        "pickerId": "WH-411",
+        "packerId": "WH-421",
+        "qcId": "WH-431",
+        "deliveryPartnerId": "DL-501",
+        "financeExecId": "FIN-202",
+        "financeManagerId": "FIN-201"
+      },
+      "timestamps": {
+        "placedAt": "2026-12-09T03:35:00.000Z",
+        "releasedAt": "2026-12-09T03:40:00.000Z",
+        "assignedStaffAt": "2026-12-09T03:44:00.000Z",
+        "pickStartedAt": "2026-12-09T03:47:00.000Z",
+        "pickCompletedAt": "2026-12-09T03:58:00.000Z",
+        "packStartedAt": "2026-12-09T04:01:00.000Z",
+        "packCompletedAt": "2026-12-09T04:12:00.000Z",
+        "qcPassedAt": "2026-12-09T04:18:00.000Z",
+        "partnerAssignedAt": "2026-12-09T04:25:00.000Z",
+        "handoverAt": "2026-12-09T04:32:00.000Z",
+        "outForDeliveryAt": "2026-12-09T04:45:00.000Z",
+        "deliveredAt": "2026-12-09T05:22:00.000Z",
+        "postAction1At": "2026-12-09T05:45:00.000Z",
+        "postAction2At": "2026-12-09T06:05:00.000Z",
+        "postAction3At": "2026-12-09T06:25:00.000Z"
+      },
+      "refundWeightAdjustment": true
+    },
+    {
+      "key": "S2",
+      "label": "Fashion (Prepaid Card + size/colour variants)",
+      "domains": [
+        "fashion"
+      ],
+      "customerId": "cu-003",
+      "addressId": "ad-004",
+      "pincode": "641002",
+      "paymentMethod": "card",
+      "slotId": "s-12",
+      "daysAgo": 5,
+      "packageTypes": [
+        "Paper bag"
+      ],
+      "packageWeightsKg": [
+        1.1
+      ],
+      "items": [
+        {
+          "productId": "p-fash-001",
+          "variantKey": "M|Blue",
+          "skuCode": "HM-PFASH001-MBLUE",
+          "barcode": "8900000000135",
+          "qty": 1,
+          "packageIndex": 0
+        },
+        {
+          "productId": "p-fash-003",
+          "variantKey": "32|Dark Indigo",
+          "skuCode": "HM-PFASH003-32DARKINDIGO",
+          "barcode": "8900000000340",
+          "qty": 1,
+          "packageIndex": 0
+        }
+      ],
+      "actors": {
+        "operationsId": "OPS-301",
+        "warehouseManagerId": "WH-401",
+        "pickerId": "WH-411",
+        "packerId": "WH-421",
+        "qcId": "WH-431",
+        "deliveryPartnerId": "DL-501",
+        "financeExecId": "FIN-202",
+        "financeManagerId": "FIN-201"
+      },
+      "timestamps": {
+        "placedAt": "2026-12-10T05:35:00.000Z",
+        "releasedAt": "2026-12-10T05:40:00.000Z",
+        "assignedStaffAt": "2026-12-10T05:44:00.000Z",
+        "pickStartedAt": "2026-12-10T05:47:00.000Z",
+        "pickCompletedAt": "2026-12-10T05:58:00.000Z",
+        "packStartedAt": "2026-12-10T06:01:00.000Z",
+        "packCompletedAt": "2026-12-10T06:12:00.000Z",
+        "qcPassedAt": "2026-12-10T06:18:00.000Z",
+        "partnerAssignedAt": "2026-12-10T06:25:00.000Z",
+        "handoverAt": "2026-12-10T06:32:00.000Z",
+        "outForDeliveryAt": "2026-12-10T06:45:00.000Z",
+        "deliveredAt": "2026-12-10T07:22:00.000Z",
+        "postAction1At": "2026-12-10T07:45:00.000Z",
+        "postAction2At": "2026-12-10T08:05:00.000Z",
+        "postAction3At": "2026-12-10T08:25:00.000Z"
+      }
+    },
+    {
+      "key": "S3",
+      "label": "Beauty & Personal Care (COD + verified & settled)",
+      "domains": [
+        "beauty"
+      ],
+      "customerId": "cu-004",
+      "addressId": "ad-005",
+      "pincode": "641001",
+      "paymentMethod": "cod",
+      "slotId": "s-17",
+      "daysAgo": 4,
+      "packageTypes": [
+        "Box S"
+      ],
+      "packageWeightsKg": [
+        0.65
+      ],
+      "items": [
+        {
+          "productId": "p-beau-001",
+          "variantKey": "shade:Rose 04",
+          "skuCode": "HM-PBEAU001-SHADEROSE04",
+          "barcode": "8900000000944",
+          "qty": 1,
+          "packageIndex": 0
+        },
+        {
+          "productId": "p-beau-003",
+          "variantKey": "default",
+          "skuCode": "HM-PBEAU003-DEF",
+          "barcode": "8900000001125",
+          "qty": 1,
+          "packageIndex": 0
+        },
+        {
+          "productId": "p-beau-004",
+          "variantKey": "default",
+          "skuCode": "HM-PBEAU004-DEF",
+          "barcode": "8900000001149",
+          "qty": 1,
+          "packageIndex": 0
+        }
+      ],
+      "actors": {
+        "operationsId": "OPS-301",
+        "warehouseManagerId": "WH-401",
+        "pickerId": "WH-411",
+        "packerId": "WH-421",
+        "qcId": "WH-431",
+        "deliveryPartnerId": "DL-501",
+        "financeExecId": "FIN-202",
+        "financeManagerId": "FIN-201"
+      },
+      "timestamps": {
+        "placedAt": "2026-12-11T08:35:00.000Z",
+        "releasedAt": "2026-12-11T08:40:00.000Z",
+        "assignedStaffAt": "2026-12-11T08:44:00.000Z",
+        "pickStartedAt": "2026-12-11T08:47:00.000Z",
+        "pickCompletedAt": "2026-12-11T08:58:00.000Z",
+        "packStartedAt": "2026-12-11T09:01:00.000Z",
+        "packCompletedAt": "2026-12-11T09:12:00.000Z",
+        "qcPassedAt": "2026-12-11T09:18:00.000Z",
+        "partnerAssignedAt": "2026-12-11T09:25:00.000Z",
+        "handoverAt": "2026-12-11T09:32:00.000Z",
+        "outForDeliveryAt": "2026-12-11T09:45:00.000Z",
+        "deliveredAt": "2026-12-11T10:22:00.000Z",
+        "postAction1At": "2026-12-11T10:45:00.000Z",
+        "postAction2At": "2026-12-11T11:05:00.000Z",
+        "postAction3At": "2026-12-11T11:25:00.000Z"
+      },
+      "codSettle": true
+    },
+    {
+      "key": "S4",
+      "label": "Electronics (Prepaid NetBanking + serial tracking + 2 packages P1/P2)",
+      "domains": [
+        "electronics"
+      ],
+      "customerId": "cu-005",
+      "addressId": "ad-006",
+      "pincode": "641012",
+      "paymentMethod": "netbanking",
+      "slotId": "s-15",
+      "daysAgo": 3,
+      "packageTypes": [
+        "Box S",
+        "Box S"
+      ],
+      "packageWeightsKg": [
+        0.35,
+        0.7
+      ],
+      "items": [
+        {
+          "productId": "p-elec-004",
+          "variantKey": "default",
+          "skuCode": "HM-PELEC004-DEF",
+          "barcode": "8900000001224",
+          "qty": 1,
+          "packageIndex": 0,
+          "serialNumbers": [
+            "SN-CBE-BT141-4001"
+          ]
+        },
+        {
+          "productId": "p-elec-007",
+          "variantKey": "default",
+          "skuCode": "HM-PELEC007-DEF",
+          "barcode": "8900000001255",
+          "qty": 1,
+          "packageIndex": 1,
+          "serialNumbers": [
+            "SN-CBE-M35-4002"
+          ]
+        }
+      ],
+      "actors": {
+        "operationsId": "OPS-301",
+        "warehouseManagerId": "WH-401",
+        "pickerId": "WH-411",
+        "packerId": "WH-421",
+        "qcId": "WH-431",
+        "deliveryPartnerId": "DL-501",
+        "financeExecId": "FIN-202",
+        "financeManagerId": "FIN-201"
+      },
+      "timestamps": {
+        "placedAt": "2026-12-12T06:35:00.000Z",
+        "releasedAt": "2026-12-12T06:40:00.000Z",
+        "assignedStaffAt": "2026-12-12T06:44:00.000Z",
+        "pickStartedAt": "2026-12-12T06:47:00.000Z",
+        "pickCompletedAt": "2026-12-12T06:58:00.000Z",
+        "packStartedAt": "2026-12-12T07:01:00.000Z",
+        "packCompletedAt": "2026-12-12T07:12:00.000Z",
+        "qcPassedAt": "2026-12-12T07:18:00.000Z",
+        "partnerAssignedAt": "2026-12-12T07:25:00.000Z",
+        "handoverAt": "2026-12-12T07:32:00.000Z",
+        "outForDeliveryAt": "2026-12-12T07:45:00.000Z",
+        "deliveredAt": "2026-12-12T08:22:00.000Z",
+        "postAction1At": "2026-12-12T08:45:00.000Z",
+        "postAction2At": "2026-12-12T09:05:00.000Z",
+        "postAction3At": "2026-12-12T09:25:00.000Z"
+      }
+    },
+    {
+      "key": "S5",
+      "label": "Mixed 4-Domain Basket (Prepaid UPI + single attempt delivery)",
+      "domains": [
+        "food",
+        "fashion",
+        "beauty",
+        "electronics"
+      ],
+      "customerId": "cu-002",
+      "addressId": "ad-003-cbe",
+      "pincode": "641035",
+      "paymentMethod": "upi",
+      "upiId": "arjun@okicici",
+      "slotId": "s-09",
+      "daysAgo": 1,
+      "packageTypes": [
+        "Box M"
+      ],
+      "packageWeightsKg": [
+        1.45
+      ],
+      "items": [
+        {
+          "productId": "p-food-008",
+          "variantKey": "default",
+          "skuCode": "HM-PFOOD008-DEF",
+          "barcode": "8900000000081",
+          "qty": 1,
+          "packageIndex": 0
+        },
+        {
+          "productId": "p-fash-007",
+          "variantKey": "6–7 Y|Sunny Yellow",
+          "skuCode": "HM-PFASH007-67YSUNNYYELLOW",
+          "barcode": "8900000000821",
+          "qty": 1,
+          "packageIndex": 0
+        },
+        {
+          "productId": "p-beau-005",
+          "variantKey": "default",
+          "skuCode": "HM-PBEAU005-DEF",
+          "barcode": "8900000001156",
+          "qty": 1,
+          "packageIndex": 0
+        },
+        {
+          "productId": "p-elec-005",
+          "variantKey": "default",
+          "skuCode": "HM-PELEC005-DEF",
+          "barcode": "8900000001231",
+          "qty": 1,
+          "packageIndex": 0
+        }
+      ],
+      "actors": {
+        "operationsId": "OPS-301",
+        "warehouseManagerId": "WH-401",
+        "pickerId": "WH-411",
+        "packerId": "WH-421",
+        "qcId": "WH-431",
+        "deliveryPartnerId": "DL-501",
+        "financeExecId": "FIN-202",
+        "financeManagerId": "FIN-201"
+      },
+      "timestamps": {
+        "placedAt": "2026-12-14T04:35:00.000Z",
+        "releasedAt": "2026-12-14T04:40:00.000Z",
+        "assignedStaffAt": "2026-12-14T04:44:00.000Z",
+        "pickStartedAt": "2026-12-14T04:47:00.000Z",
+        "pickCompletedAt": "2026-12-14T04:58:00.000Z",
+        "packStartedAt": "2026-12-14T05:01:00.000Z",
+        "packCompletedAt": "2026-12-14T05:12:00.000Z",
+        "qcPassedAt": "2026-12-14T05:18:00.000Z",
+        "partnerAssignedAt": "2026-12-14T05:25:00.000Z",
+        "handoverAt": "2026-12-14T05:32:00.000Z",
+        "outForDeliveryAt": "2026-12-14T05:45:00.000Z",
+        "deliveredAt": "2026-12-14T06:22:00.000Z",
+        "postAction1At": "2026-12-14T06:45:00.000Z",
+        "postAction2At": "2026-12-14T07:05:00.000Z",
+        "postAction3At": "2026-12-14T07:25:00.000Z"
+      }
+    }
+  ],
+  "expectedResults": {
+    "totalSampleOrders": 5,
+    "expectedOrderStatus": "delivered",
+    "expectedPaymentStatus": "successful",
+    "expectedDeliveryPartnerId": "DL-501",
+    "expectedWarehouseId": "wh-cbe-01",
+    "checks": {
+      "S1": {
+        "domain": "food",
+        "paymentMethod": "upi",
+        "hasWeightAdjustmentRefund": true,
+        "refundStatus": "successful"
+      },
+      "S2": {
+        "domain": "fashion",
+        "paymentMethod": "card",
+        "variantItems": 2
+      },
+      "S3": {
+        "domain": "beauty",
+        "paymentMethod": "cod",
+        "codDepositStatus": "settled",
+        "verifiedBy": "FIN-202",
+        "approvedBy": "FIN-201"
+      },
+      "S4": {
+        "domain": "electronics",
+        "paymentMethod": "netbanking",
+        "packageCount": 2,
+        "serialsVerifiedAtQc": true
+      },
+      "S5": {
+        "domainsCountAtLeast": 3,
+        "paymentMethod": "upi",
+        "itemsCount": 4,
+        "singleAttemptDelivery": true
+      }
+    },
+    "stockInvariant": "For every SKU, starting onHand - soldQty === closing onHand; reserved = picked = packed = 0",
+    "reconciliationMismatches": 0
+  }
+}

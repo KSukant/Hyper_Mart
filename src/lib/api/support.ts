@@ -3,13 +3,17 @@ import { useHm } from "@/store/hm";
 import { demoCustomers } from "@/data/customers";
 import type { HmActor, HmOrder, HmSupportCase } from "@/store/hmTypes";
 import type { Customer } from "@/types";
+import { apiRequest, withDataSource } from "./http";
 import type { ApiResult } from "./types";
 
 export async function listSupportCases(orderId?: string): Promise<ApiResult<HmSupportCase[]>> {
-  const rows = useHm
-    .getState()
-    .supportCases.filter((c) => !orderId || c.orderId === orderId);
-  return { ok: true, data: rows };
+  return withDataSource(
+    () => ({
+      ok: true,
+      data: useHm.getState().supportCases.filter((c) => !orderId || c.orderId === orderId),
+    }),
+    () => apiRequest<HmSupportCase[]>("GET", `/support/cases${orderId ? `?orderId=${encodeURIComponent(orderId)}` : ""}`)
+  );
 }
 
 export async function lookupCustomerAndOrders(query: string): Promise<

@@ -7,4 +7,4 @@ export * from "./stock";
 export * from "./offers";
 export * from "./rules";
 export * from "./content";
-export * from "./customers";
+export * from "@/data/customers";

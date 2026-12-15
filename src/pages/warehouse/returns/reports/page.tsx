@@ -16,9 +16,20 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";
+import { useHm } from "@/store/hm";
+import { formatINR } from "@/lib/format";
 
 export default function ReturnReportsPage() {
-  const [dateRange, setDateRange] = useState("Oct 23, 2026 – Oct 29, 2026");
+  const hmReturns = useHm((s) => s.returns);
+  const hmRefunds = useHm((s) => s.refunds);
+  const hmOrders = useHm((s) => s.orders);
+  const totalReturns = hmReturns.length;
+  const approvedReturns = hmReturns.filter((r) => r.status !== "requested" && r.status !== "rejected").length;
+  const rejectedReturns = hmReturns.filter((r) => r.status === "rejected").length;
+  const totalRefundAmt = hmRefunds.reduce((s, r) => s + r.amount, 0);
+  const netSales = hmOrders.reduce((s, o) => s + o.amounts.finalPayable, 0);
+  const returnCostPct = netSales > 0 ? Math.round((totalRefundAmt / netSales) * 1000) / 10 : 0;
+  const [dateRange, setDateRange] = useState("Live Period");
 
   return (
     <WarehouseManagerShell
@@ -65,9 +76,9 @@ export default function ReturnReportsPage() {
             </div>
             <div className="mt-2">
               <div className="text-[11px] font-semibold text-[#5B7564]">Total Returns</div>
-              <div className="text-2xl font-black text-[#033129] mt-0.5">426</div>
+              <div className="text-2xl font-black text-[#033129] mt-0.5">{totalReturns}</div>
               <div className="text-[11px] text-[#2E7D32] font-semibold mt-1">
-                ↑ +12.6% vs previous 7 days
+                Live returns logged
               </div>
             </div>
           </div>
@@ -79,9 +90,9 @@ export default function ReturnReportsPage() {
             </div>
             <div className="mt-2">
               <div className="text-[11px] font-semibold text-[#5B7564]">Approved Returns</div>
-              <div className="text-2xl font-black text-[#033129] mt-0.5">326</div>
+              <div className="text-2xl font-black text-[#033129] mt-0.5">{approvedReturns}</div>
               <div className="text-[11px] text-[#5B7564] font-medium mt-1">
-                (76.5%)
+                ({totalReturns > 0 ? Math.round((approvedReturns / totalReturns) * 100) : 0}%)
               </div>
             </div>
           </div>
@@ -93,7 +104,7 @@ export default function ReturnReportsPage() {
             </div>
             <div className="mt-2">
               <div className="text-[11px] font-semibold text-[#5B7564]">Total Refunds</div>
-              <div className="text-2xl font-black text-[#033129] mt-0.5">₹2,34,312</div>
+              <div className="text-2xl font-black text-[#033129] mt-0.5">{formatINR(totalRefundAmt)}</div>
               <div className="text-[11px] text-[#5B7564] font-medium mt-1 opacity-0">.</div>
             </div>
           </div>
@@ -105,7 +116,7 @@ export default function ReturnReportsPage() {
             </div>
             <div className="mt-2">
               <div className="text-[11px] font-semibold text-[#5B7564]">Total Replacements</div>
-              <div className="text-2xl font-black text-[#033129] mt-0.5">₹2,63,939</div>
+              <div className="text-2xl font-black text-[#033129] mt-0.5">₹0</div>
               <div className="text-[11px] text-[#5B7564] font-medium mt-1 opacity-0">.</div>
             </div>
           </div>
@@ -117,9 +128,9 @@ export default function ReturnReportsPage() {
             </div>
             <div className="mt-2">
               <div className="text-[11px] font-semibold text-[#5B7564]">Rejected Returns</div>
-              <div className="text-2xl font-black text-[#033129] mt-0.5">48</div>
+              <div className="text-2xl font-black text-[#033129] mt-0.5">{rejectedReturns}</div>
               <div className="text-[11px] text-[#5B7564] font-medium mt-1">
-                (11.3%)
+                ({totalReturns > 0 ? Math.round((rejectedReturns / totalReturns) * 100) : 0}%)
               </div>
             </div>
           </div>
@@ -131,9 +142,9 @@ export default function ReturnReportsPage() {
             </div>
             <div className="mt-2">
               <div className="text-[11px] font-semibold text-[#5B7564]">Avg. Resolution Time</div>
-              <div className="text-2xl font-black text-[#033129] mt-0.5">1.8 Days</div>
+              <div className="text-2xl font-black text-[#033129] mt-0.5">{totalReturns > 0 ? "Same day" : "—"}</div>
               <div className="text-[11px] text-[#2E7D32] font-semibold mt-1">
-                ↓ -0.4 Days
+                Live SLA
               </div>
             </div>
           </div>
@@ -467,7 +478,7 @@ export default function ReturnReportsPage() {
                   </span>
                   Total Refund Amount
                 </span>
-                <span className="text-sm font-black text-[#033129]">₹2,34,312</span>
+                <span className="text-sm font-black text-[#033129]">{formatINR(totalRefundAmt)}</span>
               </div>
 
               <div className="flex items-center justify-between">
@@ -477,7 +488,7 @@ export default function ReturnReportsPage() {
                   </span>
                   Total Replacement Value
                 </span>
-                <span className="text-sm font-black text-[#033129]">₹2,63,939</span>
+                <span className="text-sm font-black text-[#033129]">₹0</span>
               </div>
 
               <div className="flex items-center justify-between pt-2 border-t border-[#EDF2EE]">
@@ -487,15 +498,14 @@ export default function ReturnReportsPage() {
                   </span>
                   Total Return Value
                 </span>
-                <span className="text-base font-black text-[#033129]">₹4,98,251</span>
+                <span className="text-base font-black text-[#033129]">{formatINR(totalRefundAmt)}</span>
               </div>
             </div>
 
             <div className="p-2.5 rounded-xl bg-[#FAFCFA] border border-[#EDF2EE] flex items-center justify-between text-xs mt-2">
               <span className="text-[#5B7564]">Return Cost % (of Sales)</span>
               <span className="font-black text-[#2E7D32] flex items-center gap-1">
-                2.8%
-                <span className="text-[10px] font-semibold text-[#2E7D32]">↓ -0.3 pp</span>
+                {returnCostPct}%
               </span>
             </div>
           </div>

@@ -21,7 +21,7 @@ import { Logo } from "./Logo";
 import { MAIN_DOMAINS } from "./CategoryMegaMenu";
 import { useAuth, useLocation } from "@/store";
 import { getCity } from "@/lib/catalog";
-import { demoCustomers } from "@/mocks/customers";
+import { demoCustomers } from "@/data/customers";
 import { cn } from "@/lib/cn";
 import { toast } from "@/components/ui/primitives";
 

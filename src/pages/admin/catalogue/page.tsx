@@ -13,22 +13,29 @@ import {
   Building,
   Sparkles,
 } from "lucide-react";
-import { ADMIN_PRODUCTS } from "@/mocks/adminData";
-import { brands, products } from "@/data/catalog";
-import { useHub } from "@/store/hub";
+import { brands, buildAdminProducts, products } from "@/data/catalog";
+import { useHm } from "@/store/hm";
 
 export default function CatalogueOverviewPage() {
-  const audit = useHub((s) => s.audit);
+  const catalogOverrides = useHm((s) => s.catalogOverrides);
+  const hmAudit = useHm((s) => s.auditLog);
+  const audit = hmAudit.filter((a) => a.entity === "catalog" || a.action.includes("catalog"));
+  const hmStock = useHm((s) => s.stock);
+  const adminProducts = buildAdminProducts(catalogOverrides, hmStock);
   const foodCount = products.filter((p) => p.department === "food").length;
   const beautyCount = products.filter((p) => p.department === "beauty").length;
   const electronicsCount = products.filter((p) => p.department === "electronics").length;
   const fashionCount = products.filter((p) => p.department === "fashion").length;
-  const activeCount = ADMIN_PRODUCTS.filter((p) => p.status === "Active").length;
+  const activeCount = adminProducts.filter((p) => p.status === "Active").length;
+  const draftCount = adminProducts.filter((p) => p.status === "Draft").length;
+  const totalCount = adminProducts.length || 1;
+  const activePct = Math.round((activeCount / totalCount) * 100);
+  const draftPct = Math.round((draftCount / totalCount) * 100);
 
   const kpis = [
-    { title: "Total active products", value: String(activeCount), delta: "Master catalog", icon: Package, color: "text-emerald-700 bg-emerald-50" },
+    { title: "Total active products", value: String(activeCount), delta: `${hmStock.length} active Coimbatore SKUs`, icon: Package, color: "text-emerald-700 bg-emerald-50" },
     { title: "Pending approvals", value: "0", delta: "Queue clear", icon: Clock, color: "text-amber-700 bg-amber-50" },
-    { title: "Restricted products", value: "0", delta: "0 flagged", icon: Ban, color: "text-rose-700 bg-rose-50" },
+    { title: "Draft / Inactive", value: String(draftCount), delta: `${draftCount} hidden from storefront`, icon: Ban, color: "text-rose-700 bg-rose-50" },
     { title: "Brands onboarded", value: String(brands.length), delta: "Verified brands", icon: Building, color: "text-blue-700 bg-blue-50" },
   ];
 
@@ -76,7 +83,7 @@ export default function CatalogueOverviewPage() {
                 </span>
               </div>
               <p className="mt-2 font-display text-2xl font-black text-neutral-900">{kpi.value}</p>
-              <p className="mt-0.5 text-[11px] font-semibold text-emerald-600">{kpi.delta} vs last month</p>
+              <p className="mt-0.5 text-[11px] font-semibold text-emerald-600">{kpi.delta}</p>
             </div>
           );
         })}
@@ -114,10 +121,10 @@ export default function CatalogueOverviewPage() {
           <h3 className="font-display text-base font-bold text-neutral-900">Product status breakdown</h3>
           <div className="space-y-3">
             {[
-              { status: "Active in Storefront", pct: 100, count: String(activeCount), color: "bg-emerald-600" },
+              { status: "Active in Storefront", pct: activePct, count: String(activeCount), color: "bg-emerald-600" },
               { status: "Pending QA Approval", pct: 0, count: "0", color: "bg-amber-500" },
               { status: "Restricted / Suspended", pct: 0, count: "0", color: "bg-rose-500" },
-              { status: "Draft", pct: 0, count: "0", color: "bg-neutral-300" },
+              { status: "Draft", pct: draftPct, count: String(draftCount), color: "bg-neutral-300" },
             ].map((s) => (
               <div key={s.status} className="space-y-1">
                 <div className="flex justify-between text-xs">
@@ -179,10 +186,10 @@ export default function CatalogueOverviewPage() {
                   </td>
                 </tr>
               ) : (
-                audit.slice(0, 10).map((row) => (
+                  audit.slice(0, 10).map((row) => (
                   <tr key={row.id} className="hover:bg-neutral-50 transition">
                     <td className="py-3 text-neutral-400 font-medium">{new Date(row.at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</td>
-                    <td className="py-3 font-bold text-neutral-900">{row.record}</td>
+                    <td className="py-3 font-bold text-neutral-900">{row.entityId}</td>
                     <td className="py-3 text-neutral-600">{row.role}</td>
                     <td className="py-3 text-neutral-500">{row.action}</td>
                     <td className="py-3">
@@ -190,7 +197,7 @@ export default function CatalogueOverviewPage() {
                         Logged
                       </span>
                     </td>
-                    <td className="py-3 font-semibold text-neutral-700">{row.employeeId}</td>
+                    <td className="py-3 font-semibold text-neutral-700">{row.actor}</td>
                   </tr>
                 ))
               )}

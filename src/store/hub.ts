@@ -12,7 +12,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { OrderStatus } from "@/types";
-import { INITIAL_BINS } from "@/mocks/warehouseData";
+import { MASTER_BIN_TEMPLATES as INITIAL_BINS } from "@/data/inventory";
 import { getProductById } from "@/lib/catalog";
 import {
   DEMO_WAREHOUSE,

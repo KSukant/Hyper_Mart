@@ -1,13 +1,19 @@
 import { performAction } from "@/lib/orderFlow";
 import { useHm } from "@/store/hm";
 import type { HmActor, HmReturn } from "@/store/hmTypes";
+import { apiRequest, withDataSource } from "./http";
 import type { ApiResult } from "./types";
 
 export async function listReturns(filter?: { customerId?: string; status?: HmReturn["status"] }): Promise<ApiResult<HmReturn[]>> {
-  let rows = useHm.getState().returns;
-  if (filter?.customerId) rows = rows.filter((r) => r.customerId === filter.customerId);
-  if (filter?.status) rows = rows.filter((r) => r.status === filter.status);
-  return { ok: true, data: rows };
+  return withDataSource(
+    () => {
+      let rows = useHm.getState().returns;
+      if (filter?.customerId) rows = rows.filter((r) => r.customerId === filter.customerId);
+      if (filter?.status) rows = rows.filter((r) => r.status === filter.status);
+      return { ok: true, data: rows };
+    },
+    () => apiRequest<HmReturn[]>("GET", "/returns")
+  );
 }
 
 export async function requestReturn(

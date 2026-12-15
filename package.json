@@ -11,6 +11,8 @@
     "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "validate:mocks": "tsx scripts/validate-mocks.ts",
+    "validate:data": "tsx scripts/validate-mocks.ts",
+    "export:seed": "tsx scripts/export-seed.ts",
     "photos": "node scripts/scan-photos.mjs",
     "check:images": "node scripts/check-product-images.mjs",
     "predev": "node scripts/scan-photos.mjs",

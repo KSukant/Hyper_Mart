@@ -1,6 +1,7 @@
 import { performAction } from "@/lib/orderFlow";
 import { computeReconciliationMismatches, useHm } from "@/store/hm";
 import type { HmActor, HmCodCollection, HmCodDeposit } from "@/store/hmTypes";
+import { apiRequest, withDataSource } from "./http";
 import type { ApiResult } from "./types";
 
 export async function listCodCollections(partnerId?: string): Promise<ApiResult<HmCodCollection[]>> {
@@ -63,5 +64,8 @@ export async function approveCodSettlement(
 }
 
 export async function listReconciliationMismatches() {
-  return { ok: true as const, data: computeReconciliationMismatches(useHm.getState()) };
+  return withDataSource(
+    () => ({ ok: true as const, data: computeReconciliationMismatches(useHm.getState()) }),
+    () => apiRequest("GET", "/cod/reconciliation")
+  );
 }

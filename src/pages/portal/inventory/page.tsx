@@ -16,6 +16,8 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { useAdminStore } from "@/store/adminStore";
+import { brands, products } from "@/data/catalog";
+import { useHm, availableOf } from "@/store/hm";
 import { toast } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 
@@ -23,14 +25,54 @@ export default function InventoryOverviewPage() {
   const { activeFacility, setActiveFacility } = useAdminStore(useShallow((s) => ({ activeFacility: s.activeFacility, setActiveFacility: s.setActiveFacility })));
   const [domainFilter, setDomainFilter] = useState("all");
   const [search, setSearch] = useState("");
+  const hmStock = useHm((s) => s.stock);
+  const saleableQty = hmStock.reduce((s, r) => s + availableOf(r), 0);
+  const reservedQty = hmStock.reduce((s, r) => s + r.reserved, 0);
+  const packedQty = hmStock.reduce((s, r) => s + r.packed, 0);
+  const damagedQty = hmStock.reduce((s, r) => s + r.damaged, 0);
+  const pickedQty = hmStock.reduce((s, r) => s + r.picked, 0);
+  const totalQty = saleableQty + reservedQty + packedQty + damagedQty + pickedQty;
+  const pctFor = (dept: string) => {
+    const qty = hmStock.filter((r) => r.department === dept).reduce((s, r) => s + r.onHand, 0);
+    return totalQty > 0 ? Math.round((qty / totalQty) * 100) : 0;
+  };
+  const topBrandStock = brands
+    .map((b) => {
+      const pIds = new Set(products.filter((p) => p.brandId === b.id).map((p) => p.id));
+      const units = hmStock.filter((r) => pIds.has(r.productId)).reduce((s, r) => s + r.onHand, 0);
+      return { b: b.name, val: units.toLocaleString("en-IN"), units };
+    })
+    .filter((x) => x.units > 0)
+    .sort((a, b) => b.units - a.units)
+    .slice(0, 5);
 
-  const stockRows = [
-    { sku: "HMFG00123", name: "Sunlite Refined Sunflower Oil 1L", brand: "HyperMart", domain: "Grocery", warehouse: "Coimbatore DC", saleable: 1240, reserved: 120, packed: 80, damaged: 12, held: 30, total: 1482, status: "Healthy" },
-    { sku: "FFRC04567", name: "FreshFields Basmati Rice 5kg", brand: "FreshFields", domain: "Grocery", warehouse: "Coimbatore DC", saleable: 980, reserved: 60, packed: 40, damaged: 5, held: 20, total: 1105, status: "Healthy" },
-    { sku: "DGDN77812", name: "DailyGood Detergent Powder 2kg", brand: "DailyGood", domain: "FMCG", warehouse: "Chennai FC", saleable: 2120, reserved: 320, packed: 140, damaged: 28, held: 60, total: 2668, status: "Watch" },
-    { sku: "HNWK33190", name: "HomeNest Stainless Steel Kadai 24cm", brand: "HomeNest", domain: "Home & Living", warehouse: "Chennai FC", saleable: 640, reserved: 50, packed: 30, damaged: 8, held: 12, total: 740, status: "Healthy" },
-    { sku: "TPHT99210", name: "TechPro 32W LED Monitor", brand: "TechPro", domain: "Electronics", warehouse: "Coimbatore DC", saleable: 420, reserved: 90, packed: 60, damaged: 14, held: 40, total: 624, status: "At risk" },
-  ];
+  const healthyUnits = hmStock.filter((r) => availableOf(r) > r.reorderLevel).reduce((s, r) => s + availableOf(r), 0);
+  const watchUnits = hmStock.filter((r) => availableOf(r) > 0 && availableOf(r) <= r.reorderLevel).reduce((s, r) => s + availableOf(r), 0);
+  const atRiskUnits = hmStock.filter((r) => availableOf(r) === 0 || r.damaged > 0).reduce((s, r) => s + r.damaged, 0);
+  const hTotal = healthyUnits + watchUnits + atRiskUnits || 1;
+  const healthyPct = Math.round((healthyUnits / hTotal) * 100);
+  const watchPct = Math.round((watchUnits / hTotal) * 100);
+  const atRiskPct = Math.max(0, 100 - healthyPct - watchPct);
+
+  const stockRows = hmStock.map((r) => {
+    const prod = products.find((p) => p.id === r.productId);
+    const brandName = brands.find((b) => b.id === prod?.brandId)?.name ?? "HyperMart";
+    const avail = availableOf(r);
+    return {
+      sku: r.barcode,
+      name: r.name,
+      brand: brandName,
+      domain: r.department,
+      warehouse: "Coimbatore DC",
+      saleable: avail,
+      reserved: r.reserved,
+      packed: r.packed,
+      damaged: r.damaged,
+      held: r.picked,
+      total: r.onHand,
+      status: avail === 0 ? "At risk" : avail <= r.reorderLevel ? "Watch" : "Healthy",
+    };
+  });
 
   const filteredRows = stockRows.filter((r) => {
     if (activeFacility !== "All Facilities" && r.warehouse !== activeFacility) return false;
@@ -79,11 +121,11 @@ export default function InventoryOverviewPage() {
       {/* ── 2. Five Stock State Cards ── */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 lg:gap-4">
         {[
-          { title: "Saleable stock", value: "1,24,320", delta: "+6% vs last week", icon: Boxes, color: "text-emerald-700 bg-emerald-50" },
-          { title: "Reserved stock", value: "18,642", delta: "+3% vs last week", icon: Lock, color: "text-blue-700 bg-blue-50" },
-          { title: "Packed stock", value: "12,580", delta: "+12% vs last week", icon: Package, color: "text-purple-700 bg-purple-50" },
-          { title: "Damaged stock", value: "1,230", delta: "-18% vs last week", icon: AlertTriangle, color: "text-rose-700 bg-rose-50" },
-          { title: "Held stock", value: "3,862", delta: "-5% vs last week", icon: Ban, color: "text-amber-700 bg-amber-50" },
+          { title: "Saleable stock", value: saleableQty.toLocaleString("en-IN"), delta: `${hmStock.length} active SKUs`, icon: Boxes, color: "text-emerald-700 bg-emerald-50" },
+          { title: "Reserved stock", value: reservedQty.toLocaleString("en-IN"), delta: "Committed to orders", icon: Lock, color: "text-blue-700 bg-blue-50" },
+          { title: "Packed stock", value: packedQty.toLocaleString("en-IN"), delta: "Ready / QC", icon: Package, color: "text-purple-700 bg-purple-50" },
+          { title: "Damaged stock", value: damagedQty.toLocaleString("en-IN"), delta: "Quarantined", icon: AlertTriangle, color: "text-rose-700 bg-rose-50" },
+          { title: "Picked stock", value: pickedQty.toLocaleString("en-IN"), delta: "At packing stations", icon: Ban, color: "text-amber-700 bg-amber-50" },
         ].map((s) => {
           const Icon = s.icon;
           return (
@@ -109,16 +151,14 @@ export default function InventoryOverviewPage() {
         <div className="rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-2xs space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-bold text-neutral-900">Stock by domain</h3>
-            <span className="text-[10px] text-neutral-400 font-semibold uppercase">1,60,634 units</span>
+            <span className="text-[10px] text-neutral-400 font-semibold uppercase">{totalQty.toLocaleString("en-IN")} units</span>
           </div>
           <div className="space-y-2">
             {[
-              { d: "Grocery & Fresh", pct: 42 },
-              { d: "FMCG Staples", pct: 24 },
-              { d: "Fashion & Apparel", pct: 12 },
-              { d: "Home & Living", pct: 10 },
-              { d: "Electronics", pct: 8 },
-              { d: "General", pct: 4 },
+              { d: "Food & Groceries", pct: pctFor("food") },
+              { d: "Fashion & Apparel", pct: pctFor("fashion") },
+              { d: "Beauty & Personal Care", pct: pctFor("beauty") },
+              { d: "Electronics", pct: pctFor("electronics") },
             ].map((d) => (
               <div key={d.d} className="space-y-1">
                 <div className="flex justify-between text-xs">
@@ -140,13 +180,7 @@ export default function InventoryOverviewPage() {
             <span className="text-[10px] text-neutral-400 font-semibold uppercase">Top brands</span>
           </div>
           <div className="space-y-2">
-            {[
-              { b: "HyperMart Brand", val: "28,420" },
-              { b: "FreshFields", val: "18,230" },
-              { b: "DailyGood", val: "16,480" },
-              { b: "HomeNest", val: "12,390" },
-              { b: "TechPro", val: "8,560" },
-            ].map((b) => (
+            {topBrandStock.map((b) => (
               <div key={b.b} className="flex items-center justify-between p-2 rounded-lg bg-neutral-50 border border-neutral-100 text-xs">
                 <span className="font-semibold text-neutral-800">{b.b}</span>
                 <span className="font-mono font-bold text-neutral-900">{b.val} units</span>
@@ -166,30 +200,30 @@ export default function InventoryOverviewPage() {
             <div className="flex justify-between items-center text-xs">
               <span className="flex items-center gap-2 font-bold text-emerald-800">
                 <span className="h-2 w-2 rounded-full bg-emerald-600" />
-                Healthy (76%)
+                Healthy ({healthyPct}%)
               </span>
-              <span className="font-mono text-neutral-600 font-semibold">1,22,084 units</span>
+              <span className="font-mono text-neutral-600 font-semibold">{healthyUnits.toLocaleString("en-IN")} units</span>
             </div>
             <div className="flex justify-between items-center text-xs">
               <span className="flex items-center gap-2 font-bold text-amber-800">
                 <span className="h-2 w-2 rounded-full bg-amber-500" />
-                Watch (16%)
+                Watch ({watchPct}%)
               </span>
-              <span className="font-mono text-neutral-600 font-semibold">25,047 units</span>
+              <span className="font-mono text-neutral-600 font-semibold">{watchUnits.toLocaleString("en-IN")} units</span>
             </div>
             <div className="flex justify-between items-center text-xs">
               <span className="flex items-center gap-2 font-bold text-rose-800">
                 <span className="h-2 w-2 rounded-full bg-rose-500" />
-                At risk (8%)
+                At risk ({atRiskPct}%)
               </span>
-              <span className="font-mono text-neutral-600 font-semibold">13,503 units</span>
+              <span className="font-mono text-neutral-600 font-semibold">{atRiskUnits.toLocaleString("en-IN")} units</span>
             </div>
           </div>
 
           <div className="h-2.5 w-full rounded-full bg-neutral-200 flex overflow-hidden">
-            <div className="bg-emerald-600 h-full" style={{ width: "76%" }} />
-            <div className="bg-amber-500 h-full" style={{ width: "16%" }} />
-            <div className="bg-rose-500 h-full" style={{ width: "8%" }} />
+            <div className="bg-emerald-600 h-full" style={{ width: `${healthyPct}%` }} />
+            <div className="bg-amber-500 h-full" style={{ width: `${watchPct}%` }} />
+            <div className="bg-rose-500 h-full" style={{ width: `${atRiskPct}%` }} />
           </div>
         </div>
       </div>

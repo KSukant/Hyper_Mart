@@ -4,6 +4,7 @@ import { useHub } from "./hub";
 import { useOrders } from "./index";
 import { initHmSync, useHm } from "./hm";
 import { syncAcrossTabs } from "./persistStorage";
+import { verifySampleConsistency } from "../lib/seed/verifySampleConsistency";
 
 let booted: Promise<void> | null = null;
 
@@ -21,8 +22,14 @@ export function bootStaffStores(): Promise<void> {
       useHm.getState().syncLegacyOrders();
     });
     syncAcrossTabs([useStaffSession, useHm, useHub, useOrders]);
-    (window as unknown as { __hm?: typeof useHm; __hub?: typeof useHub }).__hm = useHm;
+    (window as unknown as {
+      __hm?: typeof useHm;
+      __hub?: typeof useHub;
+      __verifySamples?: typeof verifySampleConsistency;
+    }).__hm = useHm;
     (window as unknown as { __hub?: typeof useHub }).__hub = useHub;
+    (window as unknown as { __verifySamples?: typeof verifySampleConsistency }).__verifySamples =
+      verifySampleConsistency;
   }
   return booted;
 }

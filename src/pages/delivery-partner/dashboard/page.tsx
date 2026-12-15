@@ -10,7 +10,7 @@ import {
 import { useHm } from '@/store/hm';
 import { useStaffSession } from '@/store/staffSession';
 import { useDeliveryStore } from '@/store/deliveryStore';
-import { MOCK_PARTNER } from '@/mocks/deliveryData';
+import { findStaff } from '@/lib/staff';
 import { cn } from '@/lib/cn';
 
 // ── Subcomponents ─────────────────────────────────────────────
@@ -44,7 +44,9 @@ const URGENT_ICON_MAP = {
 export default function DeliveryDashboardPage() {
   const { route, codSettlement, partnerStatus } = useDeliveryStore(useShallow((s) => ({ route: s.route, codSettlement: s.codSettlement, partnerStatus: s.partnerStatus })));
   const me = useStaffSession((s) => s.sessions.delivery);
-  const partnerId = me?.employeeId ?? MOCK_PARTNER.employeeId;
+  const partnerId = me?.employeeId ?? 'DL-501';
+  const partnerName = findStaff(partnerId)?.name ?? 'Delivery Partner';
+  const partnerFirstName = partnerName.split(' ')[0];
   const hmOrders = useHm((s) => s.orders);
   const hmDeliveries = useHm((s) => s.deliveryAssignments).filter((d) => d.partnerId === partnerId);
   const hmReturns = useHm((s) => s.returns).filter((r) => r.pickupPartnerId === partnerId);
@@ -103,7 +105,7 @@ export default function DeliveryDashboardPage() {
         <div className="bg-white rounded-2xl border border-gray-200 px-6 py-5">
           <p className="text-sm text-gray-500 font-medium">Good morning,</p>
           <h1 className="font-display text-3xl font-black text-gray-900 mt-0.5">
-            {MOCK_PARTNER.firstName} 👋
+            {partnerFirstName} 👋
           </h1>
           <p className="text-sm text-gray-500 mt-1">Let&apos;s keep the momentum going. Deliver more smiles today!</p>
         </div>
@@ -312,7 +314,7 @@ export default function DeliveryDashboardPage() {
             <div className="flex-1 flex flex-col items-center justify-center text-center py-6">
               <CheckCircle2 className="w-10 h-10 text-emerald-500 mb-2" />
               <p className="text-sm font-bold text-gray-700">All deliveries complete!</p>
-              <p className="text-xs text-gray-400 mt-1">Great work today, {MOCK_PARTNER.firstName}.</p>
+              <p className="text-xs text-gray-400 mt-1">Great work today, {partnerFirstName}.</p>
             </div>
           )}
         </div>
@@ -366,7 +368,7 @@ export default function DeliveryDashboardPage() {
             </div>
             <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">Performance</p>
           </div>
-          <p className="font-display font-bold text-sm text-gray-900">Great work, {MOCK_PARTNER.firstName}!</p>
+          <p className="font-display font-bold text-sm text-gray-900">Great work, {partnerFirstName}!</p>
           <p className="text-[11px] text-gray-500 mt-0.5">{completed} deliveries completed so far. Keep it up!</p>
           <ChevronRight className="w-4 h-4 text-gray-300 mt-2 group-hover:text-emerald-600 transition" />
         </Link>

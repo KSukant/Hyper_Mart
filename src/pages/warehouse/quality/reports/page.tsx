@@ -319,32 +319,23 @@ export default function QualityReportsPage() {
               <div className="flex items-center justify-between pb-2 border-b border-gray-100">
                 <span className="text-gray-600">Overall Rejection Rate</span>
                 <span className="font-bold text-gray-900">
-                  8.5% <span className="text-rose-600 font-semibold text-[11px]">↑ (+0.6 pp)</span>
+                  {totalQc > 0 ? `${Math.round((failedQc / totalQc) * 100)}%` : "0%"}
                 </span>
               </div>
 
               <div className="flex items-center justify-between pb-2 border-b border-gray-100">
-                <span className="text-gray-600">Rework Rate (of Rejections)</span>
-                <span className="font-bold text-gray-900">65.2%</span>
-              </div>
-
-              <div className="flex items-center justify-between pb-2 border-b border-gray-100">
-                <span className="text-gray-600">Disposal Rate (of Rejections)</span>
-                <span className="font-bold text-gray-900">34.8%</span>
+                <span className="text-gray-600">Hold Rate</span>
+                <span className="font-bold text-gray-900">0%</span>
               </div>
 
               <div className="flex items-center justify-between pb-2 border-b border-gray-100">
                 <span className="text-gray-600">Quality Pass Rate</span>
-                <span className="font-bold text-gray-900">
-                  91.5% <span className="text-emerald-600 font-semibold text-[11px]">↑ (+0.6 pp)</span>
-                </span>
+                <span className="font-bold text-gray-900">{passPct}%</span>
               </div>
 
               <div className="flex items-center justify-between pt-1">
-                <span className="text-gray-600 font-bold">Total Quality Cost (Est.)</span>
-                <span className="font-bold text-gray-900">
-                  ₹42,600 <span className="text-emerald-600 font-semibold text-[11px]">↓ (-11.2%)</span>
-                </span>
+                <span className="text-gray-600 font-bold">Total Inspections</span>
+                <span className="font-bold text-gray-900">{totalQc}</span>
               </div>
             </div>
           </div>

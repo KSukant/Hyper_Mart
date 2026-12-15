@@ -21,7 +21,8 @@ import {
   Check,
   Sliders,
 } from 'lucide-react';
-import { AUDIT_EVENTS, AuditEvent } from '@/mocks/adminData';
+import { useHm } from '@/store/hm';
+import { formatIst } from '@/lib/orderFlow';
 import { useAdminStore } from '@/store/adminStore';
 import { STAFF, ROLES } from '@/data/staff';
 
@@ -79,7 +80,14 @@ export default function AccessGovernancePage() {
   const [activeTab, setActiveTab] = useState<'users' | 'matrix' | 'audit' | 'settings'>('users');
   const [users, setUsers] = useState<SystemUser[]>(INITIAL_USERS);
   const [permissions, setPermissions] = useState<PermissionRow[]>(INITIAL_PERMISSIONS);
-  const [auditEvents, setAuditEvents] = useState<AuditEvent[]>(AUDIT_EVENTS);
+  const hmAudit = useHm((s) => s.auditLog);
+  const auditEvents = hmAudit.map((a) => ({
+    id: a.id,
+    time: formatIst(a.at),
+    user: a.actor,
+    event: `${a.action} · ${a.entity}:${a.entityId}`,
+    details: a.reason ?? (a.after ? `${a.before ?? ""} → ${a.after}` : "—"),
+  }));
   const [searchUser, setSearchUser] = useState('');
 
   // Settings State

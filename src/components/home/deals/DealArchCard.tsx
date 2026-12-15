@@ -3,6 +3,8 @@ import { Link } from "react-router";
 import { motion } from "framer-motion";
 import { Heart, Star, ShoppingCart } from "lucide-react";
 import { MasterDeal } from "./dealsData";
+import { getProductById } from "@/lib/catalog";
+import { variantKeysFor } from "@/mocks/stock";
 import { useWish, useCart } from "@/store";
 import { toast } from "@/components/ui/primitives";
 import { formatINR } from "@/lib/format";
@@ -48,9 +50,11 @@ export function DealArchCard({
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    const prod = getProductById(deal.productId);
+    const vk = prod ? variantKeysFor(prod)[0] ?? "default" : "default";
     addToCart({
       productId: deal.productId,
-      variantKey: "default",
+      variantKey: vk,
       qty: 1,
     });
     toast(

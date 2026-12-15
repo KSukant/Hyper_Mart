@@ -18,22 +18,20 @@ import type {
   WarehouseAuditEvent,
   WarehouseRole,
 } from "@/types/warehouse";
-import {
-  WAREHOUSE_FACILITIES,
-  WAREHOUSE_USERS,
-  INITIAL_ORDERS,
-  INITIAL_BINS,
-  INITIAL_MOVEMENTS,
-  INITIAL_ADJUSTMENTS,
-  INITIAL_STOCK_TAKE,
-  INITIAL_PICKING_WAVES,
-  INITIAL_PACKING_STATIONS,
-  INITIAL_QC_INSPECTIONS,
-  INITIAL_EXCEPTIONS,
-  COURIER_PARTNERS,
-  INITIAL_COURIER_BATCHES,
-  INITIAL_AUDIT_LOGS,
-} from "@/mocks/warehouseData";
+import { WAREHOUSE_FACILITIES, MASTER_COURIER_PARTNERS as COURIER_PARTNERS } from "@/data/locations";
+import { MASTER_BIN_TEMPLATES as INITIAL_BINS } from "@/data/inventory";
+import { WAREHOUSE_USERS } from "@/data/staff";
+
+const INITIAL_ORDERS: WarehouseOrder[] = [];
+const INITIAL_MOVEMENTS: StockMovement[] = [];
+const INITIAL_ADJUSTMENTS: StockAdjustment[] = [];
+const INITIAL_STOCK_TAKE: StockTakeCount[] = [];
+const INITIAL_PICKING_WAVES: PickingWave[] = [];
+const INITIAL_PACKING_STATIONS: PackingStation[] = [];
+const INITIAL_QC_INSPECTIONS: QualityInspection[] = [];
+const INITIAL_EXCEPTIONS: WarehouseException[] = [];
+const INITIAL_COURIER_BATCHES: CourierHandoverBatch[] = [];
+const INITIAL_AUDIT_LOGS: WarehouseAuditEvent[] = [];
 
 interface WarehouseState {
   // Facility & Active Identity

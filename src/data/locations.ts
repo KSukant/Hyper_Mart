@@ -14,7 +14,7 @@ export {
   deliverySlots,
 };
 
-export const WAREHOUSE_FACILITIES: WarehouseFacility[] = [
+export const WAREHOUSE_FACILITIES: (WarehouseFacility & { active: boolean })[] = [
   {
     id: "wh-cbe-01",
     name: "HyperMart Coimbatore Central Fulfillment Center",
@@ -23,6 +23,7 @@ export const WAREHOUSE_FACILITIES: WarehouseFacility[] = [
     timezone: "IST (UTC+5:30)",
     docks: 8,
     totalAisles: 24,
+    active: true,
   },
   {
     id: "wh-kochi-01",
@@ -32,6 +33,7 @@ export const WAREHOUSE_FACILITIES: WarehouseFacility[] = [
     timezone: "IST (UTC+5:30)",
     docks: 8,
     totalAisles: 24,
+    active: false,
   },
   {
     id: "wh-blr-01",
@@ -41,6 +43,7 @@ export const WAREHOUSE_FACILITIES: WarehouseFacility[] = [
     timezone: "IST (UTC+5:30)",
     docks: 12,
     totalAisles: 36,
+    active: false,
   },
   {
     id: "wh-che-01",
@@ -50,6 +53,7 @@ export const WAREHOUSE_FACILITIES: WarehouseFacility[] = [
     timezone: "IST (UTC+5:30)",
     docks: 10,
     totalAisles: 28,
+    active: false,
   },
 ];
 

@@ -1,5 +1,3 @@
-import { MASTER_ADMIN_PRODUCTS } from "@/data/catalog";
-
 export interface AdminProduct {
   id: string;
   name: string;
@@ -16,11 +14,9 @@ export interface AdminProduct {
   image: string;
   description: string;
   lowStockThreshold: number;
-  variants: { color?: string; size?: string; sku: string; price: number; stock: number }[];
+  variants: { color?: string; size?: string; sku: string; barcode?: string; variantKey?: string; price: number; stock: number }[];
   compliance: { meetsStandards: boolean; nonHazardous: boolean; packagingComplies: boolean };
 }
-
-export const ADMIN_PRODUCTS: AdminProduct[] = MASTER_ADMIN_PRODUCTS;
 
 export interface ExceptionItem {
   id: string;
@@ -35,8 +31,6 @@ export interface ExceptionItem {
   href: string;
 }
 
-export const EXCEPTION_ITEMS: ExceptionItem[] = [];
-
 export interface BrandAgreement {
   id: string;
   name: string;
@@ -50,8 +44,6 @@ export interface BrandAgreement {
   stockHealth: "Healthy" | "At risk" | "Low stock";
 }
 
-export const BRAND_AGREEMENTS: BrandAgreement[] = [];
-
 export interface PurchaseOrder {
   id: string;
   poNumber: string;
@@ -62,8 +54,6 @@ export interface PurchaseOrder {
   receivingStatus: "In transit" | "At warehouse" | "Receiving in progress" | "Completed" | "Draft";
   facility: string;
 }
-
-export const PURCHASE_ORDERS: PurchaseOrder[] = [];
 
 export interface InventoryMovement {
   id: string;
@@ -81,8 +71,6 @@ export interface InventoryMovement {
   staffMember: string;
 }
 
-export const INVENTORY_MOVEMENTS: InventoryMovement[] = [];
-
 export interface InventoryAlert {
   id: string;
   sku: string;
@@ -98,8 +86,6 @@ export interface InventoryAlert {
   warehouse: string;
   aisle: string;
 }
-
-export const INVENTORY_ALERTS: InventoryAlert[] = [];
 
 export interface AdminOrder {
   id: string;
@@ -122,8 +108,6 @@ export interface AdminOrder {
   notes: { id: string; author: string; time: string; content: string }[];
 }
 
-export const ADMIN_ORDERS: AdminOrder[] = [];
-
 export interface RefundClaim {
   id: string;
   orderNumber: string;
@@ -138,8 +122,6 @@ export interface RefundClaim {
   date: string;
 }
 
-export const REFUND_CLAIMS: RefundClaim[] = [];
-
 export interface PaymentRecord {
   id: string;
   dateTime: string;
@@ -152,8 +134,6 @@ export interface PaymentRecord {
   remarks: string;
 }
 
-export const PAYMENT_RECORDS: PaymentRecord[] = [];
-
 export interface AuditEvent {
   id: string;
   time: string;
@@ -161,5 +141,3 @@ export interface AuditEvent {
   event: string;
   details: string;
 }
-
-export const AUDIT_EVENTS: AuditEvent[] = [];

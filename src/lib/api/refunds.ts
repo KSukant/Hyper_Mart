@@ -1,13 +1,14 @@
 import { performAction } from "@/lib/orderFlow";
 import { useHm } from "@/store/hm";
 import type { HmActor, HmRefund } from "@/store/hmTypes";
+import { apiRequest, withDataSource } from "./http";
 import type { ApiResult } from "./types";
 
 export async function listRefunds(status?: HmRefund["status"]): Promise<ApiResult<HmRefund[]>> {
-  const rows = useHm
-    .getState()
-    .refunds.filter((r) => !status || r.status === status);
-  return { ok: true, data: rows };
+  return withDataSource(
+    () => ({ ok: true, data: useHm.getState().refunds.filter((r) => !status || r.status === status) }),
+    () => apiRequest<HmRefund[]>("GET", `/refunds${status ? `?status=${encodeURIComponent(status)}` : ""}`)
+  );
 }
 
 export async function reviewRefund(actor: HmActor, refundId: string): Promise<ApiResult<HmRefund>> {

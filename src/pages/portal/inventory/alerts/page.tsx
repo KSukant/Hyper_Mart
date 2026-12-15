@@ -11,13 +11,43 @@ import {
   Tag,
   ShieldAlert,
 } from "lucide-react";
-import { INVENTORY_ALERTS, type InventoryAlert } from "@/mocks/adminData";
+import type { InventoryAlert } from "@/types/admin";
+import { useHm, availableOf } from "@/store/hm";
+import { brands } from "@/data/catalog";
+import { getProductById } from "@/lib/catalog";
 import { toast } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 
 export default function InventoryAlertsPage() {
   const [activeTab, setActiveTab] = useState<"low_stock" | "near_expiry">("low_stock");
-  const [alerts, setAlerts] = useState<InventoryAlert[]>(INVENTORY_ALERTS);
+  const hmStock = useHm((s) => s.stock);
+  const lowRows = hmStock.filter((r) => availableOf(r) <= r.reorderLevel);
+  const nearExpiryRows = hmStock.filter((r) => {
+    if (!r.expiryDate) return false;
+    const days = Math.ceil((Date.parse(r.expiryDate) - Date.now()) / 86400_000);
+    return days <= 10;
+  });
+  const healthyCount = Math.max(0, hmStock.length - lowRows.length);
+  const alerts: InventoryAlert[] = (activeTab === "low_stock" ? lowRows : nearExpiryRows).map((r) => {
+    const prod = getProductById(r.productId);
+    const brandName = brands.find((b) => b.id === prod?.brandId)?.name ?? "HyperMart";
+    const avail = availableOf(r);
+    return {
+      id: `${r.sku}-${r.warehouseId}`,
+      sku: r.barcode,
+      productName: r.name,
+      brand: brandName,
+      packSize: prod?.unit ?? "1 unit",
+      priority: avail === 0 ? "High" : avail <= 2 ? "Medium" : "Low",
+      currentStock: avail,
+      reorderLevel: r.reorderLevel,
+      daysRemaining: r.expiryDate ? Math.max(1, Math.ceil((Date.parse(r.expiryDate) - Date.now()) / 86400_000)) : undefined,
+      demandTrend: "Stable",
+      trendPercentage: "Live store stock",
+      warehouse: r.warehouseId,
+      aisle: r.bin,
+    };
+  });
 
   const handleAction = (alertId: string, actionName: string) => {
     toast(`Executed "${actionName}" for item.`);
@@ -63,7 +93,7 @@ export default function InventoryAlertsPage() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="rounded-2xl border border-rose-200 bg-rose-50/50 p-4 shadow-2xs flex items-center gap-3.5">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-rose-600 text-white font-bold text-lg">
-            7
+            {lowRows.length}
           </span>
           <div>
             <p className="text-xs font-bold text-neutral-900">Low stock items</p>
@@ -73,7 +103,7 @@ export default function InventoryAlertsPage() {
 
         <div className="rounded-2xl border border-amber-200 bg-amber-50/50 p-4 shadow-2xs flex items-center gap-3.5">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-600 text-white font-bold text-lg">
-            5
+            {nearExpiryRows.length}
           </span>
           <div>
             <p className="text-xs font-bold text-neutral-900">Near expiry items</p>
@@ -83,7 +113,7 @@ export default function InventoryAlertsPage() {
 
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 shadow-2xs flex items-center gap-3.5">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-700 text-white font-bold text-lg">
-            312
+            {healthyCount}
           </span>
           <div>
             <p className="text-xs font-bold text-neutral-900">Items healthy</p>
@@ -104,7 +134,7 @@ export default function InventoryAlertsPage() {
           )}
         >
           <span>Low stock</span>
-          <span className="rounded-full bg-rose-500 text-white px-1.5 py-0.2 text-[10px]">7</span>
+          <span className="rounded-full bg-rose-500 text-white px-1.5 py-0.2 text-[10px]">{lowRows.length}</span>
         </button>
 
         <button
@@ -117,7 +147,7 @@ export default function InventoryAlertsPage() {
           )}
         >
           <span>Near expiry</span>
-          <span className="rounded-full bg-amber-500 text-white px-1.5 py-0.2 text-[10px]">5</span>
+          <span className="rounded-full bg-amber-500 text-white px-1.5 py-0.2 text-[10px]">{nearExpiryRows.length}</span>
         </button>
       </div>
 

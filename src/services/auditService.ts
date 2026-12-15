@@ -1,5 +1,4 @@
 import type { AuditEvent, EnterprisePortal } from '@/types/security';
-import { INITIAL_AUDIT_EVENTS } from '@/mocks/portalData';
 
 class AuditService {
   private events: AuditEvent[] = [];

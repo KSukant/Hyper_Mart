@@ -15,7 +15,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { useAuth, useWish, useOrders } from "@/store";
-import { demoCustomers } from "@/mocks/customers";
+import { demoCustomers } from "@/data/customers";
 import { toast } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 

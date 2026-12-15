@@ -1,37 +1,122 @@
-import React, { useState } from 'react';
+import React, { useState } from "react";
 import { Link } from "react-router";
-import { ArrowLeft, Save, ShieldCheck, RotateCcw } from 'lucide-react';
-import { useAdminStore } from '@/store/adminStore';
-import { resetAllActivityData } from '@/lib/api/settings';
-import { useGateStaff } from '@/components/hub/StaffGate';
+import { ArrowLeft, Save, ShieldCheck, RotateCcw, Database, Trash2, RefreshCw } from "lucide-react";
+import { useAdminStore } from "@/store/adminStore";
+import { useHm } from "@/store/hm";
+import {
+  loadSampleOrders,
+  removeSampleOrders,
+  resetAllActivityData,
+  resetAndLoadSampleOrders,
+} from "@/lib/api/settings";
+import { verifySampleConsistency } from "@/lib/seed/verifySampleConsistency";
+import { useGateStaff } from "@/components/hub/StaffGate";
+import type { HmActor } from "@/store/hmTypes";
+
+type ConfirmKind = "reset" | "load_samples" | "remove_samples" | "reset_and_load" | null;
 
 export default function OperationalSettingsDirectPage() {
   const addToast = useAdminStore((s) => s.addToast);
   const gate = useGateStaff();
-  const [deliveryThreshold, setDeliveryThreshold] = useState('499');
-  const [autoRefundDays, setAutoRefundDays] = useState('5');
-  const [require2FA, setRequire2FA] = useState(true);
-  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const hmOrders = useHm((s) => s.orders);
+  const sampleCount = hmOrders.filter((o) => o.source === "sample").length;
+  const realCount = hmOrders.filter((o) => o.source !== "sample").length;
 
-  const handleResetAllActivity = async () => {
-    const res = await resetAllActivityData(gate?.staff.role ?? 'super_admin');
-    setConfirmResetOpen(false);
-    addToast({
-      title: res.ok ? 'Activity data cleared' : 'Reset failed',
-      description: res.ok
-        ? res.message
-        : res.error.message,
-      type: res.ok ? 'success' : 'error',
-    });
+  const [deliveryThreshold, setDeliveryThreshold] = useState("499");
+  const [autoRefundDays, setAutoRefundDays] = useState("5");
+  const [require2FA, setRequire2FA] = useState(true);
+  const [confirmKind, setConfirmKind] = useState<ConfirmKind>(null);
+  const [busy, setBusy] = useState(false);
+  const [statusBanner, setStatusBanner] = useState<string | null>(null);
+
+  const isSuperAdmin = gate?.staff.role === "super_admin";
+  const actor: HmActor = gate
+    ? { id: gate.staff.employeeId, name: gate.staff.name, role: gate.staff.role }
+    : { id: "ADM-001", name: "Dev Kumar", role: "super_admin" };
+
+  const handleConfirmAction = async () => {
+    const action = confirmKind;
+    if (!action) return;
+    setBusy(true);
+    try {
+      if (action === "reset") {
+        const res = await resetAllActivityData(actor.role, actor);
+        setStatusBanner(res.ok ? res.message ?? "Activity data cleared." : res.error.message);
+        addToast({
+          title: res.ok ? "Activity data cleared" : "Reset failed",
+          description: res.ok ? res.message : res.error.message,
+          type: res.ok ? "success" : "error",
+        });
+      } else if (action === "load_samples") {
+        const res = await loadSampleOrders(actor);
+        if (res.ok) {
+          const check = verifySampleConsistency();
+          const msg = `${res.data.seededKeys.length > 0 ? "5 sample orders loaded" : "Sample orders already present"} (${check.total - check.failedCount}/${check.total} consistency checks passed)`;
+          setStatusBanner(msg);
+          addToast({ title: "5 sample orders loaded", description: msg, type: check.passed ? "success" : "warning" });
+        } else {
+          setStatusBanner(res.error.message);
+          addToast({ title: "Sample load failed", description: res.error.message, type: "error" });
+        }
+      } else if (action === "remove_samples") {
+        const res = await removeSampleOrders(actor);
+        const msg = res.ok ? res.message ?? "Sample orders removed." : res.error.message;
+        setStatusBanner(msg);
+        addToast({
+          title: res.ok ? "Sample orders removed" : "Remove failed",
+          description: msg,
+          type: res.ok ? "success" : "error",
+        });
+      } else if (action === "reset_and_load") {
+        const res = await resetAndLoadSampleOrders(actor);
+        if (res.ok) {
+          const check = verifySampleConsistency();
+          const msg = `Reset complete & 5 sample orders loaded (${check.total - check.failedCount}/${check.total} consistency checks passed)`;
+          setStatusBanner(msg);
+          addToast({ title: "5 sample orders loaded", description: msg, type: check.passed ? "success" : "warning" });
+        } else {
+          setStatusBanner(res.error.message);
+          addToast({ title: "Reset and load failed", description: res.error.message, type: "error" });
+        }
+      }
+    } finally {
+      setBusy(false);
+      setConfirmKind(null);
+    }
   };
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     addToast({
-      title: 'Settings Saved',
+      title: "Settings Saved",
       description: `Delivery threshold set to ₹${deliveryThreshold}, auto-refund window ${autoRefundDays} days.`,
-      type: 'success',
+      type: "success",
     });
+  };
+
+  const CONFIRM_TEXT: Record<Exclude<ConfirmKind, null>, { title: string; body: string; cta: string; danger?: boolean }> = {
+    reset: {
+      title: "Confirm activity data reset",
+      body: "This will permanently clear all orders, stock movements, tasks, payments, COD deposits, returns, refunds, cases and notifications, and restore master inventory quantities. Staff accounts and settings are preserved.",
+      cta: "Yes, reset activity data",
+      danger: true,
+    },
+    load_samples: {
+      title: "Load 5 sample delivered orders",
+      body: "Replays scenarios S1–S5 through the full checkout, warehouse, QC, delivery and Finance flow (tagged source='sample' so they can be removed cleanly later).",
+      cta: "Yes, load sample orders",
+    },
+    remove_samples: {
+      title: "Remove sample orders",
+      body: "Removes only records created by sample scenarios (source='sample') and restores consumed inventory stock. Real customer orders remain untouched.",
+      cta: "Yes, remove sample orders",
+      danger: true,
+    },
+    reset_and_load: {
+      title: "Reset all activity and load 5 samples",
+      body: "Clears all transactional data, restores master starting inventory, then replays the 5 consistent sample delivered orders (S1–S5).",
+      cta: "Yes, reset and load samples",
+    },
   };
 
   return (
@@ -123,19 +208,59 @@ export default function OperationalSettingsDirectPage() {
         </form>
       </div>
 
-      {/* Admin-only Activity Data Reset */}
+      {/* Admin-only Activity Data Reset & Sample Orders Controls */}
       <div className="p-6 rounded-2xl bg-white border border-rose-200 shadow-xs space-y-4 max-w-2xl text-xs">
         <div>
-          <h3 className="text-base font-bold text-[#202A25]">Reset All Activity Data</h3>
+          <h3 className="text-base font-bold text-[#202A25]">Activity Data &amp; Sample Orders</h3>
           <p className="text-[#6B756F] mt-0.5">
-            Clears all customer orders, warehouse tasks, shipments, payments, refunds, returns, support cases and audit events, and restores master starting stock while keeping accounts and settings intact.
+            Clears transactional data, restores master starting stock, or replays 5 realistic delivered orders (S1–S5) through the real fulfilment pipeline. Active store currently holds{" "}
+            <strong>{sampleCount} sample</strong> and <strong>{realCount} real</strong> order(s).
           </p>
         </div>
-        <div className="flex justify-end">
+
+        {statusBanner && (
+          <div role="status" data-testid="sample-status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 font-semibold text-emerald-900">
+            {statusBanner}
+          </div>
+        )}
+
+        <div className="flex flex-wrap justify-end gap-2">
+          {isSuperAdmin && (
+            <>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setConfirmKind("load_samples")}
+                className="px-4 py-2 rounded-xl bg-[#07563B] text-white font-bold text-xs hover:bg-[#06452F] disabled:opacity-50 flex items-center gap-1.5 shadow-xs transition-colors"
+              >
+                <Database className="w-3.5 h-3.5" />
+                Load sample orders
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setConfirmKind("remove_samples")}
+                className="px-4 py-2 rounded-xl border border-rose-300 bg-white text-rose-700 font-bold text-xs hover:bg-rose-50 disabled:opacity-50 flex items-center gap-1.5 shadow-xs transition-colors"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Remove sample orders
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setConfirmKind("reset_and_load")}
+                className="px-4 py-2 rounded-xl border border-[#07563B]/40 bg-[#F7F7F0] text-[#07563B] font-bold text-xs hover:bg-emerald-50 disabled:opacity-50 flex items-center gap-1.5 shadow-xs transition-colors"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                Reset and load samples
+              </button>
+            </>
+          )}
           <button
             type="button"
-            onClick={() => setConfirmResetOpen(true)}
-            className="px-4 py-2 rounded-xl bg-rose-600 text-white font-bold text-xs hover:bg-rose-700 flex items-center gap-1.5 shadow-xs transition-colors"
+            disabled={busy}
+            onClick={() => setConfirmKind("reset")}
+            className="px-4 py-2 rounded-xl bg-rose-600 text-white font-bold text-xs hover:bg-rose-700 disabled:opacity-50 flex items-center gap-1.5 shadow-xs transition-colors"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             Reset all activity data
@@ -143,27 +268,27 @@ export default function OperationalSettingsDirectPage() {
         </div>
       </div>
 
-      {confirmResetOpen && (
+      {confirmKind && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-md rounded-2xl bg-white border border-[#E1E8E1] p-6 shadow-xl space-y-4 text-xs">
-            <h4 className="text-base font-bold text-[#202A25]">Confirm activity data reset</h4>
-            <p className="text-[#6B756F]">
-              This will permanently clear all orders, stock movements, tasks, payments, COD deposits, returns, refunds, cases and notifications, and restore master inventory quantities. Staff accounts and settings are preserved.
-            </p>
+            <h4 className="text-base font-bold text-[#202A25]">{CONFIRM_TEXT[confirmKind].title}</h4>
+            <p className="text-[#6B756F]">{CONFIRM_TEXT[confirmKind].body}</p>
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
-                onClick={() => setConfirmResetOpen(false)}
+                disabled={busy}
+                onClick={() => setConfirmKind(null)}
                 className="px-4 py-2 rounded-xl border border-[#E1E8E1] bg-white font-bold text-[#202A25] hover:bg-[#F7F7F0]"
               >
                 Cancel
               </button>
               <button
                 type="button"
-                onClick={handleResetAllActivity}
-                className="px-4 py-2 rounded-xl bg-rose-600 font-bold text-white hover:bg-rose-700"
+                disabled={busy}
+                onClick={handleConfirmAction}
+                className={`px-4 py-2 rounded-xl text-white font-bold ${CONFIRM_TEXT[confirmKind].danger ? "bg-rose-600 hover:bg-rose-700" : "bg-[#07563B] hover:bg-[#06452F]"}`}
               >
-                Yes, reset activity data
+                {busy ? "Working…" : CONFIRM_TEXT[confirmKind].cta}
               </button>
             </div>
           </div>

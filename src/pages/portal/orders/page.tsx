@@ -22,7 +22,7 @@ import {
   Printer,
   FileSpreadsheet,
 } from 'lucide-react';
-import { AdminOrder } from '@/mocks/adminData';
+import type { AdminOrder } from '@/types/admin';
 import { useAdminStore } from '@/store/adminStore';
 import { useHm } from '@/store/hm';
 import { useGateStaff } from '@/components/hub/StaffGate';

@@ -11,16 +11,21 @@ import {
   AlertCircle,
   Copy,
 } from "lucide-react";
+import { offers } from "@/data/offers";
+import { getProductById } from "@/lib/catalog";
+import { useHm } from "@/store/hm";
 import { toast } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 
 export default function PromotionsPage() {
-  const [coupons, setCoupons] = useState([
-    { code: "FRESH20", offer: "20% off (Fresh Produce)", validity: "11 Apr – 13 Apr", usage: "1,842 / 5,000", status: "Active" },
-    { code: "SAVE15", offer: "15% off (Aashirvaad)", validity: "01 Apr – 30 Apr", usage: "3,921 / 10,000", status: "Active" },
-    { code: "ELECTRO30", offer: "Up to 30% off (Electronics)", validity: "12 Apr – 14 Apr", usage: "980 / 5,000", status: "Active" },
-    { code: "WELCOME10", offer: "10% off (First order)", validity: "01 Apr – 30 Apr", usage: "4,208 / 10,000", status: "Active" },
-  ]);
+  const hmOrders = useHm((s) => s.orders);
+  const now = Date.now();
+  const activeOffers = offers.filter((o) => Date.parse(o.startsAt) <= now && now < Date.parse(o.endsAt));
+  const upcomingOffers = offers.filter((o) => Date.parse(o.startsAt) > now);
+  const discountedOrders = hmOrders.filter((o) => o.amounts.discount > 0).length;
+  const attachRate = hmOrders.length > 0 ? `${Math.round((discountedOrders / hmOrders.length) * 100)}%` : "0%";
+  const expiringSoon = activeOffers.filter((o) => Date.parse(o.endsAt) - now < 7 * 86400_000).length;
+  const coupons: Array<{ code: string; offer: string; validity: string; usage: string; status: string }> = [];
 
   const [activeTab, setActiveTab] = useState<"all" | "active" | "upcoming">("all");
 
@@ -57,11 +62,11 @@ export default function PromotionsPage() {
       {/* ── 2. Top Metric Cards ── */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 lg:gap-4">
         {[
-          { title: "Active campaigns", value: "8", delta: "+2 vs last month", icon: Percent, color: "text-emerald-700 bg-emerald-50" },
-          { title: "Upcoming campaigns", value: "5", delta: "Starts this week", icon: Calendar, color: "text-blue-700 bg-blue-50" },
-          { title: "Offer attach rate", value: "24.8%", delta: "+4.1% vs last month", icon: TrendingUp, color: "text-purple-700 bg-purple-50" },
-          { title: "Conversion rate", value: "6.3%", delta: "+1.2% vs last month", icon: Tag, color: "text-amber-700 bg-amber-50" },
-          { title: "Expiring soon", value: "3", delta: "Within 7 days", icon: Clock, color: "text-rose-700 bg-rose-50" },
+          { title: "Active offers", value: String(activeOffers.length), delta: "Live on storefront", icon: Percent, color: "text-emerald-700 bg-emerald-50" },
+          { title: "Upcoming offers", value: String(upcomingOffers.length), delta: "Scheduled", icon: Calendar, color: "text-blue-700 bg-blue-50" },
+          { title: "Discount attach rate", value: attachRate, delta: `${discountedOrders} of ${hmOrders.length} orders`, icon: TrendingUp, color: "text-purple-700 bg-purple-50" },
+          { title: "Total catalog offers", value: String(offers.length), delta: "Rules configured", icon: Tag, color: "text-amber-700 bg-amber-50" },
+          { title: "Expiring within 7d", value: String(expiringSoon), delta: "Window active", icon: Clock, color: "text-rose-700 bg-rose-50" },
         ].map((k) => {
           const Icon = k.icon;
           return (
@@ -90,27 +95,26 @@ export default function PromotionsPage() {
               <span className="h-2 w-2 rounded-full bg-emerald-600 animate-pulse" />
               <span>Active campaigns</span>
             </h2>
-            <span className="text-xs font-semibold text-neutral-400">3 live now</span>
+            <span className="text-xs font-semibold text-neutral-400">{activeOffers.length} live now</span>
           </div>
           <div className="divide-y divide-neutral-100">
-            {[
-              { name: "Fresh Friday", type: "Category", benefit: "20% off", dates: "11 Apr – 13 Apr", conv: "12.4% conv" },
-              { name: "Aashirvaad Staples", type: "Brand", benefit: "15% off", dates: "01 Apr – 30 Apr", conv: "8.1% conv" },
-              { name: "Electronics Weekend", type: "Category", benefit: "Up to 30% off", dates: "12 Apr – 14 Apr", conv: "9.7% conv" },
-            ].map((c) => (
-              <div key={c.name} className="py-2.5 flex items-center justify-between text-xs">
-                <div>
-                  <p className="font-bold text-neutral-900">{c.name}</p>
-                  <p className="text-[11px] text-neutral-500">{c.benefit} · {c.dates}</p>
+            {activeOffers.slice(0, 6).map((c) => {
+              const prod = getProductById(c.productId);
+              return (
+                <div key={c.id} className="py-2.5 flex items-center justify-between text-xs">
+                  <div>
+                    <p className="font-bold text-neutral-900">{prod?.name ?? c.productId}</p>
+                    <p className="text-[11px] text-neutral-500">{c.label} · {c.discountPct}% off</p>
+                  </div>
+                  <div className="text-right">
+                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800 border border-emerald-200">
+                      Active
+                    </span>
+                    <p className="text-[10px] text-neutral-400 font-semibold mt-0.5">{c.type}</p>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800 border border-emerald-200">
-                    Active
-                  </span>
-                  <p className="text-[10px] text-neutral-400 font-semibold mt-0.5">{c.conv}</p>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
@@ -124,22 +128,17 @@ export default function PromotionsPage() {
             <span className="text-xs font-semibold text-neutral-400">Scheduled</span>
           </div>
           <div className="divide-y divide-neutral-100">
-            {[
-              { name: "Summer Essentials", type: "Category", benefit: "20% off", starts: "In 3 days" },
-              { name: "Beauty Bonanza", type: "Category", benefit: "Buy 2 Get 1", starts: "In 5 days" },
-              { name: "Monsoon Ready", type: "Category", benefit: "Up to 25% off", starts: "In 12 days" },
-            ].map((c) => (
-              <div key={c.name} className="py-2.5 flex items-center justify-between text-xs">
+            {upcomingOffers.length === 0 ? (
+              <p className="py-6 text-center text-xs text-neutral-500">No upcoming scheduled offers.</p>
+            ) : upcomingOffers.slice(0, 6).map((c) => (
+              <div key={c.id} className="py-2.5 flex items-center justify-between text-xs">
                 <div>
-                  <p className="font-bold text-neutral-900">{c.name}</p>
-                  <p className="text-[11px] text-neutral-500">{c.benefit}</p>
+                  <p className="font-bold text-neutral-900">{getProductById(c.productId)?.name ?? c.productId}</p>
+                  <p className="text-[11px] text-neutral-500">{c.discountPct}% off</p>
                 </div>
-                <div className="text-right">
-                  <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-800 border border-blue-200">
-                    Scheduled
-                  </span>
-                  <p className="text-[10px] text-neutral-400 font-semibold mt-0.5">{c.starts}</p>
-                </div>
+                <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-800 border border-blue-200">
+                  Scheduled
+                </span>
               </div>
             ))}
           </div>

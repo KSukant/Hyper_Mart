@@ -68,6 +68,17 @@ export type HmCodCollectionStatus = "recorded" | "deposit_submitted" | "verified
 export type HmCodDepositStatus = "submitted" | "verified" | "mismatch" | "settled";
 export type HmSupportStatus = "open" | "in_progress" | "routed" | "resolved" | "closed";
 
+export interface CatalogOverride {
+  price?: number;
+  mrp?: number;
+  memberPrice?: number;
+  active?: boolean;
+  name?: string;
+  description?: string;
+}
+
+export type RecordSource = "real" | "sample";
+
 export interface HmActor {
   id: string; // employeeId or customerId or "system"
   name: string;
@@ -88,6 +99,8 @@ export interface HmOrderLine {
   batchNo?: string;
   expiryDate?: string;
   serialNo?: string;
+  serialTracked?: boolean;
+  serialNumbers?: string[];
   handling: string[];
   returnPolicyId: string;
   returnPolicyVersion: number;
@@ -121,6 +134,8 @@ export interface HmStatusHistoryEntry {
 
 export interface HmOrder {
   id: string; // HM-YYMMDD-NNNN
+  source?: RecordSource;
+  scenarioKey?: string;
   customerId: string;
   customerName: string;
   customerPhone: string;
@@ -170,6 +185,7 @@ export interface HmOrder {
 
 export interface HmPayment {
   id: string;
+  source?: RecordSource;
   orderId: string;
   method: HmPaymentMethod;
   amount: number;
@@ -218,6 +234,7 @@ export type HmStockMovementReason =
 
 export interface HmStockMovement {
   id: string;
+  source?: RecordSource;
   sku: string;
   warehouseId: string;
   qty: number; // + / -
@@ -231,6 +248,7 @@ export interface HmStockMovement {
 
 export interface HmPickingTask {
   id: string;
+  source?: RecordSource;
   orderId: string;
   warehouseId: string;
   assignedTo?: string;
@@ -244,6 +262,7 @@ export interface HmPickingTask {
 
 export interface HmPackingTask {
   id: string;
+  source?: RecordSource;
   orderId: string;
   warehouseId: string;
   assignedTo?: string;
@@ -264,6 +283,7 @@ export interface HmPackageChecklistItem {
 
 export interface HmPackage {
   id: string; // `${orderId}-P1`
+  source?: RecordSource;
   orderId: string;
   sequence: number;
   itemLineIds: string[];
@@ -278,11 +298,13 @@ export interface HmPackage {
 
 export interface HmQcTask {
   id: string;
+  source?: RecordSource;
   orderId: string;
   warehouseId: string;
   assignedTo?: string;
   status: "pending" | "assigned" | "passed" | "failed" | "hold";
   checklist: HmPackageChecklistItem[];
+  serialNumbers?: Record<string, string[]>;
   reason?: string;
   evidencePhoto?: string;
   linkedPriorQcId?: string;
@@ -293,6 +315,7 @@ export interface HmQcTask {
 
 export interface HmDeliveryAssignment {
   id: string;
+  source?: RecordSource;
   orderId: string;
   warehouseId: string;
   partnerId: string;
@@ -326,6 +349,7 @@ export interface HmDeliveryAssignment {
 
 export interface HmHandoverEntry {
   id: string;
+  source?: RecordSource;
   packageId: string;
   orderId: string;
   fromStaffId: string;
@@ -337,6 +361,7 @@ export interface HmHandoverEntry {
 
 export interface HmCodCollection {
   id: string;
+  source?: RecordSource;
   orderId: string;
   partnerId: string;
   expected: number;
@@ -350,6 +375,7 @@ export interface HmCodCollection {
 
 export interface HmCodDeposit {
   id: string;
+  source?: RecordSource;
   partnerId: string;
   amount: number;
   reference: string;
@@ -366,6 +392,7 @@ export interface HmCodDeposit {
 
 export interface HmReturn {
   id: string;
+  source?: RecordSource;
   orderId: string;
   lineIds: string[];
   customerId: string;
@@ -389,6 +416,7 @@ export interface HmReturn {
 
 export interface HmRefund {
   id: string;
+  recordSource?: RecordSource;
   orderId: string;
   returnId?: string;
   source: "cancellation" | "return" | "weight_adjustment" | "shortage";
@@ -419,6 +447,7 @@ export interface HmSupportMessage {
 
 export interface HmSupportCase {
   id: string;
+  source?: RecordSource;
   customerId: string;
   customerName: string;
   customerPhone: string;
@@ -437,6 +466,7 @@ export interface HmSupportCase {
 
 export interface HmException {
   id: string;
+  source?: RecordSource;
   orderId: string;
   warehouseId: string;
   type: "shortage" | "damage" | "pack_send_back" | "qc_fail" | "qc_hold" | "delivery_failed" | "delivery_lock";
@@ -475,6 +505,7 @@ export interface HmStockTake {
 
 export interface HmNotification {
   id: string;
+  source?: RecordSource;
   targetRole?: StaffRole | "all";
   targetUser?: string;
   type: "info" | "action" | "warning" | "critical";
@@ -486,6 +517,7 @@ export interface HmNotification {
 
 export interface HmAuditEntry {
   id: string;
+  source?: RecordSource;
   actor: string;
   role: string;
   action: string;

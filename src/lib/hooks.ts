@@ -1,6 +1,7 @@
 import { useShallow } from "zustand/react/shallow";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useLocation, useMember } from "@/store";
+import { useHm } from "@/store/hm";
 import { getCity, getPincodeArea } from "./catalog";
 
 /**
@@ -25,6 +26,8 @@ export function useNow(everyMs = 30_000) {
 export function useShopper() {
   const { pincode, cityId, warehouseId } = useLocation(useShallow((s) => ({ pincode: s.pincode, cityId: s.cityId, warehouseId: s.warehouseId })));
   const isMember = useMember((s) => s.isMember);
+  useHm((s) => s.catalogOverrides);
+  useHm((s) => s.stock);
   const city = getCity(cityId)!;
   const area = getPincodeArea(pincode);
   return { pincode, cityId, warehouseId, isMember, city, area };

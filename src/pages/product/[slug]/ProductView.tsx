@@ -1,10 +1,11 @@
 import { Suspense } from "react";
-import { getProduct } from "@/lib/catalog";
+import { useCatalog } from "@/lib/catalog";
 import { ProductPageShell } from "@/components/pdp/ProductPageShell";
 import NotFound from "@/pages/not-found";
 
 export function ProductView({ slug }: { slug: string }) {
-  const product = getProduct(slug);
+  const { getProductById } = useCatalog();
+  const product = getProductById(slug);
   if (!product) {
     return <NotFound />;
   }

@@ -18,6 +18,7 @@ import type {
   HmStockMovement,
   HmStockRecord,
   HmSupportCase,
+  RecordSource,
 } from "@/store/hmTypes";
 import { allocateId, availableOf, broadcastHmChange, toLegacyPlacedOrder, useHm } from "@/store/hm";
 import { getPincodeArea, getProductById, getReturnPolicy } from "@/lib/catalog";
@@ -244,14 +245,55 @@ export interface PerformActionInput {
   reason?: string;
 }
 
+/* ── Seed Clock & Sample Provenance Helper (Step 3 — never used by normal UI) ── */
+export interface SeedContext {
+  at: string;
+  source: "sample";
+  scenarioKey?: string;
+}
+
+let _seedCtx: SeedContext | null = null;
+
+export function getActiveSeedContext(): SeedContext | null {
+  return _seedCtx;
+}
+
+export async function runWithSeedAt<T>(
+  at: string,
+  scenarioKey: string,
+  fn: () => Promise<T> | T
+): Promise<T> {
+  const prev = _seedCtx;
+  _seedCtx = { at, source: "sample", scenarioKey };
+  try {
+    return await fn();
+  } finally {
+    _seedCtx = prev;
+  }
+}
+
 export function performAction(input: PerformActionInput): ActionResult {
   const { actor, action, entity, id, payload = {}, reason } = input;
-  const nowIso = new Date().toISOString();
+  const seedCtx = _seedCtx;
+  const nowIso = seedCtx?.at ?? new Date().toISOString();
+  const isSample = seedCtx?.source === "sample";
   let counters = useHm.getState().counters;
   const nextId = (prefix: string) => {
     const res = allocateId(counters, prefix, new Date(nowIso));
     counters = res.nextCounters;
     return res.id;
+  };
+
+  // Tag any newly inserted records in this atomic commit as source: "sample" during seed runs
+  const tagNew = <T extends { id: string }>(prevArr: T[], nextArr: T[] | undefined, asRefund = false): T[] | undefined => {
+    if (!isSample || !nextArr) return nextArr;
+    const prevIds = new Set(prevArr.map((x) => x.id));
+    return nextArr.map((item) => {
+      if (prevIds.has(item.id)) return item;
+      return asRefund
+        ? ({ ...item, recordSource: "sample" } as T)
+        : ({ ...item, source: "sample" } as T);
+    });
   };
 
   // Helper to commit an atomic update to hm store & sync customer legacy orders
@@ -262,11 +304,33 @@ export function performAction(input: PerformActionInput): ActionResult {
     message?: string
   ): ActionResult => {
     useHm.setState((prev) => {
-      const patch = updater(prev);
+      const rawPatch = updater(prev);
+      const patch: Partial<ReturnType<typeof useHm.getState>> = { ...rawPatch };
+      if (isSample) {
+        if (rawPatch.orders) patch.orders = tagNew(prev.orders, rawPatch.orders);
+        if (rawPatch.payments) patch.payments = tagNew(prev.payments, rawPatch.payments);
+        if (rawPatch.stockMovements) patch.stockMovements = tagNew(prev.stockMovements, rawPatch.stockMovements);
+        if (rawPatch.pickingTasks) patch.pickingTasks = tagNew(prev.pickingTasks, rawPatch.pickingTasks);
+        if (rawPatch.packingTasks) patch.packingTasks = tagNew(prev.packingTasks, rawPatch.packingTasks);
+        if (rawPatch.qcTasks) patch.qcTasks = tagNew(prev.qcTasks, rawPatch.qcTasks);
+        if (rawPatch.packages) patch.packages = tagNew(prev.packages, rawPatch.packages);
+        if (rawPatch.deliveryAssignments) {
+          patch.deliveryAssignments = tagNew(prev.deliveryAssignments, rawPatch.deliveryAssignments);
+        }
+        if (rawPatch.handoverLedger) patch.handoverLedger = tagNew(prev.handoverLedger, rawPatch.handoverLedger);
+        if (rawPatch.codCollections) patch.codCollections = tagNew(prev.codCollections, rawPatch.codCollections);
+        if (rawPatch.codDeposits) patch.codDeposits = tagNew(prev.codDeposits, rawPatch.codDeposits);
+        if (rawPatch.returns) patch.returns = tagNew(prev.returns, rawPatch.returns);
+        if (rawPatch.refunds) patch.refunds = tagNew(prev.refunds, rawPatch.refunds, true);
+        if (rawPatch.supportCases) patch.supportCases = tagNew(prev.supportCases, rawPatch.supportCases);
+        if (rawPatch.exceptions) patch.exceptions = tagNew(prev.exceptions, rawPatch.exceptions);
+        if (rawPatch.notifications) patch.notifications = tagNew(prev.notifications, rawPatch.notifications);
+      }
       const nextAudit: HmAuditEntry[] = auditMeta
         ? [
             {
               id: nextId("AUD"),
+              source: (isSample ? "sample" : "real") as RecordSource,
               actor: `${actor.name} (${actor.id})`,
               role: actor.role,
               action,
@@ -514,6 +578,12 @@ export function performAction(input: PerformActionInput): ActionResult {
       return commit(
         (prev) => ({
           orders: prev.orders.map((o) => (o.id === order.id ? updatedOrder : o)),
+          payments:
+            order.paymentMethod === "cod"
+              ? prev.payments.map((p) =>
+                  p.orderId === order.id ? { ...p, status: "successful" as const, updatedAt: nowIso } : p
+                )
+              : prev.payments,
           stock: nextStock,
           stockMovements: [...movs, ...prev.stockMovements],
           refunds: [...newRefunds, ...prev.refunds],
@@ -797,6 +867,12 @@ export function performAction(input: PerformActionInput): ActionResult {
       return commit(
         (prev) => ({
           orders: prev.orders.map((o) => (o.id === order.id ? updatedOrder : o)),
+          payments:
+            order.paymentMethod === "cod"
+              ? prev.payments.map((p) =>
+                  p.orderId === order.id ? { ...p, status: "successful" as const, updatedAt: nowIso } : p
+                )
+              : prev.payments,
           stock: nextStock,
           stockMovements: [...movs, ...prev.stockMovements],
           refunds: [...newRefunds, ...prev.refunds],
@@ -883,6 +959,12 @@ export function performAction(input: PerformActionInput): ActionResult {
                 scannedAtPick: true,
                 pickedQty: nextPickedQty,
                 shortQty: Math.max(0, l.qtyOrdered - nextPickedQty),
+                serialNo: typeof payload.serialNo === "string" && payload.serialNo.trim() ? payload.serialNo.trim() : l.serialNo,
+                serialNumbers: Array.isArray(payload.serialNumbers)
+                  ? (payload.serialNumbers as string[])
+                  : typeof payload.serialNo === "string" && payload.serialNo.trim()
+                  ? [payload.serialNo.trim()]
+                  : l.serialNumbers,
                 itemStatus: l.soldByWeight && l.actualWeightGrams ? "weight_adjusted" : "normal",
               }
             : l
@@ -1085,6 +1167,12 @@ export function performAction(input: PerformActionInput): ActionResult {
       return commit(
         (prev) => ({
           orders: prev.orders.map((o) => (o.id === order.id ? updatedOrder : o)),
+          payments:
+            order.paymentMethod === "cod"
+              ? prev.payments.map((p) =>
+                  p.orderId === order.id ? { ...p, status: "successful" as const, updatedAt: nowIso } : p
+                )
+              : prev.payments,
           stock: nextStock,
           stockMovements: [...movs, ...prev.stockMovements],
           pickingTasks: prev.pickingTasks.map((t) =>
@@ -1478,6 +1566,12 @@ export function performAction(input: PerformActionInput): ActionResult {
       return commit(
         (prev) => ({
           orders: prev.orders.map((o) => (o.id === order.id ? updatedOrder : o)),
+          payments:
+            order.paymentMethod === "cod"
+              ? prev.payments.map((p) =>
+                  p.orderId === order.id ? { ...p, status: "successful" as const, updatedAt: nowIso } : p
+                )
+              : prev.payments,
           stock: nextStock,
           stockMovements: [...movs, ...prev.stockMovements],
           packingTasks: prev.packingTasks.map((t) =>
@@ -1556,7 +1650,18 @@ export function performAction(input: PerformActionInput): ActionResult {
         (prev) => ({
           orders: prev.orders.map((o) => (o.id === order.id ? updatedOrder : o)),
           qcTasks: prev.qcTasks.map((t) =>
-            t.id === task.id ? { ...t, status: "passed", completedAt: nowIso, completedBy: actor.name } : t
+            t.id === task.id
+              ? {
+                  ...t,
+                  status: "passed",
+                  serialNumbers:
+                    payload.serialNumbers && typeof payload.serialNumbers === "object"
+                      ? (payload.serialNumbers as Record<string, string[]>)
+                      : t.serialNumbers,
+                  completedAt: nowIso,
+                  completedBy: actor.name,
+                }
+              : t
           ),
           notifications: [
             {
@@ -2880,6 +2985,176 @@ export function performAction(input: PerformActionInput): ActionResult {
   }
 
   return fail("VALIDATION_ERROR", `Unsupported action ${entity}.${action}`);
+}
+
+export function recordAdminSeedAudit(actor: HmActor, action: string, note: string, before = "", after = "") {
+  const nowIso = new Date().toISOString();
+  let counters = useHm.getState().counters;
+  const res = allocateId(counters, "AUD", new Date(nowIso));
+  counters = res.nextCounters;
+  useHm.setState((prev) => ({
+    counters,
+    auditLog: [
+      {
+        id: res.id,
+        source: "real",
+        actor: `${actor.name} (${actor.id})`,
+        role: actor.role,
+        action,
+        entity: "settings",
+        entityId: "hm-unified",
+        before,
+        after,
+        reason: note,
+        at: nowIso,
+      },
+      ...prev.auditLog.slice(0, 499),
+    ],
+  }));
+  broadcastHmChange();
+}
+
+export function removeSampleRecords(actor: HmActor): ActionResult<{ removedOrders: number; restoredUnits: number }> {
+  if (!isStaffRoleAllowed(actor, ["super_admin"])) {
+    return { ok: false, error: { code: "FORBIDDEN", message: "Only Super Admin can remove sample orders." } };
+  }
+  const nowIso = new Date().toISOString();
+  const state = useHm.getState();
+  const sampleOrders = state.orders.filter((o) => o.source === "sample");
+  const sampleOrderIds = new Set(sampleOrders.map((o) => o.id));
+  let counters = state.counters;
+  const nextId = (prefix: string) => {
+    const r = allocateId(counters, prefix, new Date(nowIso));
+    counters = r.nextCounters;
+    return r.id;
+  };
+
+  // Restore consumed stock via reverse movements (onHand if delivered/sold, reserved/picked/packed if active)
+  const soldBySku = new Map<string, { qty: number; ref: string }>();
+  const reservedBySku = new Map<string, number>();
+  const pickedBySku = new Map<string, number>();
+  const packedBySku = new Map<string, number>();
+
+  for (const o of sampleOrders) {
+    if (o.status === "cancelled" || o.status === "returned_to_warehouse") continue;
+    for (const line of o.items) {
+      if (line.itemStatus === "cancelled") continue;
+      const key = `${o.warehouseId}:${line.productId}:${line.variantKey}`;
+      const qty = line.pickedQty || line.qtyOrdered;
+      if (o.status === "delivered") {
+        const cur = soldBySku.get(key);
+        soldBySku.set(key, { qty: (cur?.qty ?? 0) + qty, ref: o.id });
+      } else if (["packed", "qc_pending", "qc_failed", "qc_hold", "qc_passed", "ready_for_dispatch", "assigned_to_partner", "handed_over", "out_for_delivery", "delivery_failed", "reattempt_scheduled"].includes(o.status)) {
+        packedBySku.set(key, (packedBySku.get(key) ?? 0) + qty);
+      } else if (["picked", "packing", "sent_back"].includes(o.status)) {
+        pickedBySku.set(key, (pickedBySku.get(key) ?? 0) + qty);
+      } else {
+        reservedBySku.set(key, (reservedBySku.get(key) ?? 0) + qty);
+      }
+    }
+  }
+
+  let restoredUnits = 0;
+  const reverseMovs: HmStockMovement[] = [];
+  const nextStock = state.stock.map((rec) => {
+    const key = `${rec.warehouseId}:${rec.productId}:${rec.variantKey}`;
+    const sold = soldBySku.get(key);
+    const resQty = reservedBySku.get(key) ?? 0;
+    const pkQty = pickedBySku.get(key) ?? 0;
+    const pckQty = packedBySku.get(key) ?? 0;
+    if (!sold && !resQty && !pkQty && !pckQty) return rec;
+    if (sold) {
+      restoredUnits += sold.qty;
+      reverseMovs.push({
+        id: nextId("MOV"),
+        source: "real",
+        sku: rec.sku,
+        warehouseId: rec.warehouseId,
+        qty: sold.qty,
+        fromState: "sold",
+        toState: "available",
+        reason: "returned",
+        reference: `REMOVE-SAMPLE`,
+        by: actor.id,
+        at: nowIso,
+      });
+    }
+    restoredUnits += resQty + pkQty + pckQty;
+    return {
+      ...rec,
+      onHand: rec.onHand + (sold?.qty ?? 0),
+      reserved: Math.max(0, rec.reserved - resQty),
+      picked: Math.max(0, rec.picked - pkQty),
+      packed: Math.max(0, rec.packed - pckQty),
+    };
+  });
+
+  // Refund wallets for removed sample weight adjustments
+  const nextWallets = { ...state.wallets };
+  for (const rf of state.refunds) {
+    if ((rf.recordSource === "sample" || sampleOrderIds.has(rf.orderId)) && rf.source === "weight_adjustment") {
+      const ord = sampleOrders.find((o) => o.id === rf.orderId);
+      if (ord) {
+        nextWallets[ord.customerId] = Math.max(0, (nextWallets[ord.customerId] ?? 0) - rf.amount);
+      }
+    }
+  }
+
+  const audId = nextId("AUD");
+  const filterNonSample = <T extends { source?: RecordSource; orderId?: string }>(arr: T[]) =>
+    arr.filter((x) => x.source !== "sample" && !(x.orderId && sampleOrderIds.has(x.orderId)));
+
+  useHm.setState((prev) => ({
+    counters,
+    orders: prev.orders.filter((o) => o.source !== "sample"),
+    payments: filterNonSample(prev.payments),
+    stock: nextStock,
+    stockMovements: [
+      ...reverseMovs,
+      ...prev.stockMovements.filter((m) => m.source !== "sample" && !sampleOrderIds.has(m.reference)),
+    ],
+    pickingTasks: filterNonSample(prev.pickingTasks),
+    packingTasks: filterNonSample(prev.packingTasks),
+    qcTasks: filterNonSample(prev.qcTasks),
+    packages: filterNonSample(prev.packages),
+    deliveryAssignments: filterNonSample(prev.deliveryAssignments),
+    handoverLedger: filterNonSample(prev.handoverLedger),
+    codCollections: filterNonSample(prev.codCollections),
+    codDeposits: prev.codDeposits.filter((d) => d.source !== "sample"),
+    returns: filterNonSample(prev.returns),
+    refunds: prev.refunds.filter((r) => r.recordSource !== "sample" && !sampleOrderIds.has(r.orderId)),
+    supportCases: filterNonSample(prev.supportCases),
+    exceptions: filterNonSample(prev.exceptions),
+    notifications: prev.notifications.filter((n) => n.source !== "sample"),
+    auditLog: [
+      {
+        id: audId,
+        source: "real" as const,
+        actor: `${actor.name} (${actor.id})`,
+        role: actor.role,
+        action: "remove_sample_orders",
+        entity: "settings",
+        entityId: "hm-unified",
+        before: String(sampleOrders.length),
+        after: "0",
+        reason: `Removed ${sampleOrders.length} sample orders; restored ${restoredUnits} stock unit(s).`,
+        at: nowIso,
+      },
+      ...prev.auditLog.filter((a) => a.source !== "sample").slice(0, 498),
+    ],
+    wallets: nextWallets,
+  }));
+
+  const updated = useHm.getState();
+  useOrders.setState({
+    orders: updated.orders.map((o) => toLegacyPlacedOrder(o, updated.refunds)),
+  });
+  broadcastHmChange();
+  return {
+    ok: true,
+    data: { removedOrders: sampleOrders.length, restoredUnits },
+    message: `Removed ${sampleOrders.length} sample orders and restored ${restoredUnits} unit(s) of stock.`,
+  };
 }
 
 void deliveryRules;

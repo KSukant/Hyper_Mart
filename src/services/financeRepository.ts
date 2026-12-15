@@ -1,10 +1,3 @@
-import {
-  INITIAL_PAYMENT_LEDGER,
-  INITIAL_COD_SETTLEMENTS,
-  INITIAL_REFUND_PROCESSING,
-  INITIAL_PAYMENT_EXCEPTIONS,
-  INITIAL_RECONCILIATION_REPORTS,
-} from '@/mocks/portalData';
 import { maskPaymentIdentifier } from '@/types/security';
 import { auditService } from './auditService';
 import type {
@@ -21,11 +14,11 @@ import type {
  * Prohibits customer conversations, support notes, and warehouse picking tasks.
  */
 export class FinanceLedgerRepository {
-  private ledger: PaymentLedgerEntry[] = [...INITIAL_PAYMENT_LEDGER];
-  private codSettlements: CODSettlementEntry[] = [...INITIAL_COD_SETTLEMENTS];
-  private refunds: RefundProcessingEntry[] = [...INITIAL_REFUND_PROCESSING];
-  private exceptions: PaymentExceptionEntry[] = [...INITIAL_PAYMENT_EXCEPTIONS];
-  private reports: ReconciliationReport[] = [...INITIAL_RECONCILIATION_REPORTS];
+  private ledger: PaymentLedgerEntry[] = [];
+  private codSettlements: CODSettlementEntry[] = [];
+  private refunds: RefundProcessingEntry[] = [];
+  private exceptions: PaymentExceptionEntry[] = [];
+  private reports: ReconciliationReport[] = [];
 
   getLedger(actorId = 'FIN-104'): PaymentLedgerEntry[] {
     return this.ledger.map((entry) => ({

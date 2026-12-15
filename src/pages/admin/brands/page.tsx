@@ -12,12 +12,35 @@ import {
   Calendar,
   ExternalLink,
 } from "lucide-react";
-import { BRAND_AGREEMENTS, type BrandAgreement } from "@/mocks/adminData";
+import { brands as masterBrands, products as masterProducts } from "@/data/catalog";
+import { useHm, availableOf } from "@/store/hm";
+import type { BrandAgreement } from "@/types/admin";
 import { toast } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 
 export default function BrandsProcurementPage() {
-  const [brands, setBrands] = useState<BrandAgreement[]>(BRAND_AGREEMENTS);
+  const hmStock = useHm((s) => s.stock);
+  const brands: BrandAgreement[] = masterBrands.map((b, idx) => {
+    const brandProds = masterProducts.filter((p) => p.brandId === b.id);
+    const skuCount = hmStock.filter((s) => brandProds.some((p) => p.id === s.productId)).length;
+    const lowCount = hmStock.filter((s) => brandProds.some((p) => p.id === s.productId) && availableOf(s) <= s.reorderLevel).length;
+    const depts = [...new Set(brandProds.map((p) => p.department))].join(", ") || "Multi";
+    return {
+      id: b.id,
+      name: b.name,
+      domain: depts,
+      activeSkus: skuCount,
+      agreementId: `HM-BR-${String(idx + 1).padStart(3, "0")}`,
+      agreementPeriod: "Active FY",
+      nextBuyingWindow: "Weekly replenish",
+      daysRemaining: 7,
+      complianceStatus: "Compliant",
+      stockHealth: lowCount > 0 ? "At risk" : "Healthy",
+    };
+  });
+  const totalSkus = hmStock.length;
+  const lowSkus = hmStock.filter((s) => availableOf(s) <= s.reorderLevel).length;
+  const lowPct = totalSkus > 0 ? Math.round((lowSkus / totalSkus) * 100) : 0;
   const [search, setSearch] = useState("");
 
   const filteredBrands = brands.filter((b) =>
@@ -62,10 +85,10 @@ export default function BrandsProcurementPage() {
       {/* ── 2. Top Metric Cards ── */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:gap-4">
         {[
-          { title: "Buying health", value: "87%", delta: "+6% on track vs plan", icon: TrendingUp, color: "text-emerald-700 bg-emerald-50" },
-          { title: "On-time deliveries", value: "92%", delta: "+4% last 30 days", icon: Clock, color: "text-blue-700 bg-blue-50" },
-          { title: "Agreements active", value: "28", delta: "Across 14 brands", icon: ShieldCheck, color: "text-purple-700 bg-purple-50" },
-          { title: "At risk SKUs", value: "6%", delta: "-2% may need attention", icon: AlertTriangle, color: "text-rose-700 bg-rose-50" },
+          { title: "Catalog health", value: `${100 - lowPct}%`, delta: "Live Coimbatore stock", icon: TrendingUp, color: "text-emerald-700 bg-emerald-50" },
+          { title: "Onboarded brands", value: String(brands.length), delta: "Master catalog brands", icon: Clock, color: "text-blue-700 bg-blue-50" },
+          { title: "Active SKUs", value: String(totalSkus), delta: `Across ${brands.length} brands`, icon: ShieldCheck, color: "text-purple-700 bg-purple-50" },
+          { title: "Low stock SKUs", value: `${lowPct}%`, delta: `${lowSkus} SKUs at or below reorder`, icon: AlertTriangle, color: "text-rose-700 bg-rose-50" },
         ].map((k) => {
           const Icon = k.icon;
           return (

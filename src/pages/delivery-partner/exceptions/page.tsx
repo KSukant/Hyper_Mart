@@ -21,7 +21,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { useDeliveryStore } from '@/store/deliveryStore';
-import { RESCHEDULE_SLOTS } from '@/mocks/deliveryData';
+import { RESCHEDULE_SLOTS } from '@/data/locations';
 import type { ExceptionCategory, ExceptionResolution } from '@/types/delivery';
 import { cn } from '@/lib/cn';
 

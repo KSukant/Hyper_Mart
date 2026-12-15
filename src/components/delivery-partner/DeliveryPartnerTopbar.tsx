@@ -7,7 +7,6 @@ import { Bell, ChevronDown, LogOut, CheckCircle2, User } from 'lucide-react';
 import { useDeliveryStore } from '@/store/deliveryStore';
 import { cn } from '@/lib/cn';
 import type { PartnerStatus } from '@/types/delivery';
-import { MOCK_PARTNER } from '@/mocks/deliveryData';
 
 const STATUS_LABELS: Record<PartnerStatus, string> = {
   online: 'Online',

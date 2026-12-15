@@ -11,20 +11,42 @@ import {
   Calendar,
   Save,
 } from "lucide-react";
-import { INVENTORY_MOVEMENTS, type InventoryMovement } from "@/mocks/adminData";
+import type { InventoryMovement } from "@/types/admin";
+import { useHm } from "@/store/hm";
+import { requestStockAdjustment } from "@/lib/api/inventory";
+import { formatIst } from "@/lib/orderFlow";
 import { toast } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 
 export default function StockLedgerPage() {
-  const [movements, setMovements] = useState<InventoryMovement[]>(INVENTORY_MOVEMENTS);
+  const hmMovements = useHm((s) => s.stockMovements);
+  const hmStock = useHm((s) => s.stock);
+  const movements: InventoryMovement[] = hmMovements.map((m) => {
+    const rec = hmStock.find((r) => r.sku === m.sku && r.warehouseId === m.warehouseId);
+    return {
+      id: m.id,
+      dateTime: formatIst(m.at),
+      sku: rec?.barcode ?? m.sku,
+      product: rec?.name ?? m.sku,
+      brand: rec?.department ?? "HyperMart",
+      batch: rec?.batchNo ?? "—",
+      openingQty: rec?.onHand ?? 0,
+      receivedQty: m.qty > 0 ? m.qty : 0,
+      reservedQty: m.reason === "reserved" ? Math.abs(m.qty) : 0,
+      adjustedQty: m.qty,
+      closingQty: rec?.onHand ?? 0,
+      reason: `${m.reason} (${m.reference})`,
+      staffMember: m.by,
+    };
+  });
   const [search, setSearch] = useState("");
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   // Form states for manual adjustment drawer
-  const [adjustSku, setAdjustSku] = useState("HYP-00123");
-  const [adjustWarehouse, setAdjustWarehouse] = useState("Coimbatore DC");
+  const [adjustSku, setAdjustSku] = useState(hmStock[0]?.sku ?? "p-food-001:default");
+  const [adjustWarehouse, setAdjustWarehouse] = useState("wh-cbe-01");
   const [adjustType, setAdjustType] = useState<"Increase" | "Decrease">("Decrease");
-  const [adjustQty, setAdjustQty] = useState(5);
+  const [adjustQty, setAdjustQty] = useState(1);
   const [adjustReason, setAdjustReason] = useState("Damaged stock");
   const [adjustNote, setAdjustNote] = useState("");
 
@@ -35,33 +57,27 @@ export default function StockLedgerPage() {
       m.batch.toLowerCase().includes(search.toLowerCase())
   );
 
-  const handleSaveAdjustment = (e: React.FormEvent) => {
+  const handleSaveAdjustment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!adjustNote.trim()) {
       toast("Please provide an audit note explaining this inventory adjustment.");
       return;
     }
-
-    const newEntry: InventoryMovement = {
-      id: `im-${Date.now()}`,
-      dateTime: "Just now",
-      sku: adjustSku,
-      product: "Paracetamol 500mg Tablets",
-      brand: "HealthPlus",
-      batch: "B250409",
-      openingQty: 180,
-      receivedQty: 0,
-      reservedQty: 0,
-      adjustedQty: adjustType === "Increase" ? adjustQty : -adjustQty,
-      closingQty: adjustType === "Increase" ? 180 + adjustQty : 180 - adjustQty,
-      reason: adjustReason,
-      staffMember: "Priya S.",
-    };
-
-    setMovements([newEntry, ...movements]);
+    const delta = adjustType === "Increase" ? adjustQty : -adjustQty;
+    const res = await requestStockAdjustment(
+      { id: "WH-441", name: "Inventory Officer", role: "inventory_officer" },
+      adjustSku,
+      adjustWarehouse,
+      delta,
+      `${adjustReason}: ${adjustNote}`
+    );
+    if (!res.ok) {
+      toast(res.error.message);
+      return;
+    }
     setDrawerOpen(false);
     setAdjustNote("");
-    toast(`Stock adjustment recorded: ${adjustType} of ${adjustQty} units (${adjustReason}).`);
+    toast(`Adjustment request submitted for Warehouse Manager approval.`);
   };
 
   return (
@@ -204,8 +220,7 @@ export default function StockLedgerPage() {
                   onChange={(e) => setAdjustWarehouse(e.target.value)}
                   className="h-10 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 text-xs font-bold text-neutral-800"
                 >
-                  <option>Coimbatore DC</option>
-                  <option>Chennai FC</option>
+                  <option value="wh-cbe-01">Coimbatore DC</option>
                 </select>
               </div>
 

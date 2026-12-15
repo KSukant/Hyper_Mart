@@ -1,14 +1,20 @@
 import { availableOf, useHm } from "@/store/hm";
 import type { HmActor, HmStockAdjustment, HmStockMovement, HmStockRecord } from "@/store/hmTypes";
 import { performAction } from "@/lib/orderFlow";
+import { apiRequest, withDataSource } from "./http";
 import type { ApiResult } from "./types";
 
 export async function listStock(warehouseId?: string): Promise<ApiResult<Array<HmStockRecord & { available: number }>>> {
-  const rows = useHm
-    .getState()
-    .stock.filter((r) => !warehouseId || r.warehouseId === warehouseId)
-    .map((r) => ({ ...r, available: availableOf(r) }));
-  return { ok: true, data: rows };
+  return withDataSource(
+    () => ({
+      ok: true,
+      data: useHm
+        .getState()
+        .stock.filter((r) => !warehouseId || r.warehouseId === warehouseId)
+        .map((r) => ({ ...r, available: availableOf(r) })),
+    }),
+    () => apiRequest("GET", `/inventory${warehouseId ? `?warehouseId=${encodeURIComponent(warehouseId)}` : ""}`)
+  );
 }
 
 export async function listLowStock(warehouseId?: string): Promise<ApiResult<Array<HmStockRecord & { available: number }>>> {

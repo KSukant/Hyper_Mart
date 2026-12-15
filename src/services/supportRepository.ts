@@ -1,13 +1,37 @@
-import {
-  INITIAL_SUPPORT_CASES,
-  INITIAL_COMPLAINT_DETAIL,
-  INITIAL_RETURNS_REFUNDS,
-  INITIAL_WARRANTY_CASES,
-  INITIAL_ESCALATIONS,
-} from '@/mocks/portalData';
 import { maskPhoneNumber } from '@/types/security';
 import { auditService } from './auditService';
 import type { SupportCase, ComplaintDetail, ReturnRefundCase, WarrantyCase, EscalationCase } from '@/types/portal';
+
+const EMPTY_COMPLAINT_DETAIL: ComplaintDetail = {
+  id: '',
+  caseNumber: '',
+  priority: 'Low',
+  dueIn: '—',
+  customerName: 'No active complaint',
+  memberTier: '—',
+  priorCases: 0,
+  orderValue: 0,
+  paymentMethod: '—',
+  assignedOwner: 'Unassigned',
+  ownerStatus: '—',
+  productName: '—',
+  sku: '—',
+  orderNumber: '—',
+  shipmentNumber: '—',
+  issue: 'No open complaint selected.',
+  evidenceSummary: '—',
+  policyCategory: '—',
+  customerAsk: '—',
+  managerRequired: false,
+  originalMessage: '',
+  policyResult: '—',
+  resolutionOptions: [],
+  timeline: [],
+  customerPhotos: [],
+  warehousePhotoStatus: 'Not required',
+  lastAction: '—',
+  actor: '—',
+};
 
 /**
  * SupportCaseRepository
@@ -15,11 +39,11 @@ import type { SupportCase, ComplaintDetail, ReturnRefundCase, WarrantyCase, Esca
  * Prohibits payment gateway logs and warehouse picker productivity records.
  */
 export class SupportCaseRepository {
-  private cases: SupportCase[] = [...INITIAL_SUPPORT_CASES];
-  private complaint: ComplaintDetail = { ...INITIAL_COMPLAINT_DETAIL };
-  private returns: ReturnRefundCase[] = [...INITIAL_RETURNS_REFUNDS];
-  private warranties: WarrantyCase[] = [...INITIAL_WARRANTY_CASES];
-  private escalations: EscalationCase[] = [...INITIAL_ESCALATIONS];
+  private cases: SupportCase[] = [];
+  private complaint: ComplaintDetail = { ...EMPTY_COMPLAINT_DETAIL };
+  private returns: ReturnRefundCase[] = [];
+  private warranties: WarrantyCase[] = [];
+  private escalations: EscalationCase[] = [];
 
   getCases(hubId = 'hub_coimbatore'): SupportCase[] {
     return this.cases;

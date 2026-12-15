@@ -1,11 +1,12 @@
 import { useParams } from "react-router";
-import { products } from "@/mocks";
+import { useCatalog } from "@/lib/catalog";
 import NotFound from "@/pages/not-found";
 import { ProductView } from "./ProductView";
 
 export default function Page() {
   const { slug = "" } = useParams<{ slug: string }>();
-  const product = products.find((p) => p.slug === slug);
+  const { getProductById } = useCatalog();
+  const product = getProductById(slug);
   if (!product) return <NotFound />;
 
   return (

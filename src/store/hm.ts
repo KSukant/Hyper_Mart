@@ -6,6 +6,7 @@ import { DEFAULT_OPERATIONAL_SETTINGS, type OperationalSettings } from "@/data/s
 import { useOrders, type PlacedOrder } from "@/store";
 import type { OrderStatus } from "@/types";
 import type {
+  CatalogOverride,
   HmAuditEntry,
   HmCodCollection,
   HmCodDeposit,
@@ -209,6 +210,7 @@ export interface HmDataState {
   auditLog: HmAuditEntry[];
   settings: OperationalSettings;
   wallets: Record<string, number>;
+  catalogOverrides: Record<string, CatalogOverride>;
 }
 
 export function buildEmptyHmState(preserveSettings?: OperationalSettings): HmDataState {
@@ -240,12 +242,14 @@ export function buildEmptyHmState(preserveSettings?: OperationalSettings): HmDat
     auditLog: [],
     settings: preserveSettings ?? { ...DEFAULT_OPERATIONAL_SETTINGS },
     wallets: {},
+    catalogOverrides: {},
   };
 }
 
 export interface HmStore extends HmDataState {
   syncLegacyOrders: () => void;
   resetAllActivityData: (preserveSettings?: boolean) => void;
+  setCatalogOverride: (productId: string, override: CatalogOverride) => void;
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: (role?: string) => void;
 }
@@ -263,9 +267,21 @@ export const useHm = create<HmStore>()(
 
       resetAllActivityData: (preserveSettings = true) => {
         const currentSettings = preserveSettings ? get().settings : { ...DEFAULT_OPERATIONAL_SETTINGS };
+        const currentOverrides = get().catalogOverrides;
         const fresh = buildEmptyHmState(currentSettings);
+        fresh.catalogOverrides = currentOverrides;
         set(fresh);
         useOrders.setState({ orders: [] });
+        broadcastHmChange();
+      },
+
+      setCatalogOverride: (productId, override) => {
+        set((s) => ({
+          catalogOverrides: {
+            ...s.catalogOverrides,
+            [productId]: { ...s.catalogOverrides[productId], ...override },
+          },
+        }));
         broadcastHmChange();
       },
 
@@ -287,7 +303,7 @@ export const useHm = create<HmStore>()(
     }),
     {
       name: "hm-unified",
-      version: 2,
+      version: 3,
       migrate: () => buildEmptyHmState(),
       storage: jsonStorage(safeLocalStorage),
       skipHydration: true,

@@ -12,12 +12,16 @@ import {
   ExternalLink,
   Trash2,
 } from "lucide-react";
-import { ADMIN_PRODUCTS, type AdminProduct } from "@/mocks/adminData";
+import { buildAdminProducts } from "@/data/catalog";
+import { useHm } from "@/store/hm";
 import { toast } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 
 export default function ProductsListPage() {
-  const [products, setProducts] = useState<AdminProduct[]>(ADMIN_PRODUCTS);
+  const catalogOverrides = useHm((s) => s.catalogOverrides);
+  const hmStock = useHm((s) => s.stock);
+  const setCatalogOverride = useHm((s) => s.setCatalogOverride);
+  const products = buildAdminProducts(catalogOverrides, hmStock);
   const [search, setSearch] = useState("");
   const [domainFilter, setDomainFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -244,10 +248,21 @@ export default function ProductsListPage() {
                       )}
                     </td>
                     <td className="py-3.5 px-3">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nextActive = p.status !== "Active";
+                          setCatalogOverride(p.id, { active: nextActive });
+                          toast(`${p.name} marked ${nextActive ? "Active" : "Draft"}.`);
+                        }}
+                        className={cn(
+                          "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold cursor-pointer",
+                          p.status === "Active" ? "bg-emerald-50 text-emerald-800" : "bg-neutral-100 text-neutral-600"
+                        )}
+                      >
+                        <span className={cn("h-1.5 w-1.5 rounded-full", p.status === "Active" ? "bg-emerald-600" : "bg-neutral-400")} />
                         {p.status}
-                      </span>
+                      </button>
                     </td>
                     <td className="py-3.5 px-4 text-center">
                       <div className="flex items-center justify-center gap-1">

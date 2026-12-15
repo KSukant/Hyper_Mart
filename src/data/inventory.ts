@@ -1,15 +1,19 @@
 import { stock, LOW_STOCK_THRESHOLD, variantKey, variantKeysFor } from "@/mocks/stock";
 import { products } from "@/mocks/products";
-import { warehouses } from "@/mocks/geo";
+import {
+  SKU_CATALOG,
+  barcodeForProduct,
+  skuCodeForProduct,
+} from "@/data/catalog";
+import { WAREHOUSE_FACILITIES } from "@/data/locations";
 import type { WarehouseBin } from "@/types/warehouse";
 
-export { stock, LOW_STOCK_THRESHOLD, variantKey, variantKeysFor };
+export { stock, LOW_STOCK_THRESHOLD, variantKey, variantKeysFor, barcodeForProduct, skuCodeForProduct };
 
-export function barcodeForProduct(productId: string, variant = "default"): string {
-  const cleanId = productId.replace(/[^a-z0-9]/gi, "").toUpperCase();
-  const cleanVar = variant === "default" ? "" : `-${variant.replace(/[^a-z0-9]/gi, "").toUpperCase()}`;
-  return `HM-${cleanId}${cleanVar}`;
-}
+export const ACTIVE_WAREHOUSE_ID = "wh-cbe-01";
+export const ACTIVE_WAREHOUSE_IDS = new Set(
+  WAREHOUSE_FACILITIES.filter((f) => f.active).map((f) => f.id)
+);
 
 type BinZone = WarehouseBin["zone"];
 
@@ -46,14 +50,14 @@ export function binCodeForProduct(productId: string, department: string): { bin:
 
 export const MASTER_BIN_TEMPLATES: WarehouseBin[] = products.map((p) => {
   const loc = binCodeForProduct(p.id, p.department);
-  const firstRow = stock.find((s) => s.productId === p.id && s.warehouseId === warehouses[0].id);
+  const firstRow = stock.find((s) => s.productId === p.id && s.warehouseId === ACTIVE_WAREHOUSE_ID);
   const qty = firstRow?.available ?? 0;
   return {
     binCode: loc.bin,
     aisle: loc.aisle,
     level: ((Number.parseInt(p.id.replace(/\D/g, "") || "1", 10) - 1) % 3) + 1,
     zone: loc.zone,
-    sku: p.id.toUpperCase(),
+    sku: skuCodeForProduct(p.id, firstRow?.variantKey ?? "default"),
     productName: p.name,
     image: p.images[0]?.src ?? "",
     currentQty: qty,
@@ -64,6 +68,7 @@ export const MASTER_BIN_TEMPLATES: WarehouseBin[] = products.map((p) => {
 
 export interface MasterStockRecord {
   sku: string;
+  skuCode: string;
   productId: string;
   variantKey: string;
   warehouseId: string;
@@ -86,33 +91,45 @@ export interface MasterStockRecord {
   restockDate?: string;
 }
 
+/**
+ * Every SKU in SKU_CATALOG has a starting stock row in the active Coimbatore warehouse (wh-cbe-01).
+ * Chennai, Bengaluru and Kochi facilities remain inactive.
+ */
 export function buildInitialStockLedger(): MasterStockRecord[] {
-  return stock.map((row) => {
-    const product = products.find((p) => p.id === row.productId);
-    const dept = product?.department ?? "food";
-    const loc = binCodeForProduct(row.productId, dept);
+  return SKU_CATALOG.map((skuEntry) => {
+    const product = products.find((p) => p.id === skuEntry.productId);
+    const dept = skuEntry.department;
+    const loc = binCodeForProduct(skuEntry.productId, dept);
+    const row = stock.find(
+      (s) =>
+        s.productId === skuEntry.productId &&
+        s.variantKey === skuEntry.variantKey &&
+        s.warehouseId === ACTIVE_WAREHOUSE_ID
+    );
+    const defaultQty = dept === "electronics" ? 8 : 24;
     return {
-      sku: `${row.productId}:${row.variantKey}`,
-      productId: row.productId,
-      variantKey: row.variantKey,
-      warehouseId: row.warehouseId,
-      barcode: barcodeForProduct(row.productId, row.variantKey),
-      name: product ? (row.variantKey === "default" ? product.name : `${product.name} (${row.variantKey})`) : row.productId,
+      sku: skuEntry.skuKey,
+      skuCode: skuEntry.skuCode,
+      productId: skuEntry.productId,
+      variantKey: skuEntry.variantKey,
+      warehouseId: ACTIVE_WAREHOUSE_ID,
+      barcode: skuEntry.barcode,
+      name: skuEntry.skuName,
       department: dept,
-      image: product?.images[0]?.src ?? "",
+      image: product?.images[0]?.src ?? skuEntry.image,
       bin: loc.bin,
       aisle: loc.aisle,
       zone: loc.zone,
-      onHand: row.available,
+      onHand: row ? row.available : defaultQty,
       reserved: 0,
       picked: 0,
       packed: 0,
       damaged: 0,
       reorderLevel: LOW_STOCK_THRESHOLD,
-      batchNo: row.batch?.batchNo,
-      mfgDate: row.batch?.mfgDate,
-      expiryDate: row.batch?.expiryDate,
-      restockDate: row.restockDate,
+      batchNo: row?.batch?.batchNo,
+      mfgDate: row?.batch?.mfgDate,
+      expiryDate: row?.batch?.expiryDate,
+      restockDate: row?.restockDate,
     };
   });
 }

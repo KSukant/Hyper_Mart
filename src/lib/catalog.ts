@@ -1,22 +1,69 @@
-// Data access layer. Screens use these functions, never src/mocks directly.
+import { useMemo } from "react";
 import {
-  products, brands, categories, departments, returnPolicies, stock, cities, warehouses, pincodes,
-  offers, heroSlides, reviews, LOW_STOCK_THRESHOLD,
-} from "@/mocks";
+  products as masterProducts,
+  brands,
+  categories,
+  departments,
+  returnPolicies,
+  applyCatalogOverride,
+  skuCodeForProduct,
+  barcodeForProduct,
+} from "@/data/catalog";
+import { stock, LOW_STOCK_THRESHOLD } from "@/data/inventory";
+import { cities, warehouses, pincodes } from "@/data/locations";
+import { offers, heroSlides } from "@/data/offers";
+import { reviews } from "@/data/customers";
 import type { Product, Department, Stock, PincodeArea, Category, Brand, ReturnPolicy } from "@/types";
 import { availableOf, useHm } from "@/store/hm";
 
-export { departments, cities, LOW_STOCK_THRESHOLD };
+export { departments, cities, LOW_STOCK_THRESHOLD, skuCodeForProduct, barcodeForProduct };
 
-export const getProduct = (slugOrId: string) => products.find((p) => p.slug === slugOrId || p.id === slugOrId);
-export const getProductById = (idOrSlug: string) => products.find((p) => p.id === idOrSlug || p.slug === idOrSlug);
-export const allProducts = () => products;
+export function liveMasterProducts(includeInactive = false): Product[] {
+  const ov = useHm.getState().catalogOverrides;
+  const list = masterProducts.map((p) => applyCatalogOverride(p, ov));
+  return includeInactive ? list : list.filter((p) => p.active);
+}
+
+/** Reactive hook for storefront components to reflect live Admin price/active edits immediately. */
+export function useCatalog(warehouseId?: string) {
+  const overrides = useHm((s) => s.catalogOverrides);
+  const liveStock = useHm((s) => s.stock);
+  return useMemo(() => {
+    const activeProducts = masterProducts
+      .map((p) => applyCatalogOverride(p, overrides))
+      .filter((p) => p.active);
+    const stocked = warehouseId
+      ? activeProducts.filter((p) =>
+          liveStock.some((r) => r.productId === p.id && r.warehouseId === warehouseId) ||
+          stock.some((r) => r.productId === p.id && r.warehouseId === warehouseId)
+        )
+      : activeProducts;
+    return {
+      products: activeProducts,
+      cityProducts: stocked,
+      getProductById: (idOrSlug: string) =>
+        activeProducts.find((p) => p.id === idOrSlug || p.slug === idOrSlug),
+    };
+  }, [overrides, liveStock, warehouseId]);
+}
+
+export const getProduct = (slugOrId: string) =>
+  liveMasterProducts().find((p) => p.slug === slugOrId || p.id === slugOrId);
+export const getProductById = (idOrSlug: string) =>
+  liveMasterProducts().find((p) => p.id === idOrSlug || p.slug === idOrSlug);
+export const allProducts = () => liveMasterProducts();
 export const getBrand = (id: string): Brand | undefined => brands.find((b) => b.id === id);
 export const brandName = (p: Product) => getBrand(p.brandId)?.name ?? "";
 export const getCategory = (id: string): Category | undefined => categories.find((c) => c.id === id);
-export const topCategories = (d: Department) => categories.filter((c) => c.department === d && c.parentId === null).sort((a, b) => a.sortOrder - b.sortOrder);
+export const topCategories = (d: Department) =>
+  categories.filter((c) => c.department === d && c.parentId === null).sort((a, b) => a.sortOrder - b.sortOrder);
+
 /** top-level category id for a product (walks up parent) */
-export const topCategoryOf = (p: Product) => { let c = getCategory(p.categoryId); while (c?.parentId) c = getCategory(c.parentId); return c; };
+export const topCategoryOf = (p: Product) => {
+  let c = getCategory(p.categoryId);
+  while (c?.parentId) c = getCategory(c.parentId);
+  return c;
+};
 
 /** Accurate product counts keyed by both leaf categoryId and ancestor top-level category id (without double counting). */
 export function countDepartmentCategories(items: Product[]): Record<string, number> {
@@ -30,20 +77,38 @@ export function countDepartmentCategories(items: Product[]): Record<string, numb
   });
   return counts;
 }
+
 export const getDepartment = (d: string) => departments.find((x) => x.id === d);
-export const brandsInDepartment = (d: Department) => brands.filter((b) => products.some((p) => p.department === d && p.brandId === b.id));
+export const brandsInDepartment = (d: Department) =>
+  brands.filter((b) => liveMasterProducts().some((p) => p.department === d && p.brandId === b.id));
 
 export const getReturnPolicy = (p: Product): ReturnPolicy =>
-  returnPolicies.find((r) => r.id === p.returnPolicyId) ?? returnPolicies.find((r) => r.id === getCategory(p.categoryId)?.returnPolicyId)!;
+  returnPolicies.find((r) => r.id === p.returnPolicyId) ??
+  returnPolicies.find((r) => r.id === getCategory(p.categoryId)?.returnPolicyId)!;
 
-export const getPincodeArea = (pin: string): PincodeArea =>
-  pincodes.find((p) => p.pincode === pin) ?? { pincode: pin, area: "", cityId: null, warehouseId: null, serviceable: false, distanceBand: "C", sameDayFresh: false };
-export const getCity = (id: string | null) => cities.find((c) => c.id === id);
-export const getWarehouse = (id: string | null) => warehouses.find((w) => w.id === id);
-export const warehouseForCity = (cityId: string) => warehouses.find((w) => w.cityId === cityId)!;
+export function getPincodeArea(pin: string): PincodeArea {
+  return pincodes.find((p) => p.pincode === pin) ?? {
+    pincode: pin,
+    area: "",
+    cityId: null,
+    warehouseId: null,
+    serviceable: false,
+    distanceBand: "C",
+    sameDayFresh: false,
+  };
+}
+
+export function getCity(id: string | null) { return cities.find((c) => c.id === id); }
+export function getWarehouse(id: string | null) { return warehouses.find((w) => w.id === id); }
+export function warehouseForCity(cityId: string) { return warehouses.find((w) => w.cityId === cityId)!; }
 
 export type StockStatus = "in_stock" | "low" | "out" | "not_stocked";
-export interface StockInfo { status: StockStatus; available: number; restockDate?: string; batch?: Stock["batch"] }
+export interface StockInfo {
+  status: StockStatus;
+  available: number;
+  restockDate?: string;
+  batch?: Stock["batch"];
+}
 
 export function getStock(productId: string, warehouseId: string, variantKey?: string): StockInfo {
   const liveRows = useHm.getState().stock.filter((s) => s.productId === productId && s.warehouseId === warehouseId);
@@ -59,19 +124,50 @@ export function getStock(productId: string, warehouseId: string, variantKey?: st
     ? pickLive.reduce((a, r) => a + availableOf(r), 0)
     : pickStatic.reduce((a, r) => a + r.available, 0);
   const staticFirst = pickStatic[0];
-  const restock = pickStatic.find((r) => r.restockDate)?.restockDate ?? pickLive.find((r) => r.restockDate)?.restockDate;
-  const batch = staticFirst?.batch ?? (pickLive[0]?.batchNo ? { batchNo: pickLive[0].batchNo, mfgDate: pickLive[0].mfgDate ?? "", expiryDate: pickLive[0].expiryDate ?? "" } : undefined);
+  const restock =
+    pickLive.find((r) => r.restockDate)?.restockDate ??
+    pickStatic.find((r) => r.restockDate)?.restockDate;
+  const batch =
+    staticFirst?.batch ??
+    (pickLive[0]?.batchNo
+      ? { batchNo: pickLive[0].batchNo, mfgDate: pickLive[0].mfgDate ?? "", expiryDate: pickLive[0].expiryDate ?? "" }
+      : undefined);
 
   if (available === 0) return { status: "out", available, restockDate: restock, batch };
   if (!variantKey && (pickLive.length > 1 || pickStatic.length > 1)) return { status: "in_stock", available, batch };
   return { status: available <= LOW_STOCK_THRESHOLD ? "low" : "in_stock", available, batch };
 }
-export const variantStock = (productId: string, warehouseId: string) => stock.filter((s) => s.productId === productId && s.warehouseId === warehouseId);
-export const isStockedIn = (p: Product, warehouseId: string) => stock.some((s) => s.productId === p.id && s.warehouseId === warehouseId);
-export const productsInCity = (warehouseId: string) => products.filter((p) => isStockedIn(p, warehouseId));
+
+export const variantStock = (productId: string, warehouseId: string): Stock[] => {
+  const live = useHm.getState().stock.filter((s) => s.productId === productId && s.warehouseId === warehouseId);
+  if (live.length > 0) {
+    return live.map((r) => ({
+      productId: r.productId,
+      warehouseId: r.warehouseId,
+      variantKey: r.variantKey,
+      available: availableOf(r),
+      reserved: r.reserved,
+      restockDate: r.restockDate,
+      batch: r.batchNo ? { batchNo: r.batchNo, mfgDate: r.mfgDate ?? "", expiryDate: r.expiryDate ?? "" } : undefined,
+    }));
+  }
+  return stock.filter((s) => s.productId === productId && s.warehouseId === warehouseId);
+};
+
+export const isStockedIn = (p: Product, warehouseId: string) =>
+  useHm.getState().stock.some((s) => s.productId === p.id && s.warehouseId === warehouseId) ||
+  stock.some((s) => s.productId === p.id && s.warehouseId === warehouseId);
+
+export const productsInCity = (warehouseId: string) =>
+  liveMasterProducts().filter((p) => isStockedIn(p, warehouseId));
 
 export const offersFor = (cityId: string, now: number) =>
   offers.filter((o) => o.cityIds.includes(cityId) && Date.parse(o.startsAt) <= now && now < Date.parse(o.endsAt));
-export const heroSlidesFor = (cityId: string) => heroSlides.filter((h) => h.cityIds === "all" || h.cityIds.includes(cityId));
+
+export const heroSlidesFor = (cityId: string) =>
+  heroSlides.filter((h) => h.cityIds === "all" || h.cityIds.includes(cityId));
+
 export const reviewsFor = (productId: string) => reviews.filter((r) => r.productId === productId);
-export const citiesStocking = (p: Product) => warehouses.filter((w) => isStockedIn(p, w.id)).map((w) => getCity(w.cityId)!.name);
+
+export const citiesStocking = (p: Product) =>
+  warehouses.filter((w) => isStockedIn(p, w.id)).map((w) => getCity(w.cityId)!.name);

@@ -11,14 +11,14 @@ import {
   ArrowRight,
   Truck,
 } from "lucide-react";
-import { PURCHASE_ORDERS, type PurchaseOrder } from "@/mocks/adminData";
+import type { PurchaseOrder } from "@/types/admin";
 import { toast } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 
 export default function PurchaseOrdersPage() {
-  const [orders, setOrders] = useState<PurchaseOrder[]>(PURCHASE_ORDERS);
+  const [orders, setOrders] = useState<PurchaseOrder[]>([]);
   const [activeTab, setActiveTab] = useState("Inbound");
-  const [selectedPo, setSelectedPo] = useState<PurchaseOrder>(PURCHASE_ORDERS[0]);
+  const [selectedPo, setSelectedPo] = useState<PurchaseOrder | null>(null);
 
   const tabs = ["Draft", "Submitted", "Inbound", "Partially received", "Completed"];
 
@@ -27,8 +27,8 @@ export default function PurchaseOrdersPage() {
       prev.map((o) => (o.id === po.id ? { ...o, receivingStatus: "Completed" } : o))
     );
     toast(`Received ${po.itemsCount} items for PO ${po.poNumber}. Inventory updated!`);
-    if (selectedPo.id === po.id) {
-      setSelectedPo((prev) => ({ ...prev, receivingStatus: "Completed" }));
+    if (selectedPo?.id === po.id) {
+      setSelectedPo((prev) => (prev ? { ...prev, receivingStatus: "Completed" } : null));
     }
   };
 
@@ -60,10 +60,10 @@ export default function PurchaseOrdersPage() {
       {/* ── 2. Top Metrics ── */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:gap-4">
         {[
-          { title: "Inbound value", value: "₹48,75,320", sub: "Across 12 POs", icon: ShoppingCart, color: "text-emerald-700 bg-emerald-50" },
-          { title: "Items inbound", value: "18,420", sub: "Units arriving", icon: Package, color: "text-blue-700 bg-blue-50" },
-          { title: "Expected this month", value: "₹32,10,700", sub: "Across 8 POs", icon: Clock, color: "text-purple-700 bg-purple-50" },
-          { title: "Received this month", value: "₹21,08,450", sub: "Across 9 POs", icon: CheckCircle2, color: "text-amber-700 bg-amber-50" },
+          { title: "Inbound value", value: "₹0", sub: `${orders.length} POs`, icon: ShoppingCart, color: "text-emerald-700 bg-emerald-50" },
+          { title: "Items inbound", value: "0", sub: "Units arriving", icon: Package, color: "text-blue-700 bg-blue-50" },
+          { title: "Expected this month", value: "₹0", sub: "0 active POs", icon: Clock, color: "text-purple-700 bg-purple-50" },
+          { title: "Received this month", value: "₹0", sub: "0 completed", icon: CheckCircle2, color: "text-amber-700 bg-amber-50" },
         ].map((k) => {
           const Icon = k.icon;
           return (
@@ -120,7 +120,7 @@ export default function PurchaseOrdersPage() {
                 </thead>
                 <tbody className="divide-y divide-neutral-100">
                   {orders.map((po) => {
-                    const isSelected = selectedPo.id === po.id;
+                    const isSelected = selectedPo?.id === po.id;
                     return (
                       <tr
                         key={po.id}
@@ -179,36 +179,39 @@ export default function PurchaseOrdersPage() {
           <div className="space-y-6">
             {/* Receiving Timeline Card */}
             <div className="rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-2xs space-y-4">
-              <div>
-                <h2 className="font-display text-sm font-bold text-neutral-900">
-                  Receiving timeline — {selectedPo.poNumber}
-                </h2>
-                <p className="text-xs text-neutral-500">Brand: {selectedPo.brand} · Facility: {selectedPo.facility}</p>
-              </div>
-
-              <div className="relative pl-6 space-y-4 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-emerald-200">
-                {[
-                  { title: "PO created", time: "30 Oct 2024, 10:24 AM", done: true },
-                  { title: "Confirmed with brand", time: "30 Oct 2024, 4:18 PM", done: true },
-                  { title: "In transit", time: "02 Nov 2024, 9:12 AM", done: true },
-                  { title: "At warehouse", time: "Expected 15 Nov 2024", done: selectedPo.receivingStatus === "At warehouse" || selectedPo.receivingStatus === "Completed" },
-                  { title: "Receiving & quality check", time: "Dock inspection", done: selectedPo.receivingStatus === "Completed" },
-                  { title: "Stock put-away completed", time: "Live in inventory", done: selectedPo.receivingStatus === "Completed" },
-                ].map((step, idx) => (
-                  <div key={idx} className="relative">
-                    <span
-                      className={cn(
-                        "absolute -left-6 top-0.5 grid h-4 w-4 place-items-center rounded-full text-[9px] font-bold text-white",
-                        step.done ? "bg-emerald-700" : "bg-neutral-200 text-neutral-500"
-                      )}
-                    >
-                      {step.done ? "✓" : idx + 1}
-                    </span>
-                    <p className="text-xs font-bold text-neutral-900">{step.title}</p>
-                    <p className="text-[11px] text-neutral-400 font-medium">{step.time}</p>
+              {selectedPo ? (
+                <>
+                  <div>
+                    <h2 className="font-display text-sm font-bold text-neutral-900">
+                      Receiving timeline — {selectedPo.poNumber}
+                    </h2>
+                    <p className="text-xs text-neutral-500">Brand: {selectedPo.brand} · Facility: {selectedPo.facility}</p>
                   </div>
-                ))}
-              </div>
+
+                  <div className="relative pl-6 space-y-4 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-emerald-200">
+                    {[
+                      { title: "PO created", time: "Live", done: true },
+                      { title: "Receiving & quality check", time: "Dock inspection", done: selectedPo.receivingStatus === "Completed" },
+                      { title: "Stock put-away completed", time: "Live in inventory", done: selectedPo.receivingStatus === "Completed" },
+                    ].map((step, idx) => (
+                      <div key={idx} className="relative">
+                        <span
+                          className={cn(
+                            "absolute -left-6 top-0.5 grid h-4 w-4 place-items-center rounded-full text-[9px] font-bold text-white",
+                            step.done ? "bg-emerald-700" : "bg-neutral-200 text-neutral-500"
+                          )}
+                        >
+                          {step.done ? "✓" : idx + 1}
+                        </span>
+                        <p className="text-xs font-bold text-neutral-900">{step.title}</p>
+                        <p className="text-[11px] text-neutral-400 font-medium">{step.time}</p>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <p className="py-6 text-center text-xs text-neutral-500">No purchase orders created yet.</p>
+              )}
             </div>
 
             {/* Inbound Value by Brand Bar Chart */}
@@ -216,24 +219,7 @@ export default function PurchaseOrdersPage() {
               <h2 className="font-display text-xs font-bold uppercase tracking-wider text-neutral-500">
                 Inbound value by brand
               </h2>
-              <div className="space-y-2.5">
-                {[
-                  { brand: "Tide Home Care", val: "₹12,48,920", pct: 85 },
-                  { brand: "Sony Electronics", val: "₹9,36,400", pct: 65 },
-                  { brand: "Aashirvaad Staples", val: "₹6,21,000", pct: 45 },
-                  { brand: "Lakmé Beauty", val: "₹3,92,800", pct: 30 },
-                ].map((b) => (
-                  <div key={b.brand} className="space-y-1">
-                    <div className="flex justify-between text-xs">
-                      <span className="font-semibold text-neutral-700">{b.brand}</span>
-                      <span className="font-bold text-neutral-900">{b.val}</span>
-                    </div>
-                    <div className="h-2 w-full rounded-full bg-neutral-100 overflow-hidden">
-                      <div className="h-full rounded-full bg-emerald-700" style={{ width: `${b.pct}%` }} />
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <p className="py-4 text-center text-xs text-neutral-500">No inbound PO values recorded yet.</p>
             </div>
           </div>
         </div>

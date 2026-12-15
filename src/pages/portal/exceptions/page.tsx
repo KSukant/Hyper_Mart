@@ -11,7 +11,9 @@ import {
   ChevronRight,
   RefreshCw,
 } from "lucide-react";
-import { EXCEPTION_ITEMS, type ExceptionItem } from "@/mocks/adminData";
+import type { ExceptionItem } from "@/types/admin";
+import { useHm } from "@/store/hm";
+import { formatIst } from "@/lib/orderFlow";
 import { toast } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 
@@ -19,7 +21,19 @@ export default function ExceptionQueuePage() {
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [severityFilter, setSeverityFilter] = useState<string>("All");
   const [ownerFilter, setOwnerFilter] = useState<string>("All");
-  const [items, setItems] = useState<ExceptionItem[]>(EXCEPTION_ITEMS);
+  const hmExceptions = useHm((s) => s.exceptions);
+  const items: ExceptionItem[] = hmExceptions.map((e) => ({
+    id: e.id,
+    title: `${e.type.replace(/_/g, " ")} (${e.orderId})`,
+    description: e.description,
+    category: e.stage === "delivery" ? "Orders" : "Inventory",
+    severity: e.status === "open" ? "High" : "Low",
+    age: formatIst(e.createdAt),
+    owner: e.assignedTo ?? e.raisedBy,
+    ownerInitials: (e.assignedTo ?? e.raisedBy).slice(0, 2).toUpperCase(),
+    actionText: e.status === "open" ? "Inspect" : "Resolved",
+    href: `/warehouse/exceptions`,
+  }));
   const [resolvedIds, setResolvedIds] = useState<string[]>([]);
 
   const categories = ["All", "Orders", "Inventory", "Payments", "Refunds", "Customer care"];

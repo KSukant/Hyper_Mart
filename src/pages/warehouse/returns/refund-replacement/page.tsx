@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";
 import { useHm } from "@/store/hm";
+import { formatINR } from "@/lib/format";
 
 interface ReturnItem {
   id: string;
@@ -43,7 +44,12 @@ const RETURN_RECORDS: ReturnItem[] = [];
 
 export default function ReturnsRefundReplacementPage() {
   const hmReturns = useHm((s) => s.returns);
+  const hmRefunds = useHm((s) => s.refunds);
   const hmOrders = useHm((s) => s.orders);
+  const totalRefundCount = hmRefunds.length;
+  const totalRefundVal = hmRefunds.reduce((s, r) => s + r.amount, 0);
+  const avgRefundVal = totalRefundCount > 0 ? Math.round(totalRefundVal / totalRefundCount) : 0;
+  const completedCount = hmReturns.filter((r) => r.status === "inspected_accepted" || r.status === "inspected_damaged").length;
   const liveRecords: ReturnItem[] = hmReturns.map((r) => {
     const o = hmOrders.find((x) => x.id === r.orderId);
     return {
@@ -115,14 +121,14 @@ export default function ReturnsRefundReplacementPage() {
             </div>
             <div className="mt-2">
               <div className="text-[11px] font-semibold text-[#5B7564]">Total Approved Returns</div>
-              <div className="text-2xl font-black text-[#033129] mt-0.5">142</div>
+              <div className="text-2xl font-black text-[#033129] mt-0.5">{hmReturns.length}</div>
               <div className="text-[11px] text-[#2E7D32] font-semibold mt-1 flex items-center gap-1">
-                <span>↑ +9.8% vs yesterday</span>
+                <span>Live from HM store</span>
               </div>
             </div>
           </div>
 
-          {/* Refunds (Today) */}
+          {/* Refunds */}
           <div className="bg-white rounded-2xl p-4 border border-[#E1E8E3] shadow-xs flex flex-col justify-between">
             <div className="flex items-center justify-between">
               <div className="w-8 h-8 rounded-xl bg-[#E3F2FD] flex items-center justify-center text-[#1976D2]">
@@ -130,15 +136,15 @@ export default function ReturnsRefundReplacementPage() {
               </div>
             </div>
             <div className="mt-2">
-              <div className="text-[11px] font-semibold text-[#5B7564]">Refunds (Today)</div>
-              <div className="text-2xl font-black text-[#033129] mt-0.5">68</div>
+              <div className="text-[11px] font-semibold text-[#5B7564]">Refunds Logged</div>
+              <div className="text-2xl font-black text-[#033129] mt-0.5">{totalRefundCount}</div>
               <div className="text-[11px] text-[#5B7564] font-medium mt-1">
-                (₹1,34,560)
+                ({formatINR(totalRefundVal)})
               </div>
             </div>
           </div>
 
-          {/* Replacements (Today) */}
+          {/* Replacements */}
           <div className="bg-white rounded-2xl p-4 border border-[#E1E8E3] shadow-xs flex flex-col justify-between">
             <div className="flex items-center justify-between">
               <div className="w-8 h-8 rounded-xl bg-[#FFF3E0] flex items-center justify-center text-[#E65100]">
@@ -146,10 +152,10 @@ export default function ReturnsRefundReplacementPage() {
               </div>
             </div>
             <div className="mt-2">
-              <div className="text-[11px] font-semibold text-[#5B7564]">Replacements (Today)</div>
-              <div className="text-2xl font-black text-[#033129] mt-0.5">74</div>
+              <div className="text-[11px] font-semibold text-[#5B7564]">Replacements</div>
+              <div className="text-2xl font-black text-[#033129] mt-0.5">0</div>
               <div className="text-[11px] text-[#5B7564] font-medium mt-1">
-                (₹1,62,340)
+                (₹0)
               </div>
             </div>
           </div>
@@ -163,9 +169,9 @@ export default function ReturnsRefundReplacementPage() {
             </div>
             <div className="mt-2">
               <div className="text-[11px] font-semibold text-[#5B7564]">Completed</div>
-              <div className="text-2xl font-black text-[#033129] mt-0.5">118</div>
+              <div className="text-2xl font-black text-[#033129] mt-0.5">{completedCount}</div>
               <div className="text-[11px] text-[#5B7564] font-medium mt-1">
-                (83.1%)
+                ({hmReturns.length > 0 ? Math.round((completedCount / hmReturns.length) * 100) : 0}%)
               </div>
             </div>
           </div>
@@ -470,17 +476,17 @@ export default function ReturnsRefundReplacementPage() {
               </div>
               <div>
                 <span className="text-[10px] text-[#5B7564] block font-semibold">Transactions</span>
-                <span className="text-xl font-black text-[#033129]">68</span>
+                <span className="text-xl font-black text-[#033129]">{totalRefundCount}</span>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#EDF2EE] text-xs">
               <div>
                 <span className="text-[10px] text-[#7A9385] block font-semibold">Total Refunded</span>
-                <span className="text-base font-black text-[#033129]">₹2,34,312</span>
+                <span className="text-base font-black text-[#033129]">{formatINR(totalRefundVal)}</span>
               </div>
               <div>
                 <span className="text-[10px] text-[#7A9385] block font-semibold">Avg. Refund</span>
-                <span className="text-sm font-bold text-[#033129]">₹3,446</span>
+                <span className="text-sm font-bold text-[#033129]">{formatINR(avgRefundVal)}</span>
               </div>
             </div>
           </div>
@@ -494,17 +500,17 @@ export default function ReturnsRefundReplacementPage() {
               </div>
               <div>
                 <span className="text-[10px] text-[#5B7564] block font-semibold">Transactions</span>
-                <span className="text-xl font-black text-[#033129]">74</span>
+                <span className="text-xl font-black text-[#033129]">0</span>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#EDF2EE] text-xs">
               <div>
                 <span className="text-[10px] text-[#7A9385] block font-semibold">Total Replacements</span>
-                <span className="text-base font-black text-[#033129]">₹2,63,939</span>
+                <span className="text-base font-black text-[#033129]">₹0</span>
               </div>
               <div>
                 <span className="text-[10px] text-[#7A9385] block font-semibold">Avg. Value</span>
-                <span className="text-sm font-bold text-[#033129]">₹3,567</span>
+                <span className="text-sm font-bold text-[#033129]">₹0</span>
               </div>
             </div>
           </div>

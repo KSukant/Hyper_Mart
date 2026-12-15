@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 
     DATABASE_URL: str = Field(..., min_length=12)
+    MIGRATION_DATABASE_URL: str | None = None
     REDIS_URL: str = Field(..., min_length=8)
     SESSION_SECRET: str = Field(..., min_length=32)
 
@@ -79,6 +80,10 @@ class Settings(BaseSettings):
                 raise ValueError("CORS_ALLOWED_ORIGINS cannot contain '*' in production")
 
         return self
+
+    @property
+    def migration_database_url(self) -> str:
+        return self.MIGRATION_DATABASE_URL or self.DATABASE_URL
 
 
 @lru_cache(maxsize=1)

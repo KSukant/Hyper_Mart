@@ -1,7 +1,10 @@
+import base64
+import hashlib
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from cryptography.fernet import Fernet
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -40,9 +43,41 @@ class Settings(BaseSettings):
     ENABLE_SAMPLE_ENDPOINTS: bool | None = None
     SENTRY_DSN: str | None = None
 
+    # Phase 3 authentication & secrets
+    OTP_HMAC_SECRET: str | None = None
+    TOTP_ENCRYPTION_KEY: str | None = None
+    OTP_DELIVERY_MODE: Literal["dev_inbox", "msg91"] = "dev_inbox"
+
+    # Session timeouts (seconds)
+    CUSTOMER_SESSION_IDLE_SECONDS: int = 30 * 24 * 3600
+    CUSTOMER_SESSION_ABS_SECONDS: int = 90 * 24 * 3600
+    STAFF_TIER1_IDLE_SECONDS: int = 15 * 60
+    STAFF_TIER1_ABS_SECONDS: int = 8 * 3600
+    STAFF_TIER2_IDLE_SECONDS: int = 30 * 60
+    STAFF_TIER2_ABS_SECONDS: int = 10 * 3600
+    STAFF_TIER3_IDLE_SECONDS: int = 60 * 60
+    STAFF_TIER3_ABS_SECONDS: int = 12 * 3600
+    SESSION_SLIDING_REFRESH_SECONDS: int = 60
+
+    # OTP & rate-limit settings
+    OTP_TTL_SECONDS: int = 300
+    OTP_MAX_VERIFY_ATTEMPTS: int = 5
+    OTP_RESEND_COOLDOWN_SECONDS: int = 30
+    OTP_PHONE_WINDOW_SECONDS: int = 600
+    OTP_PHONE_MAX_SENDS: int = 3
+    OTP_IP_WINDOW_SECONDS: int = 3600
+    OTP_IP_MAX_SENDS: int = 10
+    STAFF_LOCKOUT_THRESHOLD: int = 5
+    STAFF_LOCKOUT_WINDOW_SECONDS: int = 900
+    STAFF_LOCKOUT_DURATION_SECONDS: int = 900
+    STAFF_IP_WINDOW_SECONDS: int = 900
+    STAFF_IP_MAX_ATTEMPTS: int = 30
+    TOTP_MAX_VERIFY_ATTEMPTS: int = 5
+
     # Phase 6/7 external service placeholders
     MSG91_AUTH_KEY: str | None = None
     MSG91_TEMPLATE_ID: str | None = None
+    MSG91_SENDER_ID: str = "HYPMRT"
     RAZORPAY_KEY_ID: str | None = None
     RAZORPAY_KEY_SECRET: str | None = None
     RAZORPAY_WEBHOOK_SECRET: str | None = None
@@ -79,7 +114,48 @@ class Settings(BaseSettings):
             if any(origin.strip() == "*" for origin in self.CORS_ALLOWED_ORIGINS):
                 raise ValueError("CORS_ALLOWED_ORIGINS cannot contain '*' in production")
 
+        if self.APP_ENV in ("staging", "production"):
+            if self.OTP_DELIVERY_MODE == "dev_inbox":
+                raise ValueError("OTP_DELIVERY_MODE cannot be dev_inbox in staging or production")
+            if (
+                not self.OTP_HMAC_SECRET
+                or _DEFAULT_SECRET_MARKER in self.OTP_HMAC_SECRET
+                or len(self.OTP_HMAC_SECRET) < 32
+            ):
+                raise ValueError(
+                    "OTP_HMAC_SECRET must be at least 32 characters in staging/production"
+                )
+            if not self.TOTP_ENCRYPTION_KEY or _DEFAULT_SECRET_MARKER in self.TOTP_ENCRYPTION_KEY:
+                raise ValueError("TOTP_ENCRYPTION_KEY is required in staging/production")
+            try:
+                Fernet(self.TOTP_ENCRYPTION_KEY.encode("utf-8"))
+            except Exception as exc:
+                raise ValueError("TOTP_ENCRYPTION_KEY must be a valid Fernet key") from exc
+        else:
+            if not self.OTP_HMAC_SECRET:
+                self.OTP_HMAC_SECRET = hashlib.sha256(
+                    f"dev-otp:{self.SESSION_SECRET}".encode()
+                ).hexdigest()
+            if not self.TOTP_ENCRYPTION_KEY:
+                digest = hashlib.sha256(f"dev-totp:{self.SESSION_SECRET}".encode()).digest()
+                self.TOTP_ENCRYPTION_KEY = base64.urlsafe_b64encode(digest).decode("ascii")
+            else:
+                try:
+                    Fernet(self.TOTP_ENCRYPTION_KEY.encode("utf-8"))
+                except Exception as exc:
+                    raise ValueError("TOTP_ENCRYPTION_KEY must be a valid Fernet key") from exc
+
         return self
+
+    @property
+    def otp_hmac_secret(self) -> str:
+        assert self.OTP_HMAC_SECRET is not None
+        return self.OTP_HMAC_SECRET
+
+    @property
+    def totp_encryption_key(self) -> str:
+        assert self.TOTP_ENCRYPTION_KEY is not None
+        return self.TOTP_ENCRYPTION_KEY
 
     @property
     def migration_database_url(self) -> str:

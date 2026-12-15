@@ -34,7 +34,13 @@ async def test_422_validation_error_shape() -> None:
 
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://testserver") as ac:
-        res = await ac.post("/api/v1/_test/validate", json={"qty": "not-an-int"})
+        await ac.get("/api/v1/auth/csrf")
+        csrf_token = ac.cookies["hm_csrf"]
+        res = await ac.post(
+            "/api/v1/_test/validate",
+            json={"qty": "not-an-int"},
+            headers={"X-CSRF-Token": csrf_token},
+        )
 
     assert res.status_code == 422
     body = res.json()

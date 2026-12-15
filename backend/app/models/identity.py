@@ -24,10 +24,12 @@ from app.db.base import Base, UUIDTimestampMixin
 
 class Role(Base, UUIDTimestampMixin):
     __tablename__ = "roles"
+    __table_args__ = (CheckConstraint("tier IN (1, 2, 3)", name="roles_tier_valid"),)
 
     code: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     label: Mapped[str] = mapped_column(String(120), nullable=False)
     portal: Mapped[str] = mapped_column(String(32), nullable=False)
+    tier: Mapped[int] = mapped_column(Integer, nullable=False, default=3)
     description: Mapped[str] = mapped_column(Text, nullable=False, default="")
 
 
@@ -66,6 +68,7 @@ class Customer(Base, UUIDTimestampMixin):
     is_member: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     member_since: Mapped[date | None] = mapped_column(Date, nullable=True)
     cod_refusals: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    blocked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
 
 class CustomerAddress(Base, UUIDTimestampMixin):
@@ -104,6 +107,8 @@ class Staff(Base, UUIDTimestampMixin):
     pin_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
     totp_secret_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
     totp_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    totp_last_used_step: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    must_change_secret: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     failed_attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -132,8 +137,17 @@ class Session(Base, UUIDTimestampMixin):
     token_hash: Mapped[str] = mapped_column(String(128), unique=True, nullable=False)
     subject_type: Mapped[str] = mapped_column(String(16), nullable=False)
     subject_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)
+    role_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    tier: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    totp_verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     ip_hash: Mapped[str | None] = mapped_column(String(128), nullable=True)
     user_agent: Mapped[str | None] = mapped_column(Text, nullable=True)
+    last_seen_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    idle_expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
@@ -160,6 +174,7 @@ class LoginAttempt(Base, UUIDTimestampMixin):
     subject_key: Mapped[str] = mapped_column(String(128), nullable=False)  # PII when phone
     subject_type: Mapped[str] = mapped_column(String(16), nullable=False)
     success: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    reason: Mapped[str | None] = mapped_column(String(64), nullable=True)
     ip_hash: Mapped[str | None] = mapped_column(String(128), nullable=True)
     attempted_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False

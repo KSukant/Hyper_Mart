@@ -8,7 +8,9 @@ from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
+from app.api.v1.dev import router as dev_router
 from app.api.v1.router import api_router
+from app.auth.csrf import register_csrf_middleware
 from app.core.config import get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging, reset_request_id, set_request_id
@@ -54,6 +56,7 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
+    register_csrf_middleware(application, settings)
     application.add_middleware(
         CORSMiddleware,
         allow_origins=settings.CORS_ALLOWED_ORIGINS,
@@ -107,6 +110,8 @@ def create_app() -> FastAPI:
 
     register_exception_handlers(application)
     application.include_router(api_router, prefix=settings.API_PREFIX)
+    if settings.APP_ENV == "development":
+        application.include_router(dev_router, prefix=settings.API_PREFIX)
     return application
 
 

@@ -385,6 +385,24 @@ async def test_delivery_online_code_lockout_and_security(client: AsyncClient) ->
             json={"deliveryCode": code2},
         )
         assert comp2.status_code == 200
+        assert comp2.json()["data"]["customer"]["masked"] is True
+
+        # Non-operations roles cannot unlock delivery code (403)
+        assert (
+            await client.post(
+                f"/api/v1/delivery/{asg_code}/unlock-code",
+                headers=p1_h,
+                json={"reason": "Partner unauthorized"},
+            )
+        ).status_code == 403
+        sup_h = await _staff_login(client, "SUP-102")
+        assert (
+            await client.post(
+                f"/api/v1/delivery/{asg_code}/unlock-code",
+                headers=sup_h,
+                json={"reason": "Support unauthorized"},
+            )
+        ).status_code == 403
 
         async with factory() as db:
             o = await db.scalar(select(Order).where(Order.order_code == oc))

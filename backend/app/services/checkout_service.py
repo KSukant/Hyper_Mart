@@ -312,10 +312,8 @@ async def execute_checkout(
         final_payable_paise=int(quoted["payablePaise"]),
         gift_json={"giftWrap": True, "message": req.giftMessage} if req.giftWrap else None,
         installation_slot=req.installationSlot,
-        notes=req.notes,
+        notes=[req.notes] if req.notes else [],
         reservation_expires_at=reservation_expires_at,
-        placed_at=now,
-        confirmed_at=now if not is_online else None,
     )
     db.add(order)
     await db.flush()

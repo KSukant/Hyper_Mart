@@ -1,0 +1,416 @@
+from __future__ import annotations
+
+import json
+from datetime import UTC, datetime, timedelta, timezone
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.errors import AppError
+from app.core.ids import next_business_code
+from app.core.masking import mask_address, mask_name
+from app.core.security import mask_phone
+from app.models.catalogue import Product, Sku
+from app.models.governance import AuditLog
+from app.models.identity import Customer
+from app.models.orders import Order, OrderItem, OrderStatusHistory
+from app.models.payments import Payment
+from app.services.inventory_service import release_reservation
+from app.services.serviceability import release_slot_capacity
+
+_IST = timezone(timedelta(hours=5, minutes=30))
+PRE_RELEASE_CANCEL_STATUSES = ("placed", "confirmed", "on_hold")
+
+
+def _format_ist(dt: datetime | None) -> str | None:
+    if dt is None:
+        return None
+    base = dt if dt.tzinfo is not None else dt.replace(tzinfo=UTC)
+    return base.astimezone(_IST).strftime("%d %b %Y, %I:%M %p IST")
+
+
+def _order_summary(order: Order, items_count: int) -> dict[str, Any]:
+    return {
+        "orderCode": order.order_code,
+        "status": order.status,
+        "paymentMethod": order.payment_method,
+        "paymentStatus": order.payment_status,
+        "payablePaise": order.payable_paise,
+        "itemsCount": items_count,
+        "warehouseCode": order.warehouse_code,
+        "slot": {"date": order.slot_date.isoformat(), "code": order.slot_code},
+        "placedAt": order.created_at.isoformat(),
+        "placedAtIst": _format_ist(order.created_at),
+        "reservationExpiresAt": (
+            order.reservation_expires_at.isoformat() if order.reservation_expires_at else None
+        ),
+    }
+
+
+async def _build_order_detail(db: AsyncSession, order: Order, *, mask_pii: bool) -> dict[str, Any]:
+    items = list(
+        (
+            await db.execute(
+                select(OrderItem, Sku, Product)
+                .join(Sku, Sku.id == OrderItem.sku_id)
+                .join(Product, Product.id == Sku.product_id)
+                .where(OrderItem.order_id == order.id)
+                .order_by(OrderItem.line_code.asc())
+            )
+        ).all()
+    )
+    history = list(
+        (
+            await db.execute(
+                select(OrderStatusHistory)
+                .where(OrderStatusHistory.order_id == order.id)
+                .order_by(OrderStatusHistory.at.asc())
+            )
+        )
+        .scalars()
+        .all()
+    )
+    payments = list(
+        (
+            await db.execute(
+                select(Payment)
+                .where(Payment.order_id == order.id)
+                .order_by(Payment.created_at.asc())
+            )
+        )
+        .scalars()
+        .all()
+    )
+
+    addr_snap: dict[str, Any] = dict(order.address_snapshot or {})
+    if mask_pii:
+        addr_out: dict[str, Any] = {
+            "label": addr_snap.get("label", ""),
+            "area": addr_snap.get("area", ""),
+            "city": addr_snap.get("city", ""),
+            "pincode": addr_snap.get("pincode", ""),
+            "summary": mask_address(
+                str(addr_snap.get("area", "")), str(addr_snap.get("pincode", ""))
+            ),
+            "masked": True,
+        }
+        customer_info: dict[str, Any] = {
+            "name": mask_name(order.customer_name),
+            "phone": mask_phone(order.customer_phone),
+            "masked": True,
+        }
+    else:
+        addr_out = addr_snap
+        customer_info = {
+            "name": order.customer_name,
+            "phone": order.customer_phone,
+            "masked": False,
+        }
+
+    return {
+        "orderCode": order.order_code,
+        "status": order.status,
+        "paymentMethod": order.payment_method,
+        "paymentStatus": order.payment_status,
+        "cityCode": order.city_code,
+        "warehouseCode": order.warehouse_code,
+        "slot": {"date": order.slot_date.isoformat(), "code": order.slot_code},
+        "customer": customer_info,
+        "address": addr_out,
+        "pricing": {
+            "itemsTotalPaise": order.items_total_paise,
+            "deliveryFeePaise": order.delivery_fee_paise,
+            "coldChainFeePaise": order.cold_chain_fee_paise,
+            "heavyFeePaise": order.heavy_fee_paise,
+            "codFeePaise": order.cod_fee_paise,
+            "discountPaise": order.discount_paise,
+            "gstIncludedPaise": order.gst_included_paise,
+            "payablePaise": order.payable_paise,
+            "finalPayablePaise": order.final_payable_paise,
+        },
+        "items": [
+            {
+                "lineCode": oi.line_code,
+                "skuCode": sku.sku_code,
+                "productSlug": prod.slug,
+                "name": oi.name,
+                "department": oi.department,
+                "qtyOrdered": oi.qty_ordered,
+                "unitPricePaise": oi.unit_price_paise,
+                "lineTotalPaise": oi.line_total_paise,
+                "soldByWeight": oi.sold_by_weight,
+                "estimatedWeightGrams": oi.estimated_weight_grams,
+                "returnPolicyCode": oi.return_policy_code,
+                "itemStatus": oi.item_status,
+            }
+            for oi, sku, prod in items
+        ],
+        "timeline": [
+            {
+                "fromStatus": h.from_status,
+                "toStatus": h.to_status,
+                "actorRole": h.actor_role,
+                "note": h.note,
+                "at": h.at.isoformat(),
+                "atIst": _format_ist(h.at),
+            }
+            for h in history
+        ],
+        "payments": [
+            {
+                "paymentCode": p.payment_code,
+                "method": p.method,
+                "amountPaise": p.amount_paise,
+                "status": p.status,
+                "reference": p.reference,
+            }
+            for p in payments
+        ],
+        "gift": order.gift_json,
+        "installationSlot": order.installation_slot,
+        "notes": order.notes,
+        "cancellation": order.cancellation_json,
+        "canCancel": order.status in PRE_RELEASE_CANCEL_STATUSES,
+        "placedAt": order.created_at.isoformat(),
+        "placedAtIst": _format_ist(order.created_at),
+        "reservationExpiresAt": (
+            order.reservation_expires_at.isoformat() if order.reservation_expires_at else None
+        ),
+        "cancelledAt": (order.cancellation_json.get("at") if order.cancellation_json else None),
+    }
+
+
+async def list_customer_orders(
+    db: AsyncSession,
+    *,
+    customer_id: UUID,
+    status_filter: str | None = None,
+    page: int = 1,
+    size: int = 20,
+) -> dict[str, Any]:
+    conds = [Order.customer_id == customer_id]
+    if status_filter:
+        conds.append(Order.status == status_filter.strip())
+
+    total = int((await db.scalar(select(func.count()).select_from(Order).where(*conds))) or 0)
+    offset = (page - 1) * size
+    orders = list(
+        (
+            await db.execute(
+                select(Order)
+                .where(*conds)
+                .order_by(Order.created_at.desc())
+                .offset(offset)
+                .limit(size)
+            )
+        )
+        .scalars()
+        .all()
+    )
+
+    counts_by_order: dict[UUID, int] = {}
+    if orders:
+        order_ids = [o.id for o in orders]
+        rows = (
+            await db.execute(
+                select(OrderItem.order_id, func.coalesce(func.sum(OrderItem.qty_ordered), 0))
+                .where(OrderItem.order_id.in_(order_ids))
+                .group_by(OrderItem.order_id)
+            )
+        ).all()
+        counts_by_order = {oid: int(cnt) for oid, cnt in rows}
+
+    return {
+        "items": [_order_summary(o, counts_by_order.get(o.id, 0)) for o in orders],
+        "page": page,
+        "size": size,
+        "total": total,
+    }
+
+
+async def get_customer_order_detail(
+    db: AsyncSession, *, customer_id: UUID, order_code: str
+) -> dict[str, Any]:
+    order = await db.scalar(
+        select(Order).where(Order.order_code == order_code, Order.customer_id == customer_id)
+    )
+    if order is None:
+        raise AppError("NOT_FOUND", "Order not found", http_status=404)
+    return await _build_order_detail(db, order, mask_pii=False)
+
+
+async def cancel_customer_order(
+    db: AsyncSession,
+    *,
+    customer_id: UUID,
+    order_code: str,
+    reason: str,
+    at: datetime | None = None,
+) -> dict[str, Any]:
+    now = at or datetime.now(UTC)
+    clean_reason = reason.strip()
+    if len(clean_reason) < 3:
+        raise AppError(
+            "VALIDATION_ERROR",
+            "Cancellation reason must be at least 3 characters",
+            http_status=422,
+        )
+
+    order = (
+        await db.execute(
+            select(Order)
+            .where(Order.order_code == order_code, Order.customer_id == customer_id)
+            .with_for_update()
+        )
+    ).scalar_one_or_none()
+    if order is None:
+        raise AppError("NOT_FOUND", "Order not found", http_status=404)
+
+    if order.status == "cancelled":
+        raise AppError("ORDER_ALREADY_CANCELLED", "Order is already cancelled", http_status=409)
+
+    if order.status not in PRE_RELEASE_CANCEL_STATUSES:
+        raise AppError(
+            "CANCEL_NOT_ALLOWED",
+            f"Order cannot be cancelled once it is in '{order.status}' stage",
+            http_status=409,
+        )
+
+    customer = await db.scalar(select(Customer).where(Customer.id == customer_id))
+    actor_code = customer.customer_code if customer else str(customer_id)
+
+    prev_status = order.status
+    await release_reservation(db, order_code=order.order_code, actor_id=actor_code)
+    await release_slot_capacity(
+        db,
+        warehouse_code=order.warehouse_code,
+        slot_date=order.slot_date,
+        slot_code=order.slot_code,
+    )
+
+    refund_pending = order.payment_status == "successful"
+    order.status = "cancelled"
+    order.reservation_expires_at = None
+    order.cancellation_json = {
+        "reason": clean_reason,
+        "cancelledBy": "customer",
+        "at": now.isoformat(),
+        "refundPending": refund_pending,
+    }
+
+    note = clean_reason
+    if refund_pending:
+        # TODO Phase 6: create Refund record / trigger Razorpay refund for prepaid cancellations
+        note = f"{clean_reason} (prepaid refund pending)"
+
+    db.add(
+        OrderStatusHistory(
+            source=order.source,
+            order_id=order.id,
+            from_status=prev_status,
+            to_status="cancelled",
+            actor_id=actor_code,
+            actor_role="customer",
+            note=note,
+            at=now,
+        )
+    )
+
+    audit_code = await next_business_code(db, "AUD", pad=5)
+    db.add(
+        AuditLog(
+            audit_code=audit_code,
+            source=order.source,
+            actor_id=actor_code,
+            actor_role="customer",
+            action="order.cancel",
+            entity="order",
+            entity_code=order.order_code,
+            before_state=json.dumps({"status": prev_status}),
+            after_state=json.dumps({"status": "cancelled", "refundPending": refund_pending}),
+            reason=clean_reason,
+            at=now,
+        )
+    )
+
+    return {
+        "orderCode": order.order_code,
+        "status": "cancelled",
+        "cancelledAt": now.isoformat(),
+        "refundPending": refund_pending,
+    }
+
+
+async def search_staff_orders(
+    db: AsyncSession,
+    *,
+    scoped_warehouse: str | None,
+    order_code: str | None = None,
+    status_filter: str | None = None,
+    warehouse_code: str | None = None,
+    page: int = 1,
+    size: int = 20,
+) -> dict[str, Any]:
+    conds = []
+    if scoped_warehouse is not None:
+        conds.append(Order.warehouse_code == scoped_warehouse)
+    elif warehouse_code:
+        conds.append(Order.warehouse_code == warehouse_code.strip())
+    if order_code:
+        conds.append(Order.order_code.ilike(f"%{order_code.strip()}%"))
+    if status_filter:
+        conds.append(Order.status == status_filter.strip())
+
+    total = int((await db.scalar(select(func.count()).select_from(Order).where(*conds))) or 0)
+    offset = (page - 1) * size
+    orders = list(
+        (
+            await db.execute(
+                select(Order)
+                .where(*conds)
+                .order_by(Order.created_at.desc())
+                .offset(offset)
+                .limit(size)
+            )
+        )
+        .scalars()
+        .all()
+    )
+
+    counts_by_order: dict[UUID, int] = {}
+    if orders:
+        order_ids = [o.id for o in orders]
+        rows = (
+            await db.execute(
+                select(OrderItem.order_id, func.coalesce(func.sum(OrderItem.qty_ordered), 0))
+                .where(OrderItem.order_id.in_(order_ids))
+                .group_by(OrderItem.order_id)
+            )
+        ).all()
+        counts_by_order = {oid: int(cnt) for oid, cnt in rows}
+
+    items = []
+    for o in orders:
+        summary = _order_summary(o, counts_by_order.get(o.id, 0))
+        summary["customer"] = {
+            "name": mask_name(o.customer_name),
+            "phone": mask_phone(o.customer_phone),
+            "masked": True,
+        }
+        items.append(summary)
+
+    return {"items": items, "page": page, "size": size, "total": total}
+
+
+async def get_staff_order_detail(
+    db: AsyncSession, *, order_code: str, scoped_warehouse: str | None
+) -> dict[str, Any]:
+    conds = [Order.order_code == order_code]
+    if scoped_warehouse is not None:
+        conds.append(Order.warehouse_code == scoped_warehouse)
+    order = await db.scalar(select(Order).where(*conds))
+    if order is None:
+        raise AppError("NOT_FOUND", "Order not found", http_status=404)
+    return await _build_order_detail(db, order, mask_pii=True)

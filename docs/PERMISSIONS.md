@@ -1,5 +1,7 @@
 # Roles & Permissions Matrix (HyperMart)
 
+> **Single Source of Truth:** `backend/app/auth/permission_matrix.py` is the authoritative machine-readable definition of roles, permissions, scopes, and locked safety rules. To change a permission safely: update `permission_matrix.py`, run `npm run backend:seed` (or use `PUT /api/v1/admin/rbac/roles/{role}/grants` for non-locked changes), and verify with `npm run backend:seed:verify-permissions`.
+
 ## 1. Roles in Codebase
 
 | Role Key | Portal | Description |
@@ -62,9 +64,13 @@ Legend: `All` = entire platform · `WH` = own warehouse (`wh-cbe-01`) · `Own` =
 | `catalogue.edit` | — | All | All | — | — | — | — | — | — | — | — | — | — | — | **Yes** |
 | `price.edit` | — | All | All | — | — | — | — | — | — | — | — | — | — | — | **Yes** |
 | `settings.manage` | — | All | — | — | — | — | — | — | — | — | — | — | — | — | **Yes** |
-| `staff.manage` | — | All | — | — | — | — | — | — | — | — | — | — | — | — | **Yes** |
+| `staff.manage` | — | All *(Locked)* | — | — | — | — | — | — | — | — | — | — | — | — | **Yes** |
+| `staff.sessions.manage` | — | All *(Locked)* | — | — | — | — | — | — | — | — | — | — | — | — | **Yes** |
+| `staff.secret.reset` | — | All *(Locked)* | — | — | — | — | — | — | — | — | — | — | — | — | **Yes** |
+| `staff.unlock` | — | All *(Locked)* | — | — | — | — | — | — | — | — | — | — | — | — | **Yes** |
+| `rbac.manage` | — | All *(Locked)* | — | — | — | — | — | — | — | — | — | — | — | — | **Yes** |
 | `audit.view` | — | All | — | All | — | All | — | All | — | — | — | — | — | — | No |
-| `customer.view_contact` | Own | — | — | All (unmasked) | All (unmasked) | — | — | All (masked) | WH (masked) | — | — | — | — | Asgn (phone/addr) | **Yes** (unmasked) |
+| `customer.view_contact` | Own *(fixed)* | — | — | All (unmasked) | All (unmasked) | — | — | — *(masked default)* | — *(masked default)* | — | — | — | — | Asgn (active order) | **Yes** (unmasked) |
 | `samples.manage` | — | All (non-prod only) | — | — | — | — | — | — | — | — | — | — | — | — | **Yes** |
 | `activity.reset` | — | All (non-prod only) | — | — | — | — | — | — | — | — | — | — | — | — | **Yes** |
 

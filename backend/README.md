@@ -42,6 +42,10 @@ npm run backend:seed:verify
 - **Run migrations:** `npm run backend:migrate`
 - **Load & verify master data:** `npm run backend:seed` and `npm run backend:seed:verify`
   *(Note: Sample orders from `seed/sample-orders.json` are loaded after Phase 5 via the samples endpoint, never directly in Phase 2.)*
+- **Verify RBAC permission matrix:** `npm run backend:seed:verify-permissions` (compares PostgreSQL `roles`, `permissions`, and `role_permissions` against `app/auth/permission_matrix.py`)
+- **Inspect or update staff permissions (Super Admin):**
+  - Check effective permissions: `GET /api/v1/admin/staff/{employeeId}/effective-permissions`
+  - Update role grants safely (enforces locked rules, audits, notifies): `PUT /api/v1/admin/rbac/roles/{role}/grants`
 - **Seed development staff credentials (`APP_ENV=development` only):** `npm run backend:seed:dev-auth`
 - **Dev OTP inbox (`APP_ENV=development` only):** `GET http://localhost:8000/api/v1/dev/otp-inbox?phone=9876543210`
 - **Run tests:** `npm run backend:test`

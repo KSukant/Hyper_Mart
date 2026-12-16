@@ -9,7 +9,7 @@
   ```json
   { "ok": false, "error": { "code": "CONFLICT", "message": "Order HM-261215-0001 was already released." } }
   ```
-  HTTP status mapping: `400/422` (`VALIDATION_ERROR`), `401` (`UNAUTHORIZED`), `403` (`FORBIDDEN`), `404` (`NOT_FOUND`), `409` (`CONFLICT` / `INVALID_STATE` / `OUT_OF_STOCK`), `429` (`RATE_LIMITED`).
+  HTTP status mapping: `400/422` (`VALIDATION_ERROR`), `401` (`UNAUTHORIZED` / `UNAUTHENTICATED`), `403` (`FORBIDDEN` / `TOTP_REQUIRED` / `SECRET_CHANGE_REQUIRED`), `404` (`NOT_FOUND` — also returned for out-of-scope IDOR access), `409` (`CONFLICT` / `INVALID_STATE` / `OUT_OF_STOCK` / `LOCKED_RULE`), `429` (`RATE_LIMITED`).
 - **Pagination & Filtering:** Cursor/limit pagination on list endpoints (`?limit=50&cursor=...&status=...&sort=-created_at`), returning `{ items: T[], nextCursor: string | null, total: number }`.
 - **Idempotency:** Required `Idempotency-Key` header on `POST /checkout`, `/payments/razorpay/verify`, `/payments/razorpay/webhook`, `/refunds/{id}/release`, and `/cod/deposits`. Replays within 24h return the original stored response.
 - **Rate Limits (Redis sliding window):**
@@ -39,7 +39,15 @@
 | `GET /api/v1/admin/staff/{employeeId}/sessions` | Super Admin (`staff.manage`) | — | Lists active sessions for target staff (no token hashes) |
 | `POST /api/v1/admin/staff/{employeeId}/sessions/revoke-all` | Super Admin (`staff.manage`) | — | Revokes all active sessions for target staff |
 | `POST /api/v1/admin/staff/{employeeId}/reset-secret` | Super Admin (`staff.manage`) | `{ reason?, newSecret? }` | Sets temporary secret + `mustChangeSecret=true`, revokes sessions, unlocks |
-| `POST /api/v1/admin/staff/{employeeId}/unlock` | Super Admin (`staff.manage`) | `{ reason? }` | Clears lockout counter and `locked_until` |
+| `POST /api/v1/admin/staff/{employeeId}/unlock` | `staff.unlock` | `{ reason? }` | Clears lockout counter and `locked_until` |
+| `GET /api/v1/admin/rbac/permissions` | `rbac.manage` | — | Catalogue grouped by module with `locked` flags |
+| `GET /api/v1/admin/rbac/roles` | `rbac.manage` | — | Lists all roles with tier and grant count |
+| `GET /api/v1/admin/rbac/roles/{role}` | `rbac.manage` | — | Lists role grants with scopes and locked flags |
+| `PUT /api/v1/admin/rbac/roles/{role}/grants` | `rbac.manage` | `{ grants: [{ permission, scope }], reason }` | Updates grants; rejects locked violations with `409 LOCKED_RULE`; audits & notifies |
+| `GET/POST /api/v1/admin/staff/{employeeId}/permission-overrides` | `rbac.manage` | `{ permission, allow, scope?, reason, expiresAt? }` | Lists or sets individual staff overrides (`409 LOCKED_RULE` if locked) |
+| `DELETE /api/v1/admin/staff/{employeeId}/permission-overrides/{permission}` | `rbac.manage` | `?reason=...` | Removes override, invalidates cache, audits & notifies |
+| `GET /api/v1/admin/staff/{employeeId}/effective-permissions` | `rbac.manage` | — | Returns resolved effective permissions + scopes for staff member |
+| `POST /api/v1/support/customers/{customerId}/reveal-contact` | `customer.view_contact` (`all`) | `{ reason }` | Returns unmasked customer PII and emits mandatory `audit_log` row |
 
 ---
 

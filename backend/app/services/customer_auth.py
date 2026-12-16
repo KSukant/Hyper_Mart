@@ -287,9 +287,9 @@ async def verify_customer_otp(
 
     addr_count = int(
         await db.scalar(
-            select(func.count()).select_from(CustomerAddress).where(
-                CustomerAddress.customer_id == customer.id
-            )
+            select(func.count())
+            .select_from(CustomerAddress)
+            .where(CustomerAddress.customer_id == customer.id)
         )
         or 0
     )

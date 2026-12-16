@@ -149,9 +149,9 @@ async def get_me(
     if isinstance(actor, CustomerActor):
         addr_count = int(
             await db.scalar(
-                select(func.count()).select_from(CustomerAddress).where(
-                    CustomerAddress.customer_id == actor.customer.id
-                )
+                select(func.count())
+                .select_from(CustomerAddress)
+                .where(CustomerAddress.customer_id == actor.customer.id)
             )
             or 0
         )

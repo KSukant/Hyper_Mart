@@ -2,9 +2,7 @@ from __future__ import annotations
 
 from app.core.config import Settings
 
-TIER_1_ROLES: frozenset[str] = frozenset(
-    {"super_admin", "finance_manager", "finance_executive"}
-)
+TIER_1_ROLES: frozenset[str] = frozenset({"super_admin", "finance_manager", "finance_executive"})
 TIER_2_ROLES: frozenset[str] = frozenset(
     {
         "catalogue_manager",

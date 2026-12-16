@@ -47,6 +47,7 @@ npm run backend:seed:verify
   - Check effective permissions: `GET /api/v1/admin/staff/{employeeId}/effective-permissions`
   - Update role grants safely (enforces locked rules, audits, notifies): `PUT /api/v1/admin/rbac/roles/{role}/grants`
 - **Seed development staff credentials (`APP_ENV=development` only):** `npm run backend:seed:dev-auth`
+- **Reset local dev database from zero (`APP_ENV=development` only, requires `--yes`):** `npm.cmd run backend:db:reset-dev -- --yes`
 - **Dev OTP inbox (`APP_ENV=development` only):** `GET http://localhost:8000/api/v1/dev/otp-inbox?phone=9876543210`
 - **Run ARQ background worker (reservation expiry every minute):** `npm run backend:worker`
 - **Run tests:** `npm run backend:test`

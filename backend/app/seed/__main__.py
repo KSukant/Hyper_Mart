@@ -5,6 +5,7 @@ import sys
 from app.db.session import close_connections
 from app.seed.dev_credentials import run_dev_credentials
 from app.seed.load_master import run_load_master, run_verify, run_verify_permissions
+from app.seed.reset_dev import reset_dev_database
 
 
 async def _main(cmd: str) -> int:
@@ -25,8 +26,14 @@ async def _main(cmd: str) -> int:
             counts = await run_dev_credentials()
             print("Seeded dev credentials:", json.dumps(counts, indent=2))
             return 0
+        if cmd == "reset-dev":
+            confirmed = "--yes" in sys.argv[2:]
+            result = await reset_dev_database(confirmed=confirmed)
+            print("Dev database reset complete:", json.dumps(result, indent=2))
+            return 0
         print(
-            "Usage: python -m app.seed [load-master|verify|verify-permissions|dev-credentials]",
+            "Usage: python -m app.seed "
+            "[load-master|verify|verify-permissions|dev-credentials|reset-dev --yes]",
             file=sys.stderr,
         )
         return 2

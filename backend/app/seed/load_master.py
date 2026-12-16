@@ -717,10 +717,30 @@ async def verify_master_data(
         "permissions": len(PERMISSION_DEFS),
     }
 
+    seeded_cust_codes = [cu["id"] for cu in data["accounts"]["customers"]]
+    seeded_customers = int(
+        (
+            await session.execute(
+                select(func.count())
+                .select_from(Customer)
+                .where(Customer.customer_code.in_(seeded_cust_codes))
+            )
+        ).scalar_one()
+    )
+    counts["seeded_customers"] = seeded_customers
+
+    info: dict[str, int] = {
+        "dev_customers": max(0, counts.get("customers", 0) - seeded_customers),
+    }
+    for tbl in ("orders", "customer_addresses", "carts", "sessions"):
+        cnt = await session.execute(text(f"SELECT COUNT(*) FROM {tbl}"))
+        info[tbl] = int(cnt.scalar_one())
+
     errors: list[str] = []
     for k, exp in expected.items():
-        if counts.get(k) != exp:
-            errors.append(f"{k}: expected {exp}, got {counts.get(k)}")
+        actual = seeded_customers if k == "customers" else counts.get(k)
+        if actual != exp:
+            errors.append(f"{k}: expected {exp}, got {actual}")
 
     # Invariants: every SKU has Coimbatore stock, valid barcode, price >= 0, product >= 1 image
     missing_stock = (
@@ -764,7 +784,10 @@ async def verify_master_data(
     if prods_no_img:
         errors.append(f"Products missing images: {list(prods_no_img)}")
 
-    return (len(errors) == 0, {"counts": counts, "expected": expected, "errors": errors})
+    return (
+        len(errors) == 0,
+        {"counts": counts, "expected": expected, "info": info, "errors": errors},
+    )
 
 
 async def verify_permissions_matrix(session: AsyncSession) -> tuple[bool, dict[str, Any]]:

@@ -441,7 +441,7 @@ async def test_unpaid_online_blocked_and_full_pick_pack_qc_flow(client: AsyncCli
 
 async def test_shortage_call_me_cancel_item_and_post_release_cancel(client: AsyncClient) -> None:
     parity = json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
-    assert len(parity["scenarios"]) == 6
+    assert len(parity["scenarios"]) >= 6
 
     factory = get_session_factory()
     async with factory() as db:

@@ -45,6 +45,16 @@ function main() {
       qc_fail: { from: ["qc_pending"], to: "packing", role: "quality_checker" },
       qc_pass: { from: ["qc_pending"], to: "ready_for_dispatch", role: "quality_checker" },
     },
+    delivery: {
+      assign: { from: ["ready_for_dispatch", "assigned_to_partner", "reattempt_scheduled"], to: "assigned_to_partner", role: "operations_manager" },
+      handover: { from: ["assigned_to_partner"], to: "handed_over", role: "warehouse_manager" },
+      start_delivery: { from: ["handed_over", "reattempt_scheduled"], to: "out_for_delivery", role: "delivery_partner" },
+      complete_delivery: { from: ["out_for_delivery"], to: "delivered", role: "delivery_partner" },
+      fail_delivery: { from: ["out_for_delivery"], to: "delivery_failed", role: "delivery_partner" },
+      reattempt: { from: ["delivery_failed"], to: "reattempt_scheduled", role: "operations_manager" },
+      mark_rto: { from: ["delivery_failed"], to: "returned_to_warehouse", role: "operations_manager" },
+      rto_receive: { from: ["returned_to_warehouse"], to: "cancelled", role: "warehouse_manager" },
+    },
   };
 
   const scenarios = [
@@ -98,6 +108,50 @@ function main() {
       expectedAfterFailStatus: "packing",
       expectedFinalStatus: "ready_for_dispatch",
       expectInvoice: true,
+    },
+    {
+      name: "delivery_online_code_success",
+      paymentMethod: "upi",
+      steps: ["assign", "handover", "start_delivery", "complete_delivery"],
+      expectedFinalStatus: "delivered",
+      expectProofOfDelivery: true,
+      expectCodCollection: false,
+    },
+    {
+      name: "delivery_cod_deposit_verify_settle",
+      paymentMethod: "cod",
+      steps: ["assign", "handover", "start_delivery", "complete_delivery", "submit_deposit", "verify_deposit", "settle_deposit"],
+      expectedFinalStatus: "delivered",
+      expectedDepositStatus: "settled",
+      expectCodCollection: true,
+    },
+    {
+      name: "delivery_wrong_code_lock_and_unlock",
+      paymentMethod: "upi",
+      steps: ["assign", "handover", "start_delivery", "wrong_code_5x", "unlock_code", "complete_delivery"],
+      expectedLockStatusCode: 409,
+      expectedFinalStatus: "delivered",
+    },
+    {
+      name: "delivery_fail_then_reattempt_success",
+      paymentMethod: "cod",
+      steps: ["assign", "handover", "start_delivery", "fail_delivery", "reattempt", "start_delivery", "complete_delivery"],
+      expectedFinalStatus: "delivered",
+      expectCodCollection: true,
+    },
+    {
+      name: "delivery_fail_then_rto_online_refund",
+      paymentMethod: "upi",
+      steps: ["assign", "handover", "start_delivery", "fail_delivery", "mark_rto", "rto_receive"],
+      expectedFinalStatus: "cancelled",
+      expectRtoRefundRequest: true,
+    },
+    {
+      name: "delivery_fail_then_rto_cod_damaged",
+      paymentMethod: "cod",
+      steps: ["assign", "handover", "start_delivery", "fail_delivery", "mark_rto", "rto_receive_damaged"],
+      expectedFinalStatus: "cancelled",
+      expectRtoRefundRequest: false,
     },
   ];
 

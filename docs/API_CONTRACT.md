@@ -128,6 +128,12 @@
 | `POST /api/v1/inventory/receive` · `/adjustments` · `/adjustments/{code}/decide` · `/damaged` · `PATCH .../reorder-level` | `stock.receive` / `stock.adjust.*` | Row-locked updates, no self-approval (`403`), append-only movements & audit |
 | `POST /api/v1/pricing/quote` | `public` | Authoritative cart/line pricing, offers, intra-state CGST/SGST (or IGST), and fees in paise |
 | `GET /api/v1/admin/settings` · `PUT /api/v1/admin/settings/{key}` | `settings.manage` | Runtime delivery, COD, inventory, and pricing rules (Redis-cached, audited) |
+| `GET/POST /api/v1/customer/addresses` · `PATCH/DELETE .../addresses/{id}` · `POST .../default` | `customer` (`own_records`) | Customer address book CRUD with serviceability/COD annotations; `404` on other customers' IDs |
+| `GET /api/v1/customer/wishlist` · `POST/DELETE .../wishlist/{productCode}` | `customer` (`own_records`) | Customer wishlist with live pricing and availability |
+| `GET /api/v1/cart` · `POST/PATCH/DELETE /api/v1/cart/items` · `DELETE /api/v1/cart` · `POST /api/v1/cart/merge` | `customer` (`own_records`) | Server cart re-priced via `quote_cart()`, line flags (`outOfStock`, `onlyNLeft`, `priceChanged`, `offerExpired`, `maxQtyReached`, `notServiceable`), 50-line cap, no stock reservation |
+| `POST /api/v1/checkout` | `customer` + `Idempotency-Key` + CSRF | Single COD/online checkout: re-pricing (`409 PRICE_CHANGED`), serviceability/COD checks, slot booking, atomic `reserve_stock()`, `HM-YYMMDD-NNNN` order + payment + audit, clears cart |
+| `GET /api/v1/orders` · `GET /api/v1/orders/{orderCode}` · `POST /api/v1/orders/{orderCode}/cancel` | `customer` (`own_records`) | Customer order list, detail with IST timeline, and pre-release cancellation (`placed`/`confirmed`/`on_hold`) releasing stock & slot capacity |
+| `GET /api/v1/orders/staff/search` · `GET /api/v1/orders/staff/{orderCode}` | `audit.view` / `case.reply` / `order.release` | Warehouse-scoped staff order search & detail with masked customer PII |
 
 ---
 

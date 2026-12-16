@@ -6,6 +6,7 @@ from fastapi import APIRouter, Request, status
 from fastapi.responses import JSONResponse
 from sqlalchemy import func, select, text
 
+from app.auth.permissions import public
 from app.core.config import get_settings
 from app.core.errors import error_payload
 from app.core.logging import get_request_id
@@ -28,7 +29,7 @@ def _head_revision() -> str | None:
 
 
 @router.get("/health")
-async def health_live() -> dict[str, object]:
+async def health_live(_: None = public()) -> dict[str, object]:
     """Lightweight liveness check for load balancers (no DB or Redis calls)."""
     settings = get_settings()
     return ok_response(
@@ -41,7 +42,7 @@ async def health_live() -> dict[str, object]:
 
 
 @router.get("/health/ready")
-async def health_ready(request: Request) -> JSONResponse:
+async def health_ready(request: Request, _: None = public()) -> JSONResponse:
     """Readiness probe checking PostgreSQL, Redis, Alembic revision, and master seed status."""
     components: dict[str, str] = {"postgres": "error", "redis": "error"}
     migrations_info: dict[str, object] = {

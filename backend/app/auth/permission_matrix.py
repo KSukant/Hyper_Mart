@@ -66,16 +66,24 @@ PERMISSION_DEFS: tuple[PermissionDef, ...] = (
     PermissionDef("order.place", "orders", "Place customer checkout orders"),
     PermissionDef("order.cancel.own", "orders", "Cancel own pre-release order"),
     PermissionDef("order.cancel.pre_pack", "orders", "Cancel pre-pack orders with reason"),
-    PermissionDef("order.cancel.post_pack", "orders", "Cancel packed/dispatched orders with reason"),
+    PermissionDef(
+        "order.cancel.post_pack", "orders", "Cancel packed/dispatched orders with reason"
+    ),
     PermissionDef("order.release", "orders", "Release confirmed orders to warehouse"),
     PermissionDef("order.hold", "orders", "Place orders on hold"),
     # Fulfilment
     PermissionDef("task.pick.assign", "fulfilment", "Assign warehouse staff to orders"),
-    PermissionDef("task.pick.complete", "fulfilment", "Execute and complete assigned picking tasks"),
-    PermissionDef("task.pack.complete", "fulfilment", "Execute and complete assigned packing tasks"),
+    PermissionDef(
+        "task.pick.complete", "fulfilment", "Execute and complete assigned picking tasks"
+    ),
+    PermissionDef(
+        "task.pack.complete", "fulfilment", "Execute and complete assigned packing tasks"
+    ),
     PermissionDef("qc.decide", "fulfilment", "Pass, fail, or hold assigned QC inspections"),
     PermissionDef("exception.resolve", "fulfilment", "Resolve warehouse/fulfilment exceptions"),
-    PermissionDef("dispatch.handover", "fulfilment", "Confirm package handover to delivery partner"),
+    PermissionDef(
+        "dispatch.handover", "fulfilment", "Confirm package handover to delivery partner"
+    ),
     # Delivery
     PermissionDef("delivery.assign", "delivery", "Assign delivery partner to dispatchable orders"),
     PermissionDef("delivery.complete", "delivery", "Verify delivery code and mark delivered"),
@@ -284,7 +292,10 @@ LOCKED_ROLE_PAIRS: frozenset[tuple[str, str]] = frozenset(
 def is_locked_rule_violation(role_code: str, perm_code: str, *, allow: bool) -> str | None:
     """Return the violated locked rule name if (role, perm, allow) breaks a safety rule."""
     if allow:
-        if perm_code in ("refund.release", "cod.settlement.approve") and role_code != "finance_manager":
+        if (
+            perm_code in ("refund.release", "cod.settlement.approve")
+            and role_code != "finance_manager"
+        ):
             return f"FINANCE_MANAGER_ONLY ({perm_code})"
         if role_code == "finance_executive" and perm_code in (
             "refund.approve",

@@ -16,6 +16,7 @@ from redis.asyncio import Redis
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth.permissions import invalidate_staff_permissions_cache
 from app.auth.sessions import (
     ActiveSession,
     create_session,
@@ -710,6 +711,7 @@ async def deactivate_staff(
 
     target.active = False
     revoked = await revoke_all_subject_sessions(db, redis, "staff", target.id)
+    await invalidate_staff_permissions_cache(redis, target.id)
     await _emit_audit(
         db,
         actor=actor_staff,

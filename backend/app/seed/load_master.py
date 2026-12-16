@@ -185,7 +185,9 @@ async def load_master_data(
 
     # Remove any stale grants not in ROLE_GRANTS (e.g., customer rows or old scopes)
     existing_rps = (await session.execute(select(RolePermission))).scalars().all()
-    stale_ids = [rp.id for rp in existing_rps if (rp.role_id, rp.permission_id) not in expected_pairs]
+    stale_ids = [
+        rp.id for rp in existing_rps if (rp.role_id, rp.permission_id) not in expected_pairs
+    ]
     if stale_ids:
         await session.execute(delete(RolePermission).where(RolePermission.id.in_(stale_ids)))
 

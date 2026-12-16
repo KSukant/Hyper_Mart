@@ -12,8 +12,11 @@ from app.auth.deps import (
     AuthActor,
     CustomerActor,
     StaffActor,
-    get_current_actor,
-    get_current_staff_pending_ok,
+)
+from app.auth.permissions import (
+    public,
+    require_authenticated_actor,
+    require_staff_pending_ok,
 )
 from app.auth.sessions import (
     CUSTOMER_COOKIE_NAME,
@@ -63,6 +66,7 @@ async def issue_csrf_token(
     request: Request,
     response: Response,
     settings: Settings = Depends(get_settings),
+    _: None = public(),
 ) -> dict[str, Any]:
     """Issue a double-submit CSRF cookie (hm_csrf)."""
     existing = request.cookies.get("hm_csrf")
@@ -77,6 +81,7 @@ async def customer_otp_send(
     db: AsyncSession = Depends(get_session),
     redis: Redis = Depends(get_redis),
     settings: Settings = Depends(get_settings),
+    _: None = public(),
 ) -> dict[str, Any]:
     data = await send_customer_otp(
         db,
@@ -96,6 +101,7 @@ async def customer_otp_verify(
     db: AsyncSession = Depends(get_session),
     redis: Redis = Depends(get_redis),
     settings: Settings = Depends(get_settings),
+    _: None = public(),
 ) -> dict[str, Any]:
     raw_sid, data = await verify_customer_otp(
         db,
@@ -125,6 +131,7 @@ async def logout(
     db: AsyncSession = Depends(get_session),
     redis: Redis = Depends(get_redis),
     settings: Settings = Depends(get_settings),
+    _: None = public(),
 ) -> dict[str, Any]:
     scope = body.scope if body else "all"
     if scope in ("customer", "all"):
@@ -143,7 +150,7 @@ async def logout(
 
 @router.get("/me")
 async def get_me(
-    actor: AuthActor = Depends(get_current_actor),
+    actor: AuthActor = require_authenticated_actor(),
     db: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     if isinstance(actor, CustomerActor):
@@ -190,6 +197,7 @@ async def staff_login(
     db: AsyncSession = Depends(get_session),
     redis: Redis = Depends(get_redis),
     settings: Settings = Depends(get_settings),
+    _: None = public(),
 ) -> dict[str, Any]:
     raw_sid, abs_sec, data = await login_staff(
         db,
@@ -208,7 +216,7 @@ async def staff_login(
 
 @router.post("/staff/totp/setup")
 async def staff_totp_setup(
-    actor: StaffActor = Depends(get_current_staff_pending_ok),
+    actor: StaffActor = require_staff_pending_ok(),
     db: AsyncSession = Depends(get_session),
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
@@ -221,7 +229,7 @@ async def staff_totp_confirm(
     body: StaffTotpConfirmRequest,
     request: Request,
     response: Response,
-    actor: StaffActor = Depends(get_current_staff_pending_ok),
+    actor: StaffActor = require_staff_pending_ok(),
     db: AsyncSession = Depends(get_session),
     redis: Redis = Depends(get_redis),
     settings: Settings = Depends(get_settings),
@@ -246,7 +254,7 @@ async def staff_totp_verify(
     body: StaffTotpVerifyRequest,
     request: Request,
     response: Response,
-    actor: StaffActor = Depends(get_current_staff_pending_ok),
+    actor: StaffActor = require_staff_pending_ok(),
     db: AsyncSession = Depends(get_session),
     redis: Redis = Depends(get_redis),
     settings: Settings = Depends(get_settings),
@@ -269,7 +277,7 @@ async def staff_totp_verify(
 @router.post("/staff/password/change")
 async def staff_password_change(
     body: StaffPasswordChangeRequest,
-    actor: StaffActor = Depends(get_current_staff_pending_ok),
+    actor: StaffActor = require_staff_pending_ok(),
     db: AsyncSession = Depends(get_session),
     redis: Redis = Depends(get_redis),
 ) -> dict[str, Any]:

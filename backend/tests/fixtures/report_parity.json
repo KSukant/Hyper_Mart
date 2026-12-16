@@ -1,0 +1,17 @@
+{
+  "exportedAt": "2026-12-16T10:42:03.355Z",
+  "sampleOrdersCount": 5,
+  "totalOrders": 5,
+  "deliveredCount": 5,
+  "netRevenueRupees": 26255,
+  "netRevenuePaise": 2625500,
+  "ordersByDomain": {
+    "food": 2,
+    "fashion": 2,
+    "beauty": 2,
+    "electronics": 2
+  },
+  "refundsTotalPaise": 500,
+  "codSettledPaise": 138700,
+  "mismatchCount": 0
+}

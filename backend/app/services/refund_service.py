@@ -14,7 +14,7 @@ from app.core.errors import AppError
 from app.core.ids import next_business_code
 from app.core.security import decrypt_secret, encrypt_secret
 from app.integrations.razorpay import RazorpayGateway
-from app.models.governance import AuditLog, Notification
+from app.models.governance import AuditLog, Notification, Setting
 from app.models.orders import Order
 from app.models.payments import Payment
 from app.models.refunds import Refund
@@ -474,6 +474,16 @@ async def release_refund_payout(
             code="INVALID_STATE",
             message=f"Refund must be approved before release (got {ref.status})",
             http_status=409,
+        )
+
+    sep_setting = await db.scalar(
+        select(Setting.value_json).where(Setting.key == "finance.require_different_approver")
+    )
+    if bool(sep_setting) and ref.approved_by == actor.employee_id:
+        raise AppError(
+            code="SAME_APPROVER",
+            message="Approver and releaser must be different staff members",
+            http_status=403,
         )
 
     other_sum = int(

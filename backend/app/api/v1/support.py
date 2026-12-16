@@ -69,6 +69,7 @@ class EscalateCaseRequest(BaseModel):
 class CaseRefundRequest(BaseModel):
     amountPaise: int = Field(..., ge=1)
     reason: str = Field(..., min_length=3, max_length=500)
+    source: str | None = Field(default=None, pattern=r"^(goodwill|complaint)$")
 
 
 class CaseReplacementRequest(BaseModel):
@@ -231,6 +232,7 @@ async def request_refund_route(
         amount_paise=body.amountPaise,
         reason=body.reason,
         actor=actor,
+        source=body.source,
     )
     return ok_response(data)
 

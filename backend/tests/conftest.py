@@ -43,9 +43,7 @@ def _enforce_test_database() -> None:
 
     active = get_settings()
     if _db_name_from_dsn(active.DATABASE_URL) != _REQUIRED_TEST_DB:
-        raise RuntimeError(
-            f"Refusing to run tests: DATABASE_URL must target '{_REQUIRED_TEST_DB}'"
-        )
+        raise RuntimeError(f"Refusing to run tests: DATABASE_URL must target '{_REQUIRED_TEST_DB}'")
     if _db_name_from_dsn(active.migration_database_url) != _REQUIRED_TEST_DB:
         raise RuntimeError(
             f"Refusing to run tests: MIGRATION_DATABASE_URL must target '{_REQUIRED_TEST_DB}'"

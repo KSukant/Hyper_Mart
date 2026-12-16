@@ -413,10 +413,7 @@ async def test_delivery_online_code_lockout_and_security(client: AsyncClient) ->
             hl = await db.scalar(select(HandoverLedger).where(HandoverLedger.order_id == o.id))
             dc = await db.scalar(select(DeliveryCode).where(DeliveryCode.order_id == o.id))
             assert (
-                pod is not None
-                and hl is not None
-                and dc is not None
-                and dc.verified_at is not None
+                pod is not None and hl is not None and dc is not None and dc.verified_at is not None
             )
     finally:
         async with factory() as db:

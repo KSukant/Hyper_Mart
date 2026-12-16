@@ -519,6 +519,7 @@ async def request_refund_from_case(
     amount_paise: int,
     reason: str,
     actor: PermissionActor,
+    source: str | None = None,
 ) -> dict[str, Any]:
     case = await db.scalar(
         select(SupportCase).where(SupportCase.case_code == case_code).with_for_update()
@@ -560,13 +561,14 @@ async def request_refund_from_case(
         .order_by(Payment.created_at.desc())
         .limit(1)
     )
+    refund_source = source or ("complaint" if case.category == "quality_complaint" else "goodwill")
     ref = await create_refund(
         db,
         order=order,
         payment=payment,
         amount_paise=amount_paise,
         reason=f"[{case.case_code}] {reason}",
-        refund_source="shortage",
+        refund_source=refund_source,
         initiated_by=actor.employee_id,
         auto_release=False,
     )

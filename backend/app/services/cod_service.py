@@ -418,8 +418,10 @@ async def get_cod_summary(db: AsyncSession) -> dict[str, Any]:
     staff_map: dict[str, str] = {}
     if partner_ids:
         staff_rows = (
-            await db.execute(select(Staff).where(Staff.employee_id.in_(partner_ids)))
-        ).scalars().all()
+            (await db.execute(select(Staff).where(Staff.employee_id.in_(partner_ids))))
+            .scalars()
+            .all()
+        )
         staff_map = {s.employee_id: mask_name(s.name) for s in staff_rows}
 
     cash_held_by_partner = [

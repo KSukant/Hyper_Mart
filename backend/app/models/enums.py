@@ -94,7 +94,15 @@ REFUND_STATUSES = (
     "failed",
 )
 
-REFUND_SOURCES = ("cancellation", "return", "shortage", "weight_adjustment")
+REFUND_SOURCES = (
+    "cancellation",
+    "return",
+    "shortage",
+    "weight_adjustment",
+    "goodwill",
+    "complaint",
+    "late_payment",
+)
 
 SUPPORT_CASE_STATUSES = ("open", "in_progress", "routed", "resolved", "closed")
 EXCEPTION_STATUSES = ("open", "resolved")

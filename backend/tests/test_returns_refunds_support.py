@@ -14,9 +14,9 @@ from app.integrations.razorpay import compute_checkout_signature, register_mock_
 from app.models.catalogue import Product, Sku
 from app.models.idempotency import IdempotencyKey
 from app.models.identity import Customer, CustomerAddress, Session, Staff
-from app.models.inventory import StockLevel, StockReservation
+from app.models.inventory import StockLevel, StockMovement, StockReservation
 from app.models.locations import DeliverySlot
-from app.models.orders import Order
+from app.models.orders import Order, OrderItem
 from app.models.shopping import CartItem
 
 FIXTURE_PATH = Path(__file__).parent / "fixtures" / "orderflow_parity.json"
@@ -676,6 +676,201 @@ async def test_support_cases_internal_notes_cod_manual_payout_and_parity(
         assert rel.json()["data"]["gatewayRefundId"] == "UTR2612160001"
     finally:
         async with factory() as db:
+            await db.execute(delete(StockReservation))
+            await db.execute(
+                update(StockLevel)
+                .where(StockLevel.sku_id == sku.id)
+                .values(on_hand=orig_on_hand, reserved=0, picked=0, packed=0, damaged=0)
+            )
+            await db.execute(delete(CartItem))
+            await db.execute(delete(IdempotencyKey))
+            await db.execute(delete(Session))
+            await db.commit()
+        await close_connections()
+
+
+async def test_5e_fixups_sources_separation_damaged_and_serial(client: AsyncClient) -> None:
+    """Verify goodwill source in Finance queue, separation setting, damaged stock, serial check."""
+    from app.models.governance import Setting
+
+    factory = get_session_factory()
+    async with factory() as db:
+        sku = await db.scalar(
+            select(Sku)
+            .join(Product, Product.id == Sku.product_id)
+            .where(
+                Sku.active.is_(True),
+                Product.active.is_(True),
+                Product.return_policy_code == "rp-fashion",
+                ~Product.handling.contains(["chilled"]),
+                ~Product.handling.contains(["heavy"]),
+            )
+            .limit(1)
+        )
+        assert sku is not None
+        sku_code = sku.sku_code
+        st0 = await db.scalar(select(StockLevel).where(StockLevel.sku_id == sku.id))
+        orig_on_hand = st0.on_hand if st0 else 50
+
+    try:
+        # 1. Support goodwill refund -> shows source="goodwill" in Finance queue & separation
+        oc, lc = await _deliver_order(client, sku_code=sku_code, payment_method="upi")
+        c1_h = await _cust_login(client, "cu-001")
+        cs = await client.post(
+            "/api/v1/support/cases",
+            headers=c1_h,
+            json={"orderCode": oc, "category": "other", "message": "Late delivery"},
+        )
+        case_code = cs.json()["data"]["caseCode"]
+
+        sup_h = await _staff_login(client, "SUP-102")
+        req_ref = await client.post(
+            f"/api/v1/support/cases/{case_code}/request-refund",
+            headers=sup_h,
+            json={"amountPaise": 2500, "reason": "Goodwill credit"},
+        )
+        assert req_ref.status_code == 200
+        ref_code = req_ref.json()["data"]["refundCode"]
+
+        fm_h = await _staff_login(client, "FIN-201")
+        q = await client.get("/api/v1/refunds?source=goodwill", headers=fm_h)
+        assert q.status_code == 200
+        assert any(
+            i["refundCode"] == ref_code and i["refundSource"] == "goodwill"
+            for i in q.json()["data"]["items"]
+        )
+
+        # Enable separation of duties -> same approver cannot release (403 SAME_APPROVER)
+        async with factory() as db:
+            db.add(
+                Setting(
+                    key="finance.require_different_approver",
+                    value_type="boolean",
+                    value_json=True,
+                )
+            )
+            await db.commit()
+
+        await client.post(
+            f"/api/v1/refunds/{ref_code}/decide", headers=fm_h, json={"decision": "approve"}
+        )
+        same_err = await client.post(f"/api/v1/refunds/{ref_code}/release", headers=fm_h, json={})
+        assert same_err.status_code == 403
+        assert same_err.json()["error"]["code"] == "SAME_APPROVER"
+
+        # Disable separation -> release succeeds
+        async with factory() as db:
+            await db.execute(
+                delete(Setting).where(Setting.key == "finance.require_different_approver")
+            )
+            await db.commit()
+        assert (
+            await client.post(f"/api/v1/refunds/{ref_code}/release", headers=fm_h, json={})
+        ).status_code == 200
+
+        # 2. Return inspection: damaged -> StockLevel.damaged += 1; serial mismatch -> rejected
+        c1_h = await _cust_login(client, "cu-001")
+        ret_dmg = (
+            await client.post(
+                "/api/v1/returns",
+                headers=c1_h,
+                json={"orderCode": oc, "items": [{"lineCode": lc, "qty": 1}], "reason": "Torn"},
+            )
+        ).json()["data"]["returnCode"]
+        sup_h = await _staff_login(client, "SUP-102")
+        await client.post(
+            f"/api/v1/returns/{ret_dmg}/decide", headers=sup_h, json={"decision": "approve"}
+        )
+        ops_h = await _staff_login(client, "OPS-301")
+        await client.post(
+            f"/api/v1/returns/{ret_dmg}/assign-pickup",
+            headers=ops_h,
+            json={"partnerCode": "DL-501"},
+        )
+        p1_h = await _staff_login(client, "DL-501")
+        await client.post(
+            f"/api/v1/returns/{ret_dmg}/pickup", headers=p1_h, json={"outcome": "collected"}
+        )
+        await client.post(f"/api/v1/returns/{ret_dmg}/handover-warehouse", headers=p1_h)
+        qc_h = await _staff_login(client, "WH-431")
+        insp_dmg = await client.post(
+            f"/api/v1/returns/{ret_dmg}/inspect",
+            headers=qc_h,
+            json={"items": [{"lineCode": lc, "condition": "damaged", "tagsIntact": True}]},
+        )
+        assert insp_dmg.status_code == 200
+        assert insp_dmg.json()["data"]["status"] == "inspected_damaged"
+
+        async with factory() as db:
+            st_after = await db.scalar(select(StockLevel).where(StockLevel.sku_id == sku.id))
+            assert st_after is not None and st_after.damaged >= 1
+            mv = await db.scalar(
+                select(StockMovement).where(
+                    StockMovement.reference_code == ret_dmg,
+                    StockMovement.to_state == "damaged",
+                )
+            )
+            assert mv is not None
+
+        # Serial mismatch test on another delivered order
+        oc_s, lc_s = await _deliver_order(client, sku_code=sku_code, payment_method="upi")
+        async with factory() as db:
+            await db.execute(
+                update(OrderItem)
+                .where(OrderItem.line_code == lc_s)
+                .values(serial_tracked=True, serial_numbers=["SN-VALID-001"])
+            )
+            await db.commit()
+        c1_h = await _cust_login(client, "cu-001")
+        ret_s = (
+            await client.post(
+                "/api/v1/returns",
+                headers=c1_h,
+                json={
+                    "orderCode": oc_s,
+                    "items": [{"lineCode": lc_s, "qty": 1, "serialNumber": "SN-VALID-001"}],
+                    "reason": "Defect",
+                },
+            )
+        ).json()["data"]["returnCode"]
+        sup_h = await _staff_login(client, "SUP-102")
+        await client.post(
+            f"/api/v1/returns/{ret_s}/decide", headers=sup_h, json={"decision": "approve"}
+        )
+        ops_h = await _staff_login(client, "OPS-301")
+        await client.post(
+            f"/api/v1/returns/{ret_s}/assign-pickup",
+            headers=ops_h,
+            json={"partnerCode": "DL-501"},
+        )
+        p1_h = await _staff_login(client, "DL-501")
+        await client.post(
+            f"/api/v1/returns/{ret_s}/pickup", headers=p1_h, json={"outcome": "collected"}
+        )
+        await client.post(f"/api/v1/returns/{ret_s}/handover-warehouse", headers=p1_h)
+        qc_h = await _staff_login(client, "WH-431")
+        insp_s = await client.post(
+            f"/api/v1/returns/{ret_s}/inspect",
+            headers=qc_h,
+            json={
+                "items": [
+                    {
+                        "lineCode": lc_s,
+                        "condition": "good",
+                        "tagsIntact": True,
+                        "serialNumber": "SN-WRONG-999",
+                    }
+                ]
+            },
+        )
+        assert insp_s.status_code == 200
+        assert insp_s.json()["data"]["status"] == "rejected"
+        assert insp_s.json()["data"]["refundCode"] is None
+    finally:
+        async with factory() as db:
+            await db.execute(
+                delete(Setting).where(Setting.key == "finance.require_different_approver")
+            )
             await db.execute(delete(StockReservation))
             await db.execute(
                 update(StockLevel)

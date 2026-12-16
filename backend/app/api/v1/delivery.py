@@ -127,8 +127,7 @@ async def bulk_assign_route(
     data = await bulk_assign_delivery_partners(
         db,
         assignments=[
-            {"orderCode": a.orderCode, "partnerCode": a.partnerCode}
-            for a in body.assignments
+            {"orderCode": a.orderCode, "partnerCode": a.partnerCode} for a in body.assignments
         ],
         actor=actor,
     )

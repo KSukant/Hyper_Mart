@@ -90,9 +90,7 @@ async def _build_order_detail(db: AsyncSession, order: Order, *, mask_pii: bool)
     refunds = list(
         (
             await db.execute(
-                select(Refund)
-                .where(Refund.order_id == order.id)
-                .order_by(Refund.created_at.asc())
+                select(Refund).where(Refund.order_id == order.id).order_by(Refund.created_at.asc())
             )
         )
         .scalars()

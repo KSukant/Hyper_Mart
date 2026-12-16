@@ -87,9 +87,7 @@ async def settle_deposit_route(
     actor: Annotated[PermissionActor, require_permission("cod.settlement.approve")],
     db: Annotated[AsyncSession, Depends(get_session)],
 ) -> dict[str, object]:
-    data = await settle_cod_deposit(
-        db, deposit_code=deposit_code, note=body.note, actor=actor
-    )
+    data = await settle_cod_deposit(db, deposit_code=deposit_code, note=body.note, actor=actor)
     return ok_response(data)
 
 

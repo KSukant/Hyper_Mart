@@ -75,15 +75,9 @@ async def _add_audit(
             entity=entity,
             entity_code=entity_code,
             before_state=(
-                json.dumps(before_state)
-                if isinstance(before_state, dict)
-                else before_state
+                json.dumps(before_state) if isinstance(before_state, dict) else before_state
             ),
-            after_state=(
-                json.dumps(after_state)
-                if isinstance(after_state, dict)
-                else after_state
-            ),
+            after_state=(json.dumps(after_state) if isinstance(after_state, dict) else after_state),
             reason=reason,
         )
     )
@@ -195,9 +189,7 @@ async def list_dispatch_queue(
         )
         asg_row = None
         if asg is not None:
-            p_obj = await db.scalar(
-                select(Staff).where(Staff.employee_id == asg.partner_id)
-            )
+            p_obj = await db.scalar(select(Staff).where(Staff.employee_id == asg.partner_id))
             if p_obj is not None:
                 asg_row = {
                     "assignmentCode": asg.assignment_code,
@@ -230,9 +222,7 @@ async def assign_delivery_partner(
     partner_code: str,
     actor: PermissionActor,
 ) -> dict[str, Any]:
-    order = await db.scalar(
-        select(Order).where(Order.order_code == order_code).with_for_update()
-    )
+    order = await db.scalar(select(Order).where(Order.order_code == order_code).with_for_update())
     if order is None:
         raise AppError(code="NOT_FOUND", message="Order not found", http_status=404)
     if order.status not in ("ready_for_dispatch", "assigned_to_partner", "reattempt_scheduled"):
@@ -390,9 +380,7 @@ async def handover_order_packages(
     settings: Settings | None = None,
 ) -> dict[str, Any]:
     cfg = settings or get_settings()
-    order = await db.scalar(
-        select(Order).where(Order.order_code == order_code).with_for_update()
-    )
+    order = await db.scalar(select(Order).where(Order.order_code == order_code).with_for_update())
     if order is None:
         raise AppError(code="NOT_FOUND", message="Order not found", http_status=404)
     if actor.scope == "own_warehouse" and actor.warehouse_code != order.warehouse_code:
@@ -427,11 +415,7 @@ async def handover_order_packages(
         raise AppError(code="NOT_FOUND", message="Assigned partner not found", http_status=404)
 
     expected_pkgs = set(
-        (
-            await db.execute(
-                select(Package.package_code).where(Package.order_id == order.id)
-            )
-        )
+        (await db.execute(select(Package.package_code).where(Package.order_id == order.id)))
         .scalars()
         .all()
     )
@@ -1031,9 +1015,7 @@ async def disposition_failed_delivery(
     partner_code: str | None,
     actor: PermissionActor,
 ) -> dict[str, Any]:
-    order = await db.scalar(
-        select(Order).where(Order.order_code == order_code).with_for_update()
-    )
+    order = await db.scalar(select(Order).where(Order.order_code == order_code).with_for_update())
     if order is None:
         raise AppError(code="NOT_FOUND", message="Order not found", http_status=404)
     if order.status != "delivery_failed":
@@ -1189,9 +1171,7 @@ async def receive_rto_order(
     note: str | None,
     actor: PermissionActor,
 ) -> dict[str, Any]:
-    order = await db.scalar(
-        select(Order).where(Order.order_code == order_code).with_for_update()
-    )
+    order = await db.scalar(select(Order).where(Order.order_code == order_code).with_for_update())
     if order is None:
         raise AppError(code="NOT_FOUND", message="Order not found", http_status=404)
     if actor.scope == "own_warehouse" and actor.warehouse_code != order.warehouse_code:
@@ -1217,9 +1197,7 @@ async def receive_rto_order(
         )
 
     expected_pkgs = set(
-        (
-            await db.execute(select(Package.package_code).where(Package.order_id == order.id))
-        )
+        (await db.execute(select(Package.package_code).where(Package.order_id == order.id)))
         .scalars()
         .all()
     )

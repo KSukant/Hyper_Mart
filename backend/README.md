@@ -42,6 +42,8 @@ npm run backend:seed:verify
 - **Run migrations:** `npm run backend:migrate`
 - **Load & verify master data:** `npm run backend:seed` and `npm run backend:seed:verify`
   *(Note: Sample orders from `seed/sample-orders.json` are loaded after Phase 5 via the samples endpoint, never directly in Phase 2.)*
+- **Seed development staff credentials (`APP_ENV=development` only):** `npm run backend:seed:dev-auth`
+- **Dev OTP inbox (`APP_ENV=development` only):** `GET http://localhost:8000/api/v1/dev/otp-inbox?phone=9876543210`
 - **Run tests:** `npm run backend:test`
 - **Lint, format check & type check:**
   ```powershell

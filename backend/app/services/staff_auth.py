@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hmac
 import io
+import json
 import re
 import secrets
 import time
@@ -118,13 +119,12 @@ async def _emit_audit(
     db.add(
         AuditLog(
             audit_code=audit_code,
-            actor_type="staff",
             actor_id=actor.employee_id,
             actor_role=actor.role_code,
             action=action,
-            entity_type=entity_type,
-            entity_id=entity_id,
-            details_json=details or {},
+            entity=entity_type,
+            entity_code=entity_id,
+            after_state=json.dumps(details) if details else None,
         )
     )
 
@@ -325,12 +325,16 @@ async def login_staff(
     await db.commit()
 
     _, abs_sec = get_staff_timeouts(tier, settings)
-    return raw_sid, abs_sec, {
-        "staff": _staff_profile_dict(staff, tier, totp_verified),
-        "totpRequired": requires_totp,
-        "totpSetupRequired": tier == 1 and not staff.totp_enabled,
-        "mustChangeSecret": staff.must_change_secret,
-    }
+    return (
+        raw_sid,
+        abs_sec,
+        {
+            "staff": _staff_profile_dict(staff, tier, totp_verified),
+            "totpRequired": requires_totp,
+            "totpSetupRequired": tier == 1 and not staff.totp_enabled,
+            "mustChangeSecret": staff.must_change_secret,
+        },
+    )
 
 
 async def setup_staff_totp(

@@ -47,6 +47,9 @@ class Settings(BaseSettings):
     OTP_HMAC_SECRET: str | None = None
     TOTP_ENCRYPTION_KEY: str | None = None
     OTP_DELIVERY_MODE: Literal["dev_inbox", "msg91"] = "dev_inbox"
+    DEV_STAFF_PIN: str = "2468"
+    DEV_STAFF_PASSWORD: str = "DevPassword#2026"
+    DEV_SKIP_TOTP: bool = False
 
     # Session timeouts (seconds)
     CUSTOMER_SESSION_IDLE_SECONDS: int = 30 * 24 * 3600

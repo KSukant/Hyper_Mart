@@ -25,15 +25,21 @@
 
 | Method & Path | Access | Request Body | Response / Notes |
 |---|---|---|---|
-| `POST /api/v1/auth/customer/otp/send` | Public | `{ phone: string }` | `{ sent: true, expiresInSec: 300 }` (triggers MSG91 SMS OTP) |
-| `POST /api/v1/auth/customer/otp/verify` | Public | `{ phone: string, otp: string }` | Sets `hm_cust_sid` HttpOnly cookie; returns `{ customer }` |
-| `POST /api/v1/auth/staff/login` | Public | `{ employeeId: string, credential: string, portal: StaffPortal }` | Tier 1 checks password + issues `totp_required` step if enabled; Tier 2 password; Tier 3 PIN. Sets `hm_staff_sid`. |
-| `POST /api/v1/auth/staff/totp/setup` | Staff (Tier 1/2) | `{}` | Returns `{ otpauthUri, secretMasked }` for `pyotp` enrollment |
-| `POST /api/v1/auth/staff/totp/verify` | Staff (pending TOTP) | `{ code: string }` | Completes Tier 1 login and activates full `hm_staff_sid` |
-| `POST /api/v1/auth/logout` | Customer / Staff | `{ scope: "customer" \| "staff" }` | Revokes session in PostgreSQL + clears cookie |
-| `GET /api/v1/auth/me` | Customer / Staff | — | Returns active customer or staff profile, role, permissions |
-| `GET /api/v1/admin/sessions` | `staff.manage` | `?staffId=...` | Lists active staff/customer sessions |
-| `DELETE /api/v1/admin/sessions/{sessionId}` | `staff.manage` | — | Revokes target session immediately |
+| `GET /api/v1/auth/csrf` | Public | — | Sets non-HttpOnly `hm_csrf` cookie for `X-CSRF-Token` double-submit |
+| `POST /api/v1/auth/customer/otp/send` | Public | `{ phone: string }` | `{ sent: true, expiresInSec: 300, message }` (dev_inbox in dev, MSG91 in staging/prod) |
+| `POST /api/v1/auth/customer/otp/verify` | Public | `{ phone: string, code: string }` | Sets `hm_cust_sid` HttpOnly cookie + `hm_csrf`; returns `{ customer }` |
+| `GET /api/v1/dev/otp-inbox` | Dev only (`APP_ENV=development`) | `?phone=...` | Returns latest encrypted dev OTP for testing (not registered in staging/prod) |
+| `POST /api/v1/auth/staff/login` | Public | `{ employeeId: string, credential: string, portal?: StaffPortal }` | Tier 1 checks password + requires TOTP; Tier 2 password; Tier 3 PIN. Sets `hm_staff_sid` + `hm_csrf`. |
+| `POST /api/v1/auth/staff/totp/setup` | Staff (pending TOTP) | `{}` | Returns `{ otpauthUri, qrSvg, secretMasked }` for `pyotp` enrollment |
+| `POST /api/v1/auth/staff/totp/confirm` | Staff (pending TOTP) | `{ code: string }` | Confirms TOTP enrollment & rotates `hm_staff_sid` (`totpVerified: true`) |
+| `POST /api/v1/auth/staff/totp/verify` | Staff (pending TOTP) | `{ code: string }` | Completes Tier 1 login, rotates `hm_staff_sid`; revokes session after 5 bad attempts |
+| `POST /api/v1/auth/staff/password/change` | Staff (pending/active) | `{ currentCredential, newCredential }` | Enforces tier password/PIN policy, clears `mustChangeSecret`, revokes other sessions |
+| `POST /api/v1/auth/logout` | Customer / Staff | `{ scope?: "customer" \| "staff" \| "all" }` | Revokes session in PostgreSQL + Redis & clears cookie(s) |
+| `GET /api/v1/auth/me` | Customer / Staff | — | Returns active customer or staff profile, role, tier, TOTP state |
+| `GET /api/v1/admin/staff/{employeeId}/sessions` | Super Admin (`staff.manage`) | — | Lists active sessions for target staff (no token hashes) |
+| `POST /api/v1/admin/staff/{employeeId}/sessions/revoke-all` | Super Admin (`staff.manage`) | — | Revokes all active sessions for target staff |
+| `POST /api/v1/admin/staff/{employeeId}/reset-secret` | Super Admin (`staff.manage`) | `{ reason?, newSecret? }` | Sets temporary secret + `mustChangeSecret=true`, revokes sessions, unlocks |
+| `POST /api/v1/admin/staff/{employeeId}/unlock` | Super Admin (`staff.manage`) | `{ reason? }` | Clears lockout counter and `locked_until` |
 
 ---
 

@@ -75,3 +75,9 @@ Deferred post-launch: subscriptions, trade-in, beauty routines, WhatsApp bot, au
 - **Single Checkout Endpoint:** Checkout has one canonical backend endpoint (`POST /api/v1/checkout`); the two frontend paths (`src/lib/api/checkout.ts` and `src/lib/api/orders.ts`) merge at switch-over.
 - **Delivery-Code Security:** Stored hashed (`delivery_codes.code_hash`) for verification, plus an encrypted copy (`code_enc`) revealed only to the order's verified customer.
 - **Order Packing → QC Transition:** Orders transition `packing -> qc_pending` directly (with packages marked `sealed = true`); there is no separate `"packed"` order status in the backend.
+
+## J. Phase 5A Pricing, Rounding & Serviceability Rules (Accepted)
+
+- **Paise Rounding Rule:** All monetary calculations in `backend/app/services/pricing_engine.py` execute in integer paise using `Decimal` with `ROUND_HALF_UP` at the **line / unit-offer level**; cart totals (`itemsTotalPaise`, `taxInclusivePaise`, `totalPaise`) are exact integer sums of line amounts plus configured fees.
+- **GST Split:** Tax-inclusive GST is extracted per line via `round_half_up(lineTotalPaise * gstRatePct / (100 + gstRatePct))`. For intra-state Tamil Nadu orders (`origin_state == dest_state`), `cgstPaise = tax // 2` and `sgstPaise = tax - cgstPaise`; `igstPaise` is populated for inter-state orders. Delivery fees carry no GST unless `deliveryRules.gstOnDeliveryFee` is enabled in settings.
+- **Settings Alignment:** Default fee/threshold settings match `src/mocks/rules.ts` and `src/config/site.ts` (`freeDeliveryThresholdPaise: 49900`, `memberFreeDeliveryThresholdPaise: 19900`, `baseFeeByBandPaise: {A: 3000, B: 4000, C: 6000}`, `codRules.feePaise: 2500`, `maxOrderValuePaise: null`).

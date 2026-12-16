@@ -2,20 +2,34 @@ import fs from "node:fs";
 import path from "node:path";
 import { getPrice } from "../src/lib/pricing";
 import { getCartCharges } from "../src/lib/delivery";
-import { products, productById, pincodes } from "../src/mocks";
+import { products, productById, pincodes, offers } from "../src/mocks";
 import type { CartItem } from "../src/types";
 
 const MASTER_PATH = path.resolve("seed/master-data.json");
 const OUT_PATH = path.resolve("backend/tests/fixtures/pricing_parity.json");
 
-const FIXED_ISO = "2026-12-16T06:00:00Z";
+const FIXED_ISO = "2026-12-15T18:00:00Z";
 const FIXED_NOW_MS = Date.parse(FIXED_ISO);
 const CITY_ID = "cbe";
 
 function main() {
   const master = JSON.parse(fs.readFileSync(MASTER_PATH, "utf-8"));
+  // Align dynamic Date.now() mock offers with the persisted master-data.json offer windows
+  const masterOffersById = new Map<string, { startsAt: string; endsAt: string }>(
+    (master.catalogue.offers as Array<{ id: string; startsAt: string; endsAt: string }>).map(
+      (o) => [o.id, o]
+    )
+  );
+  for (const o of offers) {
+    const m = masterOffersById.get(o.id);
+    if (m) {
+      o.startsAt = m.startsAt;
+      o.endsAt = m.endsAt;
+    }
+  }
   const masterSkus: Array<{
-    id: string;
+    skuCode?: string;
+    id?: string;
     productId: string;
     variantKey: string;
     soldByWeight: boolean;
@@ -23,12 +37,13 @@ function main() {
 
   // 1. All 126 SKUs (regular + member at FIXED_ISO)
   const skuCases = masterSkus.map((s) => {
+    const code = s.skuCode ?? s.id!;
     const prod = productById(s.productId);
     if (!prod) throw new Error(`Missing product ${s.productId}`);
     const reg = getPrice(prod, CITY_ID, false, FIXED_NOW_MS);
     const mem = getPrice(prod, CITY_ID, true, FIXED_NOW_MS);
     return {
-      skuCode: s.id,
+      skuCode: code,
       productCode: s.productId,
       cityCode: CITY_ID,
       regular: {
@@ -54,7 +69,7 @@ function main() {
   const skuFor = (prodId: string) => {
     const found = masterSkus.find((s) => s.productId === prodId);
     if (!found) throw new Error(`No SKU for ${prodId}`);
-    return found.id;
+    return found.skuCode ?? found.id!;
   };
 
   const foodProds = products.filter((p) => p.department === "food");
@@ -69,9 +84,7 @@ function main() {
     (p) => p.attrs.department === "electronics" && Boolean(p.attrs.installation?.fee)
   );
 
-  const serviceablePin =
-    pincodes.find((p) => p.serviceable && p.codEligible) ??
-    pincodes.find((p) => p.serviceable)!;
+  const serviceablePin = pincodes.find((p) => p.serviceable)!;
   const bandBPin = pincodes.find((p) => p.serviceable && p.distanceBand === "B") ?? serviceablePin;
 
   // 2. 22 realistic carts
@@ -239,7 +252,7 @@ function main() {
       variantKey: "default",
       qty: ln.qty,
     }));
-    const charges = getCartCharges(cartItems, area, area.cityId, c.isMember, nowMs, {
+    const charges = getCartCharges(cartItems, area, area.cityId ?? "cbe", c.isMember, nowMs, {
       cod: c.cod,
       giftWrap: c.giftWrap,
       installation: c.installation,
@@ -271,13 +284,27 @@ function main() {
   });
 
   // 3. All 24 pincodes
-  const pincodeCases = pincodes.map((p) => ({
-    pincode: p.pincode,
-    serviceable: p.serviceable,
-    warehouseCode: p.warehouseId,
-    cityCode: p.cityId,
-    codEligible: p.serviceable && p.codEligible,
-  }));
+  const masterPinByCode = new Map<string, { codEligible?: boolean }>(
+    (master.locations.pincodes as Array<{ pincode: string; codEligible?: boolean }>).map((p) => [
+      p.pincode,
+      p,
+    ])
+  );
+  const masterWhByCode = new Map<string, { active?: boolean }>(
+    (master.locations.warehouses as Array<{ id: string; active?: boolean }>).map((w) => [w.id, w])
+  );
+  const pincodeCases = pincodes.map((p) => {
+    const whActive = p.warehouseId ? Boolean(masterWhByCode.get(p.warehouseId)?.active) : false;
+    return {
+      pincode: p.pincode,
+      serviceable: Boolean(p.serviceable && whActive),
+      warehouseCode: p.warehouseId,
+      cityCode: p.cityId,
+      codEligible: Boolean(
+        p.serviceable && whActive && (masterPinByCode.get(p.pincode)?.codEligible ?? p.serviceable)
+      ),
+    };
+  });
 
   fs.mkdirSync(path.dirname(OUT_PATH), { recursive: true });
   fs.writeFileSync(

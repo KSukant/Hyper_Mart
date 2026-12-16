@@ -1,0 +1,275 @@
+from datetime import UTC, datetime, timedelta
+
+from httpx import AsyncClient
+from sqlalchemy import delete, select
+
+from app.auth.sessions import STAFF_COOKIE_NAME, create_session
+from app.core.config import get_settings
+from app.db.session import close_connections, get_redis, get_session_factory
+from app.models.catalogue import Offer, Price, Product, ProductImage, Sku
+from app.models.governance import Setting
+from app.models.identity import Session, Staff
+from app.services.pricing_engine import invalidate_settings_cache
+from app.services.serviceability import check_pincode_serviceability, require_serviceable
+
+
+async def _staff_cookie(employee_id: str) -> tuple[str, Session]:
+    settings = get_settings()
+    factory = get_session_factory()
+    redis = get_redis()
+    async with factory() as db:
+        st = await db.scalar(select(Staff).where(Staff.employee_id == employee_id))
+        assert st is not None
+        raw_sid, sess = await create_session(
+            db,
+            redis,
+            subject_type="staff",
+            subject_id=st.id,
+            role_code=st.role_code,
+            tier=1 if st.role_code == "super_admin" else 2,
+            totp_verified=True,
+            ip_address="127.0.0.1",
+            user_agent="pytest-5a",
+            settings=settings,
+        )
+        await db.commit()
+        row = await db.scalar(select(Session).where(Session.id == sess.id))
+        assert row is not None
+        return raw_sid, row
+
+
+async def test_public_catalogue_filters_search_sort_and_pagination(client: AsyncClient) -> None:
+    res = await client.get(
+        "/api/v1/catalogue/products?department=food&limit=2&cursor=0&sort=price_asc"
+    )
+    assert res.status_code == 200
+    body = res.json()["data"]
+    assert len(body["items"]) == 2
+    assert body["total"] >= 2
+    assert (
+        body["items"][0]["priceInfo"]["finalPricePaise"]
+        <= body["items"][1]["priceInfo"]["finalPricePaise"]
+    )
+
+    # Search by SKU code
+    first_sku = body["items"][0]["defaultSkuCode"]
+    q_res = await client.get(f"/api/v1/catalogue/products?q={first_sku}")
+    assert q_res.status_code == 200
+    assert any(it["defaultSkuCode"] == first_sku for it in q_res.json()["data"]["items"])
+
+    # Detail by slug
+    slug = body["items"][0]["slug"]
+    det = await client.get(f"/api/v1/catalogue/products/{slug}")
+    assert det.status_code == 200
+    assert det.json()["data"]["slug"] == slug
+    assert len(det.json()["data"]["skus"]) >= 1
+
+    # Categories, brands, offers
+    assert (await client.get("/api/v1/catalogue/categories")).status_code == 200
+    assert (await client.get("/api/v1/catalogue/brands")).status_code == 200
+    assert (await client.get("/api/v1/catalogue/offers")).status_code == 200
+
+
+async def test_admin_catalogue_lifecycle_price_approval_and_offer_conflicts(
+    client: AsyncClient,
+) -> None:
+    cat_sid, cat_sess = await _staff_cookie("ADM-002")  # catalogue_manager
+    factory = get_session_factory()
+    redis = get_redis()
+
+    try:
+        async with factory() as db:
+            sample_prod = await db.scalar(
+                select(Product).where(Product.department == "food").limit(1)
+            )
+            assert sample_prod is not None
+
+        await client.get("/api/v1/auth/csrf")
+        csrf = client.cookies["hm_csrf"]
+
+        # Create draft product -> 404 to public
+        create_res = await client.post(
+            "/api/v1/admin/catalogue/products",
+            json={
+                "productCode": "TEST-5A-PROD",
+                "slug": "test-5a-product",
+                "name": "Test 5A Draft Product",
+                "department": "food",
+                "categoryCode": sample_prod.category_code,
+                "brandCode": sample_prod.brand_code,
+                "returnPolicyCode": sample_prod.return_policy_code,
+                "hsnCode": sample_prod.hsn_code,
+                "description": "Test description",
+                "unit": "1 kg",
+                "gstRatePct": 0,
+                "status": "draft",
+                "skus": [
+                    {
+                        "skuCode": "TEST-5A-SKU-1",
+                        "variantKey": "1kg",
+                        "skuName": "Test 5A 1kg",
+                        "barcode": "8909999000015",
+                        "pricePaise": 10000,
+                        "mrpPaise": 12000,
+                        "memberPricePaise": 9500,
+                    }
+                ],
+            },
+            cookies={STAFF_COOKIE_NAME: cat_sid},
+            headers={"X-CSRF-Token": csrf},
+        )
+        assert create_res.status_code == 201
+
+        assert (await client.get("/api/v1/catalogue/products/test-5a-product")).status_code == 404
+
+        # Duplicate barcode rejected with 409
+        dup_sku = await client.post(
+            "/api/v1/admin/catalogue/products/TEST-5A-PROD/skus",
+            json={
+                "skuCode": "TEST-5A-SKU-2",
+                "variantKey": "2kg",
+                "skuName": "Test 5A 2kg",
+                "barcode": "8909999000015",
+                "pricePaise": 18000,
+                "mrpPaise": 20000,
+            },
+            cookies={STAFF_COOKIE_NAME: cat_sid},
+            headers={"X-CSRF-Token": csrf},
+        )
+        assert dup_sku.status_code == 409
+
+        # Activate product -> visible to public
+        act_res = await client.patch(
+            "/api/v1/admin/catalogue/products/TEST-5A-PROD",
+            json={"status": "active", "reason": "Publish product"},
+            cookies={STAFF_COOKIE_NAME: cat_sid},
+            headers={"X-CSRF-Token": csrf},
+        )
+        assert act_res.status_code == 200
+        assert (await client.get("/api/v1/catalogue/products/test-5a-product")).status_code == 200
+
+        # Member price > regular rejected with 422
+        bad_price = await client.put(
+            "/api/v1/admin/catalogue/skus/TEST-5A-SKU-1/price",
+            json={
+                "pricePaise": 10000,
+                "mrpPaise": 12000,
+                "memberPricePaise": 11000,
+                "reason": "invalid member price",
+            },
+            cookies={STAFF_COOKIE_NAME: cat_sid},
+            headers={"X-CSRF-Token": csrf},
+        )
+        assert bad_price.status_code == 422
+
+        # Enable price approval threshold -> >30% change returns 202 approval_required
+        async with factory() as db:
+            db.add(
+                Setting(
+                    key="pricingRules",
+                    value_type="dict",
+                    value_json={
+                        "priceApprovalEnabled": True,
+                        "priceChangeApprovalThresholdPct": 30,
+                    },
+                )
+            )
+            await db.commit()
+        await invalidate_settings_cache(redis)
+
+        big_price = await client.put(
+            "/api/v1/admin/catalogue/skus/TEST-5A-SKU-1/price",
+            json={
+                "pricePaise": 15000,
+                "mrpPaise": 16000,
+                "reason": "50% jump",
+            },
+            cookies={STAFF_COOKIE_NAME: cat_sid},
+            headers={"X-CSRF-Token": csrf},
+        )
+        assert big_price.status_code == 202
+        assert big_price.json()["data"]["status"] == "approval_required"
+
+        # Offer conflict detection
+        now = datetime.now(UTC)
+        o1 = await client.post(
+            "/api/v1/admin/catalogue/offers",
+            json={
+                "offerCode": "OFR-5A-1",
+                "productCode": "TEST-5A-PROD",
+                "cityCodes": ["cbe"],
+                "offerType": "deal",
+                "label": "10% off",
+                "discountPct": 10,
+                "startsAt": (now - timedelta(hours=1)).isoformat(),
+                "endsAt": (now + timedelta(hours=5)).isoformat(),
+            },
+            cookies={STAFF_COOKIE_NAME: cat_sid},
+            headers={"X-CSRF-Token": csrf},
+        )
+        assert o1.status_code == 201
+        o2 = await client.post(
+            "/api/v1/admin/catalogue/offers",
+            json={
+                "offerCode": "OFR-5A-2",
+                "productCode": "TEST-5A-PROD",
+                "cityCodes": ["cbe"],
+                "offerType": "flash",
+                "label": "20% off",
+                "discountPct": 20,
+                "startsAt": (now - timedelta(hours=1)).isoformat(),
+                "endsAt": (now + timedelta(hours=5)).isoformat(),
+            },
+            cookies={STAFF_COOKIE_NAME: cat_sid},
+            headers={"X-CSRF-Token": csrf},
+        )
+        assert o2.status_code == 201
+        conflicts = o2.json()["data"]["conflicts"]
+        assert len(conflicts) == 1
+        assert conflicts[0]["winnerOfferCode"] == "OFR-5A-2"
+    finally:
+        async with factory() as db:
+            await db.execute(delete(Offer).where(Offer.offer_code.in_(["OFR-5A-1", "OFR-5A-2"])))
+            prod = await db.scalar(select(Product).where(Product.product_code == "TEST-5A-PROD"))
+            if prod:
+                skus = (await db.scalars(select(Sku).where(Sku.product_id == prod.id))).all()
+                sku_ids = [s.id for s in skus]
+                if sku_ids:
+                    await db.execute(delete(Price).where(Price.sku_id.in_(sku_ids)))
+                    await db.execute(delete(Sku).where(Sku.id.in_(sku_ids)))
+                await db.execute(delete(ProductImage).where(ProductImage.product_id == prod.id))
+                await db.execute(delete(Product).where(Product.id == prod.id))
+            await db.execute(delete(Setting).where(Setting.key == "pricingRules"))
+            await db.execute(delete(Session).where(Session.id == cat_sess.id))
+            await db.commit()
+        await invalidate_settings_cache(redis)
+        await close_connections()
+
+
+async def test_locations_serviceability_cod_and_slot_cutoff(client: AsyncClient) -> None:
+    res = await client.get("/api/v1/locations/check?pincode=641004")
+    assert res.status_code == 200
+    assert res.json()["data"]["serviceable"] is True
+
+    bad = await client.get("/api/v1/locations/check?pincode=999999")
+    assert bad.status_code == 200
+    assert bad.json()["data"]["serviceable"] is False
+
+    # Slot availability respects IST cutoff (before 14:00 IST vs after 14:00 IST)
+    factory = get_session_factory()
+    async with factory() as db:
+        morning_utc = datetime(2026, 12, 16, 4, 0, tzinfo=UTC)  # 09:30 IST
+        evening_utc = datetime(2026, 12, 16, 10, 0, tzinfo=UTC)  # 15:30 IST (after 14:00 cutoff)
+        m_res = await check_pincode_serviceability(db, None, pincode="641004", at=morning_utc)
+        e_res = await check_pincode_serviceability(db, None, pincode="641004", at=evening_utc)
+        assert any(s["available"] for s in m_res["slotsByDay"][0]["slots"])
+        assert all(not s["available"] for s in e_res["slotsByDay"][0]["slots"])
+
+        import pytest
+
+        from app.core.errors import AppError
+
+        with pytest.raises(AppError) as exc:
+            await require_serviceable(db, "999999")
+        assert exc.value.code == "PINCODE_NOT_SERVICEABLE"
+    await close_connections()

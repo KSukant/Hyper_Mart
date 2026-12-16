@@ -153,7 +153,6 @@ class Sku(Base, UUIDTimestampMixin):
     estimated_weight_grams: Mapped[int | None] = mapped_column(Integer, nullable=True)
     serial_tracked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     attrs_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
-    status: Mapped[str] = mapped_column(String(24), nullable=False, default="active")
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 
 

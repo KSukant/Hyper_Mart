@@ -59,6 +59,9 @@ npm run backend:seed:verify
 
 ## Useful URLs
 - **Swagger / OpenAPI Docs:** http://localhost:8000/docs
+  - Try `GET /api/v1/catalogue/products?department=food&limit=5` (no auth required)
+  - Try `GET /api/v1/locations/check?pincode=641004` (serviceability + IST slots)
+  - Try `POST /api/v1/pricing/quote` with `{ "lines": [{ "skuCode": "HM-PFOOD001-DEF", "qty": 2 }], "pincode": "641004" }` (fetch `GET /api/v1/auth/csrf` first and send `X-CSRF-Token`)
 - **Liveness Health:** http://localhost:8000/api/v1/health
 - **Readiness Health (DB + Redis):** http://localhost:8000/api/v1/health/ready
 - **Vite Proxy Health (with `npm run dev`):** http://localhost:3001/api/v1/health

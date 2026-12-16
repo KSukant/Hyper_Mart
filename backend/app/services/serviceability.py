@@ -1,9 +1,8 @@
 from __future__ import annotations
 
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 from typing import Any
-from zoneinfo import ZoneInfo
 
 from redis.asyncio import Redis
 from sqlalchemy import select
@@ -16,7 +15,7 @@ from app.models.governance import AuditLog
 from app.models.locations import City, DeliverySlot, Pincode, Warehouse
 from app.services.pricing_engine import get_effective_settings
 
-_IST = ZoneInfo("Asia/Kolkata")
+_IST = timezone(timedelta(hours=5, minutes=30))
 _DEFAULT_LEAD_DAYS = {"food": 1, "fashion": 2, "beauty": 2, "electronics": 2}
 
 

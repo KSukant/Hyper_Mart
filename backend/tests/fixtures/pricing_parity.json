@@ -1,10 +1,11 @@
 {
-  "fixedIso": "2026-12-16T06:00:00Z",
+  "fixedIso": "2026-12-15T18:00:00Z",
   "skuCount": 126,
   "cartCount": 22,
   "pincodeCount": 24,
   "skus": [
     {
+      "skuCode": "HM-PFOOD001-DEF",
       "productCode": "p-food-001",
       "cityCode": "cbe",
       "regular": {
@@ -25,6 +26,7 @@
       }
     },
     {
+      "skuCode": "HM-PFOOD002-DEF",
       "productCode": "p-food-002",
       "cityCode": "cbe",
       "regular": {
@@ -45,6 +47,7 @@
       }
     },
     {
+      "skuCode": "HM-PFOOD003-DEF",
       "productCode": "p-food-003",
       "cityCode": "cbe",
       "regular": {
@@ -65,6 +68,7 @@
       }
     },
     {
+      "skuCode": "HM-PFOOD004-DEF",
       "productCode": "p-food-004",
       "cityCode": "cbe",
       "regular": {
@@ -85,6 +89,7 @@
       }
     },
     {
+      "skuCode": "HM-PFOOD005-DEF",
       "productCode": "p-food-005",
       "cityCode": "cbe",
       "regular": {
@@ -105,6 +110,7 @@
       }
     },
     {
+      "skuCode": "HM-PFOOD006-DEF",
       "productCode": "p-food-006",
       "cityCode": "cbe",
       "regular": {
@@ -125,6 +131,7 @@
       }
     },
     {
+      "skuCode": "HM-PFOOD007-DEF",
       "productCode": "p-food-007",
       "cityCode": "cbe",
       "regular": {
@@ -145,6 +152,7 @@
       }
     },
     {
+      "skuCode": "HM-PFOOD008-DEF",
       "productCode": "p-food-008",
       "cityCode": "cbe",
       "regular": {
@@ -165,6 +173,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH001-SBLUE",
       "productCode": "p-fash-001",
       "cityCode": "cbe",
       "regular": {
@@ -185,6 +194,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH001-SBLACK",
       "productCode": "p-fash-001",
       "cityCode": "cbe",
       "regular": {
@@ -205,6 +215,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH001-SIVORY",
       "productCode": "p-fash-001",
       "cityCode": "cbe",
       "regular": {
@@ -225,6 +236,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH001-SPATTERNED",
       "productCode": "p-fash-001",
       "cityCode": "cbe",
       "regular": {
@@ -245,6 +257,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH001-MBLUE",
       "productCode": "p-fash-001",
       "cityCode": "cbe",
       "regular": {
@@ -265,6 +278,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH001-MBLACK",
       "productCode": "p-fash-001",
       "cityCode": "cbe",
       "regular": {
@@ -285,6 +299,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH001-MIVORY",
       "productCode": "p-fash-001",
       "cityCode": "cbe",
       "regular": {
@@ -305,6 +320,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH001-MPATTERNED",
       "productCode": "p-fash-001",
       "cityCode": "cbe",
       "regular": {
@@ -325,6 +341,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH001-LBLUE",
       "productCode": "p-fash-001",
       "cityCode": "cbe",
       "regular": {
@@ -345,6 +362,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH001-LBLACK",
       "productCode": "p-fash-001",
       "cityCode": "cbe",
       "regular": {
@@ -365,6 +383,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH001-LIVORY",
       "productCode": "p-fash-001",
       "cityCode": "cbe",
       "regular": {
@@ -385,6 +404,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH001-LPATTERNED",
       "productCode": "p-fash-001",
       "cityCode": "cbe",
       "regular": {
@@ -405,6 +425,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH001-XLBLUE",
       "productCode": "p-fash-001",
       "cityCode": "cbe",
       "regular": {
@@ -425,6 +446,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH001-XLBLACK",
       "productCode": "p-fash-001",
       "cityCode": "cbe",
       "regular": {
@@ -445,6 +467,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH001-XLIVORY",
       "productCode": "p-fash-001",
       "cityCode": "cbe",
       "regular": {
@@ -465,6 +488,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH001-XLPATTERNED",
       "productCode": "p-fash-001",
       "cityCode": "cbe",
       "regular": {
@@ -485,6 +509,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH001-XXLBLUE",
       "productCode": "p-fash-001",
       "cityCode": "cbe",
       "regular": {
@@ -505,6 +530,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH001-XXLBLACK",
       "productCode": "p-fash-001",
       "cityCode": "cbe",
       "regular": {
@@ -525,6 +551,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH001-XXLIVORY",
       "productCode": "p-fash-001",
       "cityCode": "cbe",
       "regular": {
@@ -545,6 +572,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH001-XXLPATTERNED",
       "productCode": "p-fash-001",
       "cityCode": "cbe",
       "regular": {
@@ -565,6 +593,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH002-FREESIZEPEACOCKBLUE",
       "productCode": "p-fash-002",
       "cityCode": "cbe",
       "regular": {
@@ -585,6 +614,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH002-FREESIZETEMPLERED",
       "productCode": "p-fash-002",
       "cityCode": "cbe",
       "regular": {
@@ -605,6 +635,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH002-FREESIZEMANGOYELLOW",
       "productCode": "p-fash-002",
       "cityCode": "cbe",
       "regular": {
@@ -625,6 +656,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH003-30DARKINDIGO",
       "productCode": "p-fash-003",
       "cityCode": "cbe",
       "regular": {
@@ -645,6 +677,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH003-30MIDBLUE",
       "productCode": "p-fash-003",
       "cityCode": "cbe",
       "regular": {
@@ -665,6 +698,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH003-32DARKINDIGO",
       "productCode": "p-fash-003",
       "cityCode": "cbe",
       "regular": {
@@ -685,6 +719,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH003-32MIDBLUE",
       "productCode": "p-fash-003",
       "cityCode": "cbe",
       "regular": {
@@ -705,6 +740,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH003-34DARKINDIGO",
       "productCode": "p-fash-003",
       "cityCode": "cbe",
       "regular": {
@@ -725,6 +761,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH003-34MIDBLUE",
       "productCode": "p-fash-003",
       "cityCode": "cbe",
       "regular": {
@@ -745,6 +782,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH003-36DARKINDIGO",
       "productCode": "p-fash-003",
       "cityCode": "cbe",
       "regular": {
@@ -765,6 +803,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH003-36MIDBLUE",
       "productCode": "p-fash-003",
       "cityCode": "cbe",
       "regular": {
@@ -785,6 +824,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH003-38DARKINDIGO",
       "productCode": "p-fash-003",
       "cityCode": "cbe",
       "regular": {
@@ -805,6 +845,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH003-38MIDBLUE",
       "productCode": "p-fash-003",
       "cityCode": "cbe",
       "regular": {
@@ -825,6 +866,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH004-38WHITE",
       "productCode": "p-fash-004",
       "cityCode": "cbe",
       "regular": {
@@ -845,6 +887,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH004-38SKYBLUE",
       "productCode": "p-fash-004",
       "cityCode": "cbe",
       "regular": {
@@ -865,6 +908,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH004-40WHITE",
       "productCode": "p-fash-004",
       "cityCode": "cbe",
       "regular": {
@@ -885,6 +929,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH004-40SKYBLUE",
       "productCode": "p-fash-004",
       "cityCode": "cbe",
       "regular": {
@@ -905,6 +950,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH004-42WHITE",
       "productCode": "p-fash-004",
       "cityCode": "cbe",
       "regular": {
@@ -925,6 +971,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH004-42SKYBLUE",
       "productCode": "p-fash-004",
       "cityCode": "cbe",
       "regular": {
@@ -945,6 +992,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH004-44WHITE",
       "productCode": "p-fash-004",
       "cityCode": "cbe",
       "regular": {
@@ -965,6 +1013,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH004-44SKYBLUE",
       "productCode": "p-fash-004",
       "cityCode": "cbe",
       "regular": {
@@ -985,6 +1034,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH005-XSINDIGO",
       "productCode": "p-fash-005",
       "cityCode": "cbe",
       "regular": {
@@ -1005,6 +1055,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH005-XSMUSTARD",
       "productCode": "p-fash-005",
       "cityCode": "cbe",
       "regular": {
@@ -1025,6 +1076,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH005-SINDIGO",
       "productCode": "p-fash-005",
       "cityCode": "cbe",
       "regular": {
@@ -1045,6 +1097,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH005-SMUSTARD",
       "productCode": "p-fash-005",
       "cityCode": "cbe",
       "regular": {
@@ -1065,6 +1118,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH005-MINDIGO",
       "productCode": "p-fash-005",
       "cityCode": "cbe",
       "regular": {
@@ -1085,6 +1139,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH005-MMUSTARD",
       "productCode": "p-fash-005",
       "cityCode": "cbe",
       "regular": {
@@ -1105,6 +1160,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH005-LINDIGO",
       "productCode": "p-fash-005",
       "cityCode": "cbe",
       "regular": {
@@ -1125,6 +1181,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH005-LMUSTARD",
       "productCode": "p-fash-005",
       "cityCode": "cbe",
       "regular": {
@@ -1145,6 +1202,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH005-XLINDIGO",
       "productCode": "p-fash-005",
       "cityCode": "cbe",
       "regular": {
@@ -1165,6 +1223,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH005-XLMUSTARD",
       "productCode": "p-fash-005",
       "cityCode": "cbe",
       "regular": {
@@ -1185,6 +1244,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH005-XXLINDIGO",
       "productCode": "p-fash-005",
       "cityCode": "cbe",
       "regular": {
@@ -1205,6 +1265,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH005-XXLMUSTARD",
       "productCode": "p-fash-005",
       "cityCode": "cbe",
       "regular": {
@@ -1225,6 +1286,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH005-3XLINDIGO",
       "productCode": "p-fash-005",
       "cityCode": "cbe",
       "regular": {
@@ -1245,6 +1307,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH005-3XLMUSTARD",
       "productCode": "p-fash-005",
       "cityCode": "cbe",
       "regular": {
@@ -1265,6 +1328,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH005-4XLINDIGO",
       "productCode": "p-fash-005",
       "cityCode": "cbe",
       "regular": {
@@ -1285,6 +1349,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH005-4XLMUSTARD",
       "productCode": "p-fash-005",
       "cityCode": "cbe",
       "regular": {
@@ -1305,246 +1370,259 @@
       }
     },
     {
+      "skuCode": "HM-PFASH006-UK6BLACK",
       "productCode": "p-fash-006",
       "cityCode": "cbe",
       "regular": {
         "mrpPaise": 499900,
         "pricePaise": 299900,
-        "finalPricePaise": 254900,
-        "memberPricePaise": null,
-        "discountPct": 49,
-        "offerCode": "of-004"
+        "finalPricePaise": 299900,
+        "memberPricePaise": 284900,
+        "discountPct": 40,
+        "offerCode": null
       },
       "member": {
         "mrpPaise": 499900,
         "pricePaise": 299900,
-        "finalPricePaise": 254900,
-        "memberPricePaise": null,
-        "discountPct": 49,
-        "offerCode": "of-004"
+        "finalPricePaise": 284900,
+        "memberPricePaise": 284900,
+        "discountPct": 43,
+        "offerCode": null
       }
     },
     {
+      "skuCode": "HM-PFASH006-UK6GREY",
       "productCode": "p-fash-006",
       "cityCode": "cbe",
       "regular": {
         "mrpPaise": 499900,
         "pricePaise": 299900,
-        "finalPricePaise": 254900,
-        "memberPricePaise": null,
-        "discountPct": 49,
-        "offerCode": "of-004"
+        "finalPricePaise": 299900,
+        "memberPricePaise": 284900,
+        "discountPct": 40,
+        "offerCode": null
       },
       "member": {
         "mrpPaise": 499900,
         "pricePaise": 299900,
-        "finalPricePaise": 254900,
-        "memberPricePaise": null,
-        "discountPct": 49,
-        "offerCode": "of-004"
+        "finalPricePaise": 284900,
+        "memberPricePaise": 284900,
+        "discountPct": 43,
+        "offerCode": null
       }
     },
     {
+      "skuCode": "HM-PFASH006-UK7BLACK",
       "productCode": "p-fash-006",
       "cityCode": "cbe",
       "regular": {
         "mrpPaise": 499900,
         "pricePaise": 299900,
-        "finalPricePaise": 254900,
-        "memberPricePaise": null,
-        "discountPct": 49,
-        "offerCode": "of-004"
+        "finalPricePaise": 299900,
+        "memberPricePaise": 284900,
+        "discountPct": 40,
+        "offerCode": null
       },
       "member": {
         "mrpPaise": 499900,
         "pricePaise": 299900,
-        "finalPricePaise": 254900,
-        "memberPricePaise": null,
-        "discountPct": 49,
-        "offerCode": "of-004"
+        "finalPricePaise": 284900,
+        "memberPricePaise": 284900,
+        "discountPct": 43,
+        "offerCode": null
       }
     },
     {
+      "skuCode": "HM-PFASH006-UK7GREY",
       "productCode": "p-fash-006",
       "cityCode": "cbe",
       "regular": {
         "mrpPaise": 499900,
         "pricePaise": 299900,
-        "finalPricePaise": 254900,
-        "memberPricePaise": null,
-        "discountPct": 49,
-        "offerCode": "of-004"
+        "finalPricePaise": 299900,
+        "memberPricePaise": 284900,
+        "discountPct": 40,
+        "offerCode": null
       },
       "member": {
         "mrpPaise": 499900,
         "pricePaise": 299900,
-        "finalPricePaise": 254900,
-        "memberPricePaise": null,
-        "discountPct": 49,
-        "offerCode": "of-004"
+        "finalPricePaise": 284900,
+        "memberPricePaise": 284900,
+        "discountPct": 43,
+        "offerCode": null
       }
     },
     {
+      "skuCode": "HM-PFASH006-UK8BLACK",
       "productCode": "p-fash-006",
       "cityCode": "cbe",
       "regular": {
         "mrpPaise": 499900,
         "pricePaise": 299900,
-        "finalPricePaise": 254900,
-        "memberPricePaise": null,
-        "discountPct": 49,
-        "offerCode": "of-004"
+        "finalPricePaise": 299900,
+        "memberPricePaise": 284900,
+        "discountPct": 40,
+        "offerCode": null
       },
       "member": {
         "mrpPaise": 499900,
         "pricePaise": 299900,
-        "finalPricePaise": 254900,
-        "memberPricePaise": null,
-        "discountPct": 49,
-        "offerCode": "of-004"
+        "finalPricePaise": 284900,
+        "memberPricePaise": 284900,
+        "discountPct": 43,
+        "offerCode": null
       }
     },
     {
+      "skuCode": "HM-PFASH006-UK8GREY",
       "productCode": "p-fash-006",
       "cityCode": "cbe",
       "regular": {
         "mrpPaise": 499900,
         "pricePaise": 299900,
-        "finalPricePaise": 254900,
-        "memberPricePaise": null,
-        "discountPct": 49,
-        "offerCode": "of-004"
+        "finalPricePaise": 299900,
+        "memberPricePaise": 284900,
+        "discountPct": 40,
+        "offerCode": null
       },
       "member": {
         "mrpPaise": 499900,
         "pricePaise": 299900,
-        "finalPricePaise": 254900,
-        "memberPricePaise": null,
-        "discountPct": 49,
-        "offerCode": "of-004"
+        "finalPricePaise": 284900,
+        "memberPricePaise": 284900,
+        "discountPct": 43,
+        "offerCode": null
       }
     },
     {
+      "skuCode": "HM-PFASH006-UK9BLACK",
       "productCode": "p-fash-006",
       "cityCode": "cbe",
       "regular": {
         "mrpPaise": 499900,
         "pricePaise": 299900,
-        "finalPricePaise": 254900,
-        "memberPricePaise": null,
-        "discountPct": 49,
-        "offerCode": "of-004"
+        "finalPricePaise": 299900,
+        "memberPricePaise": 284900,
+        "discountPct": 40,
+        "offerCode": null
       },
       "member": {
         "mrpPaise": 499900,
         "pricePaise": 299900,
-        "finalPricePaise": 254900,
-        "memberPricePaise": null,
-        "discountPct": 49,
-        "offerCode": "of-004"
+        "finalPricePaise": 284900,
+        "memberPricePaise": 284900,
+        "discountPct": 43,
+        "offerCode": null
       }
     },
     {
+      "skuCode": "HM-PFASH006-UK9GREY",
       "productCode": "p-fash-006",
       "cityCode": "cbe",
       "regular": {
         "mrpPaise": 499900,
         "pricePaise": 299900,
-        "finalPricePaise": 254900,
-        "memberPricePaise": null,
-        "discountPct": 49,
-        "offerCode": "of-004"
+        "finalPricePaise": 299900,
+        "memberPricePaise": 284900,
+        "discountPct": 40,
+        "offerCode": null
       },
       "member": {
         "mrpPaise": 499900,
         "pricePaise": 299900,
-        "finalPricePaise": 254900,
-        "memberPricePaise": null,
-        "discountPct": 49,
-        "offerCode": "of-004"
+        "finalPricePaise": 284900,
+        "memberPricePaise": 284900,
+        "discountPct": 43,
+        "offerCode": null
       }
     },
     {
+      "skuCode": "HM-PFASH006-UK10BLACK",
       "productCode": "p-fash-006",
       "cityCode": "cbe",
       "regular": {
         "mrpPaise": 499900,
         "pricePaise": 299900,
-        "finalPricePaise": 254900,
-        "memberPricePaise": null,
-        "discountPct": 49,
-        "offerCode": "of-004"
+        "finalPricePaise": 299900,
+        "memberPricePaise": 284900,
+        "discountPct": 40,
+        "offerCode": null
       },
       "member": {
         "mrpPaise": 499900,
         "pricePaise": 299900,
-        "finalPricePaise": 254900,
-        "memberPricePaise": null,
-        "discountPct": 49,
-        "offerCode": "of-004"
+        "finalPricePaise": 284900,
+        "memberPricePaise": 284900,
+        "discountPct": 43,
+        "offerCode": null
       }
     },
     {
+      "skuCode": "HM-PFASH006-UK10GREY",
       "productCode": "p-fash-006",
       "cityCode": "cbe",
       "regular": {
         "mrpPaise": 499900,
         "pricePaise": 299900,
-        "finalPricePaise": 254900,
-        "memberPricePaise": null,
-        "discountPct": 49,
-        "offerCode": "of-004"
+        "finalPricePaise": 299900,
+        "memberPricePaise": 284900,
+        "discountPct": 40,
+        "offerCode": null
       },
       "member": {
         "mrpPaise": 499900,
         "pricePaise": 299900,
-        "finalPricePaise": 254900,
-        "memberPricePaise": null,
-        "discountPct": 49,
-        "offerCode": "of-004"
+        "finalPricePaise": 284900,
+        "memberPricePaise": 284900,
+        "discountPct": 43,
+        "offerCode": null
       }
     },
     {
+      "skuCode": "HM-PFASH006-UK11BLACK",
       "productCode": "p-fash-006",
       "cityCode": "cbe",
       "regular": {
         "mrpPaise": 499900,
         "pricePaise": 299900,
-        "finalPricePaise": 254900,
-        "memberPricePaise": null,
-        "discountPct": 49,
-        "offerCode": "of-004"
+        "finalPricePaise": 299900,
+        "memberPricePaise": 284900,
+        "discountPct": 40,
+        "offerCode": null
       },
       "member": {
         "mrpPaise": 499900,
         "pricePaise": 299900,
-        "finalPricePaise": 254900,
-        "memberPricePaise": null,
-        "discountPct": 49,
-        "offerCode": "of-004"
+        "finalPricePaise": 284900,
+        "memberPricePaise": 284900,
+        "discountPct": 43,
+        "offerCode": null
       }
     },
     {
+      "skuCode": "HM-PFASH006-UK11GREY",
       "productCode": "p-fash-006",
       "cityCode": "cbe",
       "regular": {
         "mrpPaise": 499900,
         "pricePaise": 299900,
-        "finalPricePaise": 254900,
-        "memberPricePaise": null,
-        "discountPct": 49,
-        "offerCode": "of-004"
+        "finalPricePaise": 299900,
+        "memberPricePaise": 284900,
+        "discountPct": 40,
+        "offerCode": null
       },
       "member": {
         "mrpPaise": 499900,
         "pricePaise": 299900,
-        "finalPricePaise": 254900,
-        "memberPricePaise": null,
-        "discountPct": 49,
-        "offerCode": "of-004"
+        "finalPricePaise": 284900,
+        "memberPricePaise": 284900,
+        "discountPct": 43,
+        "offerCode": null
       }
     },
     {
+      "skuCode": "HM-PFASH007-23YSUNNYYELLOW",
       "productCode": "p-fash-007",
       "cityCode": "cbe",
       "regular": {
@@ -1565,6 +1643,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH007-23YSKYBLUE",
       "productCode": "p-fash-007",
       "cityCode": "cbe",
       "regular": {
@@ -1585,6 +1664,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH007-45YSUNNYYELLOW",
       "productCode": "p-fash-007",
       "cityCode": "cbe",
       "regular": {
@@ -1605,6 +1685,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH007-45YSKYBLUE",
       "productCode": "p-fash-007",
       "cityCode": "cbe",
       "regular": {
@@ -1625,6 +1706,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH007-67YSUNNYYELLOW",
       "productCode": "p-fash-007",
       "cityCode": "cbe",
       "regular": {
@@ -1645,6 +1727,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH007-67YSKYBLUE",
       "productCode": "p-fash-007",
       "cityCode": "cbe",
       "regular": {
@@ -1665,6 +1748,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH007-89YSUNNYYELLOW",
       "productCode": "p-fash-007",
       "cityCode": "cbe",
       "regular": {
@@ -1685,6 +1769,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH007-89YSKYBLUE",
       "productCode": "p-fash-007",
       "cityCode": "cbe",
       "regular": {
@@ -1705,6 +1790,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH007-1012YSUNNYYELLOW",
       "productCode": "p-fash-007",
       "cityCode": "cbe",
       "regular": {
@@ -1725,6 +1811,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH007-1012YSKYBLUE",
       "productCode": "p-fash-007",
       "cityCode": "cbe",
       "regular": {
@@ -1745,6 +1832,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH008-MOLIVE",
       "productCode": "p-fash-008",
       "cityCode": "cbe",
       "regular": {
@@ -1765,6 +1853,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH008-MBLACK",
       "productCode": "p-fash-008",
       "cityCode": "cbe",
       "regular": {
@@ -1785,6 +1874,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH008-LOLIVE",
       "productCode": "p-fash-008",
       "cityCode": "cbe",
       "regular": {
@@ -1805,6 +1895,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH008-LBLACK",
       "productCode": "p-fash-008",
       "cityCode": "cbe",
       "regular": {
@@ -1825,6 +1916,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH008-XLOLIVE",
       "productCode": "p-fash-008",
       "cityCode": "cbe",
       "regular": {
@@ -1845,6 +1937,7 @@
       }
     },
     {
+      "skuCode": "HM-PFASH008-XLBLACK",
       "productCode": "p-fash-008",
       "cityCode": "cbe",
       "regular": {
@@ -1865,6 +1958,7 @@
       }
     },
     {
+      "skuCode": "HM-PBEAU001-SHADEROSE04",
       "productCode": "p-beau-001",
       "cityCode": "cbe",
       "regular": {
@@ -1885,6 +1979,7 @@
       }
     },
     {
+      "skuCode": "HM-PBEAU001-SHADENUDE01",
       "productCode": "p-beau-001",
       "cityCode": "cbe",
       "regular": {
@@ -1905,6 +2000,7 @@
       }
     },
     {
+      "skuCode": "HM-PBEAU001-SHADEPEACH02",
       "productCode": "p-beau-001",
       "cityCode": "cbe",
       "regular": {
@@ -1925,6 +2021,7 @@
       }
     },
     {
+      "skuCode": "HM-PBEAU001-SHADEMAUVE03",
       "productCode": "p-beau-001",
       "cityCode": "cbe",
       "regular": {
@@ -1945,6 +2042,7 @@
       }
     },
     {
+      "skuCode": "HM-PBEAU001-SHADEBERRY05",
       "productCode": "p-beau-001",
       "cityCode": "cbe",
       "regular": {
@@ -1965,6 +2063,7 @@
       }
     },
     {
+      "skuCode": "HM-PBEAU001-SHADECORAL06",
       "productCode": "p-beau-001",
       "cityCode": "cbe",
       "regular": {
@@ -1985,6 +2084,7 @@
       }
     },
     {
+      "skuCode": "HM-PBEAU001-SHADEBRICK07",
       "productCode": "p-beau-001",
       "cityCode": "cbe",
       "regular": {
@@ -2005,6 +2105,7 @@
       }
     },
     {
+      "skuCode": "HM-PBEAU001-SHADEPLUM08",
       "productCode": "p-beau-001",
       "cityCode": "cbe",
       "regular": {
@@ -2025,6 +2126,7 @@
       }
     },
     {
+      "skuCode": "HM-PBEAU001-SHADEBROWN09",
       "productCode": "p-beau-001",
       "cityCode": "cbe",
       "regular": {
@@ -2045,6 +2147,7 @@
       }
     },
     {
+      "skuCode": "HM-PBEAU001-SHADERED10",
       "productCode": "p-beau-001",
       "cityCode": "cbe",
       "regular": {
@@ -2065,6 +2168,7 @@
       }
     },
     {
+      "skuCode": "HM-PBEAU002-SHADE120",
       "productCode": "p-beau-002",
       "cityCode": "cbe",
       "regular": {
@@ -2085,6 +2189,7 @@
       }
     },
     {
+      "skuCode": "HM-PBEAU002-SHADE112",
       "productCode": "p-beau-002",
       "cityCode": "cbe",
       "regular": {
@@ -2105,6 +2210,7 @@
       }
     },
     {
+      "skuCode": "HM-PBEAU002-SHADE220",
       "productCode": "p-beau-002",
       "cityCode": "cbe",
       "regular": {
@@ -2125,6 +2231,7 @@
       }
     },
     {
+      "skuCode": "HM-PBEAU002-SHADE130",
       "productCode": "p-beau-002",
       "cityCode": "cbe",
       "regular": {
@@ -2145,6 +2252,7 @@
       }
     },
     {
+      "skuCode": "HM-PBEAU002-SHADE310",
       "productCode": "p-beau-002",
       "cityCode": "cbe",
       "regular": {
@@ -2165,6 +2273,7 @@
       }
     },
     {
+      "skuCode": "HM-PBEAU002-SHADE330",
       "productCode": "p-beau-002",
       "cityCode": "cbe",
       "regular": {
@@ -2185,6 +2294,7 @@
       }
     },
     {
+      "skuCode": "HM-PBEAU002-SHADE350",
       "productCode": "p-beau-002",
       "cityCode": "cbe",
       "regular": {
@@ -2205,6 +2315,7 @@
       }
     },
     {
+      "skuCode": "HM-PBEAU002-SHADE355",
       "productCode": "p-beau-002",
       "cityCode": "cbe",
       "regular": {
@@ -2225,6 +2336,7 @@
       }
     },
     {
+      "skuCode": "HM-PBEAU003-DEF",
       "productCode": "p-beau-003",
       "cityCode": "cbe",
       "regular": {
@@ -2245,6 +2357,7 @@
       }
     },
     {
+      "skuCode": "HM-PBEAU009-DEF",
       "productCode": "p-beau-009",
       "cityCode": "cbe",
       "regular": {
@@ -2265,6 +2378,7 @@
       }
     },
     {
+      "skuCode": "HM-PBEAU004-DEF",
       "productCode": "p-beau-004",
       "cityCode": "cbe",
       "regular": {
@@ -2285,6 +2399,7 @@
       }
     },
     {
+      "skuCode": "HM-PBEAU005-DEF",
       "productCode": "p-beau-005",
       "cityCode": "cbe",
       "regular": {
@@ -2305,6 +2420,7 @@
       }
     },
     {
+      "skuCode": "HM-PBEAU006-DEF",
       "productCode": "p-beau-006",
       "cityCode": "cbe",
       "regular": {
@@ -2325,6 +2441,7 @@
       }
     },
     {
+      "skuCode": "HM-PBEAU007-DEF",
       "productCode": "p-beau-007",
       "cityCode": "cbe",
       "regular": {
@@ -2345,6 +2462,7 @@
       }
     },
     {
+      "skuCode": "HM-PBEAU008-DEF",
       "productCode": "p-beau-008",
       "cityCode": "cbe",
       "regular": {
@@ -2365,6 +2483,7 @@
       }
     },
     {
+      "skuCode": "HM-PELEC001-DEF",
       "productCode": "p-elec-001",
       "cityCode": "cbe",
       "regular": {
@@ -2385,6 +2504,7 @@
       }
     },
     {
+      "skuCode": "HM-PELEC002-DEF",
       "productCode": "p-elec-002",
       "cityCode": "cbe",
       "regular": {
@@ -2405,6 +2525,7 @@
       }
     },
     {
+      "skuCode": "HM-PELEC003-DEF",
       "productCode": "p-elec-003",
       "cityCode": "cbe",
       "regular": {
@@ -2425,6 +2546,7 @@
       }
     },
     {
+      "skuCode": "HM-PELEC004-DEF",
       "productCode": "p-elec-004",
       "cityCode": "cbe",
       "regular": {
@@ -2445,6 +2567,7 @@
       }
     },
     {
+      "skuCode": "HM-PELEC005-DEF",
       "productCode": "p-elec-005",
       "cityCode": "cbe",
       "regular": {
@@ -2465,6 +2588,7 @@
       }
     },
     {
+      "skuCode": "HM-PELEC006-DEF",
       "productCode": "p-elec-006",
       "cityCode": "cbe",
       "regular": {
@@ -2485,6 +2609,7 @@
       }
     },
     {
+      "skuCode": "HM-PELEC007-DEF",
       "productCode": "p-elec-007",
       "cityCode": "cbe",
       "regular": {
@@ -2505,6 +2630,7 @@
       }
     },
     {
+      "skuCode": "HM-PELEC008-DEF",
       "productCode": "p-elec-008",
       "cityCode": "cbe",
       "regular": {
@@ -2533,9 +2659,10 @@
       "cod": false,
       "giftWrap": false,
       "installation": false,
-      "atIso": "2026-12-16T06:00:00Z",
+      "atIso": "2026-12-15T18:00:00Z",
       "lines": [
         {
+          "skuCode": "HM-PFOOD001-DEF",
           "qty": 2
         }
       ],
@@ -2561,9 +2688,10 @@
       "cod": false,
       "giftWrap": true,
       "installation": false,
-      "atIso": "2026-12-16T06:00:00Z",
+      "atIso": "2026-12-15T18:00:00Z",
       "lines": [
         {
+          "skuCode": "HM-PFOOD002-DEF",
           "qty": 3
         }
       ],
@@ -2589,9 +2717,10 @@
       "cod": true,
       "giftWrap": false,
       "installation": false,
-      "atIso": "2026-12-16T06:00:00Z",
+      "atIso": "2026-12-15T18:00:00Z",
       "lines": [
         {
+          "skuCode": "HM-PFOOD003-DEF",
           "qty": 1
         }
       ],
@@ -2617,9 +2746,10 @@
       "cod": false,
       "giftWrap": true,
       "installation": false,
-      "atIso": "2026-12-16T06:00:00Z",
+      "atIso": "2026-12-15T18:00:00Z",
       "lines": [
         {
+          "skuCode": "HM-PFASH001-SBLUE",
           "qty": 1
         }
       ],
@@ -2645,12 +2775,14 @@
       "cod": false,
       "giftWrap": false,
       "installation": false,
-      "atIso": "2026-12-16T06:00:00Z",
+      "atIso": "2026-12-15T18:00:00Z",
       "lines": [
         {
+          "skuCode": "HM-PFASH001-SBLUE",
           "qty": 2
         },
         {
+          "skuCode": "HM-PFASH002-FREESIZEPEACOCKBLUE",
           "qty": 1
         }
       ],
@@ -2676,12 +2808,14 @@
       "cod": false,
       "giftWrap": false,
       "installation": false,
-      "atIso": "2026-12-16T06:00:00Z",
+      "atIso": "2026-12-15T18:00:00Z",
       "lines": [
         {
+          "skuCode": "HM-PBEAU001-SHADEROSE04",
           "qty": 1
         },
         {
+          "skuCode": "HM-PBEAU002-SHADE120",
           "qty": 2
         }
       ],
@@ -2707,9 +2841,10 @@
       "cod": false,
       "giftWrap": false,
       "installation": true,
-      "atIso": "2026-12-16T06:00:00Z",
+      "atIso": "2026-12-15T18:00:00Z",
       "lines": [
         {
+          "skuCode": "HM-PELEC001-DEF",
           "qty": 1
         }
       ],
@@ -2735,18 +2870,22 @@
       "cod": false,
       "giftWrap": true,
       "installation": false,
-      "atIso": "2026-12-16T06:00:00Z",
+      "atIso": "2026-12-15T18:00:00Z",
       "lines": [
         {
+          "skuCode": "HM-PFOOD001-DEF",
           "qty": 2
         },
         {
+          "skuCode": "HM-PFASH001-SBLUE",
           "qty": 1
         },
         {
+          "skuCode": "HM-PBEAU001-SHADEROSE04",
           "qty": 1
         },
         {
+          "skuCode": "HM-PELEC001-DEF",
           "qty": 1
         }
       ],
@@ -2775,9 +2914,11 @@
       "atIso": "2030-01-01T00:00:00Z",
       "lines": [
         {
+          "skuCode": "HM-PFOOD001-DEF",
           "qty": 1
         },
         {
+          "skuCode": "HM-PELEC001-DEF",
           "qty": 1
         }
       ],
@@ -2803,9 +2944,10 @@
       "cod": false,
       "giftWrap": false,
       "installation": false,
-      "atIso": "2026-12-16T06:00:00Z",
+      "atIso": "2026-12-15T18:00:00Z",
       "lines": [
         {
+          "skuCode": "HM-PFOOD003-DEF",
           "qty": 2
         }
       ],
@@ -2831,9 +2973,10 @@
       "cod": false,
       "giftWrap": false,
       "installation": false,
-      "atIso": "2026-12-16T06:00:00Z",
+      "atIso": "2026-12-15T18:00:00Z",
       "lines": [
         {
+          "skuCode": "HM-PFOOD005-DEF",
           "qty": 1
         }
       ],
@@ -2859,9 +3002,10 @@
       "cod": true,
       "giftWrap": true,
       "installation": false,
-      "atIso": "2026-12-16T06:00:00Z",
+      "atIso": "2026-12-15T18:00:00Z",
       "lines": [
         {
+          "skuCode": "HM-PFOOD001-DEF",
           "qty": 1
         }
       ],
@@ -2887,9 +3031,10 @@
       "cod": false,
       "giftWrap": false,
       "installation": false,
-      "atIso": "2026-12-16T06:00:00Z",
+      "atIso": "2026-12-15T18:00:00Z",
       "lines": [
         {
+          "skuCode": "HM-PFOOD002-DEF",
           "qty": 2
         }
       ],
@@ -2915,9 +3060,10 @@
       "cod": false,
       "giftWrap": false,
       "installation": false,
-      "atIso": "2026-12-16T06:00:00Z",
+      "atIso": "2026-12-15T18:00:00Z",
       "lines": [
         {
+          "skuCode": "HM-PFOOD003-DEF",
           "qty": 3
         }
       ],
@@ -2943,9 +3089,10 @@
       "cod": false,
       "giftWrap": false,
       "installation": false,
-      "atIso": "2026-12-16T06:00:00Z",
+      "atIso": "2026-12-15T18:00:00Z",
       "lines": [
         {
+          "skuCode": "HM-PFOOD004-DEF",
           "qty": 1
         }
       ],
@@ -2971,9 +3118,10 @@
       "cod": true,
       "giftWrap": false,
       "installation": false,
-      "atIso": "2026-12-16T06:00:00Z",
+      "atIso": "2026-12-15T18:00:00Z",
       "lines": [
         {
+          "skuCode": "HM-PFOOD005-DEF",
           "qty": 2
         }
       ],
@@ -2999,9 +3147,10 @@
       "cod": false,
       "giftWrap": true,
       "installation": false,
-      "atIso": "2026-12-16T06:00:00Z",
+      "atIso": "2026-12-15T18:00:00Z",
       "lines": [
         {
+          "skuCode": "HM-PFOOD006-DEF",
           "qty": 3
         }
       ],
@@ -3027,9 +3176,10 @@
       "cod": false,
       "giftWrap": false,
       "installation": false,
-      "atIso": "2026-12-16T06:00:00Z",
+      "atIso": "2026-12-15T18:00:00Z",
       "lines": [
         {
+          "skuCode": "HM-PFOOD007-DEF",
           "qty": 1
         }
       ],
@@ -3055,9 +3205,10 @@
       "cod": false,
       "giftWrap": false,
       "installation": false,
-      "atIso": "2026-12-16T06:00:00Z",
+      "atIso": "2026-12-15T18:00:00Z",
       "lines": [
         {
+          "skuCode": "HM-PFOOD008-DEF",
           "qty": 2
         }
       ],
@@ -3083,9 +3234,10 @@
       "cod": true,
       "giftWrap": false,
       "installation": false,
-      "atIso": "2026-12-16T06:00:00Z",
+      "atIso": "2026-12-15T18:00:00Z",
       "lines": [
         {
+          "skuCode": "HM-PFASH001-SBLUE",
           "qty": 3
         }
       ],
@@ -3111,9 +3263,10 @@
       "cod": false,
       "giftWrap": false,
       "installation": false,
-      "atIso": "2026-12-16T06:00:00Z",
+      "atIso": "2026-12-15T18:00:00Z",
       "lines": [
         {
+          "skuCode": "HM-PFASH002-FREESIZEPEACOCKBLUE",
           "qty": 1
         }
       ],
@@ -3139,9 +3292,10 @@
       "cod": false,
       "giftWrap": true,
       "installation": false,
-      "atIso": "2026-12-16T06:00:00Z",
+      "atIso": "2026-12-15T18:00:00Z",
       "lines": [
         {
+          "skuCode": "HM-PFASH003-30DARKINDIGO",
           "qty": 2
         }
       ],
@@ -3166,127 +3320,148 @@
       "pincode": "641001",
       "serviceable": true,
       "warehouseCode": "wh-cbe-01",
-      "cityCode": "cbe"
+      "cityCode": "cbe",
+      "codEligible": true
     },
     {
       "pincode": "641002",
       "serviceable": true,
       "warehouseCode": "wh-cbe-01",
-      "cityCode": "cbe"
+      "cityCode": "cbe",
+      "codEligible": true
     },
     {
       "pincode": "641004",
       "serviceable": true,
       "warehouseCode": "wh-cbe-01",
-      "cityCode": "cbe"
+      "cityCode": "cbe",
+      "codEligible": true
     },
     {
       "pincode": "641012",
       "serviceable": true,
       "warehouseCode": "wh-cbe-01",
-      "cityCode": "cbe"
+      "cityCode": "cbe",
+      "codEligible": true
     },
     {
       "pincode": "641035",
       "serviceable": true,
       "warehouseCode": "wh-cbe-01",
-      "cityCode": "cbe"
+      "cityCode": "cbe",
+      "codEligible": true
     },
     {
       "pincode": "641062",
       "serviceable": true,
       "warehouseCode": "wh-cbe-01",
-      "cityCode": "cbe"
+      "cityCode": "cbe",
+      "codEligible": true
     },
     {
       "pincode": "600017",
-      "serviceable": true,
+      "serviceable": false,
       "warehouseCode": "wh-che-01",
-      "cityCode": "che"
+      "cityCode": "che",
+      "codEligible": false
     },
     {
       "pincode": "600020",
-      "serviceable": true,
+      "serviceable": false,
       "warehouseCode": "wh-che-01",
-      "cityCode": "che"
+      "cityCode": "che",
+      "codEligible": false
     },
     {
       "pincode": "600040",
-      "serviceable": true,
+      "serviceable": false,
       "warehouseCode": "wh-che-01",
-      "cityCode": "che"
+      "cityCode": "che",
+      "codEligible": false
     },
     {
       "pincode": "600096",
-      "serviceable": true,
+      "serviceable": false,
       "warehouseCode": "wh-che-01",
-      "cityCode": "che"
+      "cityCode": "che",
+      "codEligible": false
     },
     {
       "pincode": "600119",
-      "serviceable": true,
+      "serviceable": false,
       "warehouseCode": "wh-che-01",
-      "cityCode": "che"
+      "cityCode": "che",
+      "codEligible": false
     },
     {
       "pincode": "560001",
-      "serviceable": true,
+      "serviceable": false,
       "warehouseCode": "wh-blr-01",
-      "cityCode": "blr"
+      "cityCode": "blr",
+      "codEligible": false
     },
     {
       "pincode": "560034",
-      "serviceable": true,
+      "serviceable": false,
       "warehouseCode": "wh-blr-01",
-      "cityCode": "blr"
+      "cityCode": "blr",
+      "codEligible": false
     },
     {
       "pincode": "560038",
-      "serviceable": true,
+      "serviceable": false,
       "warehouseCode": "wh-blr-01",
-      "cityCode": "blr"
+      "cityCode": "blr",
+      "codEligible": false
     },
     {
       "pincode": "560102",
-      "serviceable": true,
+      "serviceable": false,
       "warehouseCode": "wh-blr-01",
-      "cityCode": "blr"
+      "cityCode": "blr",
+      "codEligible": false
     },
     {
       "pincode": "560103",
-      "serviceable": true,
+      "serviceable": false,
       "warehouseCode": "wh-blr-01",
-      "cityCode": "blr"
+      "cityCode": "blr",
+      "codEligible": false
     },
     {
       "pincode": "682016",
-      "serviceable": true,
+      "serviceable": false,
       "warehouseCode": "wh-kochi-01",
-      "cityCode": "kochi"
+      "cityCode": "kochi",
+      "codEligible": false
     },
     {
       "pincode": "682020",
-      "serviceable": true,
+      "serviceable": false,
       "warehouseCode": "wh-kochi-01",
-      "cityCode": "kochi"
+      "cityCode": "kochi",
+      "codEligible": false
     },
     {
       "pincode": "682024",
-      "serviceable": true,
+      "serviceable": false,
       "warehouseCode": "wh-kochi-01",
-      "cityCode": "kochi"
+      "cityCode": "kochi",
+      "codEligible": false
     },
     {
       "pincode": "682030",
-      "serviceable": true,
+      "serviceable": false,
       "warehouseCode": "wh-kochi-01",
-      "cityCode": "kochi"
+      "cityCode": "kochi",
+      "codEligible": false
     },
     {
       "pincode": "682001",
-      "serviceable": true,
+      "serviceable": false,
       "warehouseCode": "wh-kochi-01",
-      "cityCode": "kochi"
+      "cityCode": "kochi",
+      "codEligible": false
     },
     {
       "pincode": "625001",

@@ -923,7 +923,7 @@ async def restock_return(
             warehouse_code=warehouse_code,
             sku_id=sku_id,
             qty=qty,
-            from_state="returned",
+            from_state="onHand",
             to_state="available",
             reason="returned",
             reference_code=return_code,

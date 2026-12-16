@@ -10,6 +10,7 @@ from app.api.v1.cart import router as cart_router
 from app.api.v1.catalogue import router as catalogue_router
 from app.api.v1.checkout import router as checkout_router
 from app.api.v1.customer import router as customer_router
+from app.api.v1.fulfilment import router as fulfilment_router
 from app.api.v1.health import router as health_router
 from app.api.v1.inventory import router as inventory_router
 from app.api.v1.locations import router as locations_router
@@ -26,6 +27,7 @@ api_router.include_router(cart_router)
 api_router.include_router(catalogue_router)
 api_router.include_router(checkout_router)
 api_router.include_router(customer_router)
+api_router.include_router(fulfilment_router)
 api_router.include_router(inventory_router)
 api_router.include_router(locations_router)
 api_router.include_router(operations_router)

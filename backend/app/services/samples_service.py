@@ -155,6 +155,8 @@ async def load_sample_orders(
         return {"loaded": 0, "alreadyLoaded": True, "orderCodes": existing_codes}
 
     payload = json.loads(Path(_SAMPLE_FILE).read_text(encoding="utf-8"))
+    master_payload = json.loads(Path(_MASTER_FILE).read_text(encoding="utf-8"))
+    pricing_at = datetime.fromisoformat(str(master_payload["exportedAt"]).replace("Z", "+00:00"))
     scenarios: list[dict[str, Any]] = payload["scenarios"]
     created_codes: list[str] = []
     redis = get_redis()
@@ -201,6 +203,7 @@ async def load_sample_orders(
                 substitutionPref="cancel_item",
             ),
             at=placed_dt,
+            pricing_at=pricing_at,
         )
         oc = str(co["orderCode"])
         created_codes.append(oc)

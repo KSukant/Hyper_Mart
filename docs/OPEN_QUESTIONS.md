@@ -25,9 +25,3 @@
 | **Product SEO** | Migrated to client-rendered Vite SPA. | No SSR HTML for `/product/:slug`. | Add pre-rendering / dynamic meta proxy for product pages post-launch if organic search indexing is required. |
 | **Delivery-Code Hashing** | `D`: Delivery codes stored hashed, never plain/logged. | Browser store keeps 4-digit `deliveryCode` on `HmOrder` for customer display + DL-501 check. | **Resolved (`DECISIONS.md` §I):** Stored hashed (`code_hash`) for verify + encrypted (`code_enc`) revealed only to the order's customer. |
 | **Offer Discount Rounding (Rupee vs Paise)** | `DECISIONS.md` §A: Money stored & calculated in integer paise. | `src/lib/pricing.ts` rounds percentage offer prices to whole rupees (`Math.round`), while GST split is in paise. | **Resolved (`DECISIONS.md` §J):** Customer-facing unit selling prices after percentage offers/member discounts round to whole rupees (`ROUND_HALF_UP`, stored in paise) for exact 0-paise parity; GST split is computed in paise from that rounded selling price. |
-
-
-### Phase 5F Sample Order Totals Difference
-
-- **Frontend local seed (`report_parity.json`):** `netRevenuePaise = 2,625,500` (`₹26,255`), `refundsTotalPaise = 500`, `codSettledPaise = 138,700`.
-- **PostgreSQL `samples_service.py` replay (`seed/master-data.json` + server `quote_cart`):** `totalOrders = 5`, `deliveredCount = 5`, `ordersByDomain = {food: 2, fashion: 2, beauty: 2, electronics: 2}`, `mismatchCount = 0` all match identically; `netRevenuePaise = 2,711,800` (`₹27,118`), `refundsTotalPaise = 600`, `codSettledPaise = 159,200` because `seed/master-data.json` prices/offers and whole-rupee rounding on `quote_cart` / weight adjustment differ slightly from the legacy frontend `src/data/*` local store seed.

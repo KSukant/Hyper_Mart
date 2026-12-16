@@ -56,6 +56,7 @@ async def execute_checkout(
     idempotency_key: str,
     req: CheckoutRequest,
     at: datetime | None = None,
+    pricing_at: datetime | None = None,
 ) -> tuple[int, dict[str, Any]]:
     now = at or datetime.now(UTC)
     idem_clean = idempotency_key.strip()
@@ -194,7 +195,7 @@ async def execute_checkout(
         cod=is_cod,
         gift_wrap=req.giftWrap,
         installation=bool(req.installationSlot),
-        at=now,
+        at=pricing_at or now,
     )
 
     summary = quoted["summary"]

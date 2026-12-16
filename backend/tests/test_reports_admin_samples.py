@@ -99,7 +99,8 @@ async def test_samples_load_verify_report_parity_remove_and_reset(client: AsyncC
         vdata = ver.json()["data"]
         assert vdata["passed"] is True, [c for c in vdata["checks"] if not c["ok"]]
         assert vdata["failedCount"] == 0
-        assert vdata["netRevenuePaise"] > 0
+        assert vdata["netRevenuePaise"] == 2625500
+        assert vdata["netRevenuePaise"] == parity["netRevenuePaise"]
 
         # Dashboard KPI parity
         kpi = await client.get("/api/v1/reports/dashboard", headers=adm_h)
@@ -107,14 +108,14 @@ async def test_samples_load_verify_report_parity_remove_and_reset(client: AsyncC
         kdata = kpi.json()["data"]
         assert kdata["totalOrders"] == parity["totalOrders"]
         assert kdata["deliveredCount"] == parity["deliveredCount"]
-        assert kdata["netRevenuePaise"] == vdata["netRevenuePaise"]
+        assert kdata["netRevenuePaise"] == parity["netRevenuePaise"] == 2625500
         assert kdata["ordersByDomain"] == parity["ordersByDomain"]
 
         # Finance reports (JSON + CSV)
         fm_h = await _staff_login(client, "FIN-201")
         sales = (await client.get("/api/v1/reports/sales", headers=fm_h)).json()["data"]
-        assert sales["activeOrderPayablePaise"] == vdata["netRevenuePaise"]
-        assert sales["refundsPaise"] > 0
+        assert sales["activeOrderPayablePaise"] == parity["netRevenuePaise"] == 2625500
+        assert sales["refundsPaise"] == parity["refundsTotalPaise"] == 500
         sales_csv = await client.get("/api/v1/reports/sales?format=csv", headers=fm_h)
         assert sales_csv.status_code == 200
         assert "date_ist,orders,gross_paise,net_paise" in sales_csv.text
@@ -135,13 +136,13 @@ async def test_samples_load_verify_report_parity_remove_and_reset(client: AsyncC
         ).status_code == 200
 
         ref_rep = (await client.get("/api/v1/reports/refunds", headers=fm_h)).json()["data"]
-        assert ref_rep["totalAmountPaise"] == sales["refundsPaise"]
+        assert ref_rep["totalAmountPaise"] == parity["refundsTotalPaise"] == 500
         assert (
             await client.get("/api/v1/reports/refunds?format=csv", headers=fm_h)
         ).status_code == 200
 
         cod_rep = (await client.get("/api/v1/reports/cod", headers=fm_h)).json()["data"]
-        assert cod_rep["depositsTotalPaise"] > 0
+        assert cod_rep["depositsTotalPaise"] == parity["codSettledPaise"] == 138700
         assert (await client.get("/api/v1/reports/cod?format=csv", headers=fm_h)).status_code == 200
 
         # Invoice detail: customer owns vs other customer 404 vs Finance masked

@@ -72,3 +72,13 @@ npm run backend:seed:verify
 - **Docker not running:** Open Docker Desktop and wait until `docker info` succeeds.
 - **Port `5432` already in use:** `docker-compose.yml` binds PostgreSQL to `127.0.0.1:5433` cleanly.
 - **Port `8000` or `6379` busy:** Adjust host port binding or pass `--port <free>` to `uvicorn`.
+
+## Switching to Razorpay TEST Mode (Optional)
+By default `PAYMENT_MODE=mock` is active, so local development and tests run without Razorpay keys. To test against Razorpay's sandbox:
+1. Create a Razorpay Test Mode account and add your keys to `backend/.env` (never commit them):
+   - `PAYMENT_MODE=razorpay`
+   - `RAZORPAY_KEY_ID=rzp_test_...`
+   - `RAZORPAY_KEY_SECRET=...`
+   - `RAZORPAY_WEBHOOK_SECRET=...`
+2. Use Razorpay's official test cards / test UPI IDs (`success@razorpay`, `failure@razorpay`) from the Razorpay Test Payments documentation.
+3. For real webhooks to reach `http://127.0.0.1:8000/api/v1/payments/webhooks/razorpay`, expose your local port via a tunnel (e.g. ngrok/Cloudflare Tunnel) and configure that URL in the Razorpay Dashboard.

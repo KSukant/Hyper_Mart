@@ -139,6 +139,9 @@
 | `POST /api/v1/checkout` | `customer` + `Idempotency-Key` + CSRF | Single COD/online checkout: re-pricing (`409 PRICE_CHANGED`), serviceability/COD checks, slot booking, atomic `reserve_stock()`, `HM-YYMMDD-NNNN` order + payment + audit, clears cart |
 | `GET /api/v1/orders` · `GET /api/v1/orders/{orderCode}` · `POST /api/v1/orders/{orderCode}/cancel` | `customer` (`own_records`) | Customer order list, detail with IST timeline, and pre-release cancellation (`placed`/`confirmed`/`on_hold`) releasing stock & slot capacity |
 | `GET /api/v1/orders/staff/search` · `GET /api/v1/orders/staff/{orderCode}` | `audit.view` / `case.reply` / `order.release` | Warehouse-scoped staff order search & detail with masked customer PII |
+| `POST /api/v1/payments/{orderCode}/retry` | `customer` (`own_records`) + CSRF | Reuses valid gateway order or creates new attempt while `placed` & before reservation expiry |
+| `POST /api/v1/payments/verify` | `customer` (`own_records`) + CSRF | Verifies Razorpay HMAC-SHA256 signature + gateway payment match; confirms order or auto-refunds late payment |
+| `POST /api/v1/payments/webhooks/razorpay` | `public` (CSRF-exempt) | Verifies raw-body `X-Razorpay-Signature`, deduplicates by `webhook_events.event_id`, processes capture/fail/refund events |
 
 ---
 

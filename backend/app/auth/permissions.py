@@ -351,11 +351,11 @@ def assert_customer_owns(customer_id: UUID, record_customer_id: UUID) -> None:
         raise AppError(code="NOT_FOUND", message="Resource not found", http_status=404)
 
 
-def apply_warehouse_scope(
-    stmt: Select[Any],
+def apply_warehouse_scope[*Ts](
+    stmt: Select[*Ts],
     warehouse_col: Any,
     actor: PermissionActor,
-) -> Select[Any]:
+) -> Select[*Ts]:
     if actor.scope == "all" or actor.role_code == "super_admin":
         return stmt
     if actor.scope == "own_warehouse":
@@ -365,11 +365,11 @@ def apply_warehouse_scope(
     return stmt
 
 
-def apply_assigned_scope(
-    stmt: Select[Any],
+def apply_assigned_scope[*Ts](
+    stmt: Select[*Ts],
     assignee_col: Any,
     actor: PermissionActor,
-) -> Select[Any]:
+) -> Select[*Ts]:
     if actor.scope == "all" or actor.role_code == "super_admin":
         return stmt
     if actor.scope == "assigned_only":
@@ -377,11 +377,11 @@ def apply_assigned_scope(
     return stmt
 
 
-def apply_customer_scope(
-    stmt: Select[Any],
+def apply_customer_scope[*Ts](
+    stmt: Select[*Ts],
     customer_col: Any,
     customer_id: UUID,
-) -> Select[Any]:
+) -> Select[*Ts]:
     return stmt.where(customer_col == customer_id)
 
 

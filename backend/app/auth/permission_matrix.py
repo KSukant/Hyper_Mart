@@ -1,0 +1,375 @@
+"""Single machine-readable source of truth for roles, permissions, scopes, and locked rules."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Literal
+
+from app.core.errors import AppError
+
+Scope = Literal["all", "own_warehouse", "assigned_only", "own_records"]
+VALID_SCOPES: frozenset[str] = frozenset({"all", "own_warehouse", "assigned_only", "own_records"})
+PROD_DISABLED_PERMISSIONS: frozenset[str] = frozenset({"samples.manage", "activity.reset"})
+
+
+@dataclass(frozen=True, slots=True)
+class RoleDef:
+    code: str
+    label: str
+    portal: str
+    tier: int
+    description: str
+
+
+@dataclass(frozen=True, slots=True)
+class PermissionDef:
+    code: str
+    module: str
+    description: str
+    locked: bool = False
+    locked_reason: str | None = None
+
+
+ROLE_DEFS: tuple[RoleDef, ...] = (
+    RoleDef("customer", "Customer", "storefront", 3, "Authenticated storefront shopper"),
+    RoleDef("super_admin", "Super Admin", "admin", 1, "Full Admin control"),
+    RoleDef("catalogue_manager", "Catalogue Manager", "admin", 2, "Products, brands, promotions"),
+    RoleDef("support_lead", "Support Lead", "support", 2, "All support desks and escalations"),
+    RoleDef("support_agent", "Support Agent", "support", 2, "Cases, complaints, returns, warranty"),
+    RoleDef(
+        "finance_manager", "Finance Manager", "finance", 1, "Ledger, refund release, COD settlement"
+    ),
+    RoleDef(
+        "finance_executive",
+        "Finance Executive",
+        "finance",
+        1,
+        "Ledger, refund review, COD verify",
+    ),
+    RoleDef("operations_manager", "Operations Manager", "operations", 2, "Release, hold, assign"),
+    RoleDef(
+        "warehouse_manager", "Warehouse Manager", "warehouse", 2, "Allocation, exceptions, handover"
+    ),
+    RoleDef("picker", "Picker", "warehouse", 3, "Assigned picking tasks"),
+    RoleDef("packer", "Packer", "warehouse", 3, "Assigned packing tasks"),
+    RoleDef(
+        "quality_checker", "Quality Checker", "warehouse", 3, "Assigned QC and return inspection"
+    ),
+    RoleDef("inventory_officer", "Inventory Officer", "warehouse", 3, "Stock receipt and counts"),
+    RoleDef("delivery_partner", "Delivery Partner", "delivery", 3, "Assigned deliveries and COD"),
+)
+
+STAFF_ROLES: frozenset[str] = frozenset(r.code for r in ROLE_DEFS if r.code != "customer")
+
+PERMISSION_DEFS: tuple[PermissionDef, ...] = (
+    # Orders
+    PermissionDef("order.place", "orders", "Place customer checkout orders"),
+    PermissionDef("order.cancel.own", "orders", "Cancel own pre-release order"),
+    PermissionDef("order.cancel.pre_pack", "orders", "Cancel pre-pack orders with reason"),
+    PermissionDef("order.cancel.post_pack", "orders", "Cancel packed/dispatched orders with reason"),
+    PermissionDef("order.release", "orders", "Release confirmed orders to warehouse"),
+    PermissionDef("order.hold", "orders", "Place orders on hold"),
+    # Fulfilment
+    PermissionDef("task.pick.assign", "fulfilment", "Assign warehouse staff to orders"),
+    PermissionDef("task.pick.complete", "fulfilment", "Execute and complete assigned picking tasks"),
+    PermissionDef("task.pack.complete", "fulfilment", "Execute and complete assigned packing tasks"),
+    PermissionDef("qc.decide", "fulfilment", "Pass, fail, or hold assigned QC inspections"),
+    PermissionDef("exception.resolve", "fulfilment", "Resolve warehouse/fulfilment exceptions"),
+    PermissionDef("dispatch.handover", "fulfilment", "Confirm package handover to delivery partner"),
+    # Delivery
+    PermissionDef("delivery.assign", "delivery", "Assign delivery partner to dispatchable orders"),
+    PermissionDef("delivery.complete", "delivery", "Verify delivery code and mark delivered"),
+    PermissionDef(
+        "delivery.fail_disposition", "delivery", "Decide reattempt or RTO on failed delivery"
+    ),
+    # COD
+    PermissionDef("cod.collect", "cod", "Record COD cash collection on delivery"),
+    PermissionDef("cod.deposit.submit", "cod", "Submit COD deposit batch"),
+    PermissionDef("cod.deposit.verify", "cod", "Verify COD deposit batch"),
+    PermissionDef(
+        "cod.settlement.approve",
+        "cod",
+        "Approve final COD settlement",
+        locked=True,
+        locked_reason="Finance Manager only (locked separation of duties)",
+    ),
+    # Refunds
+    PermissionDef("refund.prepare", "refunds", "Review refund requests"),
+    PermissionDef(
+        "refund.approve",
+        "refunds",
+        "Approve refund payouts",
+        locked=True,
+        locked_reason="Finance Manager only (Finance Executive forbidden)",
+    ),
+    PermissionDef(
+        "refund.release",
+        "refunds",
+        "Release final refund payouts",
+        locked=True,
+        locked_reason="Finance Manager only (locked separation of duties)",
+    ),
+    # Returns
+    PermissionDef("return.approve", "returns", "Approve or reject customer return requests"),
+    PermissionDef("return.pickup", "returns", "Collect and handover reverse pickups"),
+    PermissionDef("return.inspect", "returns", "Inspect returned items for restock or damage"),
+    # Support
+    PermissionDef("case.reply", "support", "Reply to support cases"),
+    PermissionDef("case.escalate", "support", "Manage escalated support cases"),
+    PermissionDef(
+        "customer.view_contact", "support", "Reveal unmasked customer contact details (audited)"
+    ),
+    # Inventory
+    PermissionDef("stock.receive", "inventory", "Receive inbound warehouse goods"),
+    PermissionDef("stock.adjust.request", "inventory", "Request inventory stock adjustments"),
+    PermissionDef("stock.adjust.approve", "inventory", "Approve or reject stock adjustments"),
+    # Catalogue
+    PermissionDef("catalogue.edit", "catalogue", "Edit catalogue products and categories"),
+    PermissionDef("price.edit", "catalogue", "Edit product pricing and promotions"),
+    # Admin & System
+    PermissionDef("settings.manage", "admin", "Update operational settings"),
+    PermissionDef(
+        "staff.manage",
+        "admin",
+        "Manage staff accounts and roles",
+        locked=True,
+        locked_reason="Super Admin must retain staff.manage",
+    ),
+    PermissionDef(
+        "staff.sessions.manage",
+        "admin",
+        "View and revoke staff sessions",
+        locked=True,
+        locked_reason="Super Admin only",
+    ),
+    PermissionDef(
+        "staff.secret.reset",
+        "admin",
+        "Reset staff passwords or PINs",
+        locked=True,
+        locked_reason="Super Admin only",
+    ),
+    PermissionDef(
+        "staff.unlock",
+        "admin",
+        "Unlock locked staff accounts",
+        locked=True,
+        locked_reason="Super Admin only",
+    ),
+    PermissionDef(
+        "rbac.manage",
+        "admin",
+        "Manage role grants and staff permission overrides",
+        locked=True,
+        locked_reason="Super Admin only and must retain rbac.manage",
+    ),
+    PermissionDef("audit.view", "admin", "Read system audit logs"),
+    PermissionDef(
+        "samples.manage",
+        "system",
+        "Load or remove sample orders (non-prod)",
+        locked=True,
+        locked_reason="Super Admin only; disabled in production",
+    ),
+    PermissionDef(
+        "activity.reset",
+        "system",
+        "Reset activity data (non-prod)",
+        locked=True,
+        locked_reason="Super Admin only; disabled in production",
+    ),
+)
+
+PERMISSION_BY_CODE: dict[str, PermissionDef] = {p.code: p for p in PERMISSION_DEFS}
+
+ROLE_GRANTS: dict[str, dict[str, Scope]] = {
+    "super_admin": {
+        "catalogue.edit": "all",
+        "price.edit": "all",
+        "settings.manage": "all",
+        "staff.manage": "all",
+        "staff.sessions.manage": "all",
+        "staff.secret.reset": "all",
+        "staff.unlock": "all",
+        "rbac.manage": "all",
+        "audit.view": "all",
+        "samples.manage": "all",
+        "activity.reset": "all",
+    },
+    "catalogue_manager": {
+        "catalogue.edit": "all",
+        "price.edit": "all",
+    },
+    "support_lead": {
+        "order.cancel.pre_pack": "all",
+        "return.approve": "all",
+        "case.reply": "all",
+        "case.escalate": "all",
+        "audit.view": "all",
+        "customer.view_contact": "all",
+    },
+    "support_agent": {
+        "order.cancel.pre_pack": "all",
+        "return.approve": "all",
+        "case.reply": "all",
+        "customer.view_contact": "all",
+    },
+    "finance_manager": {
+        "cod.deposit.verify": "all",
+        "cod.settlement.approve": "all",
+        "refund.prepare": "all",
+        "refund.approve": "all",
+        "refund.release": "all",
+        "audit.view": "all",
+    },
+    "finance_executive": {
+        "cod.deposit.verify": "all",
+        "refund.prepare": "all",
+    },
+    "operations_manager": {
+        "order.cancel.pre_pack": "all",
+        "order.cancel.post_pack": "all",
+        "order.release": "all",
+        "order.hold": "all",
+        "exception.resolve": "all",
+        "delivery.assign": "all",
+        "delivery.fail_disposition": "all",
+        "audit.view": "all",
+    },
+    "warehouse_manager": {
+        "task.pick.assign": "own_warehouse",
+        "exception.resolve": "own_warehouse",
+        "dispatch.handover": "own_warehouse",
+        "stock.adjust.approve": "own_warehouse",
+    },
+    "picker": {
+        "task.pick.complete": "assigned_only",
+    },
+    "packer": {
+        "task.pack.complete": "assigned_only",
+    },
+    "quality_checker": {
+        "qc.decide": "assigned_only",
+        "return.inspect": "own_warehouse",
+    },
+    "inventory_officer": {
+        "stock.receive": "own_warehouse",
+        "stock.adjust.request": "own_warehouse",
+    },
+    "delivery_partner": {
+        "delivery.complete": "assigned_only",
+        "cod.collect": "assigned_only",
+        "cod.deposit.submit": "own_records",
+        "return.pickup": "assigned_only",
+        "customer.view_contact": "assigned_only",
+    },
+}
+
+LOCKED_ROLE_PAIRS: frozenset[tuple[str, str]] = frozenset(
+    {
+        ("finance_manager", "cod.settlement.approve"),
+        ("finance_manager", "refund.approve"),
+        ("finance_manager", "refund.release"),
+        ("super_admin", "staff.manage"),
+        ("super_admin", "staff.sessions.manage"),
+        ("super_admin", "staff.secret.reset"),
+        ("super_admin", "staff.unlock"),
+        ("super_admin", "rbac.manage"),
+        ("super_admin", "samples.manage"),
+        ("super_admin", "activity.reset"),
+    }
+)
+
+
+def is_locked_rule_violation(role_code: str, perm_code: str, *, allow: bool) -> str | None:
+    """Return the violated locked rule name if (role, perm, allow) breaks a safety rule."""
+    if allow:
+        if perm_code in ("refund.release", "cod.settlement.approve") and role_code != "finance_manager":
+            return f"FINANCE_MANAGER_ONLY ({perm_code})"
+        if role_code == "finance_executive" and perm_code in (
+            "refund.approve",
+            "refund.release",
+            "cod.settlement.approve",
+        ):
+            return f"FINANCE_EXEC_RESTRICTED ({perm_code})"
+        if role_code == "delivery_partner" and perm_code in (
+            "cod.settlement.approve",
+            "cod.deposit.verify",
+        ):
+            return f"DELIVERY_PARTNER_RESTRICTED ({perm_code})"
+        if role_code in ("support_lead", "support_agent") and (
+            perm_code.startswith("stock.") or perm_code == "refund.release"
+        ):
+            return f"SUPPORT_NO_STOCK_OR_RELEASE ({perm_code})"
+        if perm_code in PROD_DISABLED_PERMISSIONS and role_code != "super_admin":
+            return f"SUPER_ADMIN_ONLY_SAMPLES_RESET ({perm_code})"
+        if (
+            perm_code
+            in (
+                "staff.manage",
+                "staff.sessions.manage",
+                "staff.secret.reset",
+                "staff.unlock",
+                "rbac.manage",
+            )
+            and role_code != "super_admin"
+        ):
+            return f"SUPER_ADMIN_ONLY_STAFF_SECURITY ({perm_code})"
+    else:
+        if role_code == "super_admin" and perm_code in ("staff.manage", "rbac.manage"):
+            return f"SUPER_ADMIN_KEEP_ADMIN_CORE ({perm_code})"
+    return None
+
+
+def validate_role_grants(role_code: str, desired_grants: dict[str, Scope]) -> None:
+    """Validate an entire role grant map against locked safety rules."""
+    if role_code not in STAFF_ROLES:
+        raise AppError(
+            code="INVALID_ROLE",
+            message=f"Role '{role_code}' cannot be edited via RBAC",
+            http_status=400,
+        )
+
+    for perm_code in desired_grants:
+        if perm_code not in PERMISSION_BY_CODE:
+            raise AppError(
+                code="UNKNOWN_PERMISSION",
+                message=f"Unknown permission '{perm_code}'",
+                http_status=422,
+            )
+        violation = is_locked_rule_violation(role_code, perm_code, allow=True)
+        if violation:
+            raise AppError(
+                code="LOCKED_RULE",
+                message=f"Cannot grant '{perm_code}' to '{role_code}': violates {violation}",
+                http_status=409,
+            )
+
+    if role_code == "super_admin":
+        for required in ("staff.manage", "rbac.manage"):
+            if required not in desired_grants:
+                raise AppError(
+                    code="LOCKED_RULE",
+                    message=(
+                        f"Cannot remove '{required}' from 'super_admin': "
+                        f"violates SUPER_ADMIN_KEEP_ADMIN_CORE"
+                    ),
+                    http_status=409,
+                )
+
+
+def validate_override_rule(role_code: str, perm_code: str, *, allow: bool) -> None:
+    """Validate a single staff permission override against locked safety rules."""
+    if perm_code not in PERMISSION_BY_CODE:
+        raise AppError(
+            code="UNKNOWN_PERMISSION",
+            message=f"Unknown permission '{perm_code}'",
+            http_status=422,
+        )
+    violation = is_locked_rule_violation(role_code, perm_code, allow=allow)
+    if violation:
+        raise AppError(
+            code="LOCKED_RULE",
+            message=f"Override violates locked rule {violation}",
+            http_status=409,
+        )

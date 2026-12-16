@@ -37,13 +37,20 @@ class Permission(Base, UUIDTimestampMixin):
     __tablename__ = "permissions"
 
     code: Mapped[str] = mapped_column(String(80), unique=True, nullable=False)
+    module: Mapped[str] = mapped_column(String(48), nullable=False, default="general")
     description: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    locked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    locked_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class RolePermission(Base, UUIDTimestampMixin):
     __tablename__ = "role_permissions"
     __table_args__ = (
         UniqueConstraint("role_id", "permission_id", name="uq_role_permissions_pair"),
+        CheckConstraint(
+            "scope IN ('all', 'own_warehouse', 'assigned_only', 'own_records')",
+            name="role_permissions_scope_valid",
+        ),
     )
 
     role_id: Mapped[UUID] = mapped_column(
@@ -53,6 +60,7 @@ class RolePermission(Base, UUIDTimestampMixin):
         PG_UUID(as_uuid=True), ForeignKey("permissions.id", ondelete="CASCADE"), nullable=False
     )
     scope: Mapped[str] = mapped_column(String(32), nullable=False, default="all")
+    locked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
 
 class Customer(Base, UUIDTimestampMixin):
@@ -116,7 +124,13 @@ class Staff(Base, UUIDTimestampMixin):
 
 class StaffPermissionOverride(Base, UUIDTimestampMixin):
     __tablename__ = "staff_permission_overrides"
-    __table_args__ = (UniqueConstraint("staff_id", "permission_id", name="uq_staff_perm_override"),)
+    __table_args__ = (
+        UniqueConstraint("staff_id", "permission_id", name="uq_staff_perm_override"),
+        CheckConstraint(
+            "scope IN ('all', 'own_warehouse', 'assigned_only', 'own_records')",
+            name="staff_perm_override_scope_valid",
+        ),
+    )
 
     staff_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("staff.id", ondelete="CASCADE"), nullable=False
@@ -125,6 +139,9 @@ class StaffPermissionOverride(Base, UUIDTimestampMixin):
         PG_UUID(as_uuid=True), ForeignKey("permissions.id", ondelete="CASCADE"), nullable=False
     )
     allow: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    scope: Mapped[str] = mapped_column(String(32), nullable=False, default="all")
+    reason: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     granted_by: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("staff.id", ondelete="SET NULL"), nullable=True
     )

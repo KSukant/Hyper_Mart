@@ -9,10 +9,16 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, select, text
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth.permission_matrix import (
+    LOCKED_ROLE_PAIRS,
+    PERMISSION_DEFS,
+    ROLE_DEFS,
+    ROLE_GRANTS,
+)
 from app.core.config import get_settings
 from app.db.session import get_session_factory
 from app.models import (
@@ -45,134 +51,6 @@ from app.models import (
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 MASTER_JSON_PATH = _REPO_ROOT / "seed" / "master-data.json"
 _EFFECTIVE_EPOCH = datetime(2026, 1, 1, 0, 0, tzinfo=UTC)
-
-# Roles and permissions aligned with docs/PERMISSIONS.md
-_ROLE_DEFS: list[tuple[str, str, str, str]] = [
-    ("customer", "Customer", "storefront", "Authenticated storefront shopper"),
-    ("super_admin", "Super Admin", "admin", "Full Admin control"),
-    ("catalogue_manager", "Catalogue Manager", "admin", "Products, brands, promotions"),
-    ("support_lead", "Support Lead", "support", "All support desks and escalations"),
-    ("support_agent", "Support Agent", "support", "Cases, complaints, returns, warranty"),
-    ("finance_manager", "Finance Manager", "finance", "Ledger, refund release, COD settlement"),
-    ("finance_executive", "Finance Executive", "finance", "Ledger, refund review, COD verify"),
-    ("operations_manager", "Operations Manager", "operations", "Release, hold, assign partner"),
-    ("warehouse_manager", "Warehouse Manager", "warehouse", "Allocation, exceptions, handover"),
-    ("picker", "Picker", "warehouse", "Assigned picking tasks"),
-    ("packer", "Packer", "warehouse", "Assigned packing tasks"),
-    ("quality_checker", "Quality Checker", "warehouse", "Assigned QC and return inspection"),
-    ("inventory_officer", "Inventory Officer", "warehouse", "Stock receipt and adjustments"),
-    ("delivery_partner", "Delivery Partner", "delivery", "Assigned deliveries and COD"),
-]
-
-_PERMISSION_DEFS: list[tuple[str, str]] = [
-    ("order.place", "Place customer checkout orders"),
-    ("order.cancel.own", "Cancel own pre-release order"),
-    ("order.cancel.pre_pack", "Cancel pre-pack orders with reason"),
-    ("order.cancel.post_pack", "Cancel packed/dispatched orders with reason"),
-    ("order.release", "Release confirmed orders to warehouse"),
-    ("order.hold", "Place orders on hold"),
-    ("task.pick.assign", "Assign warehouse staff to orders"),
-    ("task.pick.complete", "Execute and complete assigned picking tasks"),
-    ("task.pack.complete", "Execute and complete assigned packing tasks"),
-    ("qc.decide", "Pass, fail, or hold assigned QC inspections"),
-    ("exception.resolve", "Resolve warehouse/fulfilment exceptions"),
-    ("dispatch.handover", "Confirm package handover to delivery partner"),
-    ("delivery.assign", "Assign delivery partner to dispatchable orders"),
-    ("delivery.complete", "Verify delivery code and mark delivered"),
-    ("delivery.fail_disposition", "Decide reattempt or RTO on failed delivery"),
-    ("cod.collect", "Record COD cash collection on delivery"),
-    ("cod.deposit.submit", "Submit COD deposit batch"),
-    ("cod.deposit.verify", "Verify COD deposit batch"),
-    ("cod.settlement.approve", "Approve final COD settlement"),
-    ("refund.prepare", "Review refund requests"),
-    ("refund.approve", "Approve refund payouts"),
-    ("refund.release", "Release final refund payouts"),
-    ("return.approve", "Approve or reject customer return requests"),
-    ("return.pickup", "Collect and handover reverse pickups"),
-    ("return.inspect", "Inspect returned items for restock or damage"),
-    ("case.reply", "Reply to support cases"),
-    ("case.escalate", "Manage escalated support cases"),
-    ("stock.receive", "Receive inbound warehouse goods"),
-    ("stock.adjust.request", "Request inventory stock adjustments"),
-    ("stock.adjust.approve", "Approve or reject stock adjustments"),
-    ("catalogue.edit", "Edit catalogue products and categories"),
-    ("price.edit", "Edit product pricing and promotions"),
-    ("settings.manage", "Update operational settings"),
-    ("staff.manage", "Manage staff accounts and roles"),
-    ("audit.view", "Read system audit logs"),
-    ("customer.view_contact", "View unmasked customer contact details"),
-    ("samples.manage", "Load or remove sample orders (non-prod)"),
-    ("activity.reset", "Reset activity data (non-prod)"),
-]
-
-_ROLE_PERM_MAP: dict[str, list[tuple[str, str]]] = {
-    "customer": [
-        ("order.place", "own"),
-        ("order.cancel.own", "own"),
-        ("case.reply", "own"),
-        ("customer.view_contact", "own"),
-    ],
-    "super_admin": [
-        ("catalogue.edit", "all"),
-        ("price.edit", "all"),
-        ("settings.manage", "all"),
-        ("staff.manage", "all"),
-        ("audit.view", "all"),
-        ("samples.manage", "all"),
-        ("activity.reset", "all"),
-    ],
-    "catalogue_manager": [("catalogue.edit", "all"), ("price.edit", "all")],
-    "support_lead": [
-        ("order.cancel.pre_pack", "all"),
-        ("return.approve", "all"),
-        ("case.reply", "all"),
-        ("case.escalate", "all"),
-        ("audit.view", "all"),
-        ("customer.view_contact", "all"),
-    ],
-    "support_agent": [
-        ("order.cancel.pre_pack", "all"),
-        ("return.approve", "all"),
-        ("case.reply", "all"),
-        ("customer.view_contact", "all"),
-    ],
-    "finance_manager": [
-        ("cod.deposit.verify", "all"),
-        ("cod.settlement.approve", "all"),
-        ("refund.prepare", "all"),
-        ("refund.approve", "all"),
-        ("refund.release", "all"),
-        ("audit.view", "all"),
-    ],
-    "finance_executive": [("cod.deposit.verify", "all"), ("refund.prepare", "all")],
-    "operations_manager": [
-        ("order.cancel.pre_pack", "all"),
-        ("order.cancel.post_pack", "all"),
-        ("order.release", "all"),
-        ("order.hold", "all"),
-        ("exception.resolve", "all"),
-        ("delivery.assign", "all"),
-        ("delivery.fail_disposition", "all"),
-        ("audit.view", "all"),
-    ],
-    "warehouse_manager": [
-        ("task.pick.assign", "warehouse"),
-        ("exception.resolve", "warehouse"),
-        ("dispatch.handover", "warehouse"),
-        ("stock.adjust.approve", "warehouse"),
-    ],
-    "picker": [("task.pick.complete", "assigned")],
-    "packer": [("task.pack.complete", "assigned")],
-    "quality_checker": [("qc.decide", "assigned"), ("return.inspect", "warehouse")],
-    "inventory_officer": [("stock.receive", "warehouse"), ("stock.adjust.request", "warehouse")],
-    "delivery_partner": [
-        ("delivery.complete", "assigned"),
-        ("cod.collect", "assigned"),
-        ("cod.deposit.submit", "own"),
-        ("return.pickup", "assigned"),
-        ("customer.view_contact", "assigned"),
-    ],
-}
 
 
 def to_paise(rupees: int | float | str | None) -> int:
@@ -253,40 +131,63 @@ async def load_master_data(
     acct_block = data["accounts"]
     settings_block = data["settings"]
 
-    # 1. Roles & Permissions
+    # 1. Roles & Permissions (from single machine-readable source permission_matrix.py)
     role_ids: dict[str, UUID] = {}
-    for code, label, portal, desc in _ROLE_DEFS:
+    for rdef in ROLE_DEFS:
         rid = await _upsert_returning_id(
             session,
             Role,
-            {"code": code, "label": label, "portal": portal, "description": desc},
+            {
+                "code": rdef.code,
+                "label": rdef.label,
+                "portal": rdef.portal,
+                "tier": rdef.tier,
+                "description": rdef.description,
+            },
             ["code"],
-            ["label", "portal", "description"],
+            ["label", "portal", "tier", "description"],
         )
-        role_ids[code] = rid
+        role_ids[rdef.code] = rid
 
     perm_ids: dict[str, UUID] = {}
-    for code, desc in _PERMISSION_DEFS:
+    for pdef in PERMISSION_DEFS:
         pid = await _upsert_returning_id(
             session,
             Permission,
-            {"code": code, "description": desc},
+            {
+                "code": pdef.code,
+                "module": pdef.module,
+                "description": pdef.description,
+                "locked": pdef.locked,
+                "locked_reason": pdef.locked_reason,
+            },
             ["code"],
-            ["description"],
+            ["module", "description", "locked", "locked_reason"],
         )
-        perm_ids[code] = pid
+        perm_ids[pdef.code] = pid
 
-    for r_code, pairs in _ROLE_PERM_MAP.items():
-        for p_code, scope in pairs:
+    expected_pairs: set[tuple[UUID, UUID]] = set()
+    for r_code, grants in ROLE_GRANTS.items():
+        for p_code, scope in grants.items():
+            rid = role_ids[r_code]
+            pid = perm_ids[p_code]
+            expected_pairs.add((rid, pid))
+            is_locked = (r_code, p_code) in LOCKED_ROLE_PAIRS
             stmt = (
                 pg_insert(RolePermission)
-                .values(role_id=role_ids[r_code], permission_id=perm_ids[p_code], scope=scope)
+                .values(role_id=rid, permission_id=pid, scope=scope, locked=is_locked)
                 .on_conflict_do_update(
                     index_elements=["role_id", "permission_id"],
-                    set_={"scope": scope},
+                    set_={"scope": scope, "locked": is_locked},
                 )
             )
             await session.execute(stmt)
+
+    # Remove any stale grants not in ROLE_GRANTS (e.g., customer rows or old scopes)
+    existing_rps = (await session.execute(select(RolePermission))).scalars().all()
+    stale_ids = [rp.id for rp in existing_rps if (rp.role_id, rp.permission_id) not in expected_pairs]
+    if stale_ids:
+        await session.execute(delete(RolePermission).where(RolePermission.id.in_(stale_ids)))
 
     # 2. Cities, Warehouses, Pincodes, Delivery Slots
     for c in loc_block["cities"]:
@@ -810,8 +711,8 @@ async def verify_master_data(
         "pincodes": len(data["locations"]["pincodes"]),
         "staff": len(data["accounts"]["staff"]),
         "customers": len(data["accounts"]["customers"]),
-        "roles": len(_ROLE_DEFS),
-        "permissions": len(_PERMISSION_DEFS),
+        "roles": len(ROLE_DEFS),
+        "permissions": len(PERMISSION_DEFS),
     }
 
     errors: list[str] = []
@@ -864,6 +765,71 @@ async def verify_master_data(
     return (len(errors) == 0, {"counts": counts, "expected": expected, "errors": errors})
 
 
+async def verify_permissions_matrix(session: AsyncSession) -> tuple[bool, dict[str, Any]]:
+    """Compare database roles, permissions, and grants with permission_matrix.py."""
+    errors: list[str] = []
+
+    db_roles = {r.code: r for r in (await session.scalars(select(Role))).all()}
+    expected_roles = {r.code: r for r in ROLE_DEFS}
+    if set(db_roles) != set(expected_roles):
+        errors.append(
+            f"Role set mismatch: missing={sorted(set(expected_roles) - set(db_roles))}, "
+            f"extra={sorted(set(db_roles) - set(expected_roles))}"
+        )
+
+    db_perms = {p.code: p for p in (await session.scalars(select(Permission))).all()}
+    expected_perms = {p.code: p for p in PERMISSION_DEFS}
+    if set(db_perms) != set(expected_perms):
+        errors.append(
+            f"Permission set mismatch: missing={sorted(set(expected_perms) - set(db_perms))}, "
+            f"extra={sorted(set(db_perms) - set(expected_perms))}"
+        )
+    else:
+        for code, pdef in expected_perms.items():
+            db_p = db_perms[code]
+            if db_p.module != pdef.module or db_p.locked != pdef.locked:
+                errors.append(
+                    f"Permission '{code}' metadata mismatch "
+                    f"(db=({db_p.module},{db_p.locked}), expected=({pdef.module},{pdef.locked}))"
+                )
+
+    role_by_id = {r.id: r.code for r in db_roles.values()}
+    perm_by_id = {p.id: p.code for p in db_perms.values()}
+    db_grants: dict[tuple[str, str], tuple[str, bool]] = {}
+    for rp in (await session.scalars(select(RolePermission))).all():
+        r_code = role_by_id.get(rp.role_id, "?")
+        p_code = perm_by_id.get(rp.permission_id, "?")
+        db_grants[(r_code, p_code)] = (rp.scope, rp.locked)
+
+    expected_grants: dict[tuple[str, str], tuple[str, bool]] = {
+        (r_code, p_code): (scope, (r_code, p_code) in LOCKED_ROLE_PAIRS)
+        for r_code, grants in ROLE_GRANTS.items()
+        for p_code, scope in grants.items()
+    }
+
+    if db_grants != expected_grants:
+        missing = sorted(set(expected_grants) - set(db_grants))
+        extra = sorted(set(db_grants) - set(expected_grants))
+        changed = sorted(
+            k
+            for k in (set(expected_grants) & set(db_grants))
+            if expected_grants[k] != db_grants[k]
+        )
+        errors.append(
+            f"Role grants mismatch: missing={missing}, extra={extra}, changed={changed}"
+        )
+
+    return (
+        len(errors) == 0,
+        {
+            "roles": len(db_roles),
+            "permissions": len(db_perms),
+            "grants": len(db_grants),
+            "errors": errors,
+        },
+    )
+
+
 async def run_load_master() -> dict[str, int]:
     _ = get_settings()
     factory = get_session_factory()
@@ -876,3 +842,10 @@ async def run_verify() -> tuple[bool, dict[str, Any]]:
     factory = get_session_factory()
     async with factory() as session:
         return await verify_master_data(session)
+
+
+async def run_verify_permissions() -> tuple[bool, dict[str, Any]]:
+    _ = get_settings()
+    factory = get_session_factory()
+    async with factory() as session:
+        return await verify_permissions_matrix(session)

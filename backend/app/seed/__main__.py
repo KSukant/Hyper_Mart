@@ -4,7 +4,7 @@ import sys
 
 from app.db.session import close_connections
 from app.seed.dev_credentials import run_dev_credentials
-from app.seed.load_master import run_load_master, run_verify
+from app.seed.load_master import run_load_master, run_verify, run_verify_permissions
 
 
 async def _main(cmd: str) -> int:
@@ -17,12 +17,16 @@ async def _main(cmd: str) -> int:
             ok, report = await run_verify()
             print(json.dumps(report, indent=2))
             return 0 if ok else 1
+        if cmd == "verify-permissions":
+            ok, report = await run_verify_permissions()
+            print(json.dumps(report, indent=2))
+            return 0 if ok else 1
         if cmd == "dev-credentials":
             counts = await run_dev_credentials()
             print("Seeded dev credentials:", json.dumps(counts, indent=2))
             return 0
         print(
-            "Usage: python -m app.seed [load-master|verify|dev-credentials]",
+            "Usage: python -m app.seed [load-master|verify|verify-permissions|dev-credentials]",
             file=sys.stderr,
         )
         return 2

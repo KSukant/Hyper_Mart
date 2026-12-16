@@ -3,12 +3,16 @@ from __future__ import annotations
 import json
 import logging
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth.permissions import PermissionActor
+from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.ids import next_business_code
+from app.core.security import decrypt_secret, encrypt_secret
 from app.integrations.razorpay import RazorpayGateway
 from app.models.governance import AuditLog, Notification
 from app.models.orders import Order
@@ -234,3 +238,383 @@ async def retry_failed_refunds_in_session(
                 backoff_mins = 2**refund.retry_count
                 refund.next_retry_at = now + timedelta(minutes=backoff_mins)
     return processed
+
+
+_ENC_PAYOUT_PREFIX = "enc_payout:"
+
+
+def _mask_payout(val: str) -> str:
+    if "@" in val:
+        local, dom = val.split("@", 1)
+        return f"{local[:2]}***@{dom}"
+    if len(val) <= 4:
+        return "****"
+    return f"****{val[-4:]}"
+
+
+def _refund_summary(ref: Refund, order_code: str) -> dict[str, Any]:
+    has_payout = bool(ref.failure_reason and ref.failure_reason.startswith(_ENC_PAYOUT_PREFIX))
+    return {
+        "refundCode": ref.refund_code,
+        "orderCode": order_code,
+        "refundSource": ref.refund_source,
+        "amountPaise": ref.amount_paise,
+        "method": ref.method,
+        "status": ref.status,
+        "reason": ref.reason,
+        "needsSupportReview": ref.needs_support_review,
+        "preparedBy": ref.prepared_by,
+        "approvedBy": ref.approved_by,
+        "releasedBy": ref.released_by,
+        "releasedAt": ref.released_at.isoformat() if ref.released_at else None,
+        "gatewayRefundId": ref.gateway_refund_id,
+        "hasPayoutDetails": has_payout,
+        "createdAt": ref.created_at.isoformat(),
+    }
+
+
+async def list_refunds_queue(
+    db: AsyncSession,
+    *,
+    source_filter: str | None = None,
+    status_filter: str | None = None,
+    method_filter: str | None = None,
+) -> dict[str, Any]:
+    stmt = (
+        select(Refund, Order.order_code)
+        .join(Order, Order.id == Refund.order_id)
+        .order_by(Refund.created_at.desc())
+    )
+    if source_filter:
+        stmt = stmt.where(Refund.refund_source == source_filter)
+    if status_filter:
+        stmt = stmt.where(Refund.status == status_filter)
+    if method_filter:
+        stmt = stmt.where(Refund.method == method_filter)
+
+    rows = (await db.execute(stmt)).all()
+    items = [_refund_summary(r, oc) for r, oc in rows]
+    by_status: dict[str, dict[str, int]] = {}
+    total_paise = 0
+    for r, _ in rows:
+        total_paise += r.amount_paise
+        bucket = by_status.setdefault(r.status, {"count": 0, "totalPaise": 0})
+        bucket["count"] += 1
+        bucket["totalPaise"] += r.amount_paise
+    return {
+        "items": items,
+        "totalCount": len(items),
+        "totalAmountPaise": total_paise,
+        "byStatus": by_status,
+    }
+
+
+async def prepare_refund(
+    db: AsyncSession,
+    *,
+    refund_code: str,
+    note: str | None,
+    payout_upi_id: str | None,
+    actor: PermissionActor,
+) -> dict[str, Any]:
+    ref = await db.scalar(
+        select(Refund).where(Refund.refund_code == refund_code).with_for_update()
+    )
+    if ref is None:
+        raise AppError(code="NOT_FOUND", message="Refund not found", http_status=404)
+    if ref.status == "under_review":
+        order = await db.scalar(select(Order).where(Order.id == ref.order_id))
+        return _refund_summary(ref, order.order_code if order else "")
+    if ref.status != "requested":
+        raise AppError(
+            code="INVALID_STATE",
+            message=f"Refund cannot be prepared from status {ref.status}",
+            http_status=409,
+        )
+    prev = ref.status
+    ref.status = "under_review"
+    ref.prepared_by = actor.employee_id
+    if payout_upi_id:
+        enc_key = get_settings().TOTP_ENCRYPTION_KEY
+        if not enc_key:
+            raise AppError(
+                code="CONFIG_ERROR", message="Encryption key not configured", http_status=500
+            )
+        ref.failure_reason = f"{_ENC_PAYOUT_PREFIX}{encrypt_secret(payout_upi_id.strip(), enc_key)}"
+
+    db.add(
+        AuditLog(
+            audit_code=await next_business_code(db, "AUD"),
+            source=ref.source,
+            actor_id=actor.employee_id,
+            actor_role=actor.role_code,
+            action="refund.prepare",
+            entity="refund",
+            entity_code=ref.refund_code,
+            before_state=json.dumps({"status": prev}),
+            after_state=json.dumps({"status": ref.status}),
+            reason=note,
+        )
+    )
+    await db.commit()
+    order = await db.scalar(select(Order).where(Order.id == ref.order_id))
+    return _refund_summary(ref, order.order_code if order else "")
+
+
+async def decide_refund(
+    db: AsyncSession,
+    *,
+    refund_code: str,
+    decision: str,
+    reason: str | None,
+    actor: PermissionActor,
+) -> dict[str, Any]:
+    ref = await db.scalar(
+        select(Refund).where(Refund.refund_code == refund_code).with_for_update()
+    )
+    if ref is None:
+        raise AppError(code="NOT_FOUND", message="Refund not found", http_status=404)
+    order = await db.scalar(select(Order).where(Order.id == ref.order_id).with_for_update())
+    if order is None:
+        raise AppError(code="NOT_FOUND", message="Order not found", http_status=404)
+
+    target = "approved" if decision == "approve" else "rejected"
+    if ref.status == target:
+        return _refund_summary(ref, order.order_code)
+    if decision == "approve" and ref.status not in ("requested", "under_review"):
+        raise AppError(
+            code="INVALID_STATE",
+            message=f"Refund cannot be approved from status {ref.status}",
+            http_status=409,
+        )
+    if decision == "reject":
+        if ref.status not in ("requested", "under_review", "approved"):
+            raise AppError(
+                code="INVALID_STATE",
+                message=f"Refund cannot be rejected from status {ref.status}",
+                http_status=409,
+            )
+        if not reason:
+            raise AppError(
+                code="VALIDATION_ERROR", message="Rejection reason is required", http_status=422
+            )
+
+    if decision == "approve":
+        other_sum = int(
+            (
+                await db.scalar(
+                    select(func.coalesce(func.sum(Refund.amount_paise), 0)).where(
+                        Refund.order_id == order.id,
+                        Refund.id != ref.id,
+                        Refund.status != "rejected",
+                    )
+                )
+            )
+            or 0
+        )
+        paid_cap = order.final_payable_paise or order.payable_paise
+        if other_sum + ref.amount_paise > paid_cap:
+            raise AppError(
+                code="REFUND_EXCEEDS_PAID",
+                message="Total refunds for order cannot exceed paid amount",
+                http_status=409,
+            )
+
+    prev = ref.status
+    ref.status = target
+    ref.approved_by = actor.employee_id
+    if reason and decision == "reject":
+        ref.reason = f"{ref.reason} | Rejected: {reason}"
+
+    db.add(
+        AuditLog(
+            audit_code=await next_business_code(db, "AUD"),
+            source=ref.source,
+            actor_id=actor.employee_id,
+            actor_role=actor.role_code,
+            action=f"refund.{decision}",
+            entity="refund",
+            entity_code=ref.refund_code,
+            before_state=json.dumps({"status": prev}),
+            after_state=json.dumps({"status": target}),
+            reason=reason,
+        )
+    )
+    db.add(
+        Notification(
+            notification_code=await next_business_code(db, "NTF"),
+            source=ref.source,
+            target_user=str(order.customer_id),
+            notif_type="info",
+            message=f"Your refund {ref.refund_code} was {target}.",
+            link=f"/orders/{order.order_code}",
+        )
+    )
+    await db.commit()
+    return _refund_summary(ref, order.order_code)
+
+
+async def release_refund_payout(
+    db: AsyncSession,
+    *,
+    refund_code: str,
+    utr_reference: str | None,
+    note: str | None,
+    actor: PermissionActor,
+    gateway: RazorpayGateway | None = None,
+) -> dict[str, Any]:
+    ref = await db.scalar(
+        select(Refund).where(Refund.refund_code == refund_code).with_for_update()
+    )
+    if ref is None:
+        raise AppError(code="NOT_FOUND", message="Refund not found", http_status=404)
+    order = await db.scalar(select(Order).where(Order.id == ref.order_id).with_for_update())
+    if order is None:
+        raise AppError(code="NOT_FOUND", message="Order not found", http_status=404)
+
+    # Idempotent release
+    if ref.status in ("processing", "successful"):
+        return _refund_summary(ref, order.order_code)
+    if ref.status != "approved":
+        raise AppError(
+            code="INVALID_STATE",
+            message=f"Refund must be approved before release (got {ref.status})",
+            http_status=409,
+        )
+
+    other_sum = int(
+        (
+            await db.scalar(
+                select(func.coalesce(func.sum(Refund.amount_paise), 0)).where(
+                    Refund.order_id == order.id,
+                    Refund.id != ref.id,
+                    Refund.status != "rejected",
+                )
+            )
+        )
+        or 0
+    )
+    paid_cap = order.final_payable_paise or order.payable_paise
+    if other_sum + ref.amount_paise > paid_cap:
+        raise AppError(
+            code="REFUND_EXCEEDS_PAID",
+            message="Total refunds for order cannot exceed paid amount",
+            http_status=409,
+        )
+
+    now = datetime.now(UTC)
+    prev = ref.status
+
+    if ref.method == "cod":
+        if not utr_reference or len(utr_reference.strip()) < 4:
+            raise AppError(
+                code="VALIDATION_ERROR",
+                message="UTR / bank transfer reference is required for COD manual refund release",
+                http_status=422,
+            )
+        ref.gateway_refund_id = utr_reference.strip()
+        ref.status = "successful"
+        ref.released_by = actor.employee_id
+        ref.released_at = now
+    else:
+        if ref.payment_id is None:
+            raise AppError(
+                code="INVALID_STATE",
+                message="Online refund is missing payment reference",
+                http_status=409,
+            )
+        locked_pay = await db.scalar(
+            select(Payment).where(Payment.id == ref.payment_id).with_for_update()
+        )
+        if locked_pay is None or not locked_pay.gateway_payment_id:
+            raise AppError(
+                code="INVALID_STATE",
+                message="Captured gateway payment not found",
+                http_status=409,
+            )
+        gw = gateway or RazorpayGateway()
+        gw_res = await gw.create_refund(
+            payment_id=locked_pay.gateway_payment_id,
+            amount_paise=ref.amount_paise,
+            notes={"orderCode": order.order_code, "refundCode": ref.refund_code},
+            receipt=ref.refund_code,
+        )
+        ref.gateway_refund_id = str(gw_res.get("id") or "")
+        ref.status = "successful" if gw_res.get("status") == "processed" else "processing"
+        ref.released_by = actor.employee_id
+        ref.released_at = now
+        await _sync_payment_refund_status(db, locked_pay, order)
+
+    db.add(
+        AuditLog(
+            audit_code=await next_business_code(db, "AUD"),
+            source=ref.source,
+            actor_id=actor.employee_id,
+            actor_role=actor.role_code,
+            action="refund.release",
+            entity="refund",
+            entity_code=ref.refund_code,
+            before_state=json.dumps({"status": prev}),
+            after_state=json.dumps(
+                {
+                    "status": ref.status,
+                    "method": ref.method,
+                    "gatewayRefundId": ref.gateway_refund_id,
+                }
+            ),
+            reason=note,
+        )
+    )
+    db.add(
+        Notification(
+            notification_code=await next_business_code(db, "NTF"),
+            source=ref.source,
+            target_user=str(order.customer_id),
+            notif_type="info",
+            message=f"Your refund {ref.refund_code} ({ref.amount_paise} paise) has been released.",
+            link=f"/orders/{order.order_code}",
+        )
+    )
+    await db.commit()
+    return _refund_summary(ref, order.order_code)
+
+
+async def reveal_cod_payout_details(
+    db: AsyncSession,
+    *,
+    refund_code: str,
+    reason: str,
+    actor: PermissionActor,
+) -> dict[str, Any]:
+    ref = await db.scalar(select(Refund).where(Refund.refund_code == refund_code))
+    if ref is None:
+        raise AppError(code="NOT_FOUND", message="Refund not found", http_status=404)
+    if not ref.failure_reason or not ref.failure_reason.startswith(_ENC_PAYOUT_PREFIX):
+        raise AppError(
+            code="NOT_FOUND", message="No encrypted COD payout details stored", http_status=404
+        )
+    enc_key = get_settings().TOTP_ENCRYPTION_KEY
+    if not enc_key:
+        raise AppError(
+            code="CONFIG_ERROR", message="Encryption key not configured", http_status=500
+        )
+    plain = decrypt_secret(ref.failure_reason[len(_ENC_PAYOUT_PREFIX) :], enc_key)
+
+    db.add(
+        AuditLog(
+            audit_code=await next_business_code(db, "AUD"),
+            source=ref.source,
+            actor_id=actor.employee_id,
+            actor_role=actor.role_code,
+            action="refund.payout.reveal",
+            entity="refund",
+            entity_code=ref.refund_code,
+            reason=reason,
+        )
+    )
+    await db.commit()
+    return {
+        "refundCode": ref.refund_code,
+        "maskedPayout": _mask_payout(plain),
+        "payoutDetails": plain,
+    }

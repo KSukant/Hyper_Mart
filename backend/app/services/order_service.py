@@ -19,6 +19,7 @@ from app.models.governance import AuditLog
 from app.models.identity import Customer, Staff
 from app.models.orders import DeliveryCode, Order, OrderItem, OrderStatusHistory
 from app.models.payments import Payment
+from app.models.refunds import Refund
 from app.services.inventory_service import release_reservation
 from app.services.refund_service import create_refund
 from app.services.serviceability import release_slot_capacity
@@ -81,6 +82,17 @@ async def _build_order_detail(db: AsyncSession, order: Order, *, mask_pii: bool)
                 select(Payment)
                 .where(Payment.order_id == order.id)
                 .order_by(Payment.created_at.asc())
+            )
+        )
+        .scalars()
+        .all()
+    )
+    refunds = list(
+        (
+            await db.execute(
+                select(Refund)
+                .where(Refund.order_id == order.id)
+                .order_by(Refund.created_at.asc())
             )
         )
         .scalars()
@@ -198,6 +210,18 @@ async def _build_order_detail(db: AsyncSession, order: Order, *, mask_pii: bool)
                 "reference": p.reference,
             }
             for p in payments
+        ],
+        "refunds": [
+            {
+                "refundCode": r.refund_code,
+                "refundSource": r.refund_source,
+                "amountPaise": r.amount_paise,
+                "method": r.method,
+                "status": r.status,
+                "reason": r.reason,
+                "releasedAt": r.released_at.isoformat() if r.released_at else None,
+            }
+            for r in refunds
         ],
         "gift": order.gift_json,
         "installationSlot": order.installation_slot,

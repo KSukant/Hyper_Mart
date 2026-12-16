@@ -1,0 +1,147 @@
+from __future__ import annotations
+
+from typing import Any
+
+from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel, Field
+from redis.asyncio import Redis
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.auth.deps import CustomerActor
+from app.auth.permissions import require_customer
+from app.db.session import get_redis, get_session
+from app.schemas.common import ok_response
+from app.services.cart_service import (
+    add_cart_item,
+    build_cart_response,
+    clear_cart,
+    merge_guest_cart,
+    remove_cart_item,
+    update_cart_item,
+)
+
+router = APIRouter(prefix="/cart", tags=["cart"])
+
+
+class CartAddItemRequest(BaseModel):
+    skuCode: str = Field(..., min_length=2, max_length=64)
+    qty: int = Field(default=1, ge=1)
+    grade: str = Field(default="A", min_length=1, max_length=4)
+    pincode: str | None = None
+
+
+class CartUpdateItemRequest(BaseModel):
+    qty: int = Field(..., ge=0)
+    grade: str = Field(default="A", min_length=1, max_length=4)
+    pincode: str | None = None
+
+
+class CartMergeLine(BaseModel):
+    skuCode: str = Field(..., min_length=2, max_length=64)
+    qty: int = Field(..., ge=1)
+    grade: str = Field(default="A", min_length=1, max_length=4)
+
+
+class CartMergeRequest(BaseModel):
+    lines: list[CartMergeLine] = Field(default_factory=list)
+    pincode: str | None = None
+
+
+@router.get("")
+async def get_my_cart(
+    pincode: str | None = Query(default=None),
+    actor: CustomerActor = require_customer(),
+    db: AsyncSession = Depends(get_session),
+    redis: Redis = Depends(get_redis),
+) -> dict[str, Any]:
+    return ok_response(
+        await build_cart_response(db, redis, customer=actor.customer, pincode=pincode)
+    )
+
+
+@router.post("/items", status_code=201)
+async def add_item_to_cart(
+    body: CartAddItemRequest,
+    actor: CustomerActor = require_customer(),
+    db: AsyncSession = Depends(get_session),
+    redis: Redis = Depends(get_redis),
+) -> dict[str, Any]:
+    return ok_response(
+        await add_cart_item(
+            db,
+            redis,
+            customer=actor.customer,
+            sku_code=body.skuCode,
+            qty=body.qty,
+            grade=body.grade,
+            pincode=body.pincode,
+        )
+    )
+
+
+@router.patch("/items/{sku_code}")
+async def update_item_in_cart(
+    sku_code: str,
+    body: CartUpdateItemRequest,
+    actor: CustomerActor = require_customer(),
+    db: AsyncSession = Depends(get_session),
+    redis: Redis = Depends(get_redis),
+) -> dict[str, Any]:
+    return ok_response(
+        await update_cart_item(
+            db,
+            redis,
+            customer=actor.customer,
+            sku_code=sku_code,
+            qty=body.qty,
+            grade=body.grade,
+            pincode=body.pincode,
+        )
+    )
+
+
+@router.delete("/items/{sku_code}")
+async def delete_item_from_cart(
+    sku_code: str,
+    grade: str = Query(default="A"),
+    pincode: str | None = Query(default=None),
+    actor: CustomerActor = require_customer(),
+    db: AsyncSession = Depends(get_session),
+    redis: Redis = Depends(get_redis),
+) -> dict[str, Any]:
+    return ok_response(
+        await remove_cart_item(
+            db,
+            redis,
+            customer=actor.customer,
+            sku_code=sku_code,
+            grade=grade,
+            pincode=pincode,
+        )
+    )
+
+
+@router.delete("")
+async def clear_my_cart(
+    actor: CustomerActor = require_customer(),
+    db: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    return ok_response(await clear_cart(db, customer_id=actor.customer.id))
+
+
+@router.post("/merge")
+async def merge_cart_endpoint(
+    body: CartMergeRequest,
+    actor: CustomerActor = require_customer(),
+    db: AsyncSession = Depends(get_session),
+    redis: Redis = Depends(get_redis),
+) -> dict[str, Any]:
+    return ok_response(
+        await merge_guest_cart(
+            db,
+            redis,
+            customer=actor.customer,
+            guest_lines=[ln.model_dump() for ln in body.lines],
+            pincode=body.pincode,
+        )
+    )

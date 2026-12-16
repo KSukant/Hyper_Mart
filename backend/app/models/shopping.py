@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import BigInteger, CheckConstraint, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -33,6 +33,8 @@ class CartItem(Base, UUIDTimestampMixin):
     )
     qty: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     grade: Mapped[str] = mapped_column(String(4), nullable=False, default="A")
+    added_unit_price_paise: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    added_offer_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
 
 
 class Wishlist(Base, UUIDTimestampMixin):

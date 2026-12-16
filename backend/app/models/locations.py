@@ -7,6 +7,7 @@ from sqlalchemy import (
     Index,
     Integer,
     String,
+    Text,
     Time,
 )
 from sqlalchemy.dialects.postgresql import ARRAY
@@ -63,6 +64,7 @@ class Pincode(Base, UUIDTimestampMixin):
     distance_band: Mapped[str] = mapped_column(String(4), nullable=False, default="A")
     same_day_fresh: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     cod_eligible: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    cod_blocked_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class DeliverySlot(Base, UUIDTimestampMixin):

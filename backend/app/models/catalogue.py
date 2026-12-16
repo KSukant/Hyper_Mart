@@ -118,6 +118,7 @@ class Product(Base, UUIDTimestampMixin):
     max_qty_per_order: Mapped[int] = mapped_column(Integer, nullable=False, default=10)
     tags: Mapped[list[str]] = mapped_column(ARRAY(String(48)), nullable=False, default=list)
     attrs_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="active")
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 
 
@@ -152,6 +153,7 @@ class Sku(Base, UUIDTimestampMixin):
     estimated_weight_grams: Mapped[int | None] = mapped_column(Integer, nullable=True)
     serial_tracked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     attrs_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="active")
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 
 
@@ -205,3 +207,5 @@ class Offer(Base, UUIDTimestampMixin):
     stock_limit: Mapped[int | None] = mapped_column(Integer, nullable=True)
     claimed_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     per_customer_limit: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    stackable: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)

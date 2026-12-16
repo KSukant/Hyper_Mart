@@ -1,14 +1,16 @@
-from datetime import time
+from datetime import date, time
 
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    Date,
     ForeignKey,
     Index,
     Integer,
     String,
     Text,
     Time,
+    UniqueConstraint,
 )
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
@@ -79,3 +81,34 @@ class DeliverySlot(Base, UUIDTimestampMixin):
         ARRAY(String(32)), nullable=False, default=list
     )
     capacity_per_warehouse: Mapped[int] = mapped_column(Integer, nullable=False, default=200)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+
+class DeliveryHoliday(Base, UUIDTimestampMixin):
+    __tablename__ = "delivery_holidays"
+    __table_args__ = (
+        UniqueConstraint("holiday_date", "warehouse_code", name="uq_delivery_holidays_date_wh"),
+    )
+
+    holiday_date: Mapped[date] = mapped_column(Date, nullable=False)
+    warehouse_code: Mapped[str | None] = mapped_column(
+        String(32), ForeignKey("warehouses.code", ondelete="CASCADE"), nullable=True
+    )
+    reason: Mapped[str] = mapped_column(Text, nullable=False, default="Holiday")
+
+
+class SlotBooking(Base, UUIDTimestampMixin):
+    __tablename__ = "slot_bookings"
+    __table_args__ = (
+        UniqueConstraint("warehouse_code", "slot_date", "slot_code", name="uq_slot_bookings_key"),
+        CheckConstraint("booked_count >= 0", name="slot_bookings_nonneg"),
+    )
+
+    warehouse_code: Mapped[str] = mapped_column(
+        String(32), ForeignKey("warehouses.code", ondelete="CASCADE"), nullable=False
+    )
+    slot_date: Mapped[date] = mapped_column(Date, nullable=False)
+    slot_code: Mapped[str] = mapped_column(
+        String(16), ForeignKey("delivery_slots.slot_code", ondelete="CASCADE"), nullable=False
+    )
+    booked_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

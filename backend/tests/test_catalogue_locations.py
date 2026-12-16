@@ -273,3 +273,50 @@ async def test_locations_serviceability_cod_and_slot_cutoff(client: AsyncClient)
             await require_serviceable(db, "999999")
         assert exc.value.code == "PINCODE_NOT_SERVICEABLE"
     await close_connections()
+
+
+async def test_admin_pincodes_slots_and_holidays(client: AsyncClient) -> None:
+    adm_sid, adm_sess = await _staff_cookie("ADM-001")
+    factory = get_session_factory()
+    try:
+        await client.get("/api/v1/auth/csrf")
+        csrf = client.cookies["hm_csrf"]
+
+        pins = await client.get(
+            "/api/v1/admin/locations/pincodes?serviceable=true",
+            cookies={STAFF_COOKIE_NAME: adm_sid},
+        )
+        assert pins.status_code == 200
+        assert len(pins.json()["data"]["pincodes"]) >= 1
+
+        slots = await client.get(
+            "/api/v1/admin/locations/slots",
+            cookies={STAFF_COOKIE_NAME: adm_sid},
+        )
+        assert slots.status_code == 200
+
+        hol_date = (datetime.now(UTC) + timedelta(days=1)).date().isoformat()
+        add_hol = await client.post(
+            "/api/v1/admin/locations/holidays",
+            json={"holidayDate": hol_date, "warehouseCode": "wh-cbe-01", "reason": "Test holiday"},
+            cookies={STAFF_COOKIE_NAME: adm_sid},
+            headers={"X-CSRF-Token": csrf},
+        )
+        assert add_hol.status_code == 201
+
+        chk = await client.get("/api/v1/locations/check?pincode=641004&days=2")
+        assert chk.status_code == 200
+        day1_slots = chk.json()["data"]["slotsByDay"][1]["slots"]
+        assert all(not s["available"] and "Holiday" in (s["reason"] or "") for s in day1_slots)
+
+        del_hol = await client.delete(
+            f"/api/v1/admin/locations/holidays/{hol_date}?warehouseCode=wh-cbe-01",
+            cookies={STAFF_COOKIE_NAME: adm_sid},
+            headers={"X-CSRF-Token": csrf},
+        )
+        assert del_hol.status_code == 200
+    finally:
+        async with factory() as db:
+            await db.execute(delete(Session).where(Session.id == adm_sess.id))
+            await db.commit()
+        await close_connections()

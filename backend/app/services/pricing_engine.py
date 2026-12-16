@@ -73,8 +73,10 @@ def pct_of(amount_paise: int, pct: int | float | Decimal) -> int:
 
 
 def apply_discount_pct(amount_paise: int, discount_pct: int) -> int:
-    """Compute round_half_up(amount_paise * (100 - discount_pct) / 100)."""
-    return round_half_up(Decimal(amount_paise) * Decimal(100 - discount_pct) / Decimal(100))
+    """Compute percentage-discounted selling price rounded to whole rupees (half-up) in paise."""
+    rupees = Decimal(amount_paise) / Decimal(100)
+    discounted_rupees = round_half_up(rupees * Decimal(100 - discount_pct) / Decimal(100))
+    return discounted_rupees * 100
 
 
 @dataclass(slots=True)
@@ -117,10 +119,13 @@ def compute_sku_price(
     product_member_paise: int | None = None
     if price_row.member_price_paise is not None:
         if per_kg and price_row.price_paise > 0:
-            product_member_paise = round_half_up(
-                Decimal(base_paise)
-                * Decimal(price_row.member_price_paise)
-                / Decimal(price_row.price_paise)
+            product_member_paise = (
+                round_half_up(
+                    (Decimal(base_paise) / Decimal(100))
+                    * Decimal(price_row.member_price_paise)
+                    / Decimal(price_row.price_paise)
+                )
+                * 100
             )
         else:
             product_member_paise = int(price_row.member_price_paise)

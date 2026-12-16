@@ -58,7 +58,13 @@ async def list_slots(
     db: AsyncSession = Depends(get_session),
     _: None = public(),
 ) -> dict[str, Any]:
-    rows = (await db.scalars(select(DeliverySlot).order_by(DeliverySlot.from_time))).all()
+    rows = (
+        await db.scalars(
+            select(DeliverySlot)
+            .where(DeliverySlot.active.is_(True))
+            .order_by(DeliverySlot.from_time)
+        )
+    ).all()
     return ok_response(
         {
             "slots": [

@@ -286,6 +286,7 @@ async def list_expiring_batches(
     *,
     actor: PermissionActor,
     warehouse_code: str | None = None,
+    expiring_soon: bool = False,
 ) -> list[dict[str, Any]]:
     settings_map = await get_effective_settings(db, redis)
     threshold_days = int(settings_map["inventoryRules"]["nearExpiryThresholdDays"])
@@ -304,6 +305,9 @@ async def list_expiring_batches(
     out: list[dict[str, Any]] = []
     for batch, st, sku in rows:
         days_left = (batch.expiry_date - today).days if batch.expiry_date else 999
+        is_near = days_left <= threshold_days
+        if expiring_soon and not is_near:
+            continue
         out.append(
             {
                 "skuCode": sku.sku_code,
@@ -312,7 +316,7 @@ async def list_expiring_batches(
                 "batchNo": batch.batch_no,
                 "expiryDate": batch.expiry_date.isoformat() if batch.expiry_date else None,
                 "daysToExpiry": days_left,
-                "nearExpiry": days_left <= threshold_days,
+                "nearExpiry": is_near,
                 "qty": batch.qty,
             }
         )

@@ -28,6 +28,7 @@ from app.models.fulfilment import (
     QcResult,
 )
 from app.models.governance import AuditLog, IdSequence, Notification, Setting
+from app.models.idempotency import IdempotencyKey
 from app.models.identity import (
     Customer,
     CustomerAddress,
@@ -48,7 +49,14 @@ from app.models.inventory import (
     StockMovement,
     StockReservation,
 )
-from app.models.locations import City, DeliverySlot, Pincode, Warehouse
+from app.models.locations import (
+    City,
+    DeliveryHoliday,
+    DeliverySlot,
+    Pincode,
+    SlotBooking,
+    Warehouse,
+)
 from app.models.operations import ExceptionRecord
 from app.models.orders import DeliveryCode, Order, OrderItem, OrderStatusHistory
 from app.models.payments import Payment, PaymentAttempt, WebhookEvent
@@ -75,8 +83,10 @@ __all__ = [
     "DeliveryAssignment",
     "DeliveryAttempt",
     "DeliveryCode",
+    "DeliveryHoliday",
     "DeliverySlot",
     "ExceptionRecord",
+    "IdempotencyKey",
     "HandoverLedger",
     "IdSequence",
     "LoginAttempt",
@@ -111,6 +121,7 @@ __all__ = [
     "Session",
     "Setting",
     "Sku",
+    "SlotBooking",
     "Staff",
     "StaffPermissionOverride",
     "StockAdjustment",

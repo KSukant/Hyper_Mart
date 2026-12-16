@@ -1,18 +1,26 @@
 from __future__ import annotations
 
 import json
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta, timezone
 from typing import Any
 
 from redis.asyncio import Redis
-from sqlalchemy import select
+from sqlalchemy import delete, or_, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.permissions import PermissionActor
 from app.core.errors import AppError
 from app.core.ids import next_business_code
 from app.models.governance import AuditLog
-from app.models.locations import City, DeliverySlot, Pincode, Warehouse
+from app.models.locations import (
+    City,
+    DeliveryHoliday,
+    DeliverySlot,
+    Pincode,
+    SlotBooking,
+    Warehouse,
+)
 from app.services.pricing_engine import get_effective_settings
 
 _IST = timezone(timedelta(hours=5, minutes=30))
@@ -156,31 +164,67 @@ async def check_pincode_serviceability(
     est_date = (ist_now.date() + timedelta(days=lead)).isoformat()
     cutoff_ms = _cutoff_remaining_ms(wh, ist_now)
 
-    slots = (await db.scalars(select(DeliverySlot).order_by(DeliverySlot.from_time))).all()
+    slots = (
+        await db.scalars(
+            select(DeliverySlot)
+            .where(DeliverySlot.active.is_(True))
+            .order_by(DeliverySlot.from_time)
+        )
+    ).all()
     needs = _slot_handling_needs(h_list)
     slots_by_day: list[dict[str, Any]] = []
-    if serviceable:
-        for offset in range(max(1, min(days, 7))):
-            d_obj = ist_now.date() + timedelta(days=offset)
+    if serviceable and wh is not None:
+        day_dates = [
+            ist_now.date() + timedelta(days=offset) for offset in range(max(1, min(days, 7)))
+        ]
+        holiday_rows = (
+            await db.scalars(
+                select(DeliveryHoliday).where(
+                    DeliveryHoliday.holiday_date.in_(day_dates),
+                    or_(
+                        DeliveryHoliday.warehouse_code.is_(None),
+                        DeliveryHoliday.warehouse_code == wh.code,
+                    ),
+                )
+            )
+        ).all()
+        holidays_by_date = {h.holiday_date: h.reason for h in holiday_rows}
+        bookings = (
+            await db.scalars(
+                select(SlotBooking).where(
+                    SlotBooking.warehouse_code == wh.code,
+                    SlotBooking.slot_date.in_(day_dates),
+                )
+            )
+        ).all()
+        booked_map = {(b.slot_date, b.slot_code): b.booked_count for b in bookings}
+
+        for offset, d_obj in enumerate(day_dates):
             same_day = offset == 0
+            holiday_reason = holidays_by_date.get(d_obj)
             day_slots: list[dict[str, Any]] = []
             for s in slots:
                 ok_handling = all(n in (s.allowed_handling or []) for n in needs)
-                ok_capacity = s.capacity_per_warehouse > 0
+                booked = booked_map.get((d_obj, s.slot_code), 0)
+                ok_capacity = (s.capacity_per_warehouse - booked) > 0
                 ok_time = (not same_day) or (
                     s.same_day_allowed
                     and pin.same_day_fresh
                     and cutoff_ms > 0
                     and ist_now.hour < (s.from_time.hour - 1)
                 )
-                avail = ok_handling and ok_capacity and ok_time
+                avail = (holiday_reason is None) and ok_handling and ok_capacity and ok_time
                 slot_reason = (
                     None
                     if avail
                     else (
-                        "Not suitable for these items"
-                        if not ok_handling
-                        else ("Slot full" if not ok_capacity else "Not available today")
+                        f"Holiday: {holiday_reason}"
+                        if holiday_reason is not None
+                        else (
+                            "Not suitable for these items"
+                            if not ok_handling
+                            else ("Slot full" if not ok_capacity else "Not available today")
+                        )
                     )
                 )
                 day_slots.append(
@@ -190,6 +234,7 @@ async def check_pincode_serviceability(
                         "from": s.from_time.strftime("%H:%M"),
                         "to": s.to_time.strftime("%H:%M"),
                         "available": avail,
+                        "remainingCapacity": max(0, s.capacity_per_warehouse - booked),
                         "reason": slot_reason,
                     }
                 )
@@ -326,3 +371,256 @@ async def admin_bulk_update_pincodes(
     )
     await db.commit()
     return {"updated": updated, "missing": missing}
+
+
+async def reserve_slot_capacity(
+    db: AsyncSession,
+    *,
+    warehouse_code: str,
+    slot_date: date,
+    slot_code: str,
+    pin: Pincode,
+    wh: Warehouse | None,
+    handling: list[str],
+    at: datetime | None = None,
+) -> DeliverySlot:
+    """Validate slot availability (holiday, handling, cutoff, capacity) and consume 1 unit."""
+    ist_now = _ist_now(at)
+    if slot_date < ist_now.date():
+        raise AppError(
+            code="SLOT_UNAVAILABLE",
+            message="Selected delivery date is in the past",
+            http_status=409,
+        )
+
+    slot = await db.scalar(
+        select(DeliverySlot).where(
+            DeliverySlot.slot_code == slot_code,
+            DeliverySlot.active.is_(True),
+        )
+    )
+    if slot is None:
+        raise AppError(
+            code="SLOT_UNAVAILABLE",
+            message=f"Delivery slot '{slot_code}' is not available",
+            http_status=409,
+        )
+
+    holiday = await db.scalar(
+        select(DeliveryHoliday).where(
+            DeliveryHoliday.holiday_date == slot_date,
+            or_(
+                DeliveryHoliday.warehouse_code.is_(None),
+                DeliveryHoliday.warehouse_code == warehouse_code,
+            ),
+        )
+    )
+    if holiday is not None:
+        raise AppError(
+            code="SLOT_UNAVAILABLE",
+            message=f"No deliveries on {slot_date.isoformat()} ({holiday.reason})",
+            http_status=409,
+        )
+
+    needs = _slot_handling_needs(handling)
+    if not all(n in (slot.allowed_handling or []) for n in needs):
+        raise AppError(
+            code="SLOT_UNAVAILABLE",
+            message="Selected slot is not suitable for all items in your order",
+            http_status=409,
+        )
+
+    if slot_date == ist_now.date():
+        cutoff_ms = _cutoff_remaining_ms(wh, ist_now)
+        if not (
+            slot.same_day_allowed
+            and pin.same_day_fresh
+            and cutoff_ms > 0
+            and ist_now.hour < (slot.from_time.hour - 1)
+        ):
+            raise AppError(
+                code="SLOT_UNAVAILABLE",
+                message="Same-day delivery slot is no longer available",
+                http_status=409,
+            )
+
+    await db.execute(
+        pg_insert(SlotBooking)
+        .values(
+            warehouse_code=warehouse_code,
+            slot_date=slot_date,
+            slot_code=slot_code,
+            booked_count=0,
+        )
+        .on_conflict_do_nothing(index_elements=["warehouse_code", "slot_date", "slot_code"])
+    )
+    booking = await db.scalar(
+        select(SlotBooking)
+        .where(
+            SlotBooking.warehouse_code == warehouse_code,
+            SlotBooking.slot_date == slot_date,
+            SlotBooking.slot_code == slot_code,
+        )
+        .with_for_update()
+    )
+    assert booking is not None
+    if booking.booked_count >= slot.capacity_per_warehouse:
+        raise AppError(
+            code="SLOT_UNAVAILABLE",
+            message="Selected delivery slot is full",
+            http_status=409,
+        )
+    booking.booked_count += 1
+    await db.flush()
+    return slot
+
+
+async def release_slot_capacity(
+    db: AsyncSession,
+    *,
+    warehouse_code: str,
+    slot_date: date,
+    slot_code: str,
+) -> None:
+    booking = await db.scalar(
+        select(SlotBooking)
+        .where(
+            SlotBooking.warehouse_code == warehouse_code,
+            SlotBooking.slot_date == slot_date,
+            SlotBooking.slot_code == slot_code,
+        )
+        .with_for_update()
+    )
+    if booking is not None and booking.booked_count > 0:
+        booking.booked_count -= 1
+        await db.flush()
+
+
+async def admin_upsert_slot(
+    db: AsyncSession,
+    *,
+    actor: PermissionActor,
+    slot_code: str,
+    label: str,
+    from_time: str,
+    to_time: str,
+    same_day_allowed: bool,
+    allowed_handling: list[str],
+    capacity_per_warehouse: int,
+    active: bool,
+    reason: str,
+) -> dict[str, Any]:
+    ft = datetime.strptime(from_time, "%H:%M").time()
+    tt = datetime.strptime(to_time, "%H:%M").time()
+    await db.execute(
+        pg_insert(DeliverySlot)
+        .values(
+            slot_code=slot_code,
+            label=label,
+            from_time=ft,
+            to_time=tt,
+            same_day_allowed=same_day_allowed,
+            allowed_handling=allowed_handling,
+            capacity_per_warehouse=capacity_per_warehouse,
+            active=active,
+        )
+        .on_conflict_do_update(
+            index_elements=["slot_code"],
+            set_={
+                "label": label,
+                "from_time": ft,
+                "to_time": tt,
+                "same_day_allowed": same_day_allowed,
+                "allowed_handling": allowed_handling,
+                "capacity_per_warehouse": capacity_per_warehouse,
+                "active": active,
+            },
+        )
+    )
+    audit_code = await next_business_code(db, "AUD")
+    db.add(
+        AuditLog(
+            audit_code=audit_code,
+            actor_id=actor.employee_id,
+            actor_role=actor.role_code,
+            action="locations.slot_upserted",
+            entity="delivery_slot",
+            entity_code=slot_code,
+            after_state=json.dumps(
+                {"label": label, "capacity": capacity_per_warehouse, "active": active}
+            ),
+            reason=reason,
+        )
+    )
+    await db.commit()
+    return {"slotCode": slot_code, "active": active, "capacityPerWarehouse": capacity_per_warehouse}
+
+
+async def admin_add_holiday(
+    db: AsyncSession,
+    *,
+    actor: PermissionActor,
+    holiday_date: date,
+    warehouse_code: str | None,
+    reason: str,
+) -> dict[str, Any]:
+    existing = await db.scalar(
+        select(DeliveryHoliday).where(
+            DeliveryHoliday.holiday_date == holiday_date,
+            DeliveryHoliday.warehouse_code == warehouse_code,
+        )
+    )
+    if existing is None:
+        db.add(
+            DeliveryHoliday(holiday_date=holiday_date, warehouse_code=warehouse_code, reason=reason)
+        )
+    else:
+        existing.reason = reason
+
+    audit_code = await next_business_code(db, "AUD")
+    db.add(
+        AuditLog(
+            audit_code=audit_code,
+            actor_id=actor.employee_id,
+            actor_role=actor.role_code,
+            action="locations.holiday_added",
+            entity="delivery_holiday",
+            entity_code=holiday_date.isoformat(),
+            after_state=json.dumps({"warehouseCode": warehouse_code, "reason": reason}),
+            reason=reason,
+        )
+    )
+    await db.commit()
+    return {"holidayDate": holiday_date.isoformat(), "warehouseCode": warehouse_code}
+
+
+async def admin_remove_holiday(
+    db: AsyncSession,
+    *,
+    actor: PermissionActor,
+    holiday_date: date,
+    warehouse_code: str | None,
+) -> dict[str, Any]:
+    stmt = delete(DeliveryHoliday).where(DeliveryHoliday.holiday_date == holiday_date)
+    if warehouse_code is None:
+        stmt = stmt.where(DeliveryHoliday.warehouse_code.is_(None))
+    else:
+        stmt = stmt.where(DeliveryHoliday.warehouse_code == warehouse_code)
+    res = await db.execute(stmt)
+    if (res.rowcount or 0) == 0:  # type: ignore[attr-defined]
+        raise AppError(code="NOT_FOUND", message="Holiday not found", http_status=404)
+
+    audit_code = await next_business_code(db, "AUD")
+    db.add(
+        AuditLog(
+            audit_code=audit_code,
+            actor_id=actor.employee_id,
+            actor_role=actor.role_code,
+            action="locations.holiday_removed",
+            entity="delivery_holiday",
+            entity_code=holiday_date.isoformat(),
+            reason="Removed delivery holiday",
+        )
+    )
+    await db.commit()
+    return {"deleted": True, "holidayDate": holiday_date.isoformat()}

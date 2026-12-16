@@ -120,11 +120,14 @@ async def get_movements(
 @router.get("/batches")
 async def get_expiring_batches(
     warehouse: str | None = Query(default=None),
+    expiringSoon: bool = Query(default=False),
     actor: PermissionActor = require_any_permission(_INVENTORY_VIEW_PERMS),
     db: AsyncSession = Depends(get_session),
     redis: Redis = Depends(get_redis),
 ) -> dict[str, Any]:
-    items = await list_expiring_batches(db, redis, actor=actor, warehouse_code=warehouse)
+    items = await list_expiring_batches(
+        db, redis, actor=actor, warehouse_code=warehouse, expiring_soon=expiringSoon
+    )
     return ok_response({"batches": items})
 
 

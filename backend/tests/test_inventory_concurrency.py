@@ -121,6 +121,15 @@ async def test_inventory_receiving_adjustments_damaged_and_scope(client: AsyncCl
         assert req_adj.status_code == 201
         adj_code = req_adj.json()["data"]["adjustmentCode"]
 
+        # Inventory officer cannot approve their own adjustment -> 403
+        self_app = await client.post(
+            f"/api/v1/inventory/adjustments/{adj_code}/decide",
+            json={"approve": True, "note": "self-approve attempt"},
+            cookies={STAFF_COOKIE_NAME: inv_sid},
+            headers={"X-CSRF-Token": csrf},
+        )
+        assert self_app.status_code == 403
+
         # Warehouse manager approves -> applied (+5)
         dec = await client.post(
             f"/api/v1/inventory/adjustments/{adj_code}/decide",

@@ -26,7 +26,7 @@
     "backend:seed:verify": "node -e \"const {spawnSync}=require('child_process');const p=process.platform==='win32'?'.venv\\\\Scripts\\\\python.exe':'.venv/bin/python';process.exit(spawnSync(p,['-m','app.seed','verify'],{cwd:'backend',stdio:'inherit'}).status??1)\"",
     "backend:seed:verify-permissions": "node -e \"const {spawnSync}=require('child_process');const p=process.platform==='win32'?'.venv\\\\Scripts\\\\python.exe':'.venv/bin/python';process.exit(spawnSync(p,['-m','app.seed','verify-permissions'],{cwd:'backend',stdio:'inherit'}).status??1)\"",
     "backend:seed:dev-auth": "node -e \"const {spawnSync}=require('child_process');const p=process.platform==='win32'?'.venv\\\\Scripts\\\\python.exe':'.venv/bin/python';process.exit(spawnSync(p,['-m','app.seed','dev-credentials'],{cwd:'backend',stdio:'inherit'}).status??1)\"",
-    "backend:db:reset-dev": "node -e \"const {spawnSync}=require('child_process');const p=process.platform==='win32'?'.venv\\\\Scripts\\\\python.exe':'.venv/bin/python';process.exit(spawnSync(p,['-m','app.seed','reset-dev',...process.argv.slice(2)],{cwd:'backend',stdio:'inherit'}).status??1)\"",
+    "backend:db:reset-dev": "node -e \"const {spawnSync}=require('child_process');const p=process.platform==='win32'?'.venv\\\\Scripts\\\\python.exe':'.venv/bin/python';process.exit(spawnSync(p,['-m','app.seed','reset-dev',...process.argv.slice(1)],{cwd:'backend',stdio:'inherit'}).status??1)\" --",
     "backend:worker": "node -e \"const {spawnSync}=require('child_process');const p=process.platform==='win32'?'.venv\\\\Scripts\\\\python.exe':'.venv/bin/python';process.exit(spawnSync(p,['-m','arq','app.jobs.worker.WorkerSettings'],{cwd:'backend',stdio:'inherit'}).status??1)\""
   },
   "dependencies": {

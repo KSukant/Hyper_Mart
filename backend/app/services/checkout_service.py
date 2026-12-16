@@ -38,6 +38,7 @@ class CheckoutRequest(BaseModel):
     giftWrap: bool = False
     giftMessage: str | None = Field(default=None, max_length=300)
     installationSlot: str | None = Field(default=None, max_length=64)
+    substitutionPref: Literal["substitute_similar", "call_me", "cancel_item"] = "cancel_item"
     notes: str | None = Field(default=None, max_length=500)
     expectedTotalPaise: int | None = Field(default=None, ge=0)
 
@@ -300,6 +301,7 @@ async def execute_checkout(
         final_payable_paise=payable_paise,
         gift_json={"giftWrap": True, "message": req.giftMessage} if req.giftWrap else None,
         installation_slot=req.installationSlot,
+        substitution_pref=req.substitutionPref,
         notes=[req.notes] if req.notes else [],
         reservation_expires_at=reservation_expires_at,
     )

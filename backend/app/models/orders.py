@@ -94,6 +94,13 @@ class Order(Base, UUIDTimestampMixin):
     cancellation_json: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     gift_json: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     installation_slot: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    substitution_pref: Mapped[str] = mapped_column(
+        String(24), nullable=False, default="cancel_item"
+    )
+    credit_paise: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    invoice_no: Mapped[str | None] = mapped_column(String(48), unique=True, nullable=True)
+    invoice_fy: Mapped[str | None] = mapped_column(String(12), nullable=True)
+    invoice_json: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     notes: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False, default=list)
     reservation_expires_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True

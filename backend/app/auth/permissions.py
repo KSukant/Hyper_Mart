@@ -108,9 +108,7 @@ async def compute_effective_permissions(
             .where(Role.code == staff.role_code)
         )
     ).all()
-    effective: dict[str, Scope] = {
-        p_code: cast(Scope, scope) for p_code, scope in role_rows
-    }
+    effective: dict[str, Scope] = {p_code: cast(Scope, scope) for p_code, scope in role_rows}
 
     now = datetime.now(UTC)
     override_rows = (
@@ -423,6 +421,5 @@ def assert_all_routes_declared(application: FastAPI, api_prefix: str = "/api/v1"
     undeclared = find_undeclared_routes(application, api_prefix=api_prefix)
     if undeclared:
         raise RuntimeError(
-            "Deny-by-default violation: routes missing access declaration: "
-            + ", ".join(undeclared)
+            "Deny-by-default violation: routes missing access declaration: " + ", ".join(undeclared)
         )

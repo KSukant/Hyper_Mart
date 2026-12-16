@@ -1,10 +1,14 @@
 from fastapi import APIRouter
 
 from app.api.v1.admin_auth import router as admin_auth_router
+from app.api.v1.admin_rbac import router as admin_rbac_router
 from app.api.v1.auth import router as auth_router
 from app.api.v1.health import router as health_router
+from app.api.v1.support_contact import router as support_contact_router
 
 api_router = APIRouter()
 api_router.include_router(health_router)
 api_router.include_router(auth_router)
 api_router.include_router(admin_auth_router)
+api_router.include_router(admin_rbac_router)
+api_router.include_router(support_contact_router)

@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Literal
 
 from cryptography.fernet import Fernet
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -78,12 +78,13 @@ class Settings(BaseSettings):
     TOTP_MAX_VERIFY_ATTEMPTS: int = 5
 
     # Phase 6/7 external service placeholders
+    PAYMENT_MODE: Literal["mock", "razorpay"] = "mock"
     MSG91_AUTH_KEY: str | None = None
     MSG91_TEMPLATE_ID: str | None = None
     MSG91_SENDER_ID: str = "HYPMRT"
-    RAZORPAY_KEY_ID: str | None = None
-    RAZORPAY_KEY_SECRET: str | None = None
-    RAZORPAY_WEBHOOK_SECRET: str | None = None
+    RAZORPAY_KEY_ID: SecretStr | None = None
+    RAZORPAY_KEY_SECRET: SecretStr | None = None
+    RAZORPAY_WEBHOOK_SECRET: SecretStr | None = None
     RESEND_API_KEY: str | None = None
     R2_ENDPOINT: str | None = None
     R2_BUCKET: str | None = None
@@ -148,7 +149,44 @@ class Settings(BaseSettings):
                 except Exception as exc:
                     raise ValueError("TOTP_ENCRYPTION_KEY must be a valid Fernet key") from exc
 
+        if self.APP_ENV == "production" and self.PAYMENT_MODE == "mock":
+            raise ValueError("PAYMENT_MODE cannot be mock in production")
+
+        if self.PAYMENT_MODE == "razorpay":
+            missing_rzp = [
+                name
+                for name, val in (
+                    ("RAZORPAY_KEY_ID", self.RAZORPAY_KEY_ID),
+                    ("RAZORPAY_KEY_SECRET", self.RAZORPAY_KEY_SECRET),
+                    ("RAZORPAY_WEBHOOK_SECRET", self.RAZORPAY_WEBHOOK_SECRET),
+                )
+                if val is None or not val.get_secret_value().strip()
+            ]
+            if missing_rzp:
+                joined = ", ".join(missing_rzp)
+                raise ValueError(
+                    f"Missing required Razorpay settings for PAYMENT_MODE=razorpay: {joined}"
+                )
+
         return self
+
+    @property
+    def razorpay_key_id(self) -> str:
+        if self.RAZORPAY_KEY_ID and self.RAZORPAY_KEY_ID.get_secret_value().strip():
+            return self.RAZORPAY_KEY_ID.get_secret_value().strip()
+        return "rzp_test_mock_key_id"
+
+    @property
+    def razorpay_key_secret(self) -> str:
+        if self.RAZORPAY_KEY_SECRET and self.RAZORPAY_KEY_SECRET.get_secret_value().strip():
+            return self.RAZORPAY_KEY_SECRET.get_secret_value().strip()
+        return "mock_rzp_key_secret_local_dev"
+
+    @property
+    def razorpay_webhook_secret(self) -> str:
+        if self.RAZORPAY_WEBHOOK_SECRET and self.RAZORPAY_WEBHOOK_SECRET.get_secret_value().strip():
+            return self.RAZORPAY_WEBHOOK_SECRET.get_secret_value().strip()
+        return "mock_rzp_webhook_secret_local_dev"
 
     @property
     def otp_hmac_secret(self) -> str:

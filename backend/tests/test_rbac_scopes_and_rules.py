@@ -317,6 +317,10 @@ async def test_production_disables_samples_and_reset_even_for_super_admin(
     monkeypatch.setenv("APP_ENV", "production")
     monkeypatch.setenv("ENABLE_SAMPLE_ENDPOINTS", "false")
     monkeypatch.setenv("OTP_DELIVERY_MODE", "msg91")
+    monkeypatch.setenv("PAYMENT_MODE", "razorpay")
+    monkeypatch.setenv("RAZORPAY_KEY_ID", "rzp_test_dummy_id")
+    monkeypatch.setenv("RAZORPAY_KEY_SECRET", "dummy_key_secret_for_prod_test")
+    monkeypatch.setenv("RAZORPAY_WEBHOOK_SECRET", "dummy_wh_secret_for_prod_test")
     monkeypatch.setenv("OTP_HMAC_SECRET", "h" * 40)
     monkeypatch.setenv("TOTP_ENCRYPTION_KEY", Fernet.generate_key().decode("ascii"))
     try:

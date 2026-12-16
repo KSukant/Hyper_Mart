@@ -1,5 +1,5 @@
 import asyncio
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from datetime import UTC, date, datetime
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
@@ -37,7 +37,8 @@ from app.models import (
     WalletLedger,
 )
 from app.repositories.base import BaseRepository
-from app.seed.load_master import load_master_data, to_paise, verify_master_data
+from app.seed.dev_credentials import run_dev_credentials
+from app.seed.load_master import load_master_data, run_load_master, to_paise, verify_master_data
 
 _BACKEND_DIR = Path(__file__).resolve().parents[1]
 
@@ -68,7 +69,7 @@ async def _ensure_test_db() -> tuple[str, str]:
 
 
 @pytest.fixture(scope="module")
-def test_db_urls() -> tuple[str, str]:
+def test_db_urls() -> Iterator[tuple[str, str]]:
     owner_url, app_url = asyncio.run(_ensure_test_db())
     cfg = Config(str(_BACKEND_DIR / "alembic.ini"))
     cfg.set_main_option("path_separator", "os")
@@ -83,7 +84,18 @@ def test_db_urls() -> tuple[str, str]:
     finally:
         get_settings().MIGRATION_DATABASE_URL = prev_mig
 
-    return owner_url, app_url
+    yield owner_url, app_url
+
+    async def _reseed() -> None:
+        from app.db.session import close_connections
+
+        try:
+            await run_load_master()
+            await run_dev_credentials()
+        finally:
+            await close_connections()
+
+    asyncio.run(_reseed())
 
 
 @pytest.fixture
@@ -105,9 +117,9 @@ async def app_engine(test_db_urls: tuple[str, str]) -> AsyncIterator[AsyncEngine
 
 
 async def test_models_match_migrations_no_autogenerate_diff(owner_engine: AsyncEngine) -> None:
-    def _check_diff(sync_conn) -> list[object]:
-        ctx = MigrationContext.configure(sync_conn)
-        return compare_metadata(ctx, Base.metadata)
+    def _check_diff(sync_conn: object) -> list[object]:
+        ctx = MigrationContext.configure(sync_conn)  # type: ignore[arg-type]
+        return list(compare_metadata(ctx, Base.metadata))
 
     async with owner_engine.connect() as conn:
         diffs = await conn.run_sync(_check_diff)

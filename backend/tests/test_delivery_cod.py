@@ -111,7 +111,7 @@ async def _advance_to_ready_for_dispatch(
         assert sku is not None
         barcode = sku.barcode
 
-    slot_date = (datetime.now(UTC) + timedelta(days=2)).date().isoformat()
+    slot_date = (datetime.now(UTC) + timedelta(days=4)).date().isoformat()
     co = await client.post(
         "/api/v1/checkout",
         headers={**hdrs, "Idempotency-Key": f"5d-{datetime.now(UTC).timestamp()}"},
@@ -238,6 +238,10 @@ async def test_delivery_online_code_lockout_and_security(client: AsyncClient) ->
         )
         assert sku is not None
         sku_code = sku.sku_code
+        st0 = await db.scalar(select(StockLevel).where(StockLevel.sku_id == sku.id))
+        orig_on_hand = st0.on_hand if st0 is not None else 50
+        st0 = await db.scalar(select(StockLevel).where(StockLevel.sku_id == sku.id))
+        orig_on_hand = st0.on_hand if st0 is not None else 50
         p2 = await db.scalar(select(Staff).where(Staff.employee_id == "DL-502"))
         if p2 is None:
             db.add(
@@ -401,13 +405,8 @@ async def test_delivery_online_code_lockout_and_security(client: AsyncClient) ->
             await db.execute(delete(StockReservation))
             await db.execute(
                 update(StockLevel)
-                .where(
-                    (StockLevel.reserved > 0)
-                    | (StockLevel.picked > 0)
-                    | (StockLevel.packed > 0)
-                    | (StockLevel.damaged > 0)
-                )
-                .values(reserved=0, picked=0, packed=0, damaged=0)
+                .where(StockLevel.sku_id == sku.id)
+                .values(on_hand=orig_on_hand, reserved=0, picked=0, packed=0, damaged=0)
             )
             await db.execute(delete(CartItem))
             await db.execute(delete(IdempotencyKey))
@@ -428,6 +427,8 @@ async def test_cod_reattempt_deposit_verify_settle_and_rbac(client: AsyncClient)
         )
         assert sku is not None
         sku_code = sku.sku_code
+        st0 = await db.scalar(select(StockLevel).where(StockLevel.sku_id == sku.id))
+        orig_on_hand = st0.on_hand if st0 is not None else 50
 
     try:
         oc = await _advance_to_ready_for_dispatch(client, sku_code=sku_code, payment_method="cod")
@@ -575,13 +576,8 @@ async def test_cod_reattempt_deposit_verify_settle_and_rbac(client: AsyncClient)
             await db.execute(delete(StockReservation))
             await db.execute(
                 update(StockLevel)
-                .where(
-                    (StockLevel.reserved > 0)
-                    | (StockLevel.picked > 0)
-                    | (StockLevel.packed > 0)
-                    | (StockLevel.damaged > 0)
-                )
-                .values(reserved=0, picked=0, packed=0, damaged=0)
+                .where(StockLevel.sku_id == sku.id)
+                .values(on_hand=orig_on_hand, reserved=0, picked=0, packed=0, damaged=0)
             )
             await db.execute(delete(CartItem))
             await db.execute(delete(IdempotencyKey))
@@ -605,6 +601,8 @@ async def test_rto_online_refund_cod_damaged_and_parity(client: AsyncClient) -> 
         )
         assert sku is not None
         sku_code = sku.sku_code
+        st0 = await db.scalar(select(StockLevel).where(StockLevel.sku_id == sku.id))
+        orig_on_hand = st0.on_hand if st0 is not None else 50
 
     try:
         # 1. Paid online RTO -> restock + Finance refund request (auto_release=False)
@@ -717,13 +715,8 @@ async def test_rto_online_refund_cod_damaged_and_parity(client: AsyncClient) -> 
             await db.execute(delete(StockReservation))
             await db.execute(
                 update(StockLevel)
-                .where(
-                    (StockLevel.reserved > 0)
-                    | (StockLevel.picked > 0)
-                    | (StockLevel.packed > 0)
-                    | (StockLevel.damaged > 0)
-                )
-                .values(reserved=0, picked=0, packed=0, damaged=0)
+                .where(StockLevel.sku_id == sku.id)
+                .values(on_hand=orig_on_hand, reserved=0, picked=0, packed=0, damaged=0)
             )
             await db.execute(delete(CartItem))
             await db.execute(delete(IdempotencyKey))

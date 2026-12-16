@@ -548,7 +548,10 @@ async def test_5c_cod_credits_substitute_multipkg_and_parallel_qc_invoices(
                         Sku.active.is_(True),
                         Product.active.is_(True),
                         Product.cod_allowed.is_(True),
+                        ~Product.handling.contains(["chilled"]),
+                        ~Product.handling.contains(["heavy"]),
                     )
+                    .order_by(Sku.sku_code.asc())
                     .limit(2)
                 )
             )
@@ -600,7 +603,7 @@ async def test_5c_cod_credits_substitute_multipkg_and_parallel_qc_invoices(
                 "substitutionPref": "cancel_item",
             },
         )
-        assert co1.status_code == 201
+        assert co1.status_code == 201, co1.text
         oc1 = co1.json()["data"]["orderCode"]
         orig_payable = co1.json()["data"]["payablePaise"]
         created_orders.append(oc1)

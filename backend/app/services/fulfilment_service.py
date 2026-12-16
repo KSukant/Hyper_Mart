@@ -987,19 +987,20 @@ async def complete_pack_task(
     order_items = list(
         (await db.execute(select(OrderItem).where(OrderItem.order_id == order.id))).scalars().all()
     )
-    packed_lines = sorted(
-        [(oi.sku_id, oi.picked_qty) for oi in order_items if oi.picked_qty > 0],
-        key=lambda x: str(x[0]),
-    )
-    for sku_id, qty in packed_lines:
-        await move_picked_to_packed(
-            db,
-            order_code=order.order_code,
-            warehouse_code=order.warehouse_code,
-            sku_id=sku_id,
-            qty=qty,
-            actor_id=packer_id,
+    if task.completed_at is None:
+        packed_lines = sorted(
+            [(oi.sku_id, oi.picked_qty) for oi in order_items if oi.picked_qty > 0],
+            key=lambda x: str(x[0]),
         )
+        for sku_id, qty in packed_lines:
+            await move_picked_to_packed(
+                db,
+                order_code=order.order_code,
+                warehouse_code=order.warehouse_code,
+                sku_id=sku_id,
+                qty=qty,
+                actor_id=packer_id,
+            )
 
     # Calculate shortage + variable-weight credits
     total_credit_paise = 0

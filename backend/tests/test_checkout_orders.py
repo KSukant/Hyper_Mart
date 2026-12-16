@@ -286,7 +286,7 @@ async def test_parallel_last_unit_checkout_race(client: AsyncClient) -> None:
         assert sl is not None
         orig_on_hand = sl.on_hand
         orig_reserved = sl.reserved
-        sl.on_hand = sl.reserved + 1
+        sl.on_hand = sl.reserved + sl.picked + sl.packed + sl.damaged + 1
         await db.commit()
 
     try:
@@ -364,8 +364,9 @@ async def test_parallel_last_unit_checkout_race(client: AsyncClient) -> None:
             if sku_id is not None:
                 sl = await db.scalar(select(StockLevel).where(StockLevel.sku_id == sku_id))
                 if sl is not None:
-                    sl.on_hand = orig_on_hand
                     sl.reserved = orig_reserved
+                    await db.flush()
+                    sl.on_hand = orig_on_hand
             await db.execute(delete(StockReservation))
             for ord_row in (
                 await db.execute(

@@ -82,3 +82,11 @@ By default `PAYMENT_MODE=mock` is active, so local development and tests run wit
    - `RAZORPAY_WEBHOOK_SECRET=...`
 2. Use Razorpay's official test cards / test UPI IDs (`success@razorpay`, `failure@razorpay`) from the Razorpay Test Payments documentation.
 3. For real webhooks to reach `http://127.0.0.1:8000/api/v1/payments/webhooks/razorpay`, expose your local port via a tunnel (e.g. ngrok/Cloudflare Tunnel) and configure that URL in the Razorpay Dashboard.
+
+## Walking an Order Through Phase 5C in `/docs`
+1. Place a COD order (or online + `POST /api/v1/payments/verify`) as a customer.
+2. Log in as Operations (`OPS-301`) -> `POST /api/v1/operations/orders/{orderCode}/release` -> creates `PCK-0001`.
+3. Log in as Warehouse Manager (`WH-401`) -> `POST /api/v1/fulfilment/picking/{taskCode}/assign` (`WH-411`).
+4. Log in as Picker (`WH-411`) -> `start` -> `scan` -> optional `weight`/`shortage` -> `complete` (`PAK-0001`).
+5. Assign Packer (`WH-421`) -> `start` -> `packages` -> `label` -> `complete` (`QC-0001`, order `qc_pending`).
+6. Assign QC (`WH-431`) -> `POST /api/v1/fulfilment/qc/{qcCode}/decide` (`decision: "pass"`) -> order `ready_for_dispatch` with `INV-...`.

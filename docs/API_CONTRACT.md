@@ -142,6 +142,10 @@
 | `POST /api/v1/payments/{orderCode}/retry` | `customer` (`own_records`) + CSRF | Reuses valid gateway order or creates new attempt while `placed` & before reservation expiry |
 | `POST /api/v1/payments/verify` | `customer` (`own_records`) + CSRF | Verifies Razorpay HMAC-SHA256 signature + gateway payment match; confirms order or auto-refunds late payment |
 | `POST /api/v1/payments/webhooks/razorpay` | `public` (CSRF-exempt) | Verifies raw-body `X-Razorpay-Signature`, deduplicates by `webhook_events.event_id`, processes capture/fail/refund events |
+| `GET /api/v1/operations/orders` · `GET .../orders/{orderCode}` · `POST .../hold` · `.../unhold` · `.../release` · `.../bulk-release` · `.../cancel` · `PATCH .../slot` · `POST .../notes` | `order.release` / `order.hold` / `order.cancel.*` | Operations queue (`releaseEligible=true` excludes unpaid online orders), hold/unhold, paid-or-COD release (`PCK-`), bulk release, stage-checked cancel |
+| `GET /api/v1/fulfilment/picking` · `POST .../picking/{taskCode}/assign` · `GET .../picking/my` · `POST .../picking/{taskCode}/{start\|scan\|weight\|shortage\|complete}` | `task.pick.assign` (`WH`) / `task.pick.complete` (`Asgn`) | Warehouse pick assignment, picker barcode/SKU scan, ±10% weight check, shortage (`substitute_similar` / `call_me` / `cancel_item`), `move_reserved_to_picked` |
+| `GET /api/v1/fulfilment/packing/my` · `POST .../packing/{taskCode}/{assign\|start\|packages\|complete}` · `GET .../packages/{packageCode}/label` | `task.pick.assign` (`WH`) / `task.pack.complete` (`Asgn`) | Multi-package (`PK-`) packing, JSON labels, `move_picked_to_packed`, credit calculation, `packing -> qc_pending` |
+| `GET /api/v1/fulfilment/qc/my` · `POST .../qc/{qcCode}/{assign\|decide}` | `task.pick.assign` (`WH`) / `qc.decide` (`Asgn`) | QC pass/fail (`fail -> packing` reopened; `pass -> ready_for_dispatch` + per-FY `INV-YYNN-NNNNN` + credit refund request) |
 
 ---
 

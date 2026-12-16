@@ -1,0 +1,176 @@
+{
+  "knownFrontendStatuses": [
+    "placed",
+    "confirmed",
+    "on_hold",
+    "released",
+    "picking",
+    "exception",
+    "picked",
+    "packing",
+    "sent_back",
+    "packed",
+    "qc_pending",
+    "qc_failed",
+    "qc_hold",
+    "qc_passed",
+    "ready_for_dispatch",
+    "assigned_to_partner",
+    "handed_over",
+    "out_for_delivery",
+    "delivered",
+    "delivery_failed",
+    "reattempt_scheduled",
+    "returned_to_warehouse",
+    "cancelled"
+  ],
+  "transitions": {
+    "operations": {
+      "hold": {
+        "from": [
+          "confirmed"
+        ],
+        "to": "on_hold",
+        "role": "operations_manager"
+      },
+      "unhold": {
+        "from": [
+          "on_hold"
+        ],
+        "to": "confirmed",
+        "role": "operations_manager"
+      },
+      "release": {
+        "from": [
+          "confirmed",
+          "on_hold"
+        ],
+        "to": "released",
+        "role": "operations_manager"
+      }
+    },
+    "warehouse": {
+      "start_pick": {
+        "from": [
+          "released"
+        ],
+        "to": "picking",
+        "role": "picker"
+      },
+      "complete_pick": {
+        "from": [
+          "picking"
+        ],
+        "to": "picked",
+        "role": "picker"
+      },
+      "start_pack": {
+        "from": [
+          "picked"
+        ],
+        "to": "packing",
+        "role": "packer"
+      },
+      "complete_pack": {
+        "from": [
+          "packing"
+        ],
+        "to": "qc_pending",
+        "role": "packer"
+      },
+      "qc_fail": {
+        "from": [
+          "qc_pending"
+        ],
+        "to": "packing",
+        "role": "quality_checker"
+      },
+      "qc_pass": {
+        "from": [
+          "qc_pending"
+        ],
+        "to": "ready_for_dispatch",
+        "role": "quality_checker"
+      }
+    }
+  },
+  "scenarios": [
+    {
+      "name": "normal_cod_order",
+      "paymentMethod": "cod",
+      "initialStatus": "confirmed",
+      "steps": [
+        "release",
+        "start_pick",
+        "scan_all",
+        "complete_pick",
+        "start_pack",
+        "pack_all",
+        "complete_pack",
+        "qc_pass"
+      ],
+      "expectedFinalStatus": "ready_for_dispatch",
+      "expectedCreditPaise": 0,
+      "expectInvoice": true
+    },
+    {
+      "name": "paid_online_order",
+      "paymentMethod": "upi",
+      "initialStatus": "placed",
+      "steps": [
+        "verify_payment",
+        "release",
+        "start_pick",
+        "scan_all",
+        "complete_pick",
+        "start_pack",
+        "pack_all",
+        "complete_pack",
+        "qc_pass"
+      ],
+      "expectedFinalStatus": "ready_for_dispatch",
+      "expectedCreditPaise": 0,
+      "expectInvoice": true
+    },
+    {
+      "name": "shortage_substitute",
+      "paymentMethod": "cod",
+      "substitutionPref": "substitute_similar",
+      "initialStatus": "confirmed",
+      "expectedItemStatus": "substituted",
+      "expectedFinalStatus": "ready_for_dispatch"
+    },
+    {
+      "name": "shortage_cancel_item",
+      "paymentMethod": "upi",
+      "substitutionPref": "cancel_item",
+      "initialStatus": "confirmed",
+      "expectedItemStatus": "cancelled",
+      "expectedFinalStatus": "ready_for_dispatch",
+      "expectCreditRefundRequest": true
+    },
+    {
+      "name": "variable_weight_lower",
+      "paymentMethod": "upi",
+      "weightFactor": 0.95,
+      "expectedItemStatus": "weight_adjusted",
+      "expectedFinalStatus": "ready_for_dispatch",
+      "expectCreditRefundRequest": true
+    },
+    {
+      "name": "qc_fail_then_pass",
+      "paymentMethod": "cod",
+      "steps": [
+        "release",
+        "complete_pick",
+        "complete_pack",
+        "qc_fail",
+        "complete_pack",
+        "qc_pass"
+      ],
+      "expectedAfterFailStatus": "packing",
+      "expectedFinalStatus": "ready_for_dispatch",
+      "expectInvoice": true
+    }
+  ]
+}

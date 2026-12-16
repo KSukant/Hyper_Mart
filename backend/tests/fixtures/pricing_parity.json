@@ -1,0 +1,3313 @@
+{
+  "fixedIso": "2026-12-16T06:00:00Z",
+  "skuCount": 126,
+  "cartCount": 22,
+  "pincodeCount": 24,
+  "skus": [
+    {
+      "productCode": "p-food-001",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 5000,
+        "pricePaise": 4000,
+        "finalPricePaise": 3200,
+        "memberPricePaise": 3000,
+        "discountPct": 36,
+        "offerCode": "of-014"
+      },
+      "member": {
+        "mrpPaise": 5000,
+        "pricePaise": 4000,
+        "finalPricePaise": 3000,
+        "memberPricePaise": 3000,
+        "discountPct": 40,
+        "offerCode": "of-014"
+      }
+    },
+    {
+      "productCode": "p-food-002",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 6000,
+        "pricePaise": 4800,
+        "finalPricePaise": 4800,
+        "memberPricePaise": 4400,
+        "discountPct": 20,
+        "offerCode": null
+      },
+      "member": {
+        "mrpPaise": 6000,
+        "pricePaise": 4800,
+        "finalPricePaise": 4400,
+        "memberPricePaise": 4400,
+        "discountPct": 27,
+        "offerCode": null
+      }
+    },
+    {
+      "productCode": "p-food-003",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 5600,
+        "pricePaise": 5600,
+        "finalPricePaise": 5600,
+        "memberPricePaise": 5300,
+        "discountPct": 0,
+        "offerCode": "of-010"
+      },
+      "member": {
+        "mrpPaise": 5600,
+        "pricePaise": 5600,
+        "finalPricePaise": 5300,
+        "memberPricePaise": 5300,
+        "discountPct": 5,
+        "offerCode": "of-010"
+      }
+    },
+    {
+      "productCode": "p-food-004",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 31000,
+        "pricePaise": 27900,
+        "finalPricePaise": 25700,
+        "memberPricePaise": null,
+        "discountPct": 17,
+        "offerCode": "of-002"
+      },
+      "member": {
+        "mrpPaise": 31000,
+        "pricePaise": 27900,
+        "finalPricePaise": 25700,
+        "memberPricePaise": null,
+        "discountPct": 17,
+        "offerCode": "of-002"
+      }
+    },
+    {
+      "productCode": "p-food-005",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 89900,
+        "pricePaise": 76900,
+        "finalPricePaise": 66100,
+        "memberPricePaise": null,
+        "discountPct": 26,
+        "offerCode": "of-015"
+      },
+      "member": {
+        "mrpPaise": 89900,
+        "pricePaise": 76900,
+        "finalPricePaise": 66100,
+        "memberPricePaise": null,
+        "discountPct": 26,
+        "offerCode": "of-015"
+      }
+    },
+    {
+      "productCode": "p-food-006",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 9600,
+        "pricePaise": 8400,
+        "finalPricePaise": 8400,
+        "memberPricePaise": 7800,
+        "discountPct": 13,
+        "offerCode": null
+      },
+      "member": {
+        "mrpPaise": 9600,
+        "pricePaise": 8400,
+        "finalPricePaise": 7800,
+        "memberPricePaise": 7800,
+        "discountPct": 19,
+        "offerCode": null
+      }
+    },
+    {
+      "productCode": "p-food-007",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 16500,
+        "pricePaise": 15500,
+        "finalPricePaise": 9300,
+        "memberPricePaise": null,
+        "discountPct": 44,
+        "offerCode": "of-005"
+      },
+      "member": {
+        "mrpPaise": 16500,
+        "pricePaise": 15500,
+        "finalPricePaise": 9300,
+        "memberPricePaise": null,
+        "discountPct": 44,
+        "offerCode": "of-005"
+      }
+    },
+    {
+      "productCode": "p-food-008",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 12000,
+        "pricePaise": 10500,
+        "finalPricePaise": 10500,
+        "memberPricePaise": null,
+        "discountPct": 13,
+        "offerCode": null
+      },
+      "member": {
+        "mrpPaise": 12000,
+        "pricePaise": 10500,
+        "finalPricePaise": 10500,
+        "memberPricePaise": null,
+        "discountPct": 13,
+        "offerCode": null
+      }
+    },
+    {
+      "productCode": "p-fash-001",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 113000,
+        "memberPricePaise": 104000,
+        "discountPct": 33,
+        "offerCode": "of-016"
+      },
+      "member": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 104000,
+        "memberPricePaise": 104000,
+        "discountPct": 39,
+        "offerCode": "of-016"
+      }
+    },
+    {
+      "productCode": "p-fash-001",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 113000,
+        "memberPricePaise": 104000,
+        "discountPct": 33,
+        "offerCode": "of-016"
+      },
+      "member": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 104000,
+        "memberPricePaise": 104000,
+        "discountPct": 39,
+        "offerCode": "of-016"
+      }
+    },
+    {
+      "productCode": "p-fash-001",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 113000,
+        "memberPricePaise": 104000,
+        "discountPct": 33,
+        "offerCode": "of-016"
+      },
+      "member": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 104000,
+        "memberPricePaise": 104000,
+        "discountPct": 39,
+        "offerCode": "of-016"
+      }
+    },
+    {
+      "productCode": "p-fash-001",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 113000,
+        "memberPricePaise": 104000,
+        "discountPct": 33,
+        "offerCode": "of-016"
+      },
+      "member": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 104000,
+        "memberPricePaise": 104000,
+        "discountPct": 39,
+        "offerCode": "of-016"
+      }
+    },
+    {
+      "productCode": "p-fash-001",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 113000,
+        "memberPricePaise": 104000,
+        "discountPct": 33,
+        "offerCode": "of-016"
+      },
+      "member": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 104000,
+        "memberPricePaise": 104000,
+        "discountPct": 39,
+        "offerCode": "of-016"
+      }
+    },
+    {
+      "productCode": "p-fash-001",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 113000,
+        "memberPricePaise": 104000,
+        "discountPct": 33,
+        "offerCode": "of-016"
+      },
+      "member": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 104000,
+        "memberPricePaise": 104000,
+        "discountPct": 39,
+        "offerCode": "of-016"
+      }
+    },
+    {
+      "productCode": "p-fash-001",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 113000,
+        "memberPricePaise": 104000,
+        "discountPct": 33,
+        "offerCode": "of-016"
+      },
+      "member": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 104000,
+        "memberPricePaise": 104000,
+        "discountPct": 39,
+        "offerCode": "of-016"
+      }
+    },
+    {
+      "productCode": "p-fash-001",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 113000,
+        "memberPricePaise": 104000,
+        "discountPct": 33,
+        "offerCode": "of-016"
+      },
+      "member": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 104000,
+        "memberPricePaise": 104000,
+        "discountPct": 39,
+        "offerCode": "of-016"
+      }
+    },
+    {
+      "productCode": "p-fash-001",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 113000,
+        "memberPricePaise": 104000,
+        "discountPct": 33,
+        "offerCode": "of-016"
+      },
+      "member": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 104000,
+        "memberPricePaise": 104000,
+        "discountPct": 39,
+        "offerCode": "of-016"
+      }
+    },
+    {
+      "productCode": "p-fash-001",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 113000,
+        "memberPricePaise": 104000,
+        "discountPct": 33,
+        "offerCode": "of-016"
+      },
+      "member": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 104000,
+        "memberPricePaise": 104000,
+        "discountPct": 39,
+        "offerCode": "of-016"
+      }
+    },
+    {
+      "productCode": "p-fash-001",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 113000,
+        "memberPricePaise": 104000,
+        "discountPct": 33,
+        "offerCode": "of-016"
+      },
+      "member": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 104000,
+        "memberPricePaise": 104000,
+        "discountPct": 39,
+        "offerCode": "of-016"
+      }
+    },
+    {
+      "productCode": "p-fash-001",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 113000,
+        "memberPricePaise": 104000,
+        "discountPct": 33,
+        "offerCode": "of-016"
+      },
+      "member": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 104000,
+        "memberPricePaise": 104000,
+        "discountPct": 39,
+        "offerCode": "of-016"
+      }
+    },
+    {
+      "productCode": "p-fash-001",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 113000,
+        "memberPricePaise": 104000,
+        "discountPct": 33,
+        "offerCode": "of-016"
+      },
+      "member": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 104000,
+        "memberPricePaise": 104000,
+        "discountPct": 39,
+        "offerCode": "of-016"
+      }
+    },
+    {
+      "productCode": "p-fash-001",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 113000,
+        "memberPricePaise": 104000,
+        "discountPct": 33,
+        "offerCode": "of-016"
+      },
+      "member": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 104000,
+        "memberPricePaise": 104000,
+        "discountPct": 39,
+        "offerCode": "of-016"
+      }
+    },
+    {
+      "productCode": "p-fash-001",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 113000,
+        "memberPricePaise": 104000,
+        "discountPct": 33,
+        "offerCode": "of-016"
+      },
+      "member": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 104000,
+        "memberPricePaise": 104000,
+        "discountPct": 39,
+        "offerCode": "of-016"
+      }
+    },
+    {
+      "productCode": "p-fash-001",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 113000,
+        "memberPricePaise": 104000,
+        "discountPct": 33,
+        "offerCode": "of-016"
+      },
+      "member": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 104000,
+        "memberPricePaise": 104000,
+        "discountPct": 39,
+        "offerCode": "of-016"
+      }
+    },
+    {
+      "productCode": "p-fash-001",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 113000,
+        "memberPricePaise": 104000,
+        "discountPct": 33,
+        "offerCode": "of-016"
+      },
+      "member": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 104000,
+        "memberPricePaise": 104000,
+        "discountPct": 39,
+        "offerCode": "of-016"
+      }
+    },
+    {
+      "productCode": "p-fash-001",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 113000,
+        "memberPricePaise": 104000,
+        "discountPct": 33,
+        "offerCode": "of-016"
+      },
+      "member": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 104000,
+        "memberPricePaise": 104000,
+        "discountPct": 39,
+        "offerCode": "of-016"
+      }
+    },
+    {
+      "productCode": "p-fash-001",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 113000,
+        "memberPricePaise": 104000,
+        "discountPct": 33,
+        "offerCode": "of-016"
+      },
+      "member": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 104000,
+        "memberPricePaise": 104000,
+        "discountPct": 39,
+        "offerCode": "of-016"
+      }
+    },
+    {
+      "productCode": "p-fash-001",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 113000,
+        "memberPricePaise": 104000,
+        "discountPct": 33,
+        "offerCode": "of-016"
+      },
+      "member": {
+        "mrpPaise": 169900,
+        "pricePaise": 129900,
+        "finalPricePaise": 104000,
+        "memberPricePaise": 104000,
+        "discountPct": 39,
+        "offerCode": "of-016"
+      }
+    },
+    {
+      "productCode": "p-fash-002",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 1899900,
+        "pricePaise": 1599900,
+        "finalPricePaise": 1599900,
+        "memberPricePaise": 1519900,
+        "discountPct": 16,
+        "offerCode": null
+      },
+      "member": {
+        "mrpPaise": 1899900,
+        "pricePaise": 1599900,
+        "finalPricePaise": 1519900,
+        "memberPricePaise": 1519900,
+        "discountPct": 20,
+        "offerCode": null
+      }
+    },
+    {
+      "productCode": "p-fash-002",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 1899900,
+        "pricePaise": 1599900,
+        "finalPricePaise": 1599900,
+        "memberPricePaise": 1519900,
+        "discountPct": 16,
+        "offerCode": null
+      },
+      "member": {
+        "mrpPaise": 1899900,
+        "pricePaise": 1599900,
+        "finalPricePaise": 1519900,
+        "memberPricePaise": 1519900,
+        "discountPct": 20,
+        "offerCode": null
+      }
+    },
+    {
+      "productCode": "p-fash-002",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 1899900,
+        "pricePaise": 1599900,
+        "finalPricePaise": 1599900,
+        "memberPricePaise": 1519900,
+        "discountPct": 16,
+        "offerCode": null
+      },
+      "member": {
+        "mrpPaise": 1899900,
+        "pricePaise": 1599900,
+        "finalPricePaise": 1519900,
+        "memberPricePaise": 1519900,
+        "discountPct": 20,
+        "offerCode": null
+      }
+    },
+    {
+      "productCode": "p-fash-003",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 359900,
+        "pricePaise": 287900,
+        "finalPricePaise": 230300,
+        "memberPricePaise": null,
+        "discountPct": 36,
+        "offerCode": "of-017"
+      },
+      "member": {
+        "mrpPaise": 359900,
+        "pricePaise": 287900,
+        "finalPricePaise": 230300,
+        "memberPricePaise": null,
+        "discountPct": 36,
+        "offerCode": "of-017"
+      }
+    },
+    {
+      "productCode": "p-fash-003",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 359900,
+        "pricePaise": 287900,
+        "finalPricePaise": 230300,
+        "memberPricePaise": null,
+        "discountPct": 36,
+        "offerCode": "of-017"
+      },
+      "member": {
+        "mrpPaise": 359900,
+        "pricePaise": 287900,
+        "finalPricePaise": 230300,
+        "memberPricePaise": null,
+        "discountPct": 36,
+        "offerCode": "of-017"
+      }
+    },
+    {
+      "productCode": "p-fash-003",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 359900,
+        "pricePaise": 287900,
+        "finalPricePaise": 230300,
+        "memberPricePaise": null,
+        "discountPct": 36,
+        "offerCode": "of-017"
+      },
+      "member": {
+        "mrpPaise": 359900,
+        "pricePaise": 287900,
+        "finalPricePaise": 230300,
+        "memberPricePaise": null,
+        "discountPct": 36,
+        "offerCode": "of-017"
+      }
+    },
+    {
+      "productCode": "p-fash-003",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 359900,
+        "pricePaise": 287900,
+        "finalPricePaise": 230300,
+        "memberPricePaise": null,
+        "discountPct": 36,
+        "offerCode": "of-017"
+      },
+      "member": {
+        "mrpPaise": 359900,
+        "pricePaise": 287900,
+        "finalPricePaise": 230300,
+        "memberPricePaise": null,
+        "discountPct": 36,
+        "offerCode": "of-017"
+      }
+    },
+    {
+      "productCode": "p-fash-003",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 359900,
+        "pricePaise": 287900,
+        "finalPricePaise": 230300,
+        "memberPricePaise": null,
+        "discountPct": 36,
+        "offerCode": "of-017"
+      },
+      "member": {
+        "mrpPaise": 359900,
+        "pricePaise": 287900,
+        "finalPricePaise": 230300,
+        "memberPricePaise": null,
+        "discountPct": 36,
+        "offerCode": "of-017"
+      }
+    },
+    {
+      "productCode": "p-fash-003",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 359900,
+        "pricePaise": 287900,
+        "finalPricePaise": 230300,
+        "memberPricePaise": null,
+        "discountPct": 36,
+        "offerCode": "of-017"
+      },
+      "member": {
+        "mrpPaise": 359900,
+        "pricePaise": 287900,
+        "finalPricePaise": 230300,
+        "memberPricePaise": null,
+        "discountPct": 36,
+        "offerCode": "of-017"
+      }
+    },
+    {
+      "productCode": "p-fash-003",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 359900,
+        "pricePaise": 287900,
+        "finalPricePaise": 230300,
+        "memberPricePaise": null,
+        "discountPct": 36,
+        "offerCode": "of-017"
+      },
+      "member": {
+        "mrpPaise": 359900,
+        "pricePaise": 287900,
+        "finalPricePaise": 230300,
+        "memberPricePaise": null,
+        "discountPct": 36,
+        "offerCode": "of-017"
+      }
+    },
+    {
+      "productCode": "p-fash-003",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 359900,
+        "pricePaise": 287900,
+        "finalPricePaise": 230300,
+        "memberPricePaise": null,
+        "discountPct": 36,
+        "offerCode": "of-017"
+      },
+      "member": {
+        "mrpPaise": 359900,
+        "pricePaise": 287900,
+        "finalPricePaise": 230300,
+        "memberPricePaise": null,
+        "discountPct": 36,
+        "offerCode": "of-017"
+      }
+    },
+    {
+      "productCode": "p-fash-003",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 359900,
+        "pricePaise": 287900,
+        "finalPricePaise": 230300,
+        "memberPricePaise": null,
+        "discountPct": 36,
+        "offerCode": "of-017"
+      },
+      "member": {
+        "mrpPaise": 359900,
+        "pricePaise": 287900,
+        "finalPricePaise": 230300,
+        "memberPricePaise": null,
+        "discountPct": 36,
+        "offerCode": "of-017"
+      }
+    },
+    {
+      "productCode": "p-fash-003",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 359900,
+        "pricePaise": 287900,
+        "finalPricePaise": 230300,
+        "memberPricePaise": null,
+        "discountPct": 36,
+        "offerCode": "of-017"
+      },
+      "member": {
+        "mrpPaise": 359900,
+        "pricePaise": 287900,
+        "finalPricePaise": 230300,
+        "memberPricePaise": null,
+        "discountPct": 36,
+        "offerCode": "of-017"
+      }
+    },
+    {
+      "productCode": "p-fash-004",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 189900,
+        "pricePaise": 132900,
+        "finalPricePaise": 93000,
+        "memberPricePaise": null,
+        "discountPct": 51,
+        "offerCode": "of-008"
+      },
+      "member": {
+        "mrpPaise": 189900,
+        "pricePaise": 132900,
+        "finalPricePaise": 93000,
+        "memberPricePaise": null,
+        "discountPct": 51,
+        "offerCode": "of-008"
+      }
+    },
+    {
+      "productCode": "p-fash-004",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 189900,
+        "pricePaise": 132900,
+        "finalPricePaise": 93000,
+        "memberPricePaise": null,
+        "discountPct": 51,
+        "offerCode": "of-008"
+      },
+      "member": {
+        "mrpPaise": 189900,
+        "pricePaise": 132900,
+        "finalPricePaise": 93000,
+        "memberPricePaise": null,
+        "discountPct": 51,
+        "offerCode": "of-008"
+      }
+    },
+    {
+      "productCode": "p-fash-004",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 189900,
+        "pricePaise": 132900,
+        "finalPricePaise": 93000,
+        "memberPricePaise": null,
+        "discountPct": 51,
+        "offerCode": "of-008"
+      },
+      "member": {
+        "mrpPaise": 189900,
+        "pricePaise": 132900,
+        "finalPricePaise": 93000,
+        "memberPricePaise": null,
+        "discountPct": 51,
+        "offerCode": "of-008"
+      }
+    },
+    {
+      "productCode": "p-fash-004",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 189900,
+        "pricePaise": 132900,
+        "finalPricePaise": 93000,
+        "memberPricePaise": null,
+        "discountPct": 51,
+        "offerCode": "of-008"
+      },
+      "member": {
+        "mrpPaise": 189900,
+        "pricePaise": 132900,
+        "finalPricePaise": 93000,
+        "memberPricePaise": null,
+        "discountPct": 51,
+        "offerCode": "of-008"
+      }
+    },
+    {
+      "productCode": "p-fash-004",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 189900,
+        "pricePaise": 132900,
+        "finalPricePaise": 93000,
+        "memberPricePaise": null,
+        "discountPct": 51,
+        "offerCode": "of-008"
+      },
+      "member": {
+        "mrpPaise": 189900,
+        "pricePaise": 132900,
+        "finalPricePaise": 93000,
+        "memberPricePaise": null,
+        "discountPct": 51,
+        "offerCode": "of-008"
+      }
+    },
+    {
+      "productCode": "p-fash-004",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 189900,
+        "pricePaise": 132900,
+        "finalPricePaise": 93000,
+        "memberPricePaise": null,
+        "discountPct": 51,
+        "offerCode": "of-008"
+      },
+      "member": {
+        "mrpPaise": 189900,
+        "pricePaise": 132900,
+        "finalPricePaise": 93000,
+        "memberPricePaise": null,
+        "discountPct": 51,
+        "offerCode": "of-008"
+      }
+    },
+    {
+      "productCode": "p-fash-004",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 189900,
+        "pricePaise": 132900,
+        "finalPricePaise": 93000,
+        "memberPricePaise": null,
+        "discountPct": 51,
+        "offerCode": "of-008"
+      },
+      "member": {
+        "mrpPaise": 189900,
+        "pricePaise": 132900,
+        "finalPricePaise": 93000,
+        "memberPricePaise": null,
+        "discountPct": 51,
+        "offerCode": "of-008"
+      }
+    },
+    {
+      "productCode": "p-fash-004",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 189900,
+        "pricePaise": 132900,
+        "finalPricePaise": 93000,
+        "memberPricePaise": null,
+        "discountPct": 51,
+        "offerCode": "of-008"
+      },
+      "member": {
+        "mrpPaise": 189900,
+        "pricePaise": 132900,
+        "finalPricePaise": 93000,
+        "memberPricePaise": null,
+        "discountPct": 51,
+        "offerCode": "of-008"
+      }
+    },
+    {
+      "productCode": "p-fash-005",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 349900,
+        "pricePaise": 244900,
+        "finalPricePaise": 220400,
+        "memberPricePaise": 209400,
+        "discountPct": 37,
+        "offerCode": "of-012"
+      },
+      "member": {
+        "mrpPaise": 349900,
+        "pricePaise": 244900,
+        "finalPricePaise": 209400,
+        "memberPricePaise": 209400,
+        "discountPct": 40,
+        "offerCode": "of-012"
+      }
+    },
+    {
+      "productCode": "p-fash-005",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 349900,
+        "pricePaise": 244900,
+        "finalPricePaise": 220400,
+        "memberPricePaise": 209400,
+        "discountPct": 37,
+        "offerCode": "of-012"
+      },
+      "member": {
+        "mrpPaise": 349900,
+        "pricePaise": 244900,
+        "finalPricePaise": 209400,
+        "memberPricePaise": 209400,
+        "discountPct": 40,
+        "offerCode": "of-012"
+      }
+    },
+    {
+      "productCode": "p-fash-005",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 349900,
+        "pricePaise": 244900,
+        "finalPricePaise": 220400,
+        "memberPricePaise": 209400,
+        "discountPct": 37,
+        "offerCode": "of-012"
+      },
+      "member": {
+        "mrpPaise": 349900,
+        "pricePaise": 244900,
+        "finalPricePaise": 209400,
+        "memberPricePaise": 209400,
+        "discountPct": 40,
+        "offerCode": "of-012"
+      }
+    },
+    {
+      "productCode": "p-fash-005",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 349900,
+        "pricePaise": 244900,
+        "finalPricePaise": 220400,
+        "memberPricePaise": 209400,
+        "discountPct": 37,
+        "offerCode": "of-012"
+      },
+      "member": {
+        "mrpPaise": 349900,
+        "pricePaise": 244900,
+        "finalPricePaise": 209400,
+        "memberPricePaise": 209400,
+        "discountPct": 40,
+        "offerCode": "of-012"
+      }
+    },
+    {
+      "productCode": "p-fash-005",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 349900,
+        "pricePaise": 244900,
+        "finalPricePaise": 220400,
+        "memberPricePaise": 209400,
+        "discountPct": 37,
+        "offerCode": "of-012"
+      },
+      "member": {
+        "mrpPaise": 349900,
+        "pricePaise": 244900,
+        "finalPricePaise": 209400,
+        "memberPricePaise": 209400,
+        "discountPct": 40,
+        "offerCode": "of-012"
+      }
+    },
+    {
+      "productCode": "p-fash-005",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 349900,
+        "pricePaise": 244900,
+        "finalPricePaise": 220400,
+        "memberPricePaise": 209400,
+        "discountPct": 37,
+        "offerCode": "of-012"
+      },
+      "member": {
+        "mrpPaise": 349900,
+        "pricePaise": 244900,
+        "finalPricePaise": 209400,
+        "memberPricePaise": 209400,
+        "discountPct": 40,
+        "offerCode": "of-012"
+      }
+    },
+    {
+      "productCode": "p-fash-005",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 349900,
+        "pricePaise": 244900,
+        "finalPricePaise": 220400,
+        "memberPricePaise": 209400,
+        "discountPct": 37,
+        "offerCode": "of-012"
+      },
+      "member": {
+        "mrpPaise": 349900,
+        "pricePaise": 244900,
+        "finalPricePaise": 209400,
+        "memberPricePaise": 209400,
+        "discountPct": 40,
+        "offerCode": "of-012"
+      }
+    },
+    {
+      "productCode": "p-fash-005",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 349900,
+        "pricePaise": 244900,
+        "finalPricePaise": 220400,
+        "memberPricePaise": 209400,
+        "discountPct": 37,
+        "offerCode": "of-012"
+      },
+      "member": {
+        "mrpPaise": 349900,
+        "pricePaise": 244900,
+        "finalPricePaise": 209400,
+        "memberPricePaise": 209400,
+        "discountPct": 40,
+        "offerCode": "of-012"
+      }
+    },
+    {
+      "productCode": "p-fash-005",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 349900,
+        "pricePaise": 244900,
+        "finalPricePaise": 220400,
+        "memberPricePaise": 209400,
+        "discountPct": 37,
+        "offerCode": "of-012"
+      },
+      "member": {
+        "mrpPaise": 349900,
+        "pricePaise": 244900,
+        "finalPricePaise": 209400,
+        "memberPricePaise": 209400,
+        "discountPct": 40,
+        "offerCode": "of-012"
+      }
+    },
+    {
+      "productCode": "p-fash-005",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 349900,
+        "pricePaise": 244900,
+        "finalPricePaise": 220400,
+        "memberPricePaise": 209400,
+        "discountPct": 37,
+        "offerCode": "of-012"
+      },
+      "member": {
+        "mrpPaise": 349900,
+        "pricePaise": 244900,
+        "finalPricePaise": 209400,
+        "memberPricePaise": 209400,
+        "discountPct": 40,
+        "offerCode": "of-012"
+      }
+    },
+    {
+      "productCode": "p-fash-005",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 349900,
+        "pricePaise": 244900,
+        "finalPricePaise": 220400,
+        "memberPricePaise": 209400,
+        "discountPct": 37,
+        "offerCode": "of-012"
+      },
+      "member": {
+        "mrpPaise": 349900,
+        "pricePaise": 244900,
+        "finalPricePaise": 209400,
+        "memberPricePaise": 209400,
+        "discountPct": 40,
+        "offerCode": "of-012"
+      }
+    },
+    {
+      "productCode": "p-fash-005",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 349900,
+        "pricePaise": 244900,
+        "finalPricePaise": 220400,
+        "memberPricePaise": 209400,
+        "discountPct": 37,
+        "offerCode": "of-012"
+      },
+      "member": {
+        "mrpPaise": 349900,
+        "pricePaise": 244900,
+        "finalPricePaise": 209400,
+        "memberPricePaise": 209400,
+        "discountPct": 40,
+        "offerCode": "of-012"
+      }
+    },
+    {
+      "productCode": "p-fash-005",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 349900,
+        "pricePaise": 244900,
+        "finalPricePaise": 220400,
+        "memberPricePaise": 209400,
+        "discountPct": 37,
+        "offerCode": "of-012"
+      },
+      "member": {
+        "mrpPaise": 349900,
+        "pricePaise": 244900,
+        "finalPricePaise": 209400,
+        "memberPricePaise": 209400,
+        "discountPct": 40,
+        "offerCode": "of-012"
+      }
+    },
+    {
+      "productCode": "p-fash-005",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 349900,
+        "pricePaise": 244900,
+        "finalPricePaise": 220400,
+        "memberPricePaise": 209400,
+        "discountPct": 37,
+        "offerCode": "of-012"
+      },
+      "member": {
+        "mrpPaise": 349900,
+        "pricePaise": 244900,
+        "finalPricePaise": 209400,
+        "memberPricePaise": 209400,
+        "discountPct": 40,
+        "offerCode": "of-012"
+      }
+    },
+    {
+      "productCode": "p-fash-005",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 349900,
+        "pricePaise": 244900,
+        "finalPricePaise": 220400,
+        "memberPricePaise": 209400,
+        "discountPct": 37,
+        "offerCode": "of-012"
+      },
+      "member": {
+        "mrpPaise": 349900,
+        "pricePaise": 244900,
+        "finalPricePaise": 209400,
+        "memberPricePaise": 209400,
+        "discountPct": 40,
+        "offerCode": "of-012"
+      }
+    },
+    {
+      "productCode": "p-fash-005",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 349900,
+        "pricePaise": 244900,
+        "finalPricePaise": 220400,
+        "memberPricePaise": 209400,
+        "discountPct": 37,
+        "offerCode": "of-012"
+      },
+      "member": {
+        "mrpPaise": 349900,
+        "pricePaise": 244900,
+        "finalPricePaise": 209400,
+        "memberPricePaise": 209400,
+        "discountPct": 40,
+        "offerCode": "of-012"
+      }
+    },
+    {
+      "productCode": "p-fash-006",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 499900,
+        "pricePaise": 299900,
+        "finalPricePaise": 254900,
+        "memberPricePaise": null,
+        "discountPct": 49,
+        "offerCode": "of-004"
+      },
+      "member": {
+        "mrpPaise": 499900,
+        "pricePaise": 299900,
+        "finalPricePaise": 254900,
+        "memberPricePaise": null,
+        "discountPct": 49,
+        "offerCode": "of-004"
+      }
+    },
+    {
+      "productCode": "p-fash-006",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 499900,
+        "pricePaise": 299900,
+        "finalPricePaise": 254900,
+        "memberPricePaise": null,
+        "discountPct": 49,
+        "offerCode": "of-004"
+      },
+      "member": {
+        "mrpPaise": 499900,
+        "pricePaise": 299900,
+        "finalPricePaise": 254900,
+        "memberPricePaise": null,
+        "discountPct": 49,
+        "offerCode": "of-004"
+      }
+    },
+    {
+      "productCode": "p-fash-006",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 499900,
+        "pricePaise": 299900,
+        "finalPricePaise": 254900,
+        "memberPricePaise": null,
+        "discountPct": 49,
+        "offerCode": "of-004"
+      },
+      "member": {
+        "mrpPaise": 499900,
+        "pricePaise": 299900,
+        "finalPricePaise": 254900,
+        "memberPricePaise": null,
+        "discountPct": 49,
+        "offerCode": "of-004"
+      }
+    },
+    {
+      "productCode": "p-fash-006",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 499900,
+        "pricePaise": 299900,
+        "finalPricePaise": 254900,
+        "memberPricePaise": null,
+        "discountPct": 49,
+        "offerCode": "of-004"
+      },
+      "member": {
+        "mrpPaise": 499900,
+        "pricePaise": 299900,
+        "finalPricePaise": 254900,
+        "memberPricePaise": null,
+        "discountPct": 49,
+        "offerCode": "of-004"
+      }
+    },
+    {
+      "productCode": "p-fash-006",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 499900,
+        "pricePaise": 299900,
+        "finalPricePaise": 254900,
+        "memberPricePaise": null,
+        "discountPct": 49,
+        "offerCode": "of-004"
+      },
+      "member": {
+        "mrpPaise": 499900,
+        "pricePaise": 299900,
+        "finalPricePaise": 254900,
+        "memberPricePaise": null,
+        "discountPct": 49,
+        "offerCode": "of-004"
+      }
+    },
+    {
+      "productCode": "p-fash-006",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 499900,
+        "pricePaise": 299900,
+        "finalPricePaise": 254900,
+        "memberPricePaise": null,
+        "discountPct": 49,
+        "offerCode": "of-004"
+      },
+      "member": {
+        "mrpPaise": 499900,
+        "pricePaise": 299900,
+        "finalPricePaise": 254900,
+        "memberPricePaise": null,
+        "discountPct": 49,
+        "offerCode": "of-004"
+      }
+    },
+    {
+      "productCode": "p-fash-006",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 499900,
+        "pricePaise": 299900,
+        "finalPricePaise": 254900,
+        "memberPricePaise": null,
+        "discountPct": 49,
+        "offerCode": "of-004"
+      },
+      "member": {
+        "mrpPaise": 499900,
+        "pricePaise": 299900,
+        "finalPricePaise": 254900,
+        "memberPricePaise": null,
+        "discountPct": 49,
+        "offerCode": "of-004"
+      }
+    },
+    {
+      "productCode": "p-fash-006",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 499900,
+        "pricePaise": 299900,
+        "finalPricePaise": 254900,
+        "memberPricePaise": null,
+        "discountPct": 49,
+        "offerCode": "of-004"
+      },
+      "member": {
+        "mrpPaise": 499900,
+        "pricePaise": 299900,
+        "finalPricePaise": 254900,
+        "memberPricePaise": null,
+        "discountPct": 49,
+        "offerCode": "of-004"
+      }
+    },
+    {
+      "productCode": "p-fash-006",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 499900,
+        "pricePaise": 299900,
+        "finalPricePaise": 254900,
+        "memberPricePaise": null,
+        "discountPct": 49,
+        "offerCode": "of-004"
+      },
+      "member": {
+        "mrpPaise": 499900,
+        "pricePaise": 299900,
+        "finalPricePaise": 254900,
+        "memberPricePaise": null,
+        "discountPct": 49,
+        "offerCode": "of-004"
+      }
+    },
+    {
+      "productCode": "p-fash-006",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 499900,
+        "pricePaise": 299900,
+        "finalPricePaise": 254900,
+        "memberPricePaise": null,
+        "discountPct": 49,
+        "offerCode": "of-004"
+      },
+      "member": {
+        "mrpPaise": 499900,
+        "pricePaise": 299900,
+        "finalPricePaise": 254900,
+        "memberPricePaise": null,
+        "discountPct": 49,
+        "offerCode": "of-004"
+      }
+    },
+    {
+      "productCode": "p-fash-006",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 499900,
+        "pricePaise": 299900,
+        "finalPricePaise": 254900,
+        "memberPricePaise": null,
+        "discountPct": 49,
+        "offerCode": "of-004"
+      },
+      "member": {
+        "mrpPaise": 499900,
+        "pricePaise": 299900,
+        "finalPricePaise": 254900,
+        "memberPricePaise": null,
+        "discountPct": 49,
+        "offerCode": "of-004"
+      }
+    },
+    {
+      "productCode": "p-fash-006",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 499900,
+        "pricePaise": 299900,
+        "finalPricePaise": 254900,
+        "memberPricePaise": null,
+        "discountPct": 49,
+        "offerCode": "of-004"
+      },
+      "member": {
+        "mrpPaise": 499900,
+        "pricePaise": 299900,
+        "finalPricePaise": 254900,
+        "memberPricePaise": null,
+        "discountPct": 49,
+        "offerCode": "of-004"
+      }
+    },
+    {
+      "productCode": "p-fash-007",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 49900,
+        "pricePaise": 34900,
+        "finalPricePaise": 34900,
+        "memberPricePaise": null,
+        "discountPct": 30,
+        "offerCode": null
+      },
+      "member": {
+        "mrpPaise": 49900,
+        "pricePaise": 34900,
+        "finalPricePaise": 34900,
+        "memberPricePaise": null,
+        "discountPct": 30,
+        "offerCode": null
+      }
+    },
+    {
+      "productCode": "p-fash-007",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 49900,
+        "pricePaise": 34900,
+        "finalPricePaise": 34900,
+        "memberPricePaise": null,
+        "discountPct": 30,
+        "offerCode": null
+      },
+      "member": {
+        "mrpPaise": 49900,
+        "pricePaise": 34900,
+        "finalPricePaise": 34900,
+        "memberPricePaise": null,
+        "discountPct": 30,
+        "offerCode": null
+      }
+    },
+    {
+      "productCode": "p-fash-007",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 49900,
+        "pricePaise": 34900,
+        "finalPricePaise": 34900,
+        "memberPricePaise": null,
+        "discountPct": 30,
+        "offerCode": null
+      },
+      "member": {
+        "mrpPaise": 49900,
+        "pricePaise": 34900,
+        "finalPricePaise": 34900,
+        "memberPricePaise": null,
+        "discountPct": 30,
+        "offerCode": null
+      }
+    },
+    {
+      "productCode": "p-fash-007",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 49900,
+        "pricePaise": 34900,
+        "finalPricePaise": 34900,
+        "memberPricePaise": null,
+        "discountPct": 30,
+        "offerCode": null
+      },
+      "member": {
+        "mrpPaise": 49900,
+        "pricePaise": 34900,
+        "finalPricePaise": 34900,
+        "memberPricePaise": null,
+        "discountPct": 30,
+        "offerCode": null
+      }
+    },
+    {
+      "productCode": "p-fash-007",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 49900,
+        "pricePaise": 34900,
+        "finalPricePaise": 34900,
+        "memberPricePaise": null,
+        "discountPct": 30,
+        "offerCode": null
+      },
+      "member": {
+        "mrpPaise": 49900,
+        "pricePaise": 34900,
+        "finalPricePaise": 34900,
+        "memberPricePaise": null,
+        "discountPct": 30,
+        "offerCode": null
+      }
+    },
+    {
+      "productCode": "p-fash-007",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 49900,
+        "pricePaise": 34900,
+        "finalPricePaise": 34900,
+        "memberPricePaise": null,
+        "discountPct": 30,
+        "offerCode": null
+      },
+      "member": {
+        "mrpPaise": 49900,
+        "pricePaise": 34900,
+        "finalPricePaise": 34900,
+        "memberPricePaise": null,
+        "discountPct": 30,
+        "offerCode": null
+      }
+    },
+    {
+      "productCode": "p-fash-007",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 49900,
+        "pricePaise": 34900,
+        "finalPricePaise": 34900,
+        "memberPricePaise": null,
+        "discountPct": 30,
+        "offerCode": null
+      },
+      "member": {
+        "mrpPaise": 49900,
+        "pricePaise": 34900,
+        "finalPricePaise": 34900,
+        "memberPricePaise": null,
+        "discountPct": 30,
+        "offerCode": null
+      }
+    },
+    {
+      "productCode": "p-fash-007",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 49900,
+        "pricePaise": 34900,
+        "finalPricePaise": 34900,
+        "memberPricePaise": null,
+        "discountPct": 30,
+        "offerCode": null
+      },
+      "member": {
+        "mrpPaise": 49900,
+        "pricePaise": 34900,
+        "finalPricePaise": 34900,
+        "memberPricePaise": null,
+        "discountPct": 30,
+        "offerCode": null
+      }
+    },
+    {
+      "productCode": "p-fash-007",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 49900,
+        "pricePaise": 34900,
+        "finalPricePaise": 34900,
+        "memberPricePaise": null,
+        "discountPct": 30,
+        "offerCode": null
+      },
+      "member": {
+        "mrpPaise": 49900,
+        "pricePaise": 34900,
+        "finalPricePaise": 34900,
+        "memberPricePaise": null,
+        "discountPct": 30,
+        "offerCode": null
+      }
+    },
+    {
+      "productCode": "p-fash-007",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 49900,
+        "pricePaise": 34900,
+        "finalPricePaise": 34900,
+        "memberPricePaise": null,
+        "discountPct": 30,
+        "offerCode": null
+      },
+      "member": {
+        "mrpPaise": 49900,
+        "pricePaise": 34900,
+        "finalPricePaise": 34900,
+        "memberPricePaise": null,
+        "discountPct": 30,
+        "offerCode": null
+      }
+    },
+    {
+      "productCode": "p-fash-008",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 399900,
+        "pricePaise": 239900,
+        "finalPricePaise": 120000,
+        "memberPricePaise": null,
+        "discountPct": 70,
+        "offerCode": "of-007"
+      },
+      "member": {
+        "mrpPaise": 399900,
+        "pricePaise": 239900,
+        "finalPricePaise": 120000,
+        "memberPricePaise": null,
+        "discountPct": 70,
+        "offerCode": "of-007"
+      }
+    },
+    {
+      "productCode": "p-fash-008",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 399900,
+        "pricePaise": 239900,
+        "finalPricePaise": 120000,
+        "memberPricePaise": null,
+        "discountPct": 70,
+        "offerCode": "of-007"
+      },
+      "member": {
+        "mrpPaise": 399900,
+        "pricePaise": 239900,
+        "finalPricePaise": 120000,
+        "memberPricePaise": null,
+        "discountPct": 70,
+        "offerCode": "of-007"
+      }
+    },
+    {
+      "productCode": "p-fash-008",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 399900,
+        "pricePaise": 239900,
+        "finalPricePaise": 120000,
+        "memberPricePaise": null,
+        "discountPct": 70,
+        "offerCode": "of-007"
+      },
+      "member": {
+        "mrpPaise": 399900,
+        "pricePaise": 239900,
+        "finalPricePaise": 120000,
+        "memberPricePaise": null,
+        "discountPct": 70,
+        "offerCode": "of-007"
+      }
+    },
+    {
+      "productCode": "p-fash-008",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 399900,
+        "pricePaise": 239900,
+        "finalPricePaise": 120000,
+        "memberPricePaise": null,
+        "discountPct": 70,
+        "offerCode": "of-007"
+      },
+      "member": {
+        "mrpPaise": 399900,
+        "pricePaise": 239900,
+        "finalPricePaise": 120000,
+        "memberPricePaise": null,
+        "discountPct": 70,
+        "offerCode": "of-007"
+      }
+    },
+    {
+      "productCode": "p-fash-008",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 399900,
+        "pricePaise": 239900,
+        "finalPricePaise": 120000,
+        "memberPricePaise": null,
+        "discountPct": 70,
+        "offerCode": "of-007"
+      },
+      "member": {
+        "mrpPaise": 399900,
+        "pricePaise": 239900,
+        "finalPricePaise": 120000,
+        "memberPricePaise": null,
+        "discountPct": 70,
+        "offerCode": "of-007"
+      }
+    },
+    {
+      "productCode": "p-fash-008",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 399900,
+        "pricePaise": 239900,
+        "finalPricePaise": 120000,
+        "memberPricePaise": null,
+        "discountPct": 70,
+        "offerCode": "of-007"
+      },
+      "member": {
+        "mrpPaise": 399900,
+        "pricePaise": 239900,
+        "finalPricePaise": 120000,
+        "memberPricePaise": null,
+        "discountPct": 70,
+        "offerCode": "of-007"
+      }
+    },
+    {
+      "productCode": "p-beau-001",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 79900,
+        "pricePaise": 59900,
+        "finalPricePaise": 47900,
+        "memberPricePaise": 45500,
+        "discountPct": 40,
+        "offerCode": "of-018"
+      },
+      "member": {
+        "mrpPaise": 79900,
+        "pricePaise": 59900,
+        "finalPricePaise": 45500,
+        "memberPricePaise": 45500,
+        "discountPct": 43,
+        "offerCode": "of-018"
+      }
+    },
+    {
+      "productCode": "p-beau-001",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 79900,
+        "pricePaise": 59900,
+        "finalPricePaise": 47900,
+        "memberPricePaise": 45500,
+        "discountPct": 40,
+        "offerCode": "of-018"
+      },
+      "member": {
+        "mrpPaise": 79900,
+        "pricePaise": 59900,
+        "finalPricePaise": 45500,
+        "memberPricePaise": 45500,
+        "discountPct": 43,
+        "offerCode": "of-018"
+      }
+    },
+    {
+      "productCode": "p-beau-001",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 79900,
+        "pricePaise": 59900,
+        "finalPricePaise": 47900,
+        "memberPricePaise": 45500,
+        "discountPct": 40,
+        "offerCode": "of-018"
+      },
+      "member": {
+        "mrpPaise": 79900,
+        "pricePaise": 59900,
+        "finalPricePaise": 45500,
+        "memberPricePaise": 45500,
+        "discountPct": 43,
+        "offerCode": "of-018"
+      }
+    },
+    {
+      "productCode": "p-beau-001",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 79900,
+        "pricePaise": 59900,
+        "finalPricePaise": 47900,
+        "memberPricePaise": 45500,
+        "discountPct": 40,
+        "offerCode": "of-018"
+      },
+      "member": {
+        "mrpPaise": 79900,
+        "pricePaise": 59900,
+        "finalPricePaise": 45500,
+        "memberPricePaise": 45500,
+        "discountPct": 43,
+        "offerCode": "of-018"
+      }
+    },
+    {
+      "productCode": "p-beau-001",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 79900,
+        "pricePaise": 59900,
+        "finalPricePaise": 47900,
+        "memberPricePaise": 45500,
+        "discountPct": 40,
+        "offerCode": "of-018"
+      },
+      "member": {
+        "mrpPaise": 79900,
+        "pricePaise": 59900,
+        "finalPricePaise": 45500,
+        "memberPricePaise": 45500,
+        "discountPct": 43,
+        "offerCode": "of-018"
+      }
+    },
+    {
+      "productCode": "p-beau-001",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 79900,
+        "pricePaise": 59900,
+        "finalPricePaise": 47900,
+        "memberPricePaise": 45500,
+        "discountPct": 40,
+        "offerCode": "of-018"
+      },
+      "member": {
+        "mrpPaise": 79900,
+        "pricePaise": 59900,
+        "finalPricePaise": 45500,
+        "memberPricePaise": 45500,
+        "discountPct": 43,
+        "offerCode": "of-018"
+      }
+    },
+    {
+      "productCode": "p-beau-001",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 79900,
+        "pricePaise": 59900,
+        "finalPricePaise": 47900,
+        "memberPricePaise": 45500,
+        "discountPct": 40,
+        "offerCode": "of-018"
+      },
+      "member": {
+        "mrpPaise": 79900,
+        "pricePaise": 59900,
+        "finalPricePaise": 45500,
+        "memberPricePaise": 45500,
+        "discountPct": 43,
+        "offerCode": "of-018"
+      }
+    },
+    {
+      "productCode": "p-beau-001",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 79900,
+        "pricePaise": 59900,
+        "finalPricePaise": 47900,
+        "memberPricePaise": 45500,
+        "discountPct": 40,
+        "offerCode": "of-018"
+      },
+      "member": {
+        "mrpPaise": 79900,
+        "pricePaise": 59900,
+        "finalPricePaise": 45500,
+        "memberPricePaise": 45500,
+        "discountPct": 43,
+        "offerCode": "of-018"
+      }
+    },
+    {
+      "productCode": "p-beau-001",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 79900,
+        "pricePaise": 59900,
+        "finalPricePaise": 47900,
+        "memberPricePaise": 45500,
+        "discountPct": 40,
+        "offerCode": "of-018"
+      },
+      "member": {
+        "mrpPaise": 79900,
+        "pricePaise": 59900,
+        "finalPricePaise": 45500,
+        "memberPricePaise": 45500,
+        "discountPct": 43,
+        "offerCode": "of-018"
+      }
+    },
+    {
+      "productCode": "p-beau-001",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 79900,
+        "pricePaise": 59900,
+        "finalPricePaise": 47900,
+        "memberPricePaise": 45500,
+        "discountPct": 40,
+        "offerCode": "of-018"
+      },
+      "member": {
+        "mrpPaise": 79900,
+        "pricePaise": 59900,
+        "finalPricePaise": 45500,
+        "memberPricePaise": 45500,
+        "discountPct": 43,
+        "offerCode": "of-018"
+      }
+    },
+    {
+      "productCode": "p-beau-002",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 64900,
+        "pricePaise": 54900,
+        "finalPricePaise": 46700,
+        "memberPricePaise": null,
+        "discountPct": 28,
+        "offerCode": "of-020"
+      },
+      "member": {
+        "mrpPaise": 64900,
+        "pricePaise": 54900,
+        "finalPricePaise": 46700,
+        "memberPricePaise": null,
+        "discountPct": 28,
+        "offerCode": "of-020"
+      }
+    },
+    {
+      "productCode": "p-beau-002",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 64900,
+        "pricePaise": 54900,
+        "finalPricePaise": 46700,
+        "memberPricePaise": null,
+        "discountPct": 28,
+        "offerCode": "of-020"
+      },
+      "member": {
+        "mrpPaise": 64900,
+        "pricePaise": 54900,
+        "finalPricePaise": 46700,
+        "memberPricePaise": null,
+        "discountPct": 28,
+        "offerCode": "of-020"
+      }
+    },
+    {
+      "productCode": "p-beau-002",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 64900,
+        "pricePaise": 54900,
+        "finalPricePaise": 46700,
+        "memberPricePaise": null,
+        "discountPct": 28,
+        "offerCode": "of-020"
+      },
+      "member": {
+        "mrpPaise": 64900,
+        "pricePaise": 54900,
+        "finalPricePaise": 46700,
+        "memberPricePaise": null,
+        "discountPct": 28,
+        "offerCode": "of-020"
+      }
+    },
+    {
+      "productCode": "p-beau-002",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 64900,
+        "pricePaise": 54900,
+        "finalPricePaise": 46700,
+        "memberPricePaise": null,
+        "discountPct": 28,
+        "offerCode": "of-020"
+      },
+      "member": {
+        "mrpPaise": 64900,
+        "pricePaise": 54900,
+        "finalPricePaise": 46700,
+        "memberPricePaise": null,
+        "discountPct": 28,
+        "offerCode": "of-020"
+      }
+    },
+    {
+      "productCode": "p-beau-002",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 64900,
+        "pricePaise": 54900,
+        "finalPricePaise": 46700,
+        "memberPricePaise": null,
+        "discountPct": 28,
+        "offerCode": "of-020"
+      },
+      "member": {
+        "mrpPaise": 64900,
+        "pricePaise": 54900,
+        "finalPricePaise": 46700,
+        "memberPricePaise": null,
+        "discountPct": 28,
+        "offerCode": "of-020"
+      }
+    },
+    {
+      "productCode": "p-beau-002",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 64900,
+        "pricePaise": 54900,
+        "finalPricePaise": 46700,
+        "memberPricePaise": null,
+        "discountPct": 28,
+        "offerCode": "of-020"
+      },
+      "member": {
+        "mrpPaise": 64900,
+        "pricePaise": 54900,
+        "finalPricePaise": 46700,
+        "memberPricePaise": null,
+        "discountPct": 28,
+        "offerCode": "of-020"
+      }
+    },
+    {
+      "productCode": "p-beau-002",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 64900,
+        "pricePaise": 54900,
+        "finalPricePaise": 46700,
+        "memberPricePaise": null,
+        "discountPct": 28,
+        "offerCode": "of-020"
+      },
+      "member": {
+        "mrpPaise": 64900,
+        "pricePaise": 54900,
+        "finalPricePaise": 46700,
+        "memberPricePaise": null,
+        "discountPct": 28,
+        "offerCode": "of-020"
+      }
+    },
+    {
+      "productCode": "p-beau-002",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 64900,
+        "pricePaise": 54900,
+        "finalPricePaise": 46700,
+        "memberPricePaise": null,
+        "discountPct": 28,
+        "offerCode": "of-020"
+      },
+      "member": {
+        "mrpPaise": 64900,
+        "pricePaise": 54900,
+        "finalPricePaise": 46700,
+        "memberPricePaise": null,
+        "discountPct": 28,
+        "offerCode": "of-020"
+      }
+    },
+    {
+      "productCode": "p-beau-003",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 59900,
+        "pricePaise": 56900,
+        "finalPricePaise": 48400,
+        "memberPricePaise": null,
+        "discountPct": 19,
+        "offerCode": "of-019"
+      },
+      "member": {
+        "mrpPaise": 59900,
+        "pricePaise": 56900,
+        "finalPricePaise": 48400,
+        "memberPricePaise": null,
+        "discountPct": 19,
+        "offerCode": "of-019"
+      }
+    },
+    {
+      "productCode": "p-beau-009",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 24900,
+        "pricePaise": 22900,
+        "finalPricePaise": 22900,
+        "memberPricePaise": null,
+        "discountPct": 8,
+        "offerCode": null
+      },
+      "member": {
+        "mrpPaise": 24900,
+        "pricePaise": 22900,
+        "finalPricePaise": 22900,
+        "memberPricePaise": null,
+        "discountPct": 8,
+        "offerCode": null
+      }
+    },
+    {
+      "productCode": "p-beau-004",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 44900,
+        "pricePaise": 39900,
+        "finalPricePaise": 39900,
+        "memberPricePaise": 37900,
+        "discountPct": 11,
+        "offerCode": null
+      },
+      "member": {
+        "mrpPaise": 44900,
+        "pricePaise": 39900,
+        "finalPricePaise": 37900,
+        "memberPricePaise": 37900,
+        "discountPct": 16,
+        "offerCode": null
+      }
+    },
+    {
+      "productCode": "p-beau-005",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 44500,
+        "pricePaise": 32900,
+        "finalPricePaise": 32900,
+        "memberPricePaise": 30900,
+        "discountPct": 26,
+        "offerCode": null
+      },
+      "member": {
+        "mrpPaise": 44500,
+        "pricePaise": 32900,
+        "finalPricePaise": 30900,
+        "memberPricePaise": 30900,
+        "discountPct": 31,
+        "offerCode": null
+      }
+    },
+    {
+      "productCode": "p-beau-006",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 49900,
+        "pricePaise": 39900,
+        "finalPricePaise": 39900,
+        "memberPricePaise": 36900,
+        "discountPct": 20,
+        "offerCode": null
+      },
+      "member": {
+        "mrpPaise": 49900,
+        "pricePaise": 39900,
+        "finalPricePaise": 36900,
+        "memberPricePaise": 36900,
+        "discountPct": 26,
+        "offerCode": null
+      }
+    },
+    {
+      "productCode": "p-beau-007",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 79900,
+        "pricePaise": 54900,
+        "finalPricePaise": 54900,
+        "memberPricePaise": null,
+        "discountPct": 31,
+        "offerCode": null
+      },
+      "member": {
+        "mrpPaise": 79900,
+        "pricePaise": 54900,
+        "finalPricePaise": 54900,
+        "memberPricePaise": null,
+        "discountPct": 31,
+        "offerCode": null
+      }
+    },
+    {
+      "productCode": "p-beau-008",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 49900,
+        "pricePaise": 42400,
+        "finalPricePaise": 42400,
+        "memberPricePaise": 39900,
+        "discountPct": 15,
+        "offerCode": null
+      },
+      "member": {
+        "mrpPaise": 49900,
+        "pricePaise": 42400,
+        "finalPricePaise": 39900,
+        "memberPricePaise": 39900,
+        "discountPct": 20,
+        "offerCode": null
+      }
+    },
+    {
+      "productCode": "p-elec-001",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 2290000,
+        "pricePaise": 1399000,
+        "finalPricePaise": 1301100,
+        "memberPricePaise": 1262100,
+        "discountPct": 43,
+        "offerCode": "of-003"
+      },
+      "member": {
+        "mrpPaise": 2290000,
+        "pricePaise": 1399000,
+        "finalPricePaise": 1262100,
+        "memberPricePaise": 1262100,
+        "discountPct": 45,
+        "offerCode": "of-003"
+      }
+    },
+    {
+      "productCode": "p-elec-002",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 3599900,
+        "pricePaise": 2749000,
+        "finalPricePaise": 2419100,
+        "memberPricePaise": null,
+        "discountPct": 33,
+        "offerCode": "of-013"
+      },
+      "member": {
+        "mrpPaise": 3599900,
+        "pricePaise": 2749000,
+        "finalPricePaise": 2419100,
+        "memberPricePaise": null,
+        "discountPct": 33,
+        "offerCode": "of-013"
+      }
+    },
+    {
+      "productCode": "p-elec-003",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 6999000,
+        "pricePaise": 5499000,
+        "finalPricePaise": 5499000,
+        "memberPricePaise": 5299000,
+        "discountPct": 21,
+        "offerCode": null
+      },
+      "member": {
+        "mrpPaise": 6999000,
+        "pricePaise": 5499000,
+        "finalPricePaise": 5299000,
+        "memberPricePaise": 5299000,
+        "discountPct": 24,
+        "offerCode": null
+      }
+    },
+    {
+      "productCode": "p-elec-004",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 449000,
+        "pricePaise": 129900,
+        "finalPricePaise": 116900,
+        "memberPricePaise": 111100,
+        "discountPct": 74,
+        "offerCode": "of-001"
+      },
+      "member": {
+        "mrpPaise": 449000,
+        "pricePaise": 129900,
+        "finalPricePaise": 111100,
+        "memberPricePaise": 111100,
+        "discountPct": 75,
+        "offerCode": "of-001"
+      }
+    },
+    {
+      "productCode": "p-elec-005",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 190000,
+        "pricePaise": 169900,
+        "finalPricePaise": 169900,
+        "memberPricePaise": null,
+        "discountPct": 11,
+        "offerCode": null
+      },
+      "member": {
+        "mrpPaise": 190000,
+        "pricePaise": 169900,
+        "finalPricePaise": 169900,
+        "memberPricePaise": null,
+        "discountPct": 11,
+        "offerCode": null
+      }
+    },
+    {
+      "productCode": "p-elec-006",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 219900,
+        "pricePaise": 149900,
+        "finalPricePaise": 149900,
+        "memberPricePaise": 139900,
+        "discountPct": 32,
+        "offerCode": null
+      },
+      "member": {
+        "mrpPaise": 219900,
+        "pricePaise": 149900,
+        "finalPricePaise": 139900,
+        "memberPricePaise": 139900,
+        "discountPct": 36,
+        "offerCode": null
+      }
+    },
+    {
+      "productCode": "p-elec-007",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 2449900,
+        "pricePaise": 1799900,
+        "finalPricePaise": 1799900,
+        "memberPricePaise": 1749900,
+        "discountPct": 27,
+        "offerCode": null
+      },
+      "member": {
+        "mrpPaise": 2449900,
+        "pricePaise": 1799900,
+        "finalPricePaise": 1749900,
+        "memberPricePaise": 1749900,
+        "discountPct": 29,
+        "offerCode": null
+      }
+    },
+    {
+      "productCode": "p-elec-008",
+      "cityCode": "cbe",
+      "regular": {
+        "mrpPaise": 3299900,
+        "pricePaise": 2649900,
+        "finalPricePaise": 2649900,
+        "memberPricePaise": null,
+        "discountPct": 20,
+        "offerCode": null
+      },
+      "member": {
+        "mrpPaise": 3299900,
+        "pricePaise": 2649900,
+        "finalPricePaise": 2649900,
+        "memberPricePaise": null,
+        "discountPct": 20,
+        "offerCode": null
+      }
+    }
+  ],
+  "carts": [
+    {
+      "name": "single_food_below_free_delivery",
+      "pincode": "641001",
+      "isMember": false,
+      "cod": false,
+      "giftWrap": false,
+      "installation": false,
+      "atIso": "2026-12-16T06:00:00Z",
+      "lines": [
+        {
+          "qty": 2
+        }
+      ],
+      "expected": {
+        "itemsTotalPaise": 6400,
+        "mrpTotalPaise": 10000,
+        "discountPaise": 3600,
+        "memberSavingPaise": 0,
+        "deliveryFeePaise": 3000,
+        "coldChainFeePaise": 0,
+        "heavyFeePaise": 0,
+        "codFeePaise": 0,
+        "giftWrapFeePaise": 0,
+        "installationFeePaise": 0,
+        "taxInclusivePaise": 0,
+        "totalPaise": 9400
+      }
+    },
+    {
+      "name": "single_food_member_giftwrap",
+      "pincode": "641001",
+      "isMember": true,
+      "cod": false,
+      "giftWrap": true,
+      "installation": false,
+      "atIso": "2026-12-16T06:00:00Z",
+      "lines": [
+        {
+          "qty": 3
+        }
+      ],
+      "expected": {
+        "itemsTotalPaise": 13200,
+        "mrpTotalPaise": 18000,
+        "discountPaise": 4800,
+        "memberSavingPaise": 1200,
+        "deliveryFeePaise": 3000,
+        "coldChainFeePaise": 0,
+        "heavyFeePaise": 0,
+        "codFeePaise": 0,
+        "giftWrapFeePaise": 0,
+        "installationFeePaise": 0,
+        "taxInclusivePaise": 0,
+        "totalPaise": 16200
+      }
+    },
+    {
+      "name": "food_cod_band_b",
+      "pincode": "641004",
+      "isMember": false,
+      "cod": true,
+      "giftWrap": false,
+      "installation": false,
+      "atIso": "2026-12-16T06:00:00Z",
+      "lines": [
+        {
+          "qty": 1
+        }
+      ],
+      "expected": {
+        "itemsTotalPaise": 5600,
+        "mrpTotalPaise": 5600,
+        "discountPaise": 0,
+        "memberSavingPaise": 0,
+        "deliveryFeePaise": 4000,
+        "coldChainFeePaise": 1500,
+        "heavyFeePaise": 0,
+        "codFeePaise": 2500,
+        "giftWrapFeePaise": 0,
+        "installationFeePaise": 0,
+        "taxInclusivePaise": 0,
+        "totalPaise": 13600
+      }
+    },
+    {
+      "name": "fashion_prepaid_giftwrap_non_member",
+      "pincode": "641001",
+      "isMember": false,
+      "cod": false,
+      "giftWrap": true,
+      "installation": false,
+      "atIso": "2026-12-16T06:00:00Z",
+      "lines": [
+        {
+          "qty": 1
+        }
+      ],
+      "expected": {
+        "itemsTotalPaise": 113000,
+        "mrpTotalPaise": 169900,
+        "discountPaise": 56900,
+        "memberSavingPaise": 0,
+        "deliveryFeePaise": 0,
+        "coldChainFeePaise": 0,
+        "heavyFeePaise": 0,
+        "codFeePaise": 0,
+        "giftWrapFeePaise": 3000,
+        "installationFeePaise": 0,
+        "taxInclusivePaise": 12100,
+        "totalPaise": 116000
+      }
+    },
+    {
+      "name": "fashion_member_multi",
+      "pincode": "641001",
+      "isMember": true,
+      "cod": false,
+      "giftWrap": false,
+      "installation": false,
+      "atIso": "2026-12-16T06:00:00Z",
+      "lines": [
+        {
+          "qty": 2
+        },
+        {
+          "qty": 1
+        }
+      ],
+      "expected": {
+        "itemsTotalPaise": 1727900,
+        "mrpTotalPaise": 2239700,
+        "discountPaise": 511800,
+        "memberSavingPaise": 98000,
+        "deliveryFeePaise": 0,
+        "coldChainFeePaise": 0,
+        "heavyFeePaise": 0,
+        "codFeePaise": 0,
+        "giftWrapFeePaise": 0,
+        "installationFeePaise": 0,
+        "taxInclusivePaise": 94700,
+        "totalPaise": 1727900
+      }
+    },
+    {
+      "name": "beauty_prepaid",
+      "pincode": "641001",
+      "isMember": false,
+      "cod": false,
+      "giftWrap": false,
+      "installation": false,
+      "atIso": "2026-12-16T06:00:00Z",
+      "lines": [
+        {
+          "qty": 1
+        },
+        {
+          "qty": 2
+        }
+      ],
+      "expected": {
+        "itemsTotalPaise": 141300,
+        "mrpTotalPaise": 209700,
+        "discountPaise": 68400,
+        "memberSavingPaise": 0,
+        "deliveryFeePaise": 0,
+        "coldChainFeePaise": 0,
+        "heavyFeePaise": 0,
+        "codFeePaise": 0,
+        "giftWrapFeePaise": 0,
+        "installationFeePaise": 0,
+        "taxInclusivePaise": 21500,
+        "totalPaise": 141300
+      }
+    },
+    {
+      "name": "electronics_with_installation",
+      "pincode": "641001",
+      "isMember": false,
+      "cod": false,
+      "giftWrap": false,
+      "installation": true,
+      "atIso": "2026-12-16T06:00:00Z",
+      "lines": [
+        {
+          "qty": 1
+        }
+      ],
+      "expected": {
+        "itemsTotalPaise": 1301100,
+        "mrpTotalPaise": 2290000,
+        "discountPaise": 988900,
+        "memberSavingPaise": 0,
+        "deliveryFeePaise": 0,
+        "coldChainFeePaise": 0,
+        "heavyFeePaise": 0,
+        "codFeePaise": 0,
+        "giftWrapFeePaise": 0,
+        "installationFeePaise": 0,
+        "taxInclusivePaise": 198500,
+        "totalPaise": 1301100
+      }
+    },
+    {
+      "name": "mixed_4_domains_member",
+      "pincode": "641001",
+      "isMember": true,
+      "cod": false,
+      "giftWrap": true,
+      "installation": false,
+      "atIso": "2026-12-16T06:00:00Z",
+      "lines": [
+        {
+          "qty": 2
+        },
+        {
+          "qty": 1
+        },
+        {
+          "qty": 1
+        },
+        {
+          "qty": 1
+        }
+      ],
+      "expected": {
+        "itemsTotalPaise": 1417600,
+        "mrpTotalPaise": 2549800,
+        "discountPaise": 1132200,
+        "memberSavingPaise": 50800,
+        "deliveryFeePaise": 0,
+        "coldChainFeePaise": 0,
+        "heavyFeePaise": 0,
+        "codFeePaise": 0,
+        "giftWrapFeePaise": 0,
+        "installationFeePaise": 0,
+        "taxInclusivePaise": 210500,
+        "totalPaise": 1417600
+      }
+    },
+    {
+      "name": "outside_offer_window_future",
+      "pincode": "641001",
+      "isMember": false,
+      "cod": false,
+      "giftWrap": false,
+      "installation": false,
+      "atIso": "2030-01-01T00:00:00Z",
+      "lines": [
+        {
+          "qty": 1
+        },
+        {
+          "qty": 1
+        }
+      ],
+      "expected": {
+        "itemsTotalPaise": 1403000,
+        "mrpTotalPaise": 2295000,
+        "discountPaise": 892000,
+        "memberSavingPaise": 0,
+        "deliveryFeePaise": 0,
+        "coldChainFeePaise": 0,
+        "heavyFeePaise": 0,
+        "codFeePaise": 0,
+        "giftWrapFeePaise": 0,
+        "installationFeePaise": 0,
+        "taxInclusivePaise": 213400,
+        "totalPaise": 1403000
+      }
+    },
+    {
+      "name": "chilled_cold_chain",
+      "pincode": "641001",
+      "isMember": false,
+      "cod": false,
+      "giftWrap": false,
+      "installation": false,
+      "atIso": "2026-12-16T06:00:00Z",
+      "lines": [
+        {
+          "qty": 2
+        }
+      ],
+      "expected": {
+        "itemsTotalPaise": 11200,
+        "mrpTotalPaise": 11200,
+        "discountPaise": 0,
+        "memberSavingPaise": 0,
+        "deliveryFeePaise": 3000,
+        "coldChainFeePaise": 1500,
+        "heavyFeePaise": 0,
+        "codFeePaise": 0,
+        "giftWrapFeePaise": 0,
+        "installationFeePaise": 0,
+        "taxInclusivePaise": 0,
+        "totalPaise": 15700
+      }
+    },
+    {
+      "name": "heavy_item_fee",
+      "pincode": "641001",
+      "isMember": false,
+      "cod": false,
+      "giftWrap": false,
+      "installation": false,
+      "atIso": "2026-12-16T06:00:00Z",
+      "lines": [
+        {
+          "qty": 1
+        }
+      ],
+      "expected": {
+        "itemsTotalPaise": 66100,
+        "mrpTotalPaise": 89900,
+        "discountPaise": 23800,
+        "memberSavingPaise": 0,
+        "deliveryFeePaise": 0,
+        "coldChainFeePaise": 0,
+        "heavyFeePaise": 9900,
+        "codFeePaise": 0,
+        "giftWrapFeePaise": 0,
+        "installationFeePaise": 0,
+        "taxInclusivePaise": 3100,
+        "totalPaise": 76000
+      }
+    },
+    {
+      "name": "cart_prod_p-food-001",
+      "pincode": "641001",
+      "isMember": true,
+      "cod": true,
+      "giftWrap": true,
+      "installation": false,
+      "atIso": "2026-12-16T06:00:00Z",
+      "lines": [
+        {
+          "qty": 1
+        }
+      ],
+      "expected": {
+        "itemsTotalPaise": 3000,
+        "mrpTotalPaise": 5000,
+        "discountPaise": 2000,
+        "memberSavingPaise": 200,
+        "deliveryFeePaise": 3000,
+        "coldChainFeePaise": 0,
+        "heavyFeePaise": 0,
+        "codFeePaise": 2500,
+        "giftWrapFeePaise": 0,
+        "installationFeePaise": 0,
+        "taxInclusivePaise": 0,
+        "totalPaise": 8500
+      }
+    },
+    {
+      "name": "cart_prod_p-food-002",
+      "pincode": "641004",
+      "isMember": false,
+      "cod": false,
+      "giftWrap": false,
+      "installation": false,
+      "atIso": "2026-12-16T06:00:00Z",
+      "lines": [
+        {
+          "qty": 2
+        }
+      ],
+      "expected": {
+        "itemsTotalPaise": 9600,
+        "mrpTotalPaise": 12000,
+        "discountPaise": 2400,
+        "memberSavingPaise": 0,
+        "deliveryFeePaise": 4000,
+        "coldChainFeePaise": 0,
+        "heavyFeePaise": 0,
+        "codFeePaise": 0,
+        "giftWrapFeePaise": 0,
+        "installationFeePaise": 0,
+        "taxInclusivePaise": 0,
+        "totalPaise": 13600
+      }
+    },
+    {
+      "name": "cart_prod_p-food-003",
+      "pincode": "641001",
+      "isMember": false,
+      "cod": false,
+      "giftWrap": false,
+      "installation": false,
+      "atIso": "2026-12-16T06:00:00Z",
+      "lines": [
+        {
+          "qty": 3
+        }
+      ],
+      "expected": {
+        "itemsTotalPaise": 16800,
+        "mrpTotalPaise": 16800,
+        "discountPaise": 0,
+        "memberSavingPaise": 0,
+        "deliveryFeePaise": 3000,
+        "coldChainFeePaise": 1500,
+        "heavyFeePaise": 0,
+        "codFeePaise": 0,
+        "giftWrapFeePaise": 0,
+        "installationFeePaise": 0,
+        "taxInclusivePaise": 0,
+        "totalPaise": 21300
+      }
+    },
+    {
+      "name": "cart_prod_p-food-004",
+      "pincode": "641004",
+      "isMember": true,
+      "cod": false,
+      "giftWrap": false,
+      "installation": false,
+      "atIso": "2026-12-16T06:00:00Z",
+      "lines": [
+        {
+          "qty": 1
+        }
+      ],
+      "expected": {
+        "itemsTotalPaise": 25700,
+        "mrpTotalPaise": 31000,
+        "discountPaise": 5300,
+        "memberSavingPaise": 0,
+        "deliveryFeePaise": 0,
+        "coldChainFeePaise": 0,
+        "heavyFeePaise": 0,
+        "codFeePaise": 0,
+        "giftWrapFeePaise": 0,
+        "installationFeePaise": 0,
+        "taxInclusivePaise": 1200,
+        "totalPaise": 25700
+      }
+    },
+    {
+      "name": "cart_prod_p-food-005",
+      "pincode": "641001",
+      "isMember": false,
+      "cod": true,
+      "giftWrap": false,
+      "installation": false,
+      "atIso": "2026-12-16T06:00:00Z",
+      "lines": [
+        {
+          "qty": 2
+        }
+      ],
+      "expected": {
+        "itemsTotalPaise": 132200,
+        "mrpTotalPaise": 179800,
+        "discountPaise": 47600,
+        "memberSavingPaise": 0,
+        "deliveryFeePaise": 0,
+        "coldChainFeePaise": 0,
+        "heavyFeePaise": 19800,
+        "codFeePaise": 2500,
+        "giftWrapFeePaise": 0,
+        "installationFeePaise": 0,
+        "taxInclusivePaise": 6300,
+        "totalPaise": 154500
+      }
+    },
+    {
+      "name": "cart_prod_p-food-006",
+      "pincode": "641004",
+      "isMember": false,
+      "cod": false,
+      "giftWrap": true,
+      "installation": false,
+      "atIso": "2026-12-16T06:00:00Z",
+      "lines": [
+        {
+          "qty": 3
+        }
+      ],
+      "expected": {
+        "itemsTotalPaise": 25200,
+        "mrpTotalPaise": 28800,
+        "discountPaise": 3600,
+        "memberSavingPaise": 0,
+        "deliveryFeePaise": 4000,
+        "coldChainFeePaise": 0,
+        "heavyFeePaise": 0,
+        "codFeePaise": 0,
+        "giftWrapFeePaise": 3000,
+        "installationFeePaise": 0,
+        "taxInclusivePaise": 0,
+        "totalPaise": 32200
+      }
+    },
+    {
+      "name": "cart_prod_p-food-007",
+      "pincode": "641001",
+      "isMember": true,
+      "cod": false,
+      "giftWrap": false,
+      "installation": false,
+      "atIso": "2026-12-16T06:00:00Z",
+      "lines": [
+        {
+          "qty": 1
+        }
+      ],
+      "expected": {
+        "itemsTotalPaise": 9300,
+        "mrpTotalPaise": 16500,
+        "discountPaise": 7200,
+        "memberSavingPaise": 0,
+        "deliveryFeePaise": 3000,
+        "coldChainFeePaise": 1500,
+        "heavyFeePaise": 0,
+        "codFeePaise": 0,
+        "giftWrapFeePaise": 0,
+        "installationFeePaise": 0,
+        "taxInclusivePaise": 400,
+        "totalPaise": 13800
+      }
+    },
+    {
+      "name": "cart_prod_p-food-008",
+      "pincode": "641004",
+      "isMember": false,
+      "cod": false,
+      "giftWrap": false,
+      "installation": false,
+      "atIso": "2026-12-16T06:00:00Z",
+      "lines": [
+        {
+          "qty": 2
+        }
+      ],
+      "expected": {
+        "itemsTotalPaise": 21000,
+        "mrpTotalPaise": 24000,
+        "discountPaise": 3000,
+        "memberSavingPaise": 0,
+        "deliveryFeePaise": 4000,
+        "coldChainFeePaise": 0,
+        "heavyFeePaise": 0,
+        "codFeePaise": 0,
+        "giftWrapFeePaise": 0,
+        "installationFeePaise": 0,
+        "taxInclusivePaise": 2300,
+        "totalPaise": 25000
+      }
+    },
+    {
+      "name": "cart_prod_p-fash-001",
+      "pincode": "641001",
+      "isMember": false,
+      "cod": true,
+      "giftWrap": false,
+      "installation": false,
+      "atIso": "2026-12-16T06:00:00Z",
+      "lines": [
+        {
+          "qty": 3
+        }
+      ],
+      "expected": {
+        "itemsTotalPaise": 339000,
+        "mrpTotalPaise": 509700,
+        "discountPaise": 170700,
+        "memberSavingPaise": 0,
+        "deliveryFeePaise": 0,
+        "coldChainFeePaise": 0,
+        "heavyFeePaise": 0,
+        "codFeePaise": 2500,
+        "giftWrapFeePaise": 0,
+        "installationFeePaise": 0,
+        "taxInclusivePaise": 36300,
+        "totalPaise": 341500
+      }
+    },
+    {
+      "name": "cart_prod_p-fash-002",
+      "pincode": "641004",
+      "isMember": true,
+      "cod": false,
+      "giftWrap": false,
+      "installation": false,
+      "atIso": "2026-12-16T06:00:00Z",
+      "lines": [
+        {
+          "qty": 1
+        }
+      ],
+      "expected": {
+        "itemsTotalPaise": 1519900,
+        "mrpTotalPaise": 1899900,
+        "discountPaise": 380000,
+        "memberSavingPaise": 80000,
+        "deliveryFeePaise": 0,
+        "coldChainFeePaise": 0,
+        "heavyFeePaise": 0,
+        "codFeePaise": 0,
+        "giftWrapFeePaise": 0,
+        "installationFeePaise": 0,
+        "taxInclusivePaise": 72400,
+        "totalPaise": 1519900
+      }
+    },
+    {
+      "name": "cart_prod_p-fash-003",
+      "pincode": "641001",
+      "isMember": false,
+      "cod": false,
+      "giftWrap": true,
+      "installation": false,
+      "atIso": "2026-12-16T06:00:00Z",
+      "lines": [
+        {
+          "qty": 2
+        }
+      ],
+      "expected": {
+        "itemsTotalPaise": 460600,
+        "mrpTotalPaise": 719800,
+        "discountPaise": 259200,
+        "memberSavingPaise": 0,
+        "deliveryFeePaise": 0,
+        "coldChainFeePaise": 0,
+        "heavyFeePaise": 0,
+        "codFeePaise": 0,
+        "giftWrapFeePaise": 3000,
+        "installationFeePaise": 0,
+        "taxInclusivePaise": 49400,
+        "totalPaise": 463600
+      }
+    }
+  ],
+  "pincodes": [
+    {
+      "pincode": "641001",
+      "serviceable": true,
+      "warehouseCode": "wh-cbe-01",
+      "cityCode": "cbe"
+    },
+    {
+      "pincode": "641002",
+      "serviceable": true,
+      "warehouseCode": "wh-cbe-01",
+      "cityCode": "cbe"
+    },
+    {
+      "pincode": "641004",
+      "serviceable": true,
+      "warehouseCode": "wh-cbe-01",
+      "cityCode": "cbe"
+    },
+    {
+      "pincode": "641012",
+      "serviceable": true,
+      "warehouseCode": "wh-cbe-01",
+      "cityCode": "cbe"
+    },
+    {
+      "pincode": "641035",
+      "serviceable": true,
+      "warehouseCode": "wh-cbe-01",
+      "cityCode": "cbe"
+    },
+    {
+      "pincode": "641062",
+      "serviceable": true,
+      "warehouseCode": "wh-cbe-01",
+      "cityCode": "cbe"
+    },
+    {
+      "pincode": "600017",
+      "serviceable": true,
+      "warehouseCode": "wh-che-01",
+      "cityCode": "che"
+    },
+    {
+      "pincode": "600020",
+      "serviceable": true,
+      "warehouseCode": "wh-che-01",
+      "cityCode": "che"
+    },
+    {
+      "pincode": "600040",
+      "serviceable": true,
+      "warehouseCode": "wh-che-01",
+      "cityCode": "che"
+    },
+    {
+      "pincode": "600096",
+      "serviceable": true,
+      "warehouseCode": "wh-che-01",
+      "cityCode": "che"
+    },
+    {
+      "pincode": "600119",
+      "serviceable": true,
+      "warehouseCode": "wh-che-01",
+      "cityCode": "che"
+    },
+    {
+      "pincode": "560001",
+      "serviceable": true,
+      "warehouseCode": "wh-blr-01",
+      "cityCode": "blr"
+    },
+    {
+      "pincode": "560034",
+      "serviceable": true,
+      "warehouseCode": "wh-blr-01",
+      "cityCode": "blr"
+    },
+    {
+      "pincode": "560038",
+      "serviceable": true,
+      "warehouseCode": "wh-blr-01",
+      "cityCode": "blr"
+    },
+    {
+      "pincode": "560102",
+      "serviceable": true,
+      "warehouseCode": "wh-blr-01",
+      "cityCode": "blr"
+    },
+    {
+      "pincode": "560103",
+      "serviceable": true,
+      "warehouseCode": "wh-blr-01",
+      "cityCode": "blr"
+    },
+    {
+      "pincode": "682016",
+      "serviceable": true,
+      "warehouseCode": "wh-kochi-01",
+      "cityCode": "kochi"
+    },
+    {
+      "pincode": "682020",
+      "serviceable": true,
+      "warehouseCode": "wh-kochi-01",
+      "cityCode": "kochi"
+    },
+    {
+      "pincode": "682024",
+      "serviceable": true,
+      "warehouseCode": "wh-kochi-01",
+      "cityCode": "kochi"
+    },
+    {
+      "pincode": "682030",
+      "serviceable": true,
+      "warehouseCode": "wh-kochi-01",
+      "cityCode": "kochi"
+    },
+    {
+      "pincode": "682001",
+      "serviceable": true,
+      "warehouseCode": "wh-kochi-01",
+      "cityCode": "kochi"
+    },
+    {
+      "pincode": "625001",
+      "serviceable": false,
+      "warehouseCode": null,
+      "cityCode": null,
+      "codEligible": false
+    },
+    {
+      "pincode": "636001",
+      "serviceable": false,
+      "warehouseCode": null,
+      "cityCode": null,
+      "codEligible": false
+    },
+    {
+      "pincode": "570001",
+      "serviceable": false,
+      "warehouseCode": null,
+      "cityCode": null,
+      "codEligible": false
+    }
+  ]
+}

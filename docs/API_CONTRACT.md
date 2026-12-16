@@ -111,10 +111,15 @@
 | `settings.resetAllActivityData` | `POST /api/v1/admin/activity/reset` | `activity.reset` (non-prod only) | `{}` | Clears transactional tables & restores starting stock |
 | `reports.getDashboardMetrics` / `getReconciliationSummary` | `GET /api/v1/reports/{dashboard\|reconciliation}` | Staff (`All`/`Finance`) | — | Computed server-side via SQL aggregations |
 
-### 4A. Phase 5A Implemented Endpoints (Catalogue, Locations, Inventory, Pricing & Settings)
+### 4A. Implemented Endpoints (Phases 3–5B)
 
 | Method & Path | Access | Notes |
 |---|---|---|
+| `GET /api/v1/health` · `GET /api/v1/health/ready` | `public` | Liveness and PostgreSQL/Redis/migration/seed readiness |
+| `GET /api/v1/dev/otp-inbox` | `public` (`development` only) | Development-only OTP retrieval; route not mounted in `staging`/`production` |
+| `GET /api/v1/admin/rbac/permissions` · `/roles` · `/roles/{role_code}` · `PUT .../grants` | `staff.manage` / `rbac.manage` | RBAC permission matrix inspection & role grant updates (locked rules enforced) |
+| `GET/POST/DELETE /api/v1/admin/staff/{employee_id}/permission-overrides*` · `GET .../effective-permissions` · `POST .../reset-secret` · `GET .../sessions` · `POST .../sessions/revoke-all` · `POST .../unlock` | `staff.manage` / `rbac.manage` | Staff overrides, secret reset, session revocation, and lockout unlock |
+| `POST /api/v1/support/customers/{customer_id}/reveal-contact` | `case.reply` | Reveals unmasked customer contact to Support with mandatory reason & audit entry |
 | `GET /api/v1/catalogue/products` | `public` | Filters (`department`, `category`, `brand`, `minPrice`, `maxPrice`, `inStock`, `q`), sorting, pagination; active products only |
 | `GET /api/v1/catalogue/products/{slug}` | `public` | Product detail with images, SKUs, availability, `priceInfo`, return policy, tax rate; `404` if inactive/draft |
 | `GET /api/v1/catalogue/categories` · `/brands` · `/offers` | `public` | Category tree, brands, and active offers with server-time countdown |
@@ -122,7 +127,7 @@
 | `PUT /api/v1/admin/catalogue/skus/{skuCode}/price` | `price.edit` | Effective-dated pricing; returns `202 approval_required` when change exceeds threshold and approval is enabled |
 | `GET/POST/PATCH /api/v1/admin/catalogue/offers` | `catalogue.edit` / `price.edit` | Offer CRUD with active-offer conflict detection |
 | `GET /api/v1/locations/check` · `/cities` · `/slots` | `public` | Serviceability, COD eligibility with reason, IST cutoff-aware delivery slots |
-| `PATCH /api/v1/admin/locations/warehouses/{code}` · `POST .../pincodes/bulk-update` | `settings.manage` | Warehouse & pincode bulk updates (audited) |
+| `PATCH /api/v1/admin/locations/warehouses/{code}` · `GET .../pincodes` · `POST .../pincodes/bulk-update` · `GET/POST .../slots` · `PUT .../slots/{slot_code}` · `GET/POST .../holidays` · `DELETE .../holidays/{holiday_date}` | `settings.manage` | Warehouse, pincode, delivery slot template, and holiday management (audited) |
 | `GET /api/v1/inventory/availability` | `public` | Public SKU stock badge (`in_stock` / `low_stock` / `out_of_stock`) |
 | `GET /api/v1/inventory` · `/low-stock` · `/movements` · `/batches` · `/skus/{skuCode}` | Inventory view perms (`WH`/`All`) | Scoped stock overview, append-only ledger, batch/expiry tracking |
 | `POST /api/v1/inventory/receive` · `/adjustments` · `/adjustments/{code}/decide` · `/damaged` · `PATCH .../reorder-level` | `stock.receive` / `stock.adjust.*` | Row-locked updates, no self-approval (`403`), append-only movements & audit |

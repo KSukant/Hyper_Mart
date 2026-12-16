@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import secrets
 from datetime import UTC, datetime
 from typing import Any
@@ -48,6 +49,68 @@ def _enc_key(settings: Settings) -> str:
 
 def _generate_delivery_code() -> str:
     return f"{secrets.randbelow(10000):04d}"
+
+
+async def _add_audit(
+    db: AsyncSession,
+    *,
+    source: str,
+    actor_id: str,
+    actor_role: str,
+    action: str,
+    entity: str,
+    entity_code: str,
+    before_state: dict[str, Any] | str | None = None,
+    after_state: dict[str, Any] | str | None = None,
+    reason: str | None = None,
+) -> None:
+    audit_code = await next_business_code(db, "AUD")
+    db.add(
+        AuditLog(
+            audit_code=audit_code,
+            source=source,
+            actor_id=actor_id,
+            actor_role=actor_role,
+            action=action,
+            entity=entity,
+            entity_code=entity_code,
+            before_state=(
+                json.dumps(before_state)
+                if isinstance(before_state, dict)
+                else before_state
+            ),
+            after_state=(
+                json.dumps(after_state)
+                if isinstance(after_state, dict)
+                else after_state
+            ),
+            reason=reason,
+        )
+    )
+
+
+async def _add_notification(
+    db: AsyncSession,
+    *,
+    source: str,
+    target_role: str | None = None,
+    target_user: str | None = None,
+    notif_type: str = "info",
+    message: str,
+    link: str | None = None,
+) -> None:
+    notif_code = await next_business_code(db, "NTF")
+    db.add(
+        Notification(
+            notification_code=notif_code,
+            source=source,
+            target_role=target_role,
+            target_user=target_user,
+            notif_type=notif_type,
+            message=message,
+            link=link,
+        )
+    )
 
 
 async def _upsert_delivery_code(db: AsyncSession, order_id: Any, settings: Settings) -> None:
@@ -250,31 +313,28 @@ async def assign_delivery_partner(
             note=f"Assigned to {partner.employee_id}",
         )
     )
-    db.add(
-        AuditLog(
-            actor_id=actor.employee_id,
-            actor_role=actor.role_code,
-            action="delivery.assign",
-            entity_type="order",
-            entity_id=order.order_code,
-            before_json={"status": prev_status},
-            after_json={
-                "status": "assigned_to_partner",
-                "assignmentCode": asg_code,
-                "partnerCode": partner.employee_id,
-            },
-        )
+    await _add_audit(
+        db,
+        source=order.source,
+        actor_id=actor.employee_id,
+        actor_role=actor.role_code,
+        action="delivery.assign",
+        entity="order",
+        entity_code=order.order_code,
+        before_state={"status": prev_status},
+        after_state={
+            "status": "assigned_to_partner",
+            "assignmentCode": asg_code,
+            "partnerCode": partner.employee_id,
+        },
     )
-    db.add(
-        Notification(
-            recipient_type="staff",
-            recipient_id=partner.employee_id,
-            channel="in_app",
-            template_key="delivery.assigned",
-            title=f"Delivery assigned: {order.order_code}",
-            body=f"Order {order.order_code} ({len(pkgs)} package(s)) assigned to you.",
-            payload={"orderCode": order.order_code, "assignmentCode": asg_code},
-        )
+    await _add_notification(
+        db,
+        source=order.source,
+        target_role="delivery_partner",
+        target_user=partner.employee_id,
+        message=f"Order {order.order_code} ({len(pkgs)} package(s)) assigned to you.",
+        link=f"/delivery/{asg_code}",
     )
     await db.commit()
     return {
@@ -423,35 +483,32 @@ async def handover_order_packages(
             note=condition_note or f"Handed over to {partner.employee_id}",
         )
     )
-    db.add(
-        AuditLog(
-            actor_id=actor.employee_id,
-            actor_role=actor.role_code,
-            action="dispatch.handover",
-            entity_type="order",
-            entity_id=order.order_code,
-            before_json={"status": prev_status},
-            after_json={
-                "status": "handed_over",
-                "assignmentCode": asg.assignment_code,
-                "partnerCode": partner.employee_id,
-                "packageCodes": sorted(expected_pkgs),
-            },
-        )
+    await _add_audit(
+        db,
+        source=order.source,
+        actor_id=actor.employee_id,
+        actor_role=actor.role_code,
+        action="dispatch.handover",
+        entity="order",
+        entity_code=order.order_code,
+        before_state={"status": prev_status},
+        after_state={
+            "status": "handed_over",
+            "assignmentCode": asg.assignment_code,
+            "partnerCode": partner.employee_id,
+            "packageCodes": sorted(expected_pkgs),
+        },
+        reason=condition_note,
     )
-    db.add(
-        Notification(
-            recipient_type="customer",
-            recipient_id=str(order.customer_id),
-            channel="in_app",
-            template_key="order.handed_over",
-            title=f"Order {order.order_code} handed to delivery partner",
-            body=(
-                "Your order has been handed over to our delivery partner. "
-                "Your 4-digit delivery code is ready in Order Details."
-            ),
-            payload={"orderCode": order.order_code},
-        )
+    await _add_notification(
+        db,
+        source=order.source,
+        target_user=str(order.customer_id),
+        message=(
+            f"Order {order.order_code} handed over to delivery partner. "
+            "Your 4-digit delivery code is ready in Order Details."
+        ),
+        link=f"/orders/{order.order_code}",
     )
     await db.commit()
     return {
@@ -624,30 +681,26 @@ async def start_partner_delivery(
             note="Out for delivery",
         )
     )
-    db.add(
-        AuditLog(
-            actor_id=actor.employee_id,
-            actor_role=actor.role_code,
-            action="delivery.start",
-            entity_type="order",
-            entity_id=order.order_code,
-            before_json={"status": prev_status},
-            after_json={"status": "out_for_delivery", "assignmentCode": asg.assignment_code},
-        )
+    await _add_audit(
+        db,
+        source=order.source,
+        actor_id=actor.employee_id,
+        actor_role=actor.role_code,
+        action="delivery.start",
+        entity="order",
+        entity_code=order.order_code,
+        before_state={"status": prev_status},
+        after_state={"status": "out_for_delivery", "assignmentCode": asg.assignment_code},
     )
-    db.add(
-        Notification(
-            recipient_type="customer",
-            recipient_id=str(order.customer_id),
-            channel="in_app",
-            template_key="order.out_for_delivery",
-            title=f"Order {order.order_code} is out for delivery",
-            body=(
-                "Your delivery partner is on the way. "
-                "Share your 4-digit delivery code at the door."
-            ),
-            payload={"orderCode": order.order_code},
-        )
+    await _add_notification(
+        db,
+        source=order.source,
+        target_user=str(order.customer_id),
+        message=(
+            f"Order {order.order_code} is out for delivery. "
+            "Share your 4-digit delivery code at the door."
+        ),
+        link=f"/orders/{order.order_code}",
     )
     await db.commit()
     return _partner_delivery_view(asg, order)
@@ -816,31 +869,28 @@ async def complete_partner_delivery(
             note=note or "Delivered with 4-digit code verification",
         )
     )
-    db.add(
-        AuditLog(
-            actor_id=actor.employee_id,
-            actor_role=actor.role_code,
-            action="delivery.complete",
-            entity_type="order",
-            entity_id=order.order_code,
-            before_json={"status": prev_status},
-            after_json={
-                "status": "delivered",
-                "assignmentCode": asg.assignment_code,
-                "paymentMethod": order.payment_method,
-            },
-        )
+    await _add_audit(
+        db,
+        source=order.source,
+        actor_id=actor.employee_id,
+        actor_role=actor.role_code,
+        action="delivery.complete",
+        entity="order",
+        entity_code=order.order_code,
+        before_state={"status": prev_status},
+        after_state={
+            "status": "delivered",
+            "assignmentCode": asg.assignment_code,
+            "paymentMethod": order.payment_method,
+        },
+        reason=note,
     )
-    db.add(
-        Notification(
-            recipient_type="customer",
-            recipient_id=str(order.customer_id),
-            channel="in_app",
-            template_key="order.delivered",
-            title=f"Order {order.order_code} delivered",
-            body="Your HyperMart order has been delivered. Thank you for shopping with us!",
-            payload={"orderCode": order.order_code},
-        )
+    await _add_notification(
+        db,
+        source=order.source,
+        target_user=str(order.customer_id),
+        message=f"Order {order.order_code} delivered. Thank you for shopping with HyperMart!",
+        link=f"/orders/{order.order_code}",
     )
     await db.commit()
     return _partner_delivery_view(asg, order)
@@ -873,30 +923,24 @@ async def unlock_delivery_code(
 
     await _upsert_delivery_code(db, order.id, cfg)
 
-    db.add(
-        AuditLog(
-            actor_id=actor.employee_id,
-            actor_role=actor.role_code,
-            action="delivery.unlock_code",
-            entity_type="order",
-            entity_id=order.order_code,
-            before_json={"locked": True},
-            after_json={"locked": False, "assignmentCode": asg.assignment_code, "reason": reason},
-        )
+    await _add_audit(
+        db,
+        source=order.source,
+        actor_id=actor.employee_id,
+        actor_role=actor.role_code,
+        action="delivery.unlock_code",
+        entity="order",
+        entity_code=order.order_code,
+        before_state={"locked": True},
+        after_state={"locked": False, "assignmentCode": asg.assignment_code},
+        reason=reason,
     )
-    db.add(
-        Notification(
-            recipient_type="customer",
-            recipient_id=str(order.customer_id),
-            channel="in_app",
-            template_key="delivery.code_unlocked",
-            title=f"New delivery code for {order.order_code}",
-            body=(
-                "Your delivery code has been refreshed. "
-                "Check Order Details for your new 4-digit code."
-            ),
-            payload={"orderCode": order.order_code},
-        )
+    await _add_notification(
+        db,
+        source=order.source,
+        target_user=str(order.customer_id),
+        message=f"New 4-digit delivery code generated for {order.order_code}.",
+        link=f"/orders/{order.order_code}",
     )
     await db.commit()
     return {
@@ -951,31 +995,28 @@ async def fail_partner_delivery(
             note=full_reason,
         )
     )
-    db.add(
-        AuditLog(
-            actor_id=actor.employee_id,
-            actor_role=actor.role_code,
-            action="delivery.fail",
-            entity_type="order",
-            entity_id=order.order_code,
-            before_json={"status": prev_status},
-            after_json={
-                "status": "delivery_failed",
-                "assignmentCode": asg.assignment_code,
-                "reason": full_reason,
-            },
-        )
+    await _add_audit(
+        db,
+        source=order.source,
+        actor_id=actor.employee_id,
+        actor_role=actor.role_code,
+        action="delivery.fail",
+        entity="order",
+        entity_code=order.order_code,
+        before_state={"status": prev_status},
+        after_state={
+            "status": "delivery_failed",
+            "assignmentCode": asg.assignment_code,
+            "reason": full_reason,
+        },
+        reason=full_reason,
     )
-    db.add(
-        Notification(
-            recipient_type="customer",
-            recipient_id=str(order.customer_id),
-            channel="in_app",
-            template_key="order.delivery_failed",
-            title=f"Delivery attempt failed for {order.order_code}",
-            body=f"We could not complete your delivery ({reason}). Operations will follow up.",
-            payload={"orderCode": order.order_code, "reason": reason},
-        )
+    await _add_notification(
+        db,
+        source=order.source,
+        target_user=str(order.customer_id),
+        message=f"Delivery attempt failed for {order.order_code} ({reason}).",
+        link=f"/orders/{order.order_code}",
     )
     await db.commit()
     return _partner_delivery_view(asg, order)
@@ -1067,31 +1108,28 @@ async def disposition_failed_delivery(
                 note=note or f"Reattempt scheduled ({new_asg_code})",
             )
         )
-        db.add(
-            AuditLog(
-                actor_id=actor.employee_id,
-                actor_role=actor.role_code,
-                action="delivery.reattempt",
-                entity_type="order",
-                entity_id=order.order_code,
-                before_json={"status": prev_status},
-                after_json={
-                    "status": "reattempt_scheduled",
-                    "assignmentCode": new_asg_code,
-                    "partnerCode": assigned_partner_id,
-                },
-            )
+        await _add_audit(
+            db,
+            source=order.source,
+            actor_id=actor.employee_id,
+            actor_role=actor.role_code,
+            action="delivery.reattempt",
+            entity="order",
+            entity_code=order.order_code,
+            before_state={"status": prev_status},
+            after_state={
+                "status": "reattempt_scheduled",
+                "assignmentCode": new_asg_code,
+                "partnerCode": assigned_partner_id,
+            },
+            reason=note,
         )
-        db.add(
-            Notification(
-                recipient_type="customer",
-                recipient_id=str(order.customer_id),
-                channel="in_app",
-                template_key="order.reattempt_scheduled",
-                title=f"Reattempt scheduled for {order.order_code}",
-                body="Your order has been scheduled for another delivery attempt.",
-                payload={"orderCode": order.order_code, "assignmentCode": new_asg_code},
-            )
+        await _add_notification(
+            db,
+            source=order.source,
+            target_user=str(order.customer_id),
+            message=f"Reattempt scheduled for {order.order_code}.",
+            link=f"/orders/{order.order_code}",
         )
         await db.commit()
         return {
@@ -1113,27 +1151,24 @@ async def disposition_failed_delivery(
                 note=note or "Marked return to warehouse (RTO)",
             )
         )
-        db.add(
-            AuditLog(
-                actor_id=actor.employee_id,
-                actor_role=actor.role_code,
-                action="delivery.rto",
-                entity_type="order",
-                entity_id=order.order_code,
-                before_json={"status": prev_status},
-                after_json={"status": "returned_to_warehouse", "note": note},
-            )
+        await _add_audit(
+            db,
+            source=order.source,
+            actor_id=actor.employee_id,
+            actor_role=actor.role_code,
+            action="delivery.rto",
+            entity="order",
+            entity_code=order.order_code,
+            before_state={"status": prev_status},
+            after_state={"status": "returned_to_warehouse"},
+            reason=note,
         )
-        db.add(
-            Notification(
-                recipient_type="customer",
-                recipient_id=str(order.customer_id),
-                channel="in_app",
-                template_key="order.rto",
-                title=f"Order {order.order_code} returning to warehouse",
-                body="Your order is being returned to our warehouse.",
-                payload={"orderCode": order.order_code},
-            )
+        await _add_notification(
+            db,
+            source=order.source,
+            target_user=str(order.customer_id),
+            message=f"Order {order.order_code} is returning to our warehouse.",
+            link=f"/orders/{order.order_code}",
         )
         await db.commit()
         return {"orderCode": order.order_code, "status": order.status}
@@ -1280,7 +1315,7 @@ async def receive_rto_order(
                     qty=good_qty,
                     from_state="packed",
                     to_state="available",
-                    reason="rto_restock",
+                    reason="returned",
                     reference_code=order.order_code,
                     actor_id=actor.employee_id,
                 )
@@ -1296,7 +1331,7 @@ async def receive_rto_order(
                     qty=dmg_qty,
                     from_state="packed",
                     to_state="damaged",
-                    reason="rto_damaged",
+                    reason="damaged",
                     reference_code=order.order_code,
                     actor_id=actor.employee_id,
                 )
@@ -1330,7 +1365,7 @@ async def receive_rto_order(
                     payment=payment,
                     amount_paise=remaining,
                     reason=note or "RTO received at warehouse",
-                    refund_source="rto",
+                    refund_source="return",
                     initiated_by=actor.employee_id,
                     auto_release=False,
                     at=now,
@@ -1356,35 +1391,32 @@ async def receive_rto_order(
             note=note or "RTO received & closed",
         )
     )
-    db.add(
-        AuditLog(
-            actor_id=actor.employee_id,
-            actor_role=actor.role_code,
-            action="delivery.rto_receive",
-            entity_type="order",
-            entity_id=order.order_code,
-            before_json={"status": prev_status},
-            after_json={
-                "status": "cancelled",
-                "restockedQty": restocked_total,
-                "damagedQty": damaged_total,
-                "refundCode": refund_code,
-            },
-        )
+    await _add_audit(
+        db,
+        source=order.source,
+        actor_id=actor.employee_id,
+        actor_role=actor.role_code,
+        action="delivery.rto_receive",
+        entity="order",
+        entity_code=order.order_code,
+        before_state={"status": prev_status},
+        after_state={
+            "status": "cancelled",
+            "restockedQty": restocked_total,
+            "damagedQty": damaged_total,
+            "refundCode": refund_code,
+        },
+        reason=note,
     )
-    db.add(
-        Notification(
-            recipient_type="customer",
-            recipient_id=str(order.customer_id),
-            channel="in_app",
-            template_key="order.rto_closed",
-            title=f"Order {order.order_code} closed",
-            body=(
-                "Your returned order has been received at our warehouse."
-                + (f" Refund {refund_code} has been requested." if refund_code else "")
-            ),
-            payload={"orderCode": order.order_code, "refundCode": refund_code},
-        )
+    await _add_notification(
+        db,
+        source=order.source,
+        target_user=str(order.customer_id),
+        message=(
+            f"Order {order.order_code} returned and closed."
+            + (f" Refund {refund_code} requested." if refund_code else "")
+        ),
+        link=f"/orders/{order.order_code}",
     )
     await db.commit()
     return {

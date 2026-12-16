@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
 from typing import Any
 
@@ -14,6 +15,62 @@ from app.models.cod import CodCollection, CodDeposit, CodDepositOrder
 from app.models.governance import AuditLog, Notification
 from app.models.identity import Staff
 from app.models.orders import Order
+
+
+async def _add_audit(
+    db: AsyncSession,
+    *,
+    source: str,
+    actor_id: str,
+    actor_role: str,
+    action: str,
+    entity: str,
+    entity_code: str,
+    before_state: dict[str, Any] | str | None = None,
+    after_state: dict[str, Any] | str | None = None,
+    reason: str | None = None,
+) -> None:
+    audit_code = await next_business_code(db, "AUD")
+    db.add(
+        AuditLog(
+            audit_code=audit_code,
+            source=source,
+            actor_id=actor_id,
+            actor_role=actor_role,
+            action=action,
+            entity=entity,
+            entity_code=entity_code,
+            before_state=(
+                json.dumps(before_state) if isinstance(before_state, dict) else before_state
+            ),
+            after_state=json.dumps(after_state) if isinstance(after_state, dict) else after_state,
+            reason=reason,
+        )
+    )
+
+
+async def _add_notification(
+    db: AsyncSession,
+    *,
+    source: str,
+    target_role: str | None = None,
+    target_user: str | None = None,
+    notif_type: str = "info",
+    message: str,
+    link: str | None = None,
+) -> None:
+    notif_code = await next_business_code(db, "NTF")
+    db.add(
+        Notification(
+            notification_code=notif_code,
+            source=source,
+            target_role=target_role,
+            target_user=target_user,
+            notif_type=notif_type,
+            message=message,
+            link=link,
+        )
+    )
 
 
 async def get_partner_cash_in_hand(
@@ -127,32 +184,28 @@ async def create_cod_deposit(
             )
         )
 
-    db.add(
-        AuditLog(
-            actor_id=actor.employee_id,
-            actor_role=actor.role_code,
-            action="cod.deposit.submit",
-            entity_type="cod_deposit",
-            entity_id=dep_code,
-            before_json=None,
-            after_json={
-                "depositCode": dep_code,
-                "amountPaise": amount_paise,
-                "orderCodes": unique_codes,
-                "reference": reference,
-            },
-        )
+    await _add_audit(
+        db,
+        source=dep.source,
+        actor_id=actor.employee_id,
+        actor_role=actor.role_code,
+        action="cod.deposit.submit",
+        entity="cod_deposit",
+        entity_code=dep_code,
+        before_state=None,
+        after_state={
+            "depositCode": dep_code,
+            "amountPaise": amount_paise,
+            "orderCodes": unique_codes,
+            "reference": reference,
+        },
     )
-    db.add(
-        Notification(
-            recipient_type="role",
-            recipient_id="finance_executive",
-            channel="in_app",
-            template_key="cod.deposit_submitted",
-            title=f"COD deposit submitted: {dep_code}",
-            body=f"Partner {actor.employee_id} submitted {dep_code} for verification.",
-            payload={"depositCode": dep_code, "amountPaise": amount_paise},
-        )
+    await _add_notification(
+        db,
+        source=dep.source,
+        target_role="finance_executive",
+        message=f"Partner {actor.employee_id} submitted COD deposit {dep_code}.",
+        link=f"/finance/cod/{dep_code}",
     )
     await db.commit()
     return {
@@ -234,31 +287,29 @@ async def verify_cod_deposit(
     for col in cols:
         col.status = target_status
 
-    db.add(
-        AuditLog(
-            actor_id=actor.employee_id,
-            actor_role=actor.role_code,
-            action="cod.deposit.verify",
-            entity_type="cod_deposit",
-            entity_id=dep.deposit_code,
-            before_json={"status": prev_status},
-            after_json={
-                "status": dep.status,
-                "mismatchType": dep.mismatch_type,
-                "mismatchNote": dep.mismatch_note,
-            },
-        )
+    await _add_audit(
+        db,
+        source=dep.source,
+        actor_id=actor.employee_id,
+        actor_role=actor.role_code,
+        action="cod.deposit.verify",
+        entity="cod_deposit",
+        entity_code=dep.deposit_code,
+        before_state={"status": prev_status},
+        after_state={
+            "status": dep.status,
+            "mismatchType": dep.mismatch_type,
+            "mismatchNote": dep.mismatch_note,
+        },
+        reason=mismatch_note,
     )
-    db.add(
-        Notification(
-            recipient_type="staff",
-            recipient_id=dep.partner_id,
-            channel="in_app",
-            template_key=f"cod.deposit_{target_status}",
-            title=f"COD deposit {dep.deposit_code} {target_status}",
-            body=f"Your COD deposit {dep.deposit_code} was marked {target_status}.",
-            payload={"depositCode": dep.deposit_code, "status": dep.status},
-        )
+    await _add_notification(
+        db,
+        source=dep.source,
+        target_role="delivery_partner",
+        target_user=dep.partner_id,
+        message=f"Your COD deposit {dep.deposit_code} was marked {target_status}.",
+        link=f"/delivery/cod/{dep.deposit_code}",
     )
     await db.commit()
     return {
@@ -323,27 +374,25 @@ async def settle_cod_deposit(
     for col in cols:
         col.status = "settled"
 
-    db.add(
-        AuditLog(
-            actor_id=actor.employee_id,
-            actor_role=actor.role_code,
-            action="cod.settlement.approve",
-            entity_type="cod_deposit",
-            entity_id=dep.deposit_code,
-            before_json={"status": prev_status},
-            after_json={"status": "settled", "note": note},
-        )
+    await _add_audit(
+        db,
+        source=dep.source,
+        actor_id=actor.employee_id,
+        actor_role=actor.role_code,
+        action="cod.settlement.approve",
+        entity="cod_deposit",
+        entity_code=dep.deposit_code,
+        before_state={"status": prev_status},
+        after_state={"status": "settled"},
+        reason=note,
     )
-    db.add(
-        Notification(
-            recipient_type="staff",
-            recipient_id=dep.partner_id,
-            channel="in_app",
-            template_key="cod.deposit_settled",
-            title=f"COD deposit {dep.deposit_code} settled",
-            body=f"Your COD deposit {dep.deposit_code} has been settled by Finance.",
-            payload={"depositCode": dep.deposit_code},
-        )
+    await _add_notification(
+        db,
+        source=dep.source,
+        target_role="delivery_partner",
+        target_user=dep.partner_id,
+        message=f"Your COD deposit {dep.deposit_code} has been settled by Finance.",
+        link=f"/delivery/cod/{dep.deposit_code}",
     )
     await db.commit()
     return {

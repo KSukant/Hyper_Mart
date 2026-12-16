@@ -14,10 +14,13 @@ from app.services.delivery_service import (
     assign_delivery_partner,
     bulk_assign_delivery_partners,
     complete_partner_delivery,
+    disposition_failed_delivery,
+    fail_partner_delivery,
     get_partner_delivery,
     handover_order_packages,
     list_dispatch_queue,
     list_partner_deliveries,
+    receive_rto_order,
     start_partner_delivery,
     unlock_delivery_code,
 )
@@ -53,6 +56,28 @@ class CompleteDeliveryRequest(BaseModel):
 
 class UnlockCodeRequest(BaseModel):
     reason: str = Field(..., min_length=3, max_length=500)
+
+
+class FailDeliveryRequest(BaseModel):
+    reason: str = Field(..., min_length=2, max_length=200)
+    note: str | None = Field(default=None, max_length=500)
+
+
+class DispositionRequest(BaseModel):
+    action: str = Field(..., pattern=r"^(reattempt|rto)$")
+    note: str | None = Field(default=None, max_length=500)
+    partnerCode: str | None = Field(default=None, min_length=2, max_length=32)
+
+
+class RtoDamagedItem(BaseModel):
+    skuCode: str = Field(..., min_length=2, max_length=64)
+    qty: int = Field(..., ge=1)
+
+
+class RtoReceiveRequest(BaseModel):
+    scannedPackageCodes: list[str] = Field(..., min_length=1, max_length=50)
+    damagedItems: list[RtoDamagedItem] = Field(default_factory=list)
+    note: str | None = Field(default=None, max_length=500)
 
 
 @router.get("/dispatch-queue")
@@ -196,5 +221,58 @@ async def unlock_code_route(
 ) -> dict[str, object]:
     data = await unlock_delivery_code(
         db, assignment_code=assignment_code, reason=body.reason, actor=actor
+    )
+    return ok_response(data)
+
+
+@router.post("/{assignment_code}/fail")
+async def fail_delivery_route(
+    assignment_code: str,
+    body: FailDeliveryRequest,
+    actor: Annotated[PermissionActor, require_permission("delivery.complete")],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    data = await fail_partner_delivery(
+        db,
+        assignment_code=assignment_code,
+        reason=body.reason,
+        note=body.note,
+        actor=actor,
+    )
+    return ok_response(data)
+
+
+@router.post("/orders/{order_code}/disposition")
+async def disposition_route(
+    order_code: str,
+    body: DispositionRequest,
+    actor: Annotated[PermissionActor, require_permission("delivery.fail_disposition")],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    data = await disposition_failed_delivery(
+        db,
+        order_code=order_code,
+        action=body.action,
+        note=body.note,
+        partner_code=body.partnerCode,
+        actor=actor,
+    )
+    return ok_response(data)
+
+
+@router.post("/orders/{order_code}/rto-receive")
+async def rto_receive_route(
+    order_code: str,
+    body: RtoReceiveRequest,
+    actor: Annotated[PermissionActor, require_permission("dispatch.handover")],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    data = await receive_rto_order(
+        db,
+        order_code=order_code,
+        scanned_package_codes=body.scannedPackageCodes,
+        damaged_items=[{"skuCode": d.skuCode, "qty": d.qty} for d in body.damagedItems],
+        note=body.note,
+        actor=actor,
     )
     return ok_response(data)

@@ -13,14 +13,23 @@ from app.core.errors import AppError
 from app.core.ids import next_business_code
 from app.core.masking import mask_address, mask_name
 from app.core.security import encrypt_secret, hmac_sha256, hmac_verify, mask_phone
+from app.models.catalogue import Sku
 from app.models.cod import CodCollection
-from app.models.delivery import DeliveryAssignment, HandoverLedger, ProofOfDelivery
+from app.models.delivery import (
+    DeliveryAssignment,
+    DeliveryAttempt,
+    HandoverLedger,
+    ProofOfDelivery,
+)
 from app.models.fulfilment import Package, PackageItem
 from app.models.governance import AuditLog, Notification
 from app.models.identity import Staff
+from app.models.inventory import StockLevel, StockMovement
 from app.models.orders import DeliveryCode, Order, OrderItem, OrderStatusHistory
 from app.models.payments import Payment
+from app.models.refunds import Refund
 from app.services.inventory_service import complete_sale
+from app.services.refund_service import create_refund
 
 
 def _hmac_key(settings: Settings) -> str:
@@ -895,4 +904,494 @@ async def unlock_delivery_code(
         "orderCode": order.order_code,
         "unlocked": True,
         "newCodeGenerated": True,
+    }
+
+
+async def fail_partner_delivery(
+    db: AsyncSession,
+    *,
+    assignment_code: str,
+    reason: str,
+    note: str | None,
+    actor: PermissionActor,
+) -> dict[str, Any]:
+    asg, order = await _get_own_assignment(
+        db, assignment_code=assignment_code, actor=actor, for_update=True
+    )
+    if asg.status == "failed" and order.status == "delivery_failed":
+        return _partner_delivery_view(asg, order)
+    if order.status != "out_for_delivery" or asg.status != "out_for_delivery":
+        raise AppError(
+            code="INVALID_STATE",
+            message=f"Cannot mark delivery failed from status {order.status}",
+            http_status=409,
+        )
+    now = datetime.now(UTC)
+    full_reason = f"{reason}: {note}" if note else reason
+    db.add(
+        DeliveryAttempt(
+            source=order.source,
+            assignment_id=asg.id,
+            outcome="failed",
+            reason=full_reason,
+            attempted_at=now,
+        )
+    )
+    prev_status = order.status
+    asg.status = "failed"
+    asg.completed_at = now
+    order.status = "delivery_failed"
+    db.add(
+        OrderStatusHistory(
+            order_id=order.id,
+            from_status=prev_status,
+            to_status="delivery_failed",
+            actor_id=actor.employee_id,
+            actor_role=actor.role_code,
+            note=full_reason,
+        )
+    )
+    db.add(
+        AuditLog(
+            actor_id=actor.employee_id,
+            actor_role=actor.role_code,
+            action="delivery.fail",
+            entity_type="order",
+            entity_id=order.order_code,
+            before_json={"status": prev_status},
+            after_json={
+                "status": "delivery_failed",
+                "assignmentCode": asg.assignment_code,
+                "reason": full_reason,
+            },
+        )
+    )
+    db.add(
+        Notification(
+            recipient_type="customer",
+            recipient_id=str(order.customer_id),
+            channel="in_app",
+            template_key="order.delivery_failed",
+            title=f"Delivery attempt failed for {order.order_code}",
+            body=f"We could not complete your delivery ({reason}). Operations will follow up.",
+            payload={"orderCode": order.order_code, "reason": reason},
+        )
+    )
+    await db.commit()
+    return _partner_delivery_view(asg, order)
+
+
+async def disposition_failed_delivery(
+    db: AsyncSession,
+    *,
+    order_code: str,
+    action: str,
+    note: str | None,
+    partner_code: str | None,
+    actor: PermissionActor,
+) -> dict[str, Any]:
+    order = await db.scalar(
+        select(Order).where(Order.order_code == order_code).with_for_update()
+    )
+    if order is None:
+        raise AppError(code="NOT_FOUND", message="Order not found", http_status=404)
+    if order.status != "delivery_failed":
+        raise AppError(
+            code="INVALID_STATE",
+            message=f"Disposition requires status delivery_failed (got {order.status})",
+            http_status=409,
+        )
+
+    prev_status = order.status
+    if action == "reattempt":
+        if partner_code:
+            partner = await db.scalar(
+                select(Staff).where(
+                    Staff.employee_id == partner_code,
+                    Staff.role_code == "delivery_partner",
+                    Staff.active.is_(True),
+                )
+            )
+            if partner is None:
+                raise AppError(
+                    code="INVALID_PARTNER",
+                    message="Active delivery partner not found",
+                    http_status=400,
+                )
+            assigned_partner_id = partner.employee_id
+        else:
+            last_asg = await db.scalar(
+                select(DeliveryAssignment)
+                .where(DeliveryAssignment.order_id == order.id)
+                .order_by(DeliveryAssignment.assigned_at.desc())
+                .limit(1)
+            )
+            if last_asg is None:
+                raise AppError(
+                    code="INVALID_STATE",
+                    message="No previous assignment found for reattempt",
+                    http_status=409,
+                )
+            assigned_partner_id = last_asg.partner_id
+
+        pkgs = list(
+            (
+                await db.execute(
+                    select(Package.package_code)
+                    .where(Package.order_id == order.id)
+                    .order_by(Package.sequence.asc())
+                )
+            )
+            .scalars()
+            .all()
+        )
+        new_asg_code = await next_business_code(db, "ASG")
+        db.add(
+            DeliveryAssignment(
+                assignment_code=new_asg_code,
+                source=order.source,
+                order_id=order.id,
+                partner_id=assigned_partner_id,
+                package_codes=pkgs,
+                status="reattempt_scheduled",
+            )
+        )
+        order.status = "reattempt_scheduled"
+        db.add(
+            OrderStatusHistory(
+                order_id=order.id,
+                from_status=prev_status,
+                to_status="reattempt_scheduled",
+                actor_id=actor.employee_id,
+                actor_role=actor.role_code,
+                note=note or f"Reattempt scheduled ({new_asg_code})",
+            )
+        )
+        db.add(
+            AuditLog(
+                actor_id=actor.employee_id,
+                actor_role=actor.role_code,
+                action="delivery.reattempt",
+                entity_type="order",
+                entity_id=order.order_code,
+                before_json={"status": prev_status},
+                after_json={
+                    "status": "reattempt_scheduled",
+                    "assignmentCode": new_asg_code,
+                    "partnerCode": assigned_partner_id,
+                },
+            )
+        )
+        db.add(
+            Notification(
+                recipient_type="customer",
+                recipient_id=str(order.customer_id),
+                channel="in_app",
+                template_key="order.reattempt_scheduled",
+                title=f"Reattempt scheduled for {order.order_code}",
+                body="Your order has been scheduled for another delivery attempt.",
+                payload={"orderCode": order.order_code, "assignmentCode": new_asg_code},
+            )
+        )
+        await db.commit()
+        return {
+            "orderCode": order.order_code,
+            "status": order.status,
+            "assignmentCode": new_asg_code,
+            "partnerCode": assigned_partner_id,
+        }
+
+    if action == "rto":
+        order.status = "returned_to_warehouse"
+        db.add(
+            OrderStatusHistory(
+                order_id=order.id,
+                from_status=prev_status,
+                to_status="returned_to_warehouse",
+                actor_id=actor.employee_id,
+                actor_role=actor.role_code,
+                note=note or "Marked return to warehouse (RTO)",
+            )
+        )
+        db.add(
+            AuditLog(
+                actor_id=actor.employee_id,
+                actor_role=actor.role_code,
+                action="delivery.rto",
+                entity_type="order",
+                entity_id=order.order_code,
+                before_json={"status": prev_status},
+                after_json={"status": "returned_to_warehouse", "note": note},
+            )
+        )
+        db.add(
+            Notification(
+                recipient_type="customer",
+                recipient_id=str(order.customer_id),
+                channel="in_app",
+                template_key="order.rto",
+                title=f"Order {order.order_code} returning to warehouse",
+                body="Your order is being returned to our warehouse.",
+                payload={"orderCode": order.order_code},
+            )
+        )
+        await db.commit()
+        return {"orderCode": order.order_code, "status": order.status}
+
+    raise AppError(
+        code="VALIDATION_ERROR",
+        message="Disposition action must be 'reattempt' or 'rto'",
+        http_status=422,
+    )
+
+
+async def receive_rto_order(
+    db: AsyncSession,
+    *,
+    order_code: str,
+    scanned_package_codes: list[str],
+    damaged_items: list[dict[str, Any]],
+    note: str | None,
+    actor: PermissionActor,
+) -> dict[str, Any]:
+    order = await db.scalar(
+        select(Order).where(Order.order_code == order_code).with_for_update()
+    )
+    if order is None:
+        raise AppError(code="NOT_FOUND", message="Order not found", http_status=404)
+    if actor.scope == "own_warehouse" and actor.warehouse_code != order.warehouse_code:
+        raise AppError(
+            code="FORBIDDEN", message="Order belongs to another warehouse", http_status=403
+        )
+    if (
+        order.status == "cancelled"
+        and order.cancellation_json
+        and order.cancellation_json.get("rtoReceived") is True
+    ):
+        return {
+            "orderCode": order.order_code,
+            "status": order.status,
+            "rtoReceived": True,
+            "idempotent": True,
+        }
+    if order.status != "returned_to_warehouse":
+        raise AppError(
+            code="INVALID_STATE",
+            message=f"RTO receive requires status returned_to_warehouse (got {order.status})",
+            http_status=409,
+        )
+
+    expected_pkgs = set(
+        (
+            await db.execute(select(Package.package_code).where(Package.order_id == order.id))
+        )
+        .scalars()
+        .all()
+    )
+    scanned_set = set(scanned_package_codes)
+    foreign = sorted(scanned_set - expected_pkgs)
+    if foreign:
+        raise AppError(
+            code="FOREIGN_PACKAGE",
+            message=f"Package(s) do not belong to order: {', '.join(foreign)}",
+            http_status=409,
+        )
+    missing = sorted(expected_pkgs - scanned_set)
+    if missing:
+        raise AppError(
+            code="MISSING_PACKAGE",
+            message=f"All packages must be scanned for RTO receive; missing: {', '.join(missing)}",
+            http_status=409,
+        )
+
+    last_asg = await db.scalar(
+        select(DeliveryAssignment)
+        .where(DeliveryAssignment.order_id == order.id)
+        .order_by(DeliveryAssignment.assigned_at.desc())
+        .limit(1)
+    )
+    from_actor = last_asg.partner_id if last_asg is not None else "delivery_partner"
+    now = datetime.now(UTC)
+    for pkg_code in sorted(expected_pkgs):
+        db.add(
+            HandoverLedger(
+                source=order.source,
+                order_id=order.id,
+                package_code=pkg_code,
+                from_actor=from_actor,
+                to_actor=actor.employee_id,
+                condition_note=note or "RTO received at warehouse",
+                handed_at=now,
+            )
+        )
+
+    damaged_map: dict[str, int] = {}
+    for d in damaged_items:
+        code = str(d["skuCode"])
+        damaged_map[code] = damaged_map.get(code, 0) + int(d["qty"])
+
+    packed_rows = (
+        await db.execute(
+            select(OrderItem.sku_id, Sku.sku_code, func.coalesce(func.sum(PackageItem.qty), 0))
+            .join(Sku, Sku.id == OrderItem.sku_id)
+            .join(PackageItem, PackageItem.order_item_id == OrderItem.id)
+            .join(Package, Package.id == PackageItem.package_id)
+            .where(OrderItem.order_id == order.id, Package.order_id == order.id)
+            .group_by(OrderItem.sku_id, Sku.sku_code)
+        )
+    ).all()
+
+    restocked_total = 0
+    damaged_total = 0
+    for sku_id, sku_code, packed_qty_raw in packed_rows:
+        packed_qty = int(packed_qty_raw)
+        if packed_qty <= 0:
+            continue
+        dmg_qty = damaged_map.get(sku_code, 0)
+        if dmg_qty < 0 or dmg_qty > packed_qty:
+            raise AppError(
+                code="VALIDATION_ERROR",
+                message=f"Damaged qty for {sku_code} must be between 0 and {packed_qty}",
+                http_status=422,
+            )
+        good_qty = packed_qty - dmg_qty
+        st = await db.scalar(
+            select(StockLevel)
+            .where(StockLevel.sku_id == sku_id, StockLevel.warehouse_code == order.warehouse_code)
+            .with_for_update()
+        )
+        if st is None or st.packed < packed_qty:
+            raise AppError(
+                code="INVALID_STATE",
+                message=f"Insufficient packed stock for RTO on {sku_code}",
+                http_status=409,
+            )
+        st.packed -= packed_qty
+        st.damaged += dmg_qty
+        st.version += 1
+        if good_qty > 0:
+            restocked_total += good_qty
+            mv_code = await next_business_code(db, "MOV")
+            db.add(
+                StockMovement(
+                    movement_code=mv_code,
+                    warehouse_code=order.warehouse_code,
+                    sku_id=sku_id,
+                    qty=good_qty,
+                    from_state="packed",
+                    to_state="available",
+                    reason="rto_restock",
+                    reference_code=order.order_code,
+                    actor_id=actor.employee_id,
+                )
+            )
+        if dmg_qty > 0:
+            damaged_total += dmg_qty
+            mv_code = await next_business_code(db, "MOV")
+            db.add(
+                StockMovement(
+                    movement_code=mv_code,
+                    warehouse_code=order.warehouse_code,
+                    sku_id=sku_id,
+                    qty=dmg_qty,
+                    from_state="packed",
+                    to_state="damaged",
+                    reason="rto_damaged",
+                    reference_code=order.order_code,
+                    actor_id=actor.employee_id,
+                )
+            )
+
+    refund_code: str | None = None
+    if order.payment_method != "cod" and order.payment_status == "successful":
+        payment = await db.scalar(
+            select(Payment)
+            .where(Payment.order_id == order.id, Payment.status == "successful")
+            .order_by(Payment.created_at.desc())
+            .limit(1)
+        )
+        if payment is not None:
+            prior_refunded = int(
+                (
+                    await db.scalar(
+                        select(func.coalesce(func.sum(Refund.amount_paise), 0)).where(
+                            Refund.payment_id == payment.id,
+                            Refund.status != "rejected",
+                        )
+                    )
+                )
+                or 0
+            )
+            remaining = payment.amount_paise - prior_refunded
+            if remaining > 0:
+                ref = await create_refund(
+                    db,
+                    order=order,
+                    payment=payment,
+                    amount_paise=remaining,
+                    reason=note or "RTO received at warehouse",
+                    refund_source="rto",
+                    initiated_by=actor.employee_id,
+                    auto_release=False,
+                    at=now,
+                )
+                refund_code = ref.refund_code
+
+    prev_status = order.status
+    order.status = "cancelled"
+    order.cancellation_json = {
+        "by": actor.employee_id,
+        "role": actor.role_code,
+        "reason": note or "RTO received at warehouse",
+        "rtoReceived": True,
+        "at": now.isoformat(),
+    }
+    db.add(
+        OrderStatusHistory(
+            order_id=order.id,
+            from_status=prev_status,
+            to_status="cancelled",
+            actor_id=actor.employee_id,
+            actor_role=actor.role_code,
+            note=note or "RTO received & closed",
+        )
+    )
+    db.add(
+        AuditLog(
+            actor_id=actor.employee_id,
+            actor_role=actor.role_code,
+            action="delivery.rto_receive",
+            entity_type="order",
+            entity_id=order.order_code,
+            before_json={"status": prev_status},
+            after_json={
+                "status": "cancelled",
+                "restockedQty": restocked_total,
+                "damagedQty": damaged_total,
+                "refundCode": refund_code,
+            },
+        )
+    )
+    db.add(
+        Notification(
+            recipient_type="customer",
+            recipient_id=str(order.customer_id),
+            channel="in_app",
+            template_key="order.rto_closed",
+            title=f"Order {order.order_code} closed",
+            body=(
+                "Your returned order has been received at our warehouse."
+                + (f" Refund {refund_code} has been requested." if refund_code else "")
+            ),
+            payload={"orderCode": order.order_code, "refundCode": refund_code},
+        )
+    )
+    await db.commit()
+    return {
+        "orderCode": order.order_code,
+        "status": order.status,
+        "rtoReceived": True,
+        "restockedQty": restocked_total,
+        "damagedQty": damaged_total,
+        "refundCode": refund_code,
     }

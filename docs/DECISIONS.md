@@ -99,3 +99,10 @@ Deferred post-launch: subscriptions, trade-in, beauty routines, WhatsApp bot, au
 - **Paid-or-COD Release Gate:** Unpaid online orders stay in `status = "placed"` (`payment_status IN ("initiated","pending","failed")`) until payment is captured (`status = "confirmed"`, `payment_status = "successful"`). Operations release queries (`releaseEligible=true`) and `POST /api/v1/operations/orders/{orderCode}/release` strictly require `status IN ("confirmed", "on_hold")` AND `(payment_method == "cod" OR payment_status == "successful")`, returning `409 PAYMENT_PENDING` otherwise.
 - **Variable-Weight & Shortage Credits (ASSUMPTION – client to confirm):** Actual weights outside `±10%` of ordered weight are rejected (`422 WEIGHT_OUT_OF_TOLERANCE`). Lower packed weight or shorted items reduce `final_payable_paise` (never charging more online): for online paid orders, a `requested` Finance refund (`weight_adjustment` / `shortage`) is created at QC pass; for COD orders, the amount to collect (`final_payable_paise`) is reduced.
 - **Gap-Free Per-FY GST Invoices:** On QC pass, `INV-<YYNN>-<NNNNN>` (e.g. `INV-2627-00001`) is allocated atomically from `id_sequences` via `next_business_code()`.
+
+
+### Phase 5D Delivery & COD Decisions
+
+- **4-Digit Delivery Code:** Generated at warehouse handover (`handed_over`), stored as HMAC-SHA256 hash (`code_hash`) + Fernet ciphertext (`code_enc`), decrypted and returned ONLY in `GET /api/v1/orders/{order_code}` for the owning customer (never to staff or delivery partners). Five wrong attempts lock the delivery (`409 DELIVERY_LOCKED`) until Operations unlocks and regenerates it.
+- **COD Payment Mode Storage:** Cash vs UPI-at-door collection mode is recorded in `CodCollection.reason` (`mode:cash` / `mode:upi`) without altering the Phase 2 `cod_collections` schema.
+- **RTO Stock & Refund:** Good RTO units move `packed -> available` (`reason="returned"`); damaged units move `packed -> damaged` (`reason="damaged"`). Paid online RTO orders create a Finance refund request (`auto_release=False`, `refund_source="return"`); COD RTO orders create no refund.

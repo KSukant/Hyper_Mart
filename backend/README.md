@@ -90,3 +90,5 @@ By default `PAYMENT_MODE=mock` is active, so local development and tests run wit
 4. Log in as Picker (`WH-411`) -> `start` -> `scan` -> optional `weight`/`shortage` -> `complete` (`PAK-0001`).
 5. Assign Packer (`WH-421`) -> `start` -> `packages` -> `label` -> `complete` (`QC-0001`, order `qc_pending`).
 6. Assign QC (`WH-431`) -> `POST /api/v1/fulfilment/qc/{qcCode}/decide` (`decision: "pass"`) -> order `ready_for_dispatch` with `INV-...`.
+
+7. Assign partner (`OPS-301`) -> `POST /api/v1/delivery/orders/{orderCode}/assign` -> `POST /api/v1/delivery/orders/{orderCode}/handover` (`WH-401`) -> partner `DL-501` starts & completes with customer's 4-digit `deliveryCode` -> COD `POST /api/v1/cod/deposits` -> `FIN-202` verify -> `FIN-201` settle.

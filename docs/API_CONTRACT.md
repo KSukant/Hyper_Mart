@@ -158,3 +158,17 @@ Replacing browser `BroadcastChannel`, authenticated portals subscribe to **`GET 
 - **`cod.updated`**: `{ depositId, orderIds, status }`
 - **`refund.updated`**: `{ refundId, orderCode, status, amountPaise }`
 - **`notification.created`**: `{ notificationId, targetRole, targetUser, message, link, at }`
+
+
+### Delivery & COD Endpoints (Phase 5D)
+
+- `GET /api/v1/delivery/dispatch-queue` (`delivery.assign` or `dispatch.handover`): list `ready_for_dispatch` / `assigned_to_partner` / `reattempt_scheduled` orders with slot, area/pincode, and warehouse filters (`own_warehouse` scoped when caller lacks `delivery.assign` `all`).
+- `POST /api/v1/delivery/orders/{order_code}/assign` & `POST /api/v1/delivery/assign/bulk` (`delivery.assign`): assign or bulk-assign `DeliveryAssignment` (`ASG-XXXX`) and move order to `assigned_to_partner`.
+- `POST /api/v1/delivery/orders/{order_code}/handover` (`dispatch.handover`, `own_warehouse`): validate all order packages scanned (rejects foreign/missing packages), record `HandoverLedger`, generate 4-digit `DeliveryCode` (HMAC-SHA256 hash + Fernet encrypted), move order to `handed_over`.
+- `GET /api/v1/delivery/my`, `GET /api/v1/delivery/{assignment_code}`, `POST /api/v1/delivery/{assignment_code}/accept`, `POST /api/v1/delivery/{assignment_code}/start`, `POST /api/v1/delivery/{assignment_code}/complete`, `POST /api/v1/delivery/{assignment_code}/fail` (`delivery.complete`, `assigned_only`): partner delivery execution; customer contact unmasked only for active deliveries; 5 wrong delivery-code attempts lock delivery (`409 DELIVERY_LOCKED`); COD requires exact `finalPayablePaise` + `cash`/`upi` mode and records `CodCollection` (`recorded`); `complete_sale` decrements `packed` & `on_hand`.
+- `POST /api/v1/delivery/{assignment_code}/unlock-code` & `POST /api/v1/delivery/orders/{order_code}/disposition` (`delivery.fail_disposition`): unlock locked delivery code (regenerates code + audit) and disposition failed deliveries (`reattempt` -> `reattempt_scheduled` or `rto` -> `returned_to_warehouse`).
+- `POST /api/v1/delivery/orders/{order_code}/rto-receive` (`dispatch.handover`, `own_warehouse`): scan RTO packages, restock good units (`packed -> available`) and move damaged units (`packed -> damaged`), close order as `cancelled`, and create Finance refund request (`auto_release=False`, `refund_source="return"`) for paid online orders.
+- `GET /api/v1/cod/my-cash`, `POST /api/v1/cod/deposits` (`cod.deposit.submit`): partner cash-in-hand & deposit submission (`DEP-XXXX`).
+- `POST /api/v1/cod/deposits/{deposit_code}/verify` (`cod.deposit.verify`, never `delivery_partner`): mark `verified` or `mismatch`.
+- `POST /api/v1/cod/deposits/{deposit_code}/settle` (`cod.settlement.approve`, `finance_manager` only): settle deposit.
+- `GET /api/v1/cod/summary` (`cod.deposit.verify` or `cod.settlement.approve`): Finance COD summary.

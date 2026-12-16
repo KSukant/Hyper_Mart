@@ -2,10 +2,11 @@ import asyncio
 import json
 import sys
 
-from app.db.session import close_connections
+from app.db.session import close_connections, get_session_factory
 from app.seed.dev_credentials import run_dev_credentials
 from app.seed.load_master import run_load_master, run_verify, run_verify_permissions
 from app.seed.reset_dev import reset_dev_database
+from app.services.samples_service import verify_sample_consistency
 
 
 async def _main(cmd: str) -> int:
@@ -22,6 +23,11 @@ async def _main(cmd: str) -> int:
             ok, report = await run_verify_permissions()
             print(json.dumps(report, indent=2))
             return 0 if ok else 1
+        if cmd == "verify-samples":
+            async with get_session_factory()() as db:
+                report = await verify_sample_consistency(db)
+            print(json.dumps(report, indent=2))
+            return 0 if report["passed"] else 1
         if cmd == "dev-credentials":
             counts = await run_dev_credentials()
             print("Seeded dev credentials:", json.dumps(counts, indent=2))

@@ -22,6 +22,7 @@ from app.api.v1.payments import router as payments_router
 from app.api.v1.pricing import router as pricing_router
 from app.api.v1.refunds import router as refunds_router
 from app.api.v1.returns import router as returns_router
+from app.api.v1.support import router as support_router
 from app.api.v1.support_contact import router as support_contact_router
 
 api_router = APIRouter()
@@ -47,4 +48,5 @@ api_router.include_router(admin_catalogue_router)
 api_router.include_router(admin_locations_router)
 api_router.include_router(admin_rbac_router)
 api_router.include_router(admin_settings_router)
+api_router.include_router(support_router)
 api_router.include_router(support_contact_router)

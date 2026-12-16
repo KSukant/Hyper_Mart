@@ -153,6 +153,49 @@ function main() {
       expectedFinalStatus: "cancelled",
       expectRtoRefundRequest: false,
     },
+    {
+      name: "return_approved_pickup_restock_refund_released",
+      paymentMethod: "upi",
+      steps: ["request_return", "approve_return", "assign_pickup", "collect_pickup", "inspect_good", "approve_refund", "release_refund"],
+      expectedReturnStatus: "inspected_accepted",
+      expectedRefundStatus: "successful",
+      expectRestock: true,
+    },
+    {
+      name: "return_beauty_opened_rejected_at_inspection",
+      paymentMethod: "upi",
+      steps: ["request_return", "approve_return", "assign_pickup", "collect_pickup", "inspect_beauty_opened"],
+      expectedReturnStatus: "rejected",
+      expectRefundCreated: false,
+    },
+    {
+      name: "return_electronics_serial_mismatch_rejected",
+      paymentMethod: "upi",
+      steps: ["request_return", "approve_return", "assign_pickup", "collect_pickup", "inspect_serial_mismatch"],
+      expectedReturnStatus: "rejected",
+      expectRefundCreated: false,
+    },
+    {
+      name: "fresh_produce_complaint_goodwill_refund",
+      paymentMethod: "upi",
+      steps: ["request_return_fresh_produce", "support_request_refund", "approve_refund", "release_refund"],
+      expectedKind: "support_case",
+      expectedCaseCategory: "quality_complaint",
+      expectedRefundStatus: "successful",
+    },
+    {
+      name: "weight_credit_refund_released",
+      paymentMethod: "upi",
+      steps: ["weight_credit_created", "prepare_refund", "approve_refund", "release_refund"],
+      expectedRefundSource: "weight_adjustment",
+      expectedRefundStatus: "successful",
+    },
+    {
+      name: "refund_rejected_by_finance",
+      paymentMethod: "cod",
+      steps: ["request_refund", "reject_refund"],
+      expectedRefundStatus: "rejected",
+    },
   ];
 
   const payload = {

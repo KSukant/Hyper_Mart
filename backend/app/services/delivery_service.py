@@ -4,7 +4,7 @@ import secrets
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.permissions import PermissionActor
@@ -12,12 +12,15 @@ from app.core.config import Settings, get_settings
 from app.core.errors import AppError
 from app.core.ids import next_business_code
 from app.core.masking import mask_address, mask_name
-from app.core.security import encrypt_secret, hmac_sha256
-from app.models.delivery import DeliveryAssignment, HandoverLedger
-from app.models.fulfilment import Package
+from app.core.security import encrypt_secret, hmac_sha256, hmac_verify, mask_phone
+from app.models.cod import CodCollection
+from app.models.delivery import DeliveryAssignment, HandoverLedger, ProofOfDelivery
+from app.models.fulfilment import Package, PackageItem
 from app.models.governance import AuditLog, Notification
 from app.models.identity import Staff
-from app.models.orders import DeliveryCode, Order, OrderStatusHistory
+from app.models.orders import DeliveryCode, Order, OrderItem, OrderStatusHistory
+from app.models.payments import Payment
+from app.services.inventory_service import complete_sale
 
 
 def _hmac_key(settings: Settings) -> str:
@@ -110,8 +113,7 @@ async def list_dispatch_queue(
             .all()
         )
         asg = await db.scalar(
-            select(DeliveryAssignment, Staff)
-            .join(Staff, Staff.id == DeliveryAssignment.partner_id)
+            select(DeliveryAssignment)
             .where(
                 DeliveryAssignment.order_id == o.id,
                 DeliveryAssignment.status.notin_(("rejected", "failed", "returned_to_warehouse")),
@@ -121,28 +123,15 @@ async def list_dispatch_queue(
         )
         asg_row = None
         if asg is not None:
-            a_obj = await db.scalar(
-                select(DeliveryAssignment)
-                .where(
-                    DeliveryAssignment.order_id == o.id,
-                    DeliveryAssignment.status.notin_(
-                        ("rejected", "failed", "returned_to_warehouse")
-                    ),
-                )
-                .order_by(DeliveryAssignment.assigned_at.desc())
-                .limit(1)
+            p_obj = await db.scalar(
+                select(Staff).where(Staff.employee_id == asg.partner_id)
             )
-            p_obj = (
-                await db.scalar(select(Staff).where(Staff.id == a_obj.partner_id))
-                if a_obj
-                else None
-            )
-            if a_obj is not None and p_obj is not None:
+            if p_obj is not None:
                 asg_row = {
-                    "assignmentCode": a_obj.assignment_code,
+                    "assignmentCode": asg.assignment_code,
                     "partnerCode": p_obj.employee_id,
                     "partnerName": mask_name(p_obj.name),
-                    "status": a_obj.status,
+                    "status": asg.status,
                 }
         out.append(
             {
@@ -234,7 +223,7 @@ async def assign_delivery_partner(
         assignment_code=asg_code,
         source=order.source,
         order_id=order.id,
-        partner_id=partner.id,
+        partner_id=partner.employee_id,
         package_codes=pkgs,
         status="assigned",
     )
@@ -364,7 +353,7 @@ async def handover_order_packages(
             message="No active delivery assignment for order",
             http_status=409,
         )
-    partner = await db.scalar(select(Staff).where(Staff.id == asg.partner_id))
+    partner = await db.scalar(select(Staff).where(Staff.employee_id == asg.partner_id))
     if partner is None:
         raise AppError(code="NOT_FOUND", message="Assigned partner not found", http_status=404)
 
@@ -463,4 +452,447 @@ async def handover_order_packages(
         "partnerCode": partner.employee_id,
         "packageCodes": sorted(expected_pkgs),
         "deliveryCodeGenerated": True,
+    }
+
+
+_ACTIVE_DELIVERY_STATUSES = ("assigned", "accepted", "out_for_delivery")
+
+
+def _partner_delivery_view(asg: DeliveryAssignment, order: Order) -> dict[str, Any]:
+    is_active = asg.status in _ACTIVE_DELIVERY_STATUSES
+    snap = dict(order.address_snapshot or {})
+    area = str(snap.get("area", ""))
+    pincode = str(snap.get("pincode", ""))
+    if is_active:
+        customer_out: dict[str, Any] = {
+            "name": order.customer_name,
+            "phone": order.customer_phone,
+            "masked": False,
+        }
+        address_out: dict[str, Any] = snap
+    else:
+        customer_out = {
+            "name": mask_name(order.customer_name),
+            "phone": mask_phone(order.customer_phone),
+            "masked": True,
+        }
+        address_out = {
+            "area": area,
+            "pincode": pincode,
+            "summary": mask_address(area, pincode),
+            "masked": True,
+        }
+    return {
+        "assignmentCode": asg.assignment_code,
+        "assignmentStatus": asg.status,
+        "orderCode": order.order_code,
+        "orderStatus": order.status,
+        "warehouseCode": order.warehouse_code,
+        "slot": {"date": order.slot_date.isoformat(), "code": order.slot_code},
+        "packageCodes": list(asg.package_codes or []),
+        "paymentMethod": order.payment_method,
+        "codDuePaise": order.final_payable_paise if order.payment_method == "cod" else 0,
+        "customer": customer_out,
+        "address": address_out,
+        "assignedAt": asg.assigned_at.isoformat(),
+        "startedAt": asg.started_at.isoformat() if asg.started_at else None,
+        "completedAt": asg.completed_at.isoformat() if asg.completed_at else None,
+    }
+
+
+async def _get_own_assignment(
+    db: AsyncSession,
+    *,
+    assignment_code: str,
+    actor: PermissionActor,
+    for_update: bool = False,
+) -> tuple[DeliveryAssignment, Order]:
+    stmt = select(DeliveryAssignment).where(
+        DeliveryAssignment.assignment_code == assignment_code,
+        DeliveryAssignment.partner_id == actor.employee_id,
+    )
+    if for_update:
+        stmt = stmt.with_for_update()
+    asg = await db.scalar(stmt)
+    if asg is None:
+        raise AppError(code="NOT_FOUND", message="Delivery assignment not found", http_status=404)
+    o_stmt = select(Order).where(Order.id == asg.order_id)
+    if for_update:
+        o_stmt = o_stmt.with_for_update()
+    order = await db.scalar(o_stmt)
+    if order is None:
+        raise AppError(code="NOT_FOUND", message="Order not found", http_status=404)
+    return asg, order
+
+
+async def list_partner_deliveries(
+    db: AsyncSession,
+    *,
+    actor: PermissionActor,
+    status: str | None = None,
+) -> dict[str, Any]:
+    stmt = (
+        select(DeliveryAssignment, Order)
+        .join(Order, Order.id == DeliveryAssignment.order_id)
+        .where(DeliveryAssignment.partner_id == actor.employee_id)
+        .order_by(DeliveryAssignment.assigned_at.desc())
+    )
+    if status:
+        stmt = stmt.where(DeliveryAssignment.status == status)
+    rows = (await db.execute(stmt)).all()
+    items = [_partner_delivery_view(asg, order) for asg, order in rows]
+    return {"items": items, "count": len(items)}
+
+
+async def get_partner_delivery(
+    db: AsyncSession,
+    *,
+    assignment_code: str,
+    actor: PermissionActor,
+) -> dict[str, Any]:
+    asg, order = await _get_own_assignment(db, assignment_code=assignment_code, actor=actor)
+    return _partner_delivery_view(asg, order)
+
+
+async def accept_partner_delivery(
+    db: AsyncSession,
+    *,
+    assignment_code: str,
+    actor: PermissionActor,
+) -> dict[str, Any]:
+    asg, order = await _get_own_assignment(
+        db, assignment_code=assignment_code, actor=actor, for_update=True
+    )
+    if asg.status == "accepted":
+        return _partner_delivery_view(asg, order)
+    if asg.status != "assigned":
+        raise AppError(
+            code="INVALID_STATE",
+            message=f"Assignment cannot be accepted from status {asg.status}",
+            http_status=409,
+        )
+    asg.status = "accepted"
+    asg.accepted_at = datetime.now(UTC)
+    await db.commit()
+    return _partner_delivery_view(asg, order)
+
+
+async def start_partner_delivery(
+    db: AsyncSession,
+    *,
+    assignment_code: str,
+    actor: PermissionActor,
+) -> dict[str, Any]:
+    asg, order = await _get_own_assignment(
+        db, assignment_code=assignment_code, actor=actor, for_update=True
+    )
+    if asg.status == "out_for_delivery" and order.status == "out_for_delivery":
+        return _partner_delivery_view(asg, order)
+    if order.status not in ("handed_over", "reattempt_scheduled"):
+        raise AppError(
+            code="INVALID_STATE",
+            message=f"Delivery cannot start while order is in status {order.status}",
+            http_status=409,
+        )
+    if asg.status not in ("assigned", "accepted", "reattempt_scheduled"):
+        raise AppError(
+            code="INVALID_STATE",
+            message=f"Assignment cannot start from status {asg.status}",
+            http_status=409,
+        )
+    now = datetime.now(UTC)
+    prev_status = order.status
+    asg.status = "out_for_delivery"
+    asg.started_at = now
+    order.status = "out_for_delivery"
+    db.add(
+        OrderStatusHistory(
+            order_id=order.id,
+            from_status=prev_status,
+            to_status="out_for_delivery",
+            actor_id=actor.employee_id,
+            actor_role=actor.role_code,
+            note="Out for delivery",
+        )
+    )
+    db.add(
+        AuditLog(
+            actor_id=actor.employee_id,
+            actor_role=actor.role_code,
+            action="delivery.start",
+            entity_type="order",
+            entity_id=order.order_code,
+            before_json={"status": prev_status},
+            after_json={"status": "out_for_delivery", "assignmentCode": asg.assignment_code},
+        )
+    )
+    db.add(
+        Notification(
+            recipient_type="customer",
+            recipient_id=str(order.customer_id),
+            channel="in_app",
+            template_key="order.out_for_delivery",
+            title=f"Order {order.order_code} is out for delivery",
+            body=(
+                "Your delivery partner is on the way. "
+                "Share your 4-digit delivery code at the door."
+            ),
+            payload={"orderCode": order.order_code},
+        )
+    )
+    await db.commit()
+    return _partner_delivery_view(asg, order)
+
+
+async def complete_partner_delivery(
+    db: AsyncSession,
+    *,
+    assignment_code: str,
+    delivery_code: str,
+    cod_collected_paise: int | None,
+    cod_mode: str | None,
+    photo_object_key: str | None,
+    note: str | None,
+    actor: PermissionActor,
+    settings: Settings | None = None,
+) -> dict[str, Any]:
+    cfg = settings or get_settings()
+    asg, order = await _get_own_assignment(
+        db, assignment_code=assignment_code, actor=actor, for_update=True
+    )
+    # Idempotent on double-complete
+    if order.status == "delivered" and asg.status == "delivered":
+        return _partner_delivery_view(asg, order)
+    if order.status != "out_for_delivery" or asg.status != "out_for_delivery":
+        raise AppError(
+            code="INVALID_STATE",
+            message=f"Order cannot be completed from status {order.status}",
+            http_status=409,
+        )
+
+    dc = await db.scalar(
+        select(DeliveryCode).where(DeliveryCode.order_id == order.id).with_for_update()
+    )
+    if dc is None:
+        raise AppError(
+            code="INVALID_STATE",
+            message="Delivery code has not been generated for this order",
+            http_status=409,
+        )
+    if dc.locked_at is not None:
+        raise AppError(
+            code="DELIVERY_LOCKED",
+            message="Delivery code is locked after 5 wrong attempts; Operations must unlock",
+            http_status=409,
+        )
+
+    if not hmac_verify(delivery_code, dc.code_hash, _hmac_key(cfg)):
+        dc.attempts += 1
+        now_err = datetime.now(UTC)
+        if dc.attempts >= 5:
+            dc.locked_at = now_err
+            await db.commit()
+            raise AppError(
+                code="DELIVERY_LOCKED",
+                message="Delivery code locked after 5 failed attempts; Operations must unlock",
+                http_status=409,
+            )
+        await db.commit()
+        raise AppError(
+            code="INVALID_DELIVERY_CODE",
+            message=f"Invalid delivery code ({5 - dc.attempts} attempt(s) remaining)",
+            http_status=409,
+        )
+
+    if order.payment_method == "cod":
+        if cod_collected_paise is None or cod_collected_paise != order.final_payable_paise:
+            raise AppError(
+                code="INVALID_COD_AMOUNT",
+                message=(
+                    "COD collected amount must equal final payable "
+                    f"{order.final_payable_paise} paise"
+                ),
+                http_status=409,
+            )
+        if cod_mode not in ("cash", "upi"):
+            raise AppError(
+                code="INVALID_COD_MODE",
+                message="COD collection mode must be 'cash' or 'upi'",
+                http_status=400,
+            )
+
+    now = datetime.now(UTC)
+    dc.verified_at = now
+
+    # Complete sale for every packed item on the order
+    packed_rows = (
+        await db.execute(
+            select(OrderItem.sku_id, func.coalesce(func.sum(PackageItem.qty), 0))
+            .join(PackageItem, PackageItem.order_item_id == OrderItem.id)
+            .join(Package, Package.id == PackageItem.package_id)
+            .where(OrderItem.order_id == order.id, Package.order_id == order.id)
+            .group_by(OrderItem.sku_id)
+        )
+    ).all()
+    if packed_rows:
+        for sku_id, packed_qty in packed_rows:
+            qty_int = int(packed_qty)
+            if qty_int > 0:
+                await complete_sale(
+                    db,
+                    order_code=order.order_code,
+                    warehouse_code=order.warehouse_code,
+                    sku_id=sku_id,
+                    qty=qty_int,
+                    actor_id=actor.employee_id,
+                )
+
+    db.add(
+        ProofOfDelivery(
+            source=order.source,
+            assignment_id=asg.id,
+            partner_id=actor.employee_id,
+            photo_object_key=photo_object_key,
+            note=note,
+            delivered_at=now,
+        )
+    )
+
+    if order.payment_method == "cod":
+        existing_cod = await db.scalar(
+            select(CodCollection).where(CodCollection.order_id == order.id)
+        )
+        if existing_cod is None:
+            db.add(
+                CodCollection(
+                    source=order.source,
+                    order_id=order.id,
+                    partner_id=actor.employee_id,
+                    expected_paise=order.final_payable_paise,
+                    collected_paise=int(cod_collected_paise or 0),
+                    difference_paise=0,
+                    reason=f"mode:{cod_mode}",
+                    status="recorded",
+                )
+            )
+        order.payment_status = "successful"
+        cod_payments = list(
+            (
+                await db.execute(
+                    select(Payment).where(
+                        Payment.order_id == order.id,
+                        Payment.method == "cod",
+                        Payment.status.in_(("initiated", "pending")),
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        for p in cod_payments:
+            p.status = "successful"
+
+    prev_status = order.status
+    asg.status = "delivered"
+    asg.completed_at = now
+    order.status = "delivered"
+
+    db.add(
+        OrderStatusHistory(
+            order_id=order.id,
+            from_status=prev_status,
+            to_status="delivered",
+            actor_id=actor.employee_id,
+            actor_role=actor.role_code,
+            note=note or "Delivered with 4-digit code verification",
+        )
+    )
+    db.add(
+        AuditLog(
+            actor_id=actor.employee_id,
+            actor_role=actor.role_code,
+            action="delivery.complete",
+            entity_type="order",
+            entity_id=order.order_code,
+            before_json={"status": prev_status},
+            after_json={
+                "status": "delivered",
+                "assignmentCode": asg.assignment_code,
+                "paymentMethod": order.payment_method,
+            },
+        )
+    )
+    db.add(
+        Notification(
+            recipient_type="customer",
+            recipient_id=str(order.customer_id),
+            channel="in_app",
+            template_key="order.delivered",
+            title=f"Order {order.order_code} delivered",
+            body="Your HyperMart order has been delivered. Thank you for shopping with us!",
+            payload={"orderCode": order.order_code},
+        )
+    )
+    await db.commit()
+    return _partner_delivery_view(asg, order)
+
+
+async def unlock_delivery_code(
+    db: AsyncSession,
+    *,
+    assignment_code: str,
+    reason: str,
+    actor: PermissionActor,
+    settings: Settings | None = None,
+) -> dict[str, Any]:
+    cfg = settings or get_settings()
+    asg = await db.scalar(
+        select(DeliveryAssignment)
+        .where(DeliveryAssignment.assignment_code == assignment_code)
+        .with_for_update()
+    )
+    if asg is None:
+        raise AppError(code="NOT_FOUND", message="Delivery assignment not found", http_status=404)
+    order = await db.scalar(select(Order).where(Order.id == asg.order_id).with_for_update())
+    if order is None:
+        raise AppError(code="NOT_FOUND", message="Order not found", http_status=404)
+    dc = await db.scalar(
+        select(DeliveryCode).where(DeliveryCode.order_id == order.id).with_for_update()
+    )
+    if dc is None:
+        raise AppError(code="NOT_FOUND", message="Delivery code not found", http_status=404)
+
+    await _upsert_delivery_code(db, order.id, cfg)
+
+    db.add(
+        AuditLog(
+            actor_id=actor.employee_id,
+            actor_role=actor.role_code,
+            action="delivery.unlock_code",
+            entity_type="order",
+            entity_id=order.order_code,
+            before_json={"locked": True},
+            after_json={"locked": False, "assignmentCode": asg.assignment_code, "reason": reason},
+        )
+    )
+    db.add(
+        Notification(
+            recipient_type="customer",
+            recipient_id=str(order.customer_id),
+            channel="in_app",
+            template_key="delivery.code_unlocked",
+            title=f"New delivery code for {order.order_code}",
+            body=(
+                "Your delivery code has been refreshed. "
+                "Check Order Details for your new 4-digit code."
+            ),
+            payload={"orderCode": order.order_code},
+        )
+    )
+    await db.commit()
+    return {
+        "assignmentCode": asg.assignment_code,
+        "orderCode": order.order_code,
+        "unlocked": True,
+        "newCodeGenerated": True,
     }

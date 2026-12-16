@@ -8,14 +8,16 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.ids import next_business_code
 from app.core.masking import mask_address, mask_name
-from app.core.security import mask_phone
+from app.core.security import decrypt_secret, mask_phone
 from app.models.catalogue import Product, Sku
+from app.models.delivery import DeliveryAssignment
 from app.models.governance import AuditLog
-from app.models.identity import Customer
-from app.models.orders import Order, OrderItem, OrderStatusHistory
+from app.models.identity import Customer, Staff
+from app.models.orders import DeliveryCode, Order, OrderItem, OrderStatusHistory
 from app.models.payments import Payment
 from app.services.inventory_service import release_reservation
 from app.services.refund_service import create_refund
@@ -102,6 +104,9 @@ async def _build_order_detail(db: AsyncSession, order: Order, *, mask_pii: bool)
             "phone": mask_phone(order.customer_phone),
             "masked": True,
         }
+        delivery_code_plain: str | None = None
+        delivery_code_locked = False
+        partner_info: dict[str, Any] | None = None
     else:
         addr_out = addr_snap
         customer_info = {
@@ -109,6 +114,31 @@ async def _build_order_detail(db: AsyncSession, order: Order, *, mask_pii: bool)
             "phone": order.customer_phone,
             "masked": False,
         }
+        delivery_code_plain = None
+        delivery_code_locked = False
+        if order.status in ("handed_over", "out_for_delivery"):
+            dc = await db.scalar(select(DeliveryCode).where(DeliveryCode.order_id == order.id))
+            if dc is not None:
+                delivery_code_locked = dc.locked_at is not None
+                enc_key = get_settings().TOTP_ENCRYPTION_KEY
+                if not delivery_code_locked and enc_key:
+                    delivery_code_plain = decrypt_secret(dc.code_enc, enc_key)
+        partner_info = None
+        asg_row = (
+            await db.execute(
+                select(DeliveryAssignment, Staff)
+                .join(Staff, Staff.employee_id == DeliveryAssignment.partner_id)
+                .where(
+                    DeliveryAssignment.order_id == order.id,
+                    DeliveryAssignment.status.notin_(("rejected", "failed")),
+                )
+                .order_by(DeliveryAssignment.assigned_at.desc())
+                .limit(1)
+            )
+        ).first()
+        if asg_row is not None:
+            first_name = (asg_row[1].name or "").strip().split()[0] if asg_row[1].name else ""
+            partner_info = {"firstName": first_name}
 
     return {
         "orderCode": order.order_code,
@@ -172,6 +202,9 @@ async def _build_order_detail(db: AsyncSession, order: Order, *, mask_pii: bool)
         "gift": order.gift_json,
         "installationSlot": order.installation_slot,
         "notes": order.notes,
+        "deliveryCode": delivery_code_plain,
+        "deliveryCodeLocked": delivery_code_locked,
+        "deliveryPartner": partner_info,
         "cancellation": order.cancellation_json,
         "canCancel": order.status in PRE_RELEASE_CANCEL_STATUSES,
         "placedAt": order.created_at.isoformat(),

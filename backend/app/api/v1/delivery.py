@@ -10,10 +10,16 @@ from app.auth.permissions import PermissionActor, require_any_permission, requir
 from app.db.session import get_session
 from app.schemas.common import ok_response
 from app.services.delivery_service import (
+    accept_partner_delivery,
     assign_delivery_partner,
     bulk_assign_delivery_partners,
+    complete_partner_delivery,
+    get_partner_delivery,
     handover_order_packages,
     list_dispatch_queue,
+    list_partner_deliveries,
+    start_partner_delivery,
+    unlock_delivery_code,
 )
 
 router = APIRouter(prefix="/delivery", tags=["delivery"])
@@ -35,6 +41,18 @@ class BulkAssignRequest(BaseModel):
 class HandoverRequest(BaseModel):
     scannedPackageCodes: list[str] = Field(..., min_length=1, max_length=50)
     conditionNote: str | None = Field(default=None, max_length=500)
+
+
+class CompleteDeliveryRequest(BaseModel):
+    deliveryCode: str = Field(..., min_length=4, max_length=4, pattern=r"^\d{4}$")
+    codCollectedPaise: int | None = Field(default=None, ge=0)
+    codMode: str | None = Field(default=None, pattern=r"^(cash|upi)$")
+    photoObjectKey: str | None = Field(default=None, max_length=500)
+    note: str | None = Field(default=None, max_length=500)
+
+
+class UnlockCodeRequest(BaseModel):
+    reason: str = Field(..., min_length=3, max_length=500)
 
 
 @router.get("/dispatch-queue")
@@ -105,5 +123,78 @@ async def handover_route(
         scanned_package_codes=body.scannedPackageCodes,
         condition_note=body.conditionNote,
         actor=actor,
+    )
+    return ok_response(data)
+
+
+@router.get("/my")
+async def get_my_deliveries(
+    actor: Annotated[PermissionActor, require_permission("delivery.complete")],
+    db: Annotated[AsyncSession, Depends(get_session)],
+    status: str | None = Query(default=None),
+) -> dict[str, object]:
+    data = await list_partner_deliveries(db, actor=actor, status=status)
+    return ok_response(data)
+
+
+@router.get("/{assignment_code}")
+async def get_delivery_detail(
+    assignment_code: str,
+    actor: Annotated[PermissionActor, require_permission("delivery.complete")],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    data = await get_partner_delivery(db, assignment_code=assignment_code, actor=actor)
+    return ok_response(data)
+
+
+@router.post("/{assignment_code}/accept")
+async def accept_delivery_route(
+    assignment_code: str,
+    actor: Annotated[PermissionActor, require_permission("delivery.complete")],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    data = await accept_partner_delivery(db, assignment_code=assignment_code, actor=actor)
+    return ok_response(data)
+
+
+@router.post("/{assignment_code}/start")
+async def start_delivery_route(
+    assignment_code: str,
+    actor: Annotated[PermissionActor, require_permission("delivery.complete")],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    data = await start_partner_delivery(db, assignment_code=assignment_code, actor=actor)
+    return ok_response(data)
+
+
+@router.post("/{assignment_code}/complete")
+async def complete_delivery_route(
+    assignment_code: str,
+    body: CompleteDeliveryRequest,
+    actor: Annotated[PermissionActor, require_permission("delivery.complete")],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    data = await complete_partner_delivery(
+        db,
+        assignment_code=assignment_code,
+        delivery_code=body.deliveryCode,
+        cod_collected_paise=body.codCollectedPaise,
+        cod_mode=body.codMode,
+        photo_object_key=body.photoObjectKey,
+        note=body.note,
+        actor=actor,
+    )
+    return ok_response(data)
+
+
+@router.post("/{assignment_code}/unlock-code")
+async def unlock_code_route(
+    assignment_code: str,
+    body: UnlockCodeRequest,
+    actor: Annotated[PermissionActor, require_permission("delivery.fail_disposition")],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    data = await unlock_delivery_code(
+        db, assignment_code=assignment_code, reason=body.reason, actor=actor
     )
     return ok_response(data)

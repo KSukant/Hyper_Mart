@@ -22,6 +22,7 @@ from app.models.orders import Order, OrderItem, OrderStatusHistory
 from app.models.payments import Payment
 from app.models.shopping import Cart, CartItem
 from app.services.inventory_service import reserve_stock
+from app.services.payment_service import start_online_payment
 from app.services.pricing_engine import get_effective_settings, quote_cart
 from app.services.serviceability import require_serviceable, reserve_slot_capacity
 
@@ -39,23 +40,6 @@ class CheckoutRequest(BaseModel):
     installationSlot: str | None = Field(default=None, max_length=64)
     notes: str | None = Field(default=None, max_length=500)
     expectedTotalPaise: int | None = Field(default=None, ge=0)
-
-
-def start_online_payment(order: Order, payment: Payment) -> dict[str, Any]:
-    """Hook for online payment gateway initiation.
-
-    # TODO Phase 6: create Razorpay order via Razorpay API and return gatewayOrderId + keyId.
-    """
-    return {
-        "paymentCode": payment.payment_code,
-        "method": payment.method,
-        "status": payment.status,
-        "amountPaise": payment.amount_paise,
-        "gatewayOrderId": payment.gateway_order_id,
-        "reservationExpiresAt": (
-            order.reservation_expires_at.isoformat() if order.reservation_expires_at else None
-        ),
-    }
 
 
 def _hash_request(req: CheckoutRequest) -> str:
@@ -388,7 +372,13 @@ async def execute_checkout(
     await db.flush()
 
     payment_info = (
-        start_online_payment(order, payment)
+        await start_online_payment(
+            db,
+            order=order,
+            payment=payment,
+            customer=customer,
+            at=now,
+        )
         if is_online
         else {
             "paymentCode": payment.payment_code,

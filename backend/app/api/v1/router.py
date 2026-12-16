@@ -14,6 +14,7 @@ from app.api.v1.health import router as health_router
 from app.api.v1.inventory import router as inventory_router
 from app.api.v1.locations import router as locations_router
 from app.api.v1.orders import router as orders_router
+from app.api.v1.payments import router as payments_router
 from app.api.v1.pricing import router as pricing_router
 from app.api.v1.support_contact import router as support_contact_router
 
@@ -27,6 +28,7 @@ api_router.include_router(customer_router)
 api_router.include_router(inventory_router)
 api_router.include_router(locations_router)
 api_router.include_router(orders_router)
+api_router.include_router(payments_router)
 api_router.include_router(pricing_router)
 api_router.include_router(admin_auth_router)
 api_router.include_router(admin_catalogue_router)

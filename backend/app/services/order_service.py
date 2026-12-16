@@ -18,6 +18,7 @@ from app.models.identity import Customer
 from app.models.orders import Order, OrderItem, OrderStatusHistory
 from app.models.payments import Payment
 from app.services.inventory_service import release_reservation
+from app.services.refund_service import create_refund
 from app.services.serviceability import release_slot_capacity
 
 _IST = timezone(timedelta(hours=5, minutes=30))
@@ -291,6 +292,8 @@ async def cancel_customer_order(
     )
 
     refund_pending = order.payment_status == "successful"
+    refund_code: str | None = None
+    refund_status: str | None = None
     order.status = "cancelled"
     order.reservation_expires_at = None
     order.cancellation_json = {
@@ -302,8 +305,30 @@ async def cancel_customer_order(
 
     note = clean_reason
     if refund_pending:
-        # TODO Phase 6: create Refund record / trigger Razorpay refund for prepaid cancellations
-        note = f"{clean_reason} (prepaid refund pending)"
+        payment = await db.scalar(
+            select(Payment)
+            .where(Payment.order_id == order.id, Payment.status == "successful")
+            .order_by(Payment.created_at.desc())
+        )
+        refund = await create_refund(
+            db,
+            order=order,
+            payment=payment,
+            amount_paise=payment.amount_paise if payment else order.payable_paise,
+            reason=f"Customer pre-release cancellation: {clean_reason}",
+            refund_source="cancellation",
+            initiated_by=actor_code,
+            auto_release=True,
+            at=now,
+        )
+        refund_code = refund.refund_code
+        refund_status = refund.status
+        order.cancellation_json = {
+            **order.cancellation_json,
+            "refundCode": refund_code,
+            "refundStatus": refund_status,
+        }
+        note = f"{clean_reason} (automatic refund {refund_code}: {refund_status})"
 
     db.add(
         OrderStatusHistory(
@@ -340,6 +365,8 @@ async def cancel_customer_order(
         "status": "cancelled",
         "cancelledAt": now.isoformat(),
         "refundPending": refund_pending,
+        "refundCode": refund_code,
+        "refundStatus": refund_status,
     }
 
 

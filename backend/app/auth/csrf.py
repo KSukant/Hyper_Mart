@@ -12,7 +12,7 @@ from app.core.errors import error_payload
 from app.core.security import generate_csrf_token
 
 _SAFE_METHODS: frozenset[str] = frozenset({"GET", "HEAD", "OPTIONS"})
-_CSRF_EXEMPT_PATHS: frozenset[str] = frozenset({"/api/v1/payments/razorpay/webhook"})
+_CSRF_EXEMPT_PATHS: frozenset[str] = frozenset({"/api/v1/payments/webhooks/razorpay"})
 
 
 def set_csrf_cookie(response: Response, settings: Settings, token: str | None = None) -> str:

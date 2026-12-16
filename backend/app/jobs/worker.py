@@ -15,8 +15,10 @@ from app.core.ids import next_business_code
 from app.db.session import get_session_factory
 from app.models.governance import AuditLog
 from app.models.orders import Order, OrderStatusHistory
-from app.models.payments import Payment
+from app.models.payments import Payment, WebhookEvent
 from app.services.inventory_service import release_reservation
+from app.services.payment_service import apply_webhook_event
+from app.services.refund_service import retry_failed_refunds_in_session
 from app.services.serviceability import release_slot_capacity
 
 logger = logging.getLogger("hypermart.worker")
@@ -39,7 +41,7 @@ async def expire_unpaid_reservations_in_session(
                 select(Order)
                 .where(
                     Order.status == "placed",
-                    Order.payment_status == "initiated",
+                    Order.payment_status.in_(("initiated", "pending", "failed")),
                     Order.reservation_expires_at.is_not(None),
                     Order.reservation_expires_at <= now,
                 )
@@ -52,6 +54,27 @@ async def expire_unpaid_reservations_in_session(
 
     cancelled_count = 0
     for order in expired_orders:
+        payments = list(
+            (
+                await db.execute(
+                    select(Payment)
+                    .where(
+                        Payment.order_id == order.id,
+                        Payment.status.in_(("initiated", "pending", "failed")),
+                    )
+                    .with_for_update()
+                )
+            )
+            .scalars()
+            .all()
+        )
+        # Double-check payment wasn't concurrently marked successful
+        successful = await db.scalar(
+            select(Payment.id).where(Payment.order_id == order.id, Payment.status == "successful")
+        )
+        if successful is not None:
+            continue
+
         prev_status = order.status
         await release_reservation(db, order_code=order.order_code, actor_id="system")
         await release_slot_capacity(
@@ -70,18 +93,6 @@ async def expire_unpaid_reservations_in_session(
             "at": now.isoformat(),
         }
 
-        payments = list(
-            (
-                await db.execute(
-                    select(Payment).where(
-                        Payment.order_id == order.id,
-                        Payment.status == "initiated",
-                    )
-                )
-            )
-            .scalars()
-            .all()
-        )
         for p in payments:
             p.status = "failed"
             p.failure_reason = "payment_timeout"
@@ -109,7 +120,7 @@ async def expire_unpaid_reservations_in_session(
                 action="order.expire_reservation",
                 entity="order",
                 entity_code=order.order_code,
-                before_state=json.dumps({"status": prev_status, "paymentStatus": "initiated"}),
+                before_state=json.dumps({"status": prev_status}),
                 after_state=json.dumps({"status": "cancelled", "paymentStatus": "failed"}),
                 reason="payment_timeout",
                 at=now,
@@ -118,6 +129,36 @@ async def expire_unpaid_reservations_in_session(
         cancelled_count += 1
 
     return cancelled_count
+
+
+async def retry_failed_webhooks_in_session(
+    db: AsyncSession, *, at: datetime | None = None, max_retries: int = 5
+) -> int:
+    """Retry failed Razorpay webhook events stored in webhook_events."""
+    now = at or datetime.now(UTC)
+    events = list(
+        (
+            await db.execute(
+                select(WebhookEvent)
+                .where(WebhookEvent.result == "failed", WebhookEvent.retry_count < max_retries)
+                .with_for_update(skip_locked=True)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    retried = 0
+    for ev in events:
+        try:
+            res = await apply_webhook_event(db, event=ev, at=now)
+            ev.result = res
+            ev.processed_at = now
+            ev.error_message = None
+            retried += 1
+        except Exception as exc:
+            ev.retry_count += 1
+            ev.error_message = str(exc)[:300]
+    return retried
 
 
 async def expire_unpaid_reservations(_ctx: dict[str, Any], *, at: datetime | None = None) -> int:
@@ -130,6 +171,20 @@ async def expire_unpaid_reservations(_ctx: dict[str, Any], *, at: datetime | Non
     return count
 
 
+async def retry_failed_webhooks(_ctx: dict[str, Any], *, at: datetime | None = None) -> int:
+    """ARQ cron task: retry failed webhook events every 2 minutes."""
+    factory = get_session_factory()
+    async with factory() as db, db.begin():
+        return await retry_failed_webhooks_in_session(db, at=at)
+
+
+async def retry_failed_refunds(_ctx: dict[str, Any], *, at: datetime | None = None) -> int:
+    """ARQ cron task: retry failed automatic refunds with exponential backoff."""
+    factory = get_session_factory()
+    async with factory() as db, db.begin():
+        return await retry_failed_refunds_in_session(db, at=at)
+
+
 class WorkerSettings:
     """ARQ worker settings using Redis URL from application configuration."""
 
@@ -137,4 +192,6 @@ class WorkerSettings:
     cron_jobs = [
         cron(heartbeat, minute=set(range(60)), second=0),  # type: ignore[arg-type]
         cron(expire_unpaid_reservations, minute=set(range(60)), second=15),  # type: ignore[arg-type]
+        cron(retry_failed_webhooks, minute=set(range(0, 60, 2)), second=30),  # type: ignore[arg-type]
+        cron(retry_failed_refunds, minute=set(range(0, 60, 2)), second=45),  # type: ignore[arg-type]
     ]

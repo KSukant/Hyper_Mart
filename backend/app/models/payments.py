@@ -1,7 +1,19 @@
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
-from sqlalchemy import BigInteger, CheckConstraint, DateTime, ForeignKey, Index, String, Text, func
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    func,
+)
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -49,7 +61,9 @@ class PaymentAttempt(Base, UUIDTimestampMixin):
     gateway_order_id: Mapped[str | None] = mapped_column(String(120), nullable=True)
     status: Mapped[str] = mapped_column(String(24), nullable=False, default="initiated")
     amount_paise: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    gateway_payment_id: Mapped[str | None] = mapped_column(String(120), nullable=True)
     error_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    error_description: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class WebhookEvent(Base, UUIDTimestampMixin):
@@ -57,7 +71,13 @@ class WebhookEvent(Base, UUIDTimestampMixin):
 
     event_id: Mapped[str] = mapped_column(String(160), unique=True, nullable=False)
     provider: Mapped[str] = mapped_column(String(32), nullable=False, default="razorpay")
+    event_type: Mapped[str] = mapped_column(String(80), nullable=False, default="unknown")
     payload_hash: Mapped[str] = mapped_column(String(128), nullable=False)
-    processed_at: Mapped[datetime] = mapped_column(
+    payload_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    result: Mapped[str] = mapped_column(String(32), nullable=False, default="pending")
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    retry_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    received_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+    processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

@@ -21,10 +21,10 @@ _SETTINGS_CACHE_TTL = 300
 
 DEFAULT_SETTINGS: dict[str, Any] = {
     "deliveryRules": {
-        "freeDeliveryThresholdPaise": 79900,
-        "memberFreeDeliveryThresholdPaise": 49900,
-        "smallOrderMinimumPaise": 19900,
-        "baseFeeByBandPaise": {"A": 2900, "B": 3900, "C": 4900},
+        "freeDeliveryThresholdPaise": 49900,
+        "memberFreeDeliveryThresholdPaise": 19900,
+        "smallOrderMinimumPaise": 9900,
+        "baseFeeByBandPaise": {"A": 3000, "B": 4000, "C": 6000},
         "coldChainFeePaise": 1500,
         "heavyItemFeePaise": 9900,
         "giftWrapFeePaise": 3000,
@@ -33,11 +33,17 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     },
     "codRules": {
         "enabled": True,
-        "feePaise": 1900,
+        "feePaise": 2500,
         "maxOrderValuePaise": None,  # DECISIONS.md §I: NULL = no limit by default
-        "prepaidOnlyAbovePerItemPaise": 1000000,
-        "confirmationAbovePaise": 500000,
-        "blockedProductCodes": [],
+        "prepaidOnlyAbovePerItemPaise": 1500000,
+        "confirmationAbovePaise": 200000,
+        "blockedProductCodes": [
+            "p-fash-002",
+            "p-elec-002",
+            "p-elec-003",
+            "p-elec-007",
+            "p-elec-008",
+        ],
     },
     "inventoryRules": {
         "nearExpiryThresholdDays": 7,

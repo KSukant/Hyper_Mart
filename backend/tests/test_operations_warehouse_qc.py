@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+import asyncio
 import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from httpx import AsyncClient
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 
 from app.auth.sessions import CUSTOMER_COOKIE_NAME, STAFF_COOKIE_NAME, create_session
 from app.core.config import get_settings
@@ -14,7 +15,7 @@ from app.integrations.razorpay import compute_checkout_signature, register_mock_
 from app.models.catalogue import Product, Sku
 from app.models.idempotency import IdempotencyKey
 from app.models.identity import Customer, CustomerAddress, Session, Staff
-from app.models.inventory import StockReservation
+from app.models.inventory import StockLevel, StockReservation
 from app.models.locations import DeliverySlot
 from app.models.refunds import Refund
 from app.models.shopping import CartItem
@@ -158,7 +159,7 @@ async def _place_order(
             json={"gatewayOrderId": gw_ord, "gatewayPaymentId": gw_pay, "signature": sig},
         )
         assert vr.status_code == 200, vr.text
-    return data
+    return dict(data)
 
 
 async def test_unpaid_online_blocked_and_full_pick_pack_qc_flow(client: AsyncClient) -> None:
@@ -421,6 +422,16 @@ async def test_unpaid_online_blocked_and_full_pick_pack_qc_flow(client: AsyncCli
         async with factory() as db:
             for oc in created_orders:
                 await db.execute(delete(StockReservation).where(StockReservation.order_code == oc))
+            await db.execute(
+                update(StockLevel)
+                .where(
+                    (StockLevel.reserved > 0)
+                    | (StockLevel.picked > 0)
+                    | (StockLevel.packed > 0)
+                    | (StockLevel.damaged > 0)
+                )
+                .values(reserved=0, picked=0, packed=0, damaged=0)
+            )
             await db.execute(delete(CartItem))
             await db.execute(delete(IdempotencyKey))
             await db.execute(delete(Session))
@@ -505,6 +516,255 @@ async def test_shortage_call_me_cancel_item_and_post_release_cancel(client: Asyn
         async with factory() as db:
             for oc in created_orders:
                 await db.execute(delete(StockReservation).where(StockReservation.order_code == oc))
+            await db.execute(
+                update(StockLevel)
+                .where(
+                    (StockLevel.reserved > 0)
+                    | (StockLevel.picked > 0)
+                    | (StockLevel.packed > 0)
+                    | (StockLevel.damaged > 0)
+                )
+                .values(reserved=0, picked=0, packed=0, damaged=0)
+            )
+            await db.execute(delete(CartItem))
+            await db.execute(delete(IdempotencyKey))
+            await db.execute(delete(Session))
+            await db.commit()
+        await close_connections()
+
+
+async def test_5c_cod_credits_substitute_multipkg_and_parallel_qc_invoices(
+    client: AsyncClient,
+) -> None:
+    """Cover COD release, cancel_item credit, substitute_similar, multi-package, parallel QC."""
+    factory = get_session_factory()
+    async with factory() as db:
+        skus = list(
+            (
+                await db.execute(
+                    select(Sku)
+                    .join(Product, Product.id == Sku.product_id)
+                    .where(
+                        Sku.active.is_(True),
+                        Product.active.is_(True),
+                        Product.cod_allowed.is_(True),
+                    )
+                    .limit(2)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert len(skus) >= 2
+        sku1_code, sku2_code = skus[0].sku_code, skus[1].sku_code
+        sku1_bar = skus[0].barcode
+
+    created_orders: list[str] = []
+    try:
+        # 1. COD order with 2 items -> multi-package packing + cancel_item shortage credit
+        hdrs = await _cust_login(client, "cu-001")
+        await client.delete("/api/v1/cart", headers=hdrs)
+        await client.post(
+            "/api/v1/cart/items",
+            headers=hdrs,
+            json={"skuCode": sku1_code, "qty": 2, "pincode": "641004"},
+        )
+        await client.post(
+            "/api/v1/cart/items",
+            headers=hdrs,
+            json={"skuCode": sku2_code, "qty": 1, "pincode": "641004"},
+        )
+        async with factory() as db:
+            cust = await db.scalar(select(Customer).where(Customer.customer_code == "cu-001"))
+            assert cust is not None
+            addr = await db.scalar(
+                select(CustomerAddress).where(
+                    CustomerAddress.customer_id == cust.id,
+                    CustomerAddress.pincode == "641004",
+                )
+            )
+            slot = await db.scalar(
+                select(DeliverySlot).where(DeliverySlot.active.is_(True)).limit(1)
+            )
+            assert addr is not None and slot is not None
+            addr_id, slot_code = str(addr.id), slot.slot_code
+
+        co1 = await client.post(
+            "/api/v1/checkout",
+            headers={**hdrs, "Idempotency-Key": f"5c-cod-multi-{datetime.now(UTC).timestamp()}"},
+            json={
+                "addressId": addr_id,
+                "slotDate": (datetime.now(UTC) + timedelta(days=2)).date().isoformat(),
+                "slotCode": slot_code,
+                "paymentMethod": "cod",
+                "substitutionPref": "cancel_item",
+            },
+        )
+        assert co1.status_code == 201
+        oc1 = co1.json()["data"]["orderCode"]
+        orig_payable = co1.json()["data"]["payablePaise"]
+        created_orders.append(oc1)
+
+        # Second COD order for parallel QC invoice test
+        co2_data = await _place_order(
+            client, sku_code=sku1_code, payment_method="cod", substitution_pref="substitute_similar"
+        )
+        oc2 = str(co2_data["orderCode"])
+        created_orders.append(oc2)
+
+        ops_h = await _staff_login(client, "OPS-301")
+        rel1 = await client.post(f"/api/v1/operations/orders/{oc1}/release", headers=ops_h, json={})
+        rel2 = await client.post(f"/api/v1/operations/orders/{oc2}/release", headers=ops_h, json={})
+        assert rel1.status_code == 200 and rel2.status_code == 200
+        pk1, pk2 = rel1.json()["data"]["pickingTaskCode"], rel2.json()["data"]["pickingTaskCode"]
+
+        wh_h = await _staff_login(client, "WH-401")
+        await client.post(
+            f"/api/v1/fulfilment/picking/{pk1}/assign",
+            headers=wh_h,
+            json={"employeeId": "WH-411"},
+        )
+        await client.post(
+            f"/api/v1/fulfilment/picking/{pk2}/assign",
+            headers=wh_h,
+            json={"employeeId": "WH-411"},
+        )
+
+        pkr_h = await _staff_login(client, "WH-411")
+        await client.post(f"/api/v1/fulfilment/picking/{pk1}/start", headers=pkr_h)
+        await client.post(f"/api/v1/fulfilment/picking/{pk2}/start", headers=pkr_h)
+        my_picks = (await client.get("/api/v1/fulfilment/picking/my")).json()["data"]["items"]
+        t1 = next(t for t in my_picks if t["taskCode"] == pk1)
+        t2 = next(t for t in my_picks if t["taskCode"] == pk2)
+
+        # Order 1: scan 2 units of item 1, short item 2 (cancel_item -> credit), complete
+        await client.post(
+            f"/api/v1/fulfilment/picking/{pk1}/scan",
+            headers=pkr_h,
+            json={"code": t1["lines"][0]["barcode"] or sku1_bar, "qty": 2},
+        )
+        sh1 = await client.post(
+            f"/api/v1/fulfilment/picking/{pk1}/shortage",
+            headers=pkr_h,
+            json={"lineCode": t1["lines"][1]["lineCode"], "shortQty": 1, "reason": "Damaged shelf"},
+        )
+        assert sh1.status_code == 200
+        assert sh1.json()["data"]["actionTaken"] == "cancel_item"
+        pak1 = (
+            await client.post(f"/api/v1/fulfilment/picking/{pk1}/complete", headers=pkr_h)
+        ).json()["data"]["packingTaskCode"]
+
+        # Order 2: scan item 1, complete
+        await client.post(
+            f"/api/v1/fulfilment/picking/{pk2}/scan",
+            headers=pkr_h,
+            json={"code": t2["lines"][0]["barcode"] or sku1_bar, "qty": 1},
+        )
+        pak2 = (
+            await client.post(f"/api/v1/fulfilment/picking/{pk2}/complete", headers=pkr_h)
+        ).json()["data"]["packingTaskCode"]
+
+        # Multi-package on Order 1 (2 packages) + 1 package on Order 2
+        wh_h = await _staff_login(client, "WH-401")
+        await client.post(
+            f"/api/v1/fulfilment/packing/{pak1}/assign",
+            headers=wh_h,
+            json={"employeeId": "WH-421"},
+        )
+        await client.post(
+            f"/api/v1/fulfilment/packing/{pak2}/assign",
+            headers=wh_h,
+            json={"employeeId": "WH-421"},
+        )
+        pak_h = await _staff_login(client, "WH-421")
+        await client.post(f"/api/v1/fulfilment/packing/{pak1}/start", headers=pak_h)
+        await client.post(f"/api/v1/fulfilment/packing/{pak2}/start", headers=pak_h)
+
+        await client.post(
+            f"/api/v1/fulfilment/packing/{pak1}/packages",
+            headers=pak_h,
+            json={
+                "packagingType": "Box S",
+                "weightKg": 0.5,
+                "items": [{"lineCode": t1["lines"][0]["lineCode"], "qty": 1}],
+            },
+        )
+        p1_b = await client.post(
+            f"/api/v1/fulfilment/packing/{pak1}/packages",
+            headers=pak_h,
+            json={
+                "packagingType": "Paper bag",
+                "weightKg": 0.4,
+                "items": [{"lineCode": t1["lines"][0]["lineCode"], "qty": 1}],
+            },
+        )
+        assert p1_b.status_code == 201
+        lbl_b = await client.get(
+            f"/api/v1/fulfilment/packing/{pak1}/packages/{p1_b.json()['data']['packageCode']}/label"
+        )
+        assert lbl_b.status_code == 200
+        assert lbl_b.json()["data"]["packageOf"] == "2 of 2"
+
+        await client.post(
+            f"/api/v1/fulfilment/packing/{pak2}/packages",
+            headers=pak_h,
+            json={
+                "packagingType": "Box S",
+                "weightKg": 0.5,
+                "items": [{"lineCode": t2["lines"][0]["lineCode"], "qty": 1}],
+            },
+        )
+
+        done1 = (
+            await client.post(f"/api/v1/fulfilment/packing/{pak1}/complete", headers=pak_h)
+        ).json()["data"]
+        done2 = (
+            await client.post(f"/api/v1/fulfilment/packing/{pak2}/complete", headers=pak_h)
+        ).json()["data"]
+        # COD Order 1 finalPayablePaise reduced by shortage credit
+        assert done1["creditPaise"] > 0
+        assert done1["finalPayablePaise"] < orig_payable
+
+        qc1, qc2 = done1["qcCode"], done2["qcCode"]
+        wh_h = await _staff_login(client, "WH-401")
+        await client.post(
+            f"/api/v1/fulfilment/qc/{qc1}/assign", headers=wh_h, json={"employeeId": "WH-431"}
+        )
+        await client.post(
+            f"/api/v1/fulfilment/qc/{qc2}/assign", headers=wh_h, json={"employeeId": "WH-431"}
+        )
+
+        # Two parallel QC passes -> different sequential invoice numbers, no duplicates
+        async def _pass_qc(qc_code: str) -> str:
+            async with AsyncClient(
+                transport=client._transport, base_url=str(client.base_url)
+            ) as qc_c:
+                hdrs_q = await _staff_login(qc_c, "WH-431")
+                res = await qc_c.post(
+                    f"/api/v1/fulfilment/qc/{qc_code}/decide",
+                    headers=hdrs_q,
+                    json={"decision": "pass", "checks": [{"checkKey": "seal", "passed": True}]},
+                )
+                assert res.status_code == 200, res.text
+                return str(res.json()["data"]["invoiceNo"])
+
+        inv1, inv2 = await asyncio.gather(_pass_qc(qc1), _pass_qc(qc2))
+        assert inv1 != inv2
+        assert inv1.startswith("INV-") and inv2.startswith("INV-")
+    finally:
+        async with factory() as db:
+            for oc in created_orders:
+                await db.execute(delete(StockReservation).where(StockReservation.order_code == oc))
+            await db.execute(
+                update(StockLevel)
+                .where(
+                    (StockLevel.reserved > 0)
+                    | (StockLevel.picked > 0)
+                    | (StockLevel.packed > 0)
+                    | (StockLevel.damaged > 0)
+                )
+                .values(reserved=0, picked=0, packed=0, damaged=0)
+            )
             await db.execute(delete(CartItem))
             await db.execute(delete(IdempotencyKey))
             await db.execute(delete(Session))

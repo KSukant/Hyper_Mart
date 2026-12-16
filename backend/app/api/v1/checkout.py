@@ -19,18 +19,18 @@ router = APIRouter(prefix="/checkout", tags=["checkout"])
 @router.post("", status_code=201)
 async def checkout(
     body: CheckoutRequest,
-    actor: Annotated[CustomerActor, Depends(require_customer())],
+    actor: Annotated[CustomerActor, require_customer()],
     idempotency_key: Annotated[str, Header(..., alias="Idempotency-Key", min_length=1)],
     db: Annotated[AsyncSession, Depends(get_session)],
     redis: Annotated[Redis, Depends(get_redis)],
 ) -> JSONResponse:
-    async with db.begin():
-        status_code, payload = await execute_checkout(
-            db,
-            redis,
-            customer_id=actor.customer.id,
-            idempotency_key=idempotency_key,
-            req=body,
-        )
+    status_code, payload = await execute_checkout(
+        db,
+        redis,
+        customer_id=actor.customer.id,
+        idempotency_key=idempotency_key,
+        req=body,
+    )
+    await db.commit()
     data: dict[str, Any] = ok_response(payload)
     return JSONResponse(status_code=status_code, content=data)

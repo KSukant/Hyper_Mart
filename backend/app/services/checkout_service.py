@@ -17,6 +17,7 @@ from app.models.catalogue import Product, Sku
 from app.models.governance import AuditLog
 from app.models.idempotency import IdempotencyKey
 from app.models.identity import Customer, CustomerAddress
+from app.models.inventory import Bin, StockLevel
 from app.models.orders import Order, OrderItem, OrderStatusHistory
 from app.models.payments import Payment
 from app.models.shopping import Cart, CartItem
@@ -211,27 +212,30 @@ async def execute_checkout(
         at=now,
     )
 
+    summary = quoted["summary"]
+    payable_paise = int(summary["totalPaise"])
+
     settings = await get_effective_settings(db, redis)
     cod_limit_paise = settings.get("codMaxOrderPaise")
-    if is_cod and cod_limit_paise is not None and quoted["payablePaise"] > int(cod_limit_paise):
+    if is_cod and cod_limit_paise is not None and payable_paise > int(cod_limit_paise):
         raise AppError(
             "COD_LIMIT_EXCEEDED",
             "Order value exceeds the Cash on Delivery limit",
             http_status=422,
             details={
-                "payablePaise": quoted["payablePaise"],
+                "payablePaise": payable_paise,
                 "codMaxOrderPaise": int(cod_limit_paise),
             },
         )
 
-    if req.expectedTotalPaise is not None and quoted["payablePaise"] != req.expectedTotalPaise:
+    if req.expectedTotalPaise is not None and payable_paise != req.expectedTotalPaise:
         raise AppError(
             "PRICE_CHANGED",
             "Order total changed since your cart was last quoted",
             http_status=409,
             details={
                 "expectedTotalPaise": req.expectedTotalPaise,
-                "currentTotalPaise": quoted["payablePaise"],
+                "currentTotalPaise": payable_paise,
                 "quote": quoted,
             },
         )
@@ -301,15 +305,15 @@ async def execute_checkout(
         payment_method=req.paymentMethod,
         payment_status=payment_status,
         status=order_status,
-        items_total_paise=int(quoted["itemsTotalPaise"]),
-        delivery_fee_paise=int(quoted["deliveryFeePaise"]),
-        cold_chain_fee_paise=int(quoted["coldChainFeePaise"]),
-        heavy_fee_paise=int(quoted["heavyFeePaise"]),
-        cod_fee_paise=int(quoted["codFeePaise"]),
-        discount_paise=int(quoted["discountPaise"]),
-        gst_included_paise=int(quoted["gstIncludedPaise"]),
-        payable_paise=int(quoted["payablePaise"]),
-        final_payable_paise=int(quoted["payablePaise"]),
+        items_total_paise=int(summary["itemsTotalPaise"]),
+        delivery_fee_paise=int(summary["deliveryFeePaise"]),
+        cold_chain_fee_paise=int(summary["coldChainFeePaise"]),
+        heavy_fee_paise=int(summary["heavyFeePaise"]),
+        cod_fee_paise=int(summary["codFeePaise"]),
+        discount_paise=int(summary["discountPaise"]),
+        gst_included_paise=int(summary["taxInclusivePaise"]),
+        payable_paise=payable_paise,
+        final_payable_paise=payable_paise,
         gift_json={"giftWrap": True, "message": req.giftMessage} if req.giftWrap else None,
         installation_slot=req.installationSlot,
         notes=[req.notes] if req.notes else [],
@@ -317,6 +321,18 @@ async def execute_checkout(
     )
     db.add(order)
     await db.flush()
+
+    bin_rows = (
+        await db.execute(
+            select(StockLevel.sku_id, Bin.bin_code)
+            .outerjoin(Bin, Bin.id == StockLevel.bin_id)
+            .where(
+                StockLevel.sku_id.in_(sku_ids),
+                StockLevel.warehouse_code == warehouse_code,
+            )
+        )
+    ).all()
+    bin_by_sku = {sid: (bcode or "UNASSIGNED") for sid, bcode in bin_rows}
 
     for idx, ql in enumerate(quoted["lines"], start=1):
         sku = skus_by_code[ql["skuCode"]]
@@ -328,6 +344,7 @@ async def execute_checkout(
                 sku_id=sku.id,
                 department=prod.department,
                 name=prod.name,
+                bin_code=bin_by_sku.get(sku.id, "UNASSIGNED"),
                 return_policy_code=prod.return_policy_code,
                 qty_ordered=int(ql["qty"]),
                 unit_price_paise=int(ql["unitFinalPricePaise"]),

@@ -29,7 +29,7 @@ class CancelOrderRequest(BaseModel):
 async def staff_search_orders(
     actor: Annotated[
         PermissionActor,
-        Depends(require_any_permission(["audit.view", "case.reply", "order.release"])),
+        require_any_permission(["audit.view", "case.reply", "order.release"]),
     ],
     db: Annotated[AsyncSession, Depends(get_session)],
     orderCode: str | None = Query(default=None),
@@ -56,7 +56,7 @@ async def staff_order_detail(
     order_code: str,
     actor: Annotated[
         PermissionActor,
-        Depends(require_any_permission(["audit.view", "case.reply", "order.release"])),
+        require_any_permission(["audit.view", "case.reply", "order.release"]),
     ],
     db: Annotated[AsyncSession, Depends(get_session)],
 ) -> dict[str, Any]:
@@ -67,7 +67,7 @@ async def staff_order_detail(
 
 @router.get("")
 async def my_orders(
-    actor: Annotated[CustomerActor, Depends(require_customer())],
+    actor: Annotated[CustomerActor, require_customer()],
     db: Annotated[AsyncSession, Depends(get_session)],
     status: str | None = Query(default=None),
     page: int = Query(default=1, ge=1),
@@ -86,7 +86,7 @@ async def my_orders(
 @router.get("/{order_code}")
 async def my_order_detail(
     order_code: str,
-    actor: Annotated[CustomerActor, Depends(require_customer())],
+    actor: Annotated[CustomerActor, require_customer()],
     db: Annotated[AsyncSession, Depends(get_session)],
 ) -> dict[str, Any]:
     data = await get_customer_order_detail(db, customer_id=actor.customer.id, order_code=order_code)
@@ -97,14 +97,14 @@ async def my_order_detail(
 async def cancel_my_order(
     order_code: str,
     body: CancelOrderRequest,
-    actor: Annotated[CustomerActor, Depends(require_customer())],
+    actor: Annotated[CustomerActor, require_customer()],
     db: Annotated[AsyncSession, Depends(get_session)],
 ) -> dict[str, Any]:
-    async with db.begin():
-        data = await cancel_customer_order(
-            db,
-            customer_id=actor.customer.id,
-            order_code=order_code,
-            reason=body.reason,
-        )
+    data = await cancel_customer_order(
+        db,
+        customer_id=actor.customer.id,
+        order_code=order_code,
+        reason=body.reason,
+    )
+    await db.commit()
     return ok_response(data)

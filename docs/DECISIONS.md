@@ -114,5 +114,11 @@ Deferred post-launch: subscriptions, trade-in, beauty routines, WhatsApp bot, au
 - **Finance Two-Step Separation of Duties (ASSUMPTION – client to confirm):** Per `PERMISSIONS.md`, `finance_manager` is the only role holding both `refund.approve` and `refund.release` (`finance_executive` holds `refund.prepare` only). In single-manager deployments, `finance_manager` (`FIN-201`) can both approve and release a refund; `finance_executive` (`FIN-202`) prepares/reviews.
 - **COD Manual Refunds (ASSUMPTION – client to confirm):** COD refunds are paid manually by Finance via UPI/bank transfer and require a `utrReference` at `refund.release`. Customer payout details (`payoutUpiId`) are stored Fernet-encrypted and revealed only via an audited Finance endpoint.
 - **Support Replacements (ASSUMPTION – client to confirm):** `POST /api/v1/support/cases/{case_code}/request-replacement` logs an internal case note, audit entry, and Operations notification rather than creating a zero-value order directly.
-- **Support Refund Source:** Goodwill/complaint refunds requested from Support cases use `refund_source="shortage"` to stay within the Phase 2 `REFUND_SOURCES` check constraint.
+- **Support Refund Source:** Goodwill/complaint refunds requested from Support cases now use `refund_source="complaint"` or `refund_source="goodwill"` (updated in Phase 5F migration `0012_phase5f_refund_sources`).
 - **Optional Refund Separation of Duties (`finance.require_different_approver`, client to confirm):** Defaults to `false` for single-Finance-Manager shops. When `true` in `settings`, `refund.release` rejects (`403 SAME_APPROVER`) if `actor.employee_id == refund.approved_by`.
+
+
+### Phase 5F Reports, Admin & Sample Orders Decisions
+
+- **IST Report Day Boundaries:** All transactional timestamps are stored in UTC (`timestamptz`), while Finance & KPI reports (`sales`, `gst`, `payments`, `refunds`, `cod`, `dashboard`) group and filter `from`/`to` dates by `Asia/Kolkata` (IST, UTC+05:30) calendar day boundaries.
+- **Sample Orders Replay (`S1`–`S5`):** `POST /api/v1/admin/samples/load` replays `seed/sample-orders.json` through the real checkout, payment, fulfilment, QC, delivery, COD, return, refund, and support services using PostgreSQL master prices and server-side `quote_cart` totals (see `docs/OPEN_QUESTIONS.md` for the PostgreSQL vs frontend local-seed sample total difference). Sample management and activity reset endpoints return `404` when `APP_ENV=production`.

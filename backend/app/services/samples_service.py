@@ -443,36 +443,47 @@ async def load_sample_orders(
         eng = _owner_engine(cfg)
         try:
             async with eng.begin() as conn:
-                oid = str(order_obj.id)
-                await conn.execute(
-                    text("UPDATE orders SET source = 'sample', created_at = :dt WHERE id = :oid"),
-                    {"oid": oid, "dt": placed_dt},
-                )
-                for tbl in (
-                    "order_items",
-                    "order_status_history",
-                    "payments",
-                    "refunds",
-                    "picking_tasks",
-                    "packing_tasks",
-                    "qc_inspections",
-                    "packages",
-                    "delivery_assignments",
-                    "handover_ledger",
-                    "cod_collections",
-                ):
+                for append_tbl in ("audit_log", "stock_movements", "order_status_history"):
+                    await conn.execute(text(f"ALTER TABLE {append_tbl} DISABLE TRIGGER USER"))
+                try:
+                    oid = str(order_obj.id)
                     await conn.execute(
-                        text(f"UPDATE {tbl} SET source = 'sample' WHERE order_id = :oid"),
-                        {"oid": oid},
+                        text(
+                            "UPDATE orders SET source = 'sample', created_at = :dt WHERE id = :oid"
+                        ),
+                        {"oid": oid, "dt": placed_dt},
                     )
-                await conn.execute(
-                    text("UPDATE stock_movements SET source = 'sample' WHERE reference_code = :oc"),
-                    {"oc": oc},
-                )
-                await conn.execute(
-                    text("UPDATE audit_log SET source = 'sample' WHERE entity_code = :oc"),
-                    {"oc": oc},
-                )
+                    for tbl in (
+                        "order_items",
+                        "order_status_history",
+                        "payments",
+                        "refunds",
+                        "picking_tasks",
+                        "packing_tasks",
+                        "qc_inspections",
+                        "packages",
+                        "delivery_assignments",
+                        "handover_ledger",
+                        "cod_collections",
+                    ):
+                        await conn.execute(
+                            text(f"UPDATE {tbl} SET source = 'sample' WHERE order_id = :oid"),
+                            {"oid": oid},
+                        )
+                    await conn.execute(
+                        text(
+                            "UPDATE stock_movements SET source = 'sample' "
+                            "WHERE reference_code = :oc"
+                        ),
+                        {"oc": oc},
+                    )
+                    await conn.execute(
+                        text("UPDATE audit_log SET source = 'sample' WHERE entity_code = :oc"),
+                        {"oc": oc},
+                    )
+                finally:
+                    for append_tbl in ("audit_log", "stock_movements", "order_status_history"):
+                        await conn.execute(text(f"ALTER TABLE {append_tbl} ENABLE TRIGGER USER"))
         finally:
             await eng.dispose()
 
@@ -511,6 +522,14 @@ async def remove_sample_orders(
                     {"qty": int(sqty), "wh": wh, "sid": sid},
                 )
 
+            for append_tbl in (
+                "audit_log",
+                "stock_movements",
+                "order_status_history",
+                "wallet_ledger",
+            ):
+                await conn.execute(text(f"ALTER TABLE {append_tbl} DISABLE TRIGGER USER"))
+
             for stmt in (
                 "DELETE FROM case_messages WHERE source = 'sample'",
                 "DELETE FROM support_cases WHERE source = 'sample'",
@@ -520,6 +539,11 @@ async def remove_sample_orders(
                 (
                     "DELETE FROM refunds WHERE order_id IN "
                     "(SELECT id FROM orders WHERE source = 'sample')"
+                ),
+                (
+                    "DELETE FROM payment_attempts WHERE payment_id IN "
+                    "(SELECT id FROM payments WHERE order_id IN "
+                    "(SELECT id FROM orders WHERE source = 'sample'))"
                 ),
                 (
                     "DELETE FROM payments WHERE order_id IN "
@@ -576,6 +600,14 @@ async def remove_sample_orders(
                 "DELETE FROM audit_log WHERE source = 'sample'",
             ):
                 await conn.execute(text(stmt))
+
+            for append_tbl in (
+                "audit_log",
+                "stock_movements",
+                "order_status_history",
+                "wallet_ledger",
+            ):
+                await conn.execute(text(f"ALTER TABLE {append_tbl} ENABLE TRIGGER USER"))
     finally:
         await eng.dispose()
 
@@ -594,50 +626,69 @@ async def reset_all_activity(
     _guard_dev_staging(cfg, for_http=actor is not None)
 
     master = json.loads(Path(_MASTER_FILE).read_text(encoding="utf-8"))
-    stock_by_sku = {str(s["skuCode"]): int(s.get("onHand", 50)) for s in master["skus"]}
+    stock_by_sku = {
+        str(s["skuCode"]): int(s.get("onHand", 50)) for s in master["startingInventory"]
+    }
 
     eng = _owner_engine(cfg)
     try:
         async with eng.begin() as conn:
-            for tbl in (
-                "case_messages",
-                "support_cases",
-                "return_inspections",
-                "return_items",
-                "returns",
-                "refunds",
-                "webhook_events",
-                "payment_attempts",
-                "payments",
-                "cod_deposit_orders",
-                "cod_deposits",
-                "cod_collections",
-                "proof_of_delivery",
-                "delivery_attempts",
-                "handover_ledger",
-                "delivery_assignments",
-                "delivery_codes",
-                "qc_results",
-                "qc_inspections",
-                "package_items",
-                "packages",
-                "packing_tasks",
-                "picking_lines",
-                "picking_tasks",
-                "order_status_history",
-                "order_items",
-                "stock_reservations",
-                "stock_adjustments",
-                "stock_movements",
-                "wallet_ledger",
-                "orders",
-                "cart_items",
-                "carts",
-                "idempotency_keys",
-                "notifications",
+            for append_tbl in (
                 "audit_log",
+                "stock_movements",
+                "order_status_history",
+                "wallet_ledger",
             ):
-                await conn.execute(text(f"DELETE FROM {tbl}"))
+                await conn.execute(text(f"ALTER TABLE {append_tbl} DISABLE TRIGGER USER"))
+
+            try:
+                for tbl in (
+                    "case_messages",
+                    "support_cases",
+                    "return_inspections",
+                    "return_items",
+                    "returns",
+                    "refunds",
+                    "webhook_events",
+                    "payment_attempts",
+                    "payments",
+                    "cod_deposit_orders",
+                    "cod_deposits",
+                    "cod_collections",
+                    "proof_of_delivery",
+                    "delivery_attempts",
+                    "handover_ledger",
+                    "delivery_assignments",
+                    "delivery_codes",
+                    "qc_results",
+                    "qc_inspections",
+                    "package_items",
+                    "packages",
+                    "packing_tasks",
+                    "picking_lines",
+                    "picking_tasks",
+                    "order_status_history",
+                    "order_items",
+                    "stock_reservations",
+                    "stock_adjustments",
+                    "stock_movements",
+                    "wallet_ledger",
+                    "orders",
+                    "cart_items",
+                    "carts",
+                    "idempotency_keys",
+                    "notifications",
+                    "audit_log",
+                ):
+                    await conn.execute(text(f"DELETE FROM {tbl}"))
+            finally:
+                for append_tbl in (
+                    "audit_log",
+                    "stock_movements",
+                    "order_status_history",
+                    "wallet_ledger",
+                ):
+                    await conn.execute(text(f"ALTER TABLE {append_tbl} ENABLE TRIGGER USER"))
 
             if keep_session_id:
                 await conn.execute(
@@ -701,16 +752,21 @@ async def verify_sample_consistency(db: AsyncSession) -> dict[str, Any]:
             (await db.execute(select(OrderItem).where(OrderItem.order_id == o.id))).scalars().all()
         )
         pre_sum = sum(oi.unit_price_paise * oi.qty_ordered for oi in ois)
-        fees = (
-            o.delivery_fee_paise
-            + o.cold_chain_fee_paise
-            + o.heavy_fee_paise
-            + o.cod_fee_paise
-            - o.discount_paise
-        )
+        fees = o.delivery_fee_paise + o.cold_chain_fee_paise + o.heavy_fee_paise + o.cod_fee_paise
         expected_payable = pre_sum + fees
         post_sum = sum(oi.line_total_paise for oi in ois)
-        expected_final = post_sum + fees
+        weight_credit = int(
+            (
+                await db.scalar(
+                    select(func.coalesce(func.sum(Refund.amount_paise), 0)).where(
+                        Refund.order_id == o.id,
+                        Refund.refund_source == "weight_adjustment",
+                    )
+                )
+            )
+            or 0
+        )
+        expected_final = post_sum + fees - weight_credit
         push(
             "Order",
             f"{sc['key']}-order-math",

@@ -194,3 +194,21 @@ Replacing browser `BroadcastChannel`, authenticated portals subscribe to **`GET 
   - `POST /api/v1/support/cases`, `GET /api/v1/support/cases/my`, `GET /api/v1/support/cases/my/{case_code}`, `POST /api/v1/support/cases/my/{case_code}/reply` (`customer`, internal notes hidden).
   - `GET /api/v1/support/cases`, `GET /api/v1/support/cases/{case_code}`, `POST .../assign`, `POST .../escalate` (`case.reply` / `case.escalate`).
   - `POST .../reply`, `POST .../status`, `POST .../request-refund`, `POST .../request-replacement` (`case.reply`).
+- **Finance Reports & Invoices (Phase 5F):**
+  - `GET /api/v1/reports/sales` (`report.sales`): daily/summary sales with IST day boundaries (`from`, `to`, `domain`, `format=json|csv`).
+  - `GET /api/v1/reports/gst` (`report.gst`): GSTR-1 style HSN + GST rate summary + invoice rows (`from`, `to`, `format=json|csv`).
+  - `GET /api/v1/reports/payments` (`report.payments`): payment reconciliation (created/captured/failed/refunded) (`from`, `to`, `format=json|csv`).
+  - `GET /api/v1/reports/refunds` (`report.refunds`): refunds grouped by source (`return`, `shortage`, `weight_credit`, `cancellation`, `complaint`, `goodwill`, `late_payment`) and status (`from`, `to`, `format=json|csv`).
+  - `GET /api/v1/reports/cod` (`report.cod`): COD collections, deposits, settlements, and pending hand-in (`from`, `to`, `format=json|csv`).
+  - `GET /api/v1/orders/{order_code}/invoice` (`customer` own order or `report.sales` / `report.gst` / `order.view`): GST-inclusive invoice breakdown with CGST/SGST split and `INV-...` number.
+- **Admin KPIs, Staff, Audit & Customers (Phase 5F):**
+  - `GET /api/v1/reports/dashboard` (`report.sales` / `order.view` / `admin.dashboard`): cross-portal KPI summary (orders by status/domain, revenue, low stock, open cases, pending refunds/COD).
+  - `GET /api/v1/admin/staff` (`staff.manage`), `POST /api/v1/admin/staff` (`staff.manage`), `PATCH /api/v1/admin/staff/{employee_id}` (`staff.manage`): list, create, update role/warehouse/active status (with locked role protections).
+  - `GET /api/v1/admin/audit-logs` (`audit.view`): paginated audit trail with actor/action/resource/date filters and masked PII.
+  - `GET /api/v1/admin/customers` (`customer.view`), `GET /api/v1/admin/customers/{customer_code}` (`customer.view`): masked customer directory and order/address summary.
+- **Sample Orders & Activity Reset (Phase 5F, Super Admin only; 404 in `APP_ENV=production`):**
+  - `POST /api/v1/admin/samples/load` (`samples.manage`): loads S1–S5 through real checkout, payment, pick, pack, QC, dispatch, delivery, COD, return, refund, and support services.
+  - `POST /api/v1/admin/samples/remove` (`samples.manage`): removes `source='sample'` activity rows and restores sample stock deltas.
+  - `POST /api/v1/admin/samples/reset-activity` (`activity.reset`): clears all transactional/activity tables and resets stock to `seed/master-data.json` `startingInventory`.
+  - `POST /api/v1/admin/samples/reset-and-load` (`activity.reset` + `samples.manage`): resets activity and loads S1–S5.
+  - `GET /api/v1/admin/samples/verify` (`samples.manage`): runs all 37 sample consistency checks (`passedCount`, `totalCount`, `checks`).

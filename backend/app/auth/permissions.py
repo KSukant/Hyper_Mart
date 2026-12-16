@@ -402,18 +402,30 @@ def _collect_markers(dependant: Dependant) -> list[AccessMarker]:
     return markers
 
 
+def _iter_api_routes(routes: Sequence[Any], prefix: str = "") -> list[tuple[str, APIRoute]]:
+    collected: list[tuple[str, APIRoute]] = []
+    for route in routes:
+        if isinstance(route, APIRoute):
+            collected.append((f"{prefix}{route.path}", route))
+        else:
+            orig_router = getattr(route, "original_router", None)
+            inc_ctx = getattr(route, "include_context", None)
+            if orig_router is not None and inc_ctx is not None:
+                sub_prefix = f"{prefix}{getattr(inc_ctx, 'prefix', '')}"
+                collected.extend(_iter_api_routes(orig_router.routes, sub_prefix))
+    return collected
+
+
 def find_undeclared_routes(application: FastAPI, api_prefix: str = "/api/v1") -> list[str]:
     """Return any route under api_prefix that lacks an explicit access declaration."""
     undeclared: list[str] = []
-    for route in application.routes:
-        if not isinstance(route, APIRoute):
-            continue
-        if not route.path.startswith(api_prefix):
+    for full_path, route in _iter_api_routes(application.routes):
+        if not full_path.startswith(api_prefix):
             continue
         markers = _collect_markers(route.dependant)
         if len(markers) == 0:
             methods = ",".join(sorted(route.methods or set()))
-            undeclared.append(f"{methods} {route.path}")
+            undeclared.append(f"{methods} {full_path}")
     return undeclared
 
 

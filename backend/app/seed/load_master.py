@@ -813,13 +813,9 @@ async def verify_permissions_matrix(session: AsyncSession) -> tuple[bool, dict[s
         missing = sorted(set(expected_grants) - set(db_grants))
         extra = sorted(set(db_grants) - set(expected_grants))
         changed = sorted(
-            k
-            for k in (set(expected_grants) & set(db_grants))
-            if expected_grants[k] != db_grants[k]
+            k for k in (set(expected_grants) & set(db_grants)) if expected_grants[k] != db_grants[k]
         )
-        errors.append(
-            f"Role grants mismatch: missing={missing}, extra={extra}, changed={changed}"
-        )
+        errors.append(f"Role grants mismatch: missing={missing}, extra={extra}, changed={changed}")
 
     return (
         len(errors) == 0,

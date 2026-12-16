@@ -130,3 +130,10 @@ stateDiagram-v2
 - **Dispatch & Delivery:** `ready_for_dispatch` -> `assigned_to_partner` -> `handed_over` -> `out_for_delivery` -> `delivered` (idempotent on double-complete).
 - **Failed Delivery & RTO:** `out_for_delivery` -> `delivery_failed` -> (`reattempt_scheduled` -> `out_for_delivery` | `returned_to_warehouse` -> `cancelled` on warehouse RTO receive).
 - **COD Collection & Deposit:** `CodCollection` (`recorded` -> `deposit_submitted` -> `verified` | `mismatch` -> `settled`); `CodDeposit` (`submitted` -> `verified` | `mismatch` -> `settled`).
+
+
+### Phase 5E Returns, Refunds & Support Transitions
+
+- **Return:** `requested` -> `approved` -> `pickup_assigned` -> `collected` -> `handed_to_warehouse` -> (`inspected_accepted` | `inspected_damaged` | `rejected`). Customer cancel before pickup maps to `rejected`.
+- **Refund:** `requested` -> `under_review` -> (`approved` | `rejected`) -> (`processing` | `successful` | `failed`).
+- **Support Case:** `open` -> (`in_progress` | `routed`) -> `resolved` -> `closed` (reopening `closed -> open` requires `case.escalate`).

@@ -144,9 +144,7 @@ async def get_order_return_eligibility(
             or 0
         )
         max_qty = (
-            0
-            if oi.item_status == "cancelled"
-            else max(0, oi.qty_ordered - oi.short_qty - used_qty)
+            0 if oi.item_status == "cancelled" else max(0, oi.qty_ordered - oi.short_qty - used_qty)
         )
         window_end = delivered_at + timedelta(hours=pol.window_hours)
         complaint_only = pol.policy_type == "quality_complaint_only"
@@ -159,8 +157,7 @@ async def get_order_return_eligibility(
         elif complaint_only:
             eligible = False
             reason = (
-                "Fresh/perishable items are complaint-only "
-                "(submit quality complaint with photo)"
+                "Fresh/perishable items are complaint-only (submit quality complaint with photo)"
             )
         elif non_returnable:
             eligible = False
@@ -323,9 +320,7 @@ async def create_return_request(
             or 0
         )
         max_qty = (
-            0
-            if oi.item_status == "cancelled"
-            else max(0, oi.qty_ordered - oi.short_qty - used_qty)
+            0 if oi.item_status == "cancelled" else max(0, oi.qty_ordered - oi.short_qty - used_qty)
         )
         if qty <= 0 or qty > max_qty:
             raise AppError(
@@ -530,9 +525,7 @@ async def decide_return_request(
     reason: str | None,
     actor: PermissionActor,
 ) -> dict[str, Any]:
-    ret = await db.scalar(
-        select(Return).where(Return.return_code == return_code).with_for_update()
-    )
+    ret = await db.scalar(select(Return).where(Return.return_code == return_code).with_for_update())
     if ret is None:
         raise AppError(code="NOT_FOUND", message="Return not found", http_status=404)
     target = "approved" if decision == "approve" else "rejected"
@@ -587,9 +580,7 @@ async def assign_return_pickup(
     partner_code: str,
     actor: PermissionActor,
 ) -> dict[str, Any]:
-    ret = await db.scalar(
-        select(Return).where(Return.return_code == return_code).with_for_update()
-    )
+    ret = await db.scalar(select(Return).where(Return.return_code == return_code).with_for_update())
     if ret is None:
         raise AppError(code="NOT_FOUND", message="Return not found", http_status=404)
     if ret.status not in ("approved", "pickup_assigned"):
@@ -761,9 +752,7 @@ async def inspect_return(
     note: str | None,
     actor: PermissionActor,
 ) -> dict[str, Any]:
-    ret = await db.scalar(
-        select(Return).where(Return.return_code == return_code).with_for_update()
-    )
+    ret = await db.scalar(select(Return).where(Return.return_code == return_code).with_for_update())
     if ret is None:
         raise AppError(code="NOT_FOUND", message="Return not found", http_status=404)
     order = await db.scalar(select(Order).where(Order.id == ret.order_id).with_for_update())

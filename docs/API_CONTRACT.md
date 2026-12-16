@@ -172,3 +172,25 @@ Replacing browser `BroadcastChannel`, authenticated portals subscribe to **`GET 
 - `POST /api/v1/cod/deposits/{deposit_code}/verify` (`cod.deposit.verify`, never `delivery_partner`): mark `verified` or `mismatch`.
 - `POST /api/v1/cod/deposits/{deposit_code}/settle` (`cod.settlement.approve`, `finance_manager` only): settle deposit.
 - `GET /api/v1/cod/summary` (`cod.deposit.verify` or `cod.settlement.approve`): Finance COD summary.
+
+
+### Returns, Refunds & Support Endpoints (Phase 5E)
+
+- **Returns:**
+  - `GET /api/v1/orders/{order_code}/return-eligibility` (`customer`): per-line return eligibility, window expiry, `complaintOnly` flag.
+  - `POST /api/v1/returns` (`customer`): create return request (`RET-XXXX`); `quality_complaint_only` items create a `SupportCase` (`CASE-XXXX`) instead.
+  - `GET /api/v1/returns/my`, `GET /api/v1/returns/my/{return_code}`, `POST /api/v1/returns/my/{return_code}/cancel` (`customer`).
+  - `GET /api/v1/returns`, `GET /api/v1/returns/{return_code}` (`return.approve` / `return.inspect` / `delivery.assign`).
+  - `POST /api/v1/returns/{return_code}/decide` (`return.approve`), `POST /api/v1/returns/{return_code}/assign-pickup` (`delivery.assign` or `return.approve`).
+  - `GET /api/v1/returns/pickup/my`, `POST /api/v1/returns/{return_code}/pickup` (`return.pickup`, `assigned_only`), `POST /api/v1/returns/{return_code}/handover-warehouse` (`return.pickup` or `return.inspect`).
+  - `POST /api/v1/returns/{return_code}/inspect` (`return.inspect`, `own_warehouse`): enforces beauty-sealed, fashion-tags, and electronics-serial checks; restocks good units (`restock_return`), moves damaged units to `damaged`, and creates a `requested` Finance refund (`refund_source="return"`).
+- **Finance Refunds (Two-Step):**
+  - `GET /api/v1/refunds` (`refund.prepare` / `refund.approve` / `refund.release`): queue with source/status/method filters & totals.
+  - `POST /api/v1/refunds/{refund_code}/prepare` (`refund.prepare`): review & optionally store Fernet-encrypted COD payout UPI/bank detail.
+  - `POST /api/v1/refunds/{refund_code}/decide` (`refund.approve`, `finance_manager` only): approve or reject with reason.
+  - `POST /api/v1/refunds/{refund_code}/release` (`refund.release`, `finance_manager` only, idempotent): gateway refund for online orders; UTR-required manual payout for COD.
+  - `POST /api/v1/refunds/{refund_code}/reveal-payout` (`refund.prepare` or `refund.release`): audited reveal of COD payout details.
+- **Support Cases:**
+  - `POST /api/v1/support/cases`, `GET /api/v1/support/cases/my`, `GET /api/v1/support/cases/my/{case_code}`, `POST /api/v1/support/cases/my/{case_code}/reply` (`customer`, internal notes hidden).
+  - `GET /api/v1/support/cases`, `GET /api/v1/support/cases/{case_code}`, `POST .../assign`, `POST .../escalate` (`case.reply` / `case.escalate`).
+  - `POST .../reply`, `POST .../status`, `POST .../request-refund`, `POST .../request-replacement` (`case.reply`).

@@ -317,9 +317,7 @@ async def prepare_refund(
     payout_upi_id: str | None,
     actor: PermissionActor,
 ) -> dict[str, Any]:
-    ref = await db.scalar(
-        select(Refund).where(Refund.refund_code == refund_code).with_for_update()
-    )
+    ref = await db.scalar(select(Refund).where(Refund.refund_code == refund_code).with_for_update())
     if ref is None:
         raise AppError(code="NOT_FOUND", message="Refund not found", http_status=404)
     if ref.status == "under_review":
@@ -369,9 +367,7 @@ async def decide_refund(
     reason: str | None,
     actor: PermissionActor,
 ) -> dict[str, Any]:
-    ref = await db.scalar(
-        select(Refund).where(Refund.refund_code == refund_code).with_for_update()
-    )
+    ref = await db.scalar(select(Refund).where(Refund.refund_code == refund_code).with_for_update())
     if ref is None:
         raise AppError(code="NOT_FOUND", message="Refund not found", http_status=404)
     order = await db.scalar(select(Order).where(Order.id == ref.order_id).with_for_update())
@@ -463,9 +459,7 @@ async def release_refund_payout(
     actor: PermissionActor,
     gateway: RazorpayGateway | None = None,
 ) -> dict[str, Any]:
-    ref = await db.scalar(
-        select(Refund).where(Refund.refund_code == refund_code).with_for_update()
-    )
+    ref = await db.scalar(select(Refund).where(Refund.refund_code == refund_code).with_for_update())
     if ref is None:
         raise AppError(code="NOT_FOUND", message="Refund not found", http_status=404)
     order = await db.scalar(select(Order).where(Order.id == ref.order_id).with_for_update())

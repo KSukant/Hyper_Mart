@@ -92,3 +92,5 @@ By default `PAYMENT_MODE=mock` is active, so local development and tests run wit
 6. Assign QC (`WH-431`) -> `POST /api/v1/fulfilment/qc/{qcCode}/decide` (`decision: "pass"`) -> order `ready_for_dispatch` with `INV-...`.
 
 7. Assign partner (`OPS-301`) -> `POST /api/v1/delivery/orders/{orderCode}/assign` -> `POST /api/v1/delivery/orders/{orderCode}/handover` (`WH-401`) -> partner `DL-501` starts & completes with customer's 4-digit `deliveryCode` -> COD `POST /api/v1/cod/deposits` -> `FIN-202` verify -> `FIN-201` settle.
+
+8. **Return to Refund Release (Phase 5E):** Customer `POST /api/v1/returns` -> Support `SUP-102` `POST /api/v1/returns/{retCode}/decide` (`approve`) -> Ops `OPS-301` `assign-pickup` (`DL-501`) -> Partner `DL-501` `pickup` (`collected`) & `handover-warehouse` -> QC `WH-431` `inspect` (`good` -> restocks + creates `REF-...`) -> Finance Exec `FIN-202` `prepare` -> Finance Manager `FIN-201` `decide` (`approve`) & `release`.

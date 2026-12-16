@@ -110,9 +110,7 @@ async def my_case_detail_route(
     actor: Annotated[CustomerActor, require_customer()],
     db: Annotated[AsyncSession, Depends(get_session)],
 ) -> dict[str, object]:
-    data = await get_customer_case_detail(
-        db, case_code=case_code, customer_id=actor.customer.id
-    )
+    data = await get_customer_case_detail(db, case_code=case_code, customer_id=actor.customer.id)
     return ok_response(data)
 
 
@@ -135,9 +133,7 @@ async def my_case_reply_route(
 
 @router.get("")
 async def staff_list_cases_route(
-    actor: Annotated[
-        PermissionActor, require_any_permission(["case.reply", "case.escalate"])
-    ],
+    actor: Annotated[PermissionActor, require_any_permission(["case.reply", "case.escalate"])],
     db: Annotated[AsyncSession, Depends(get_session)],
     status: str | None = Query(default=None),
     category: str | None = Query(default=None),
@@ -158,9 +154,7 @@ async def staff_list_cases_route(
 @router.get("/{case_code}")
 async def staff_case_detail_route(
     case_code: str,
-    actor: Annotated[
-        PermissionActor, require_any_permission(["case.reply", "case.escalate"])
-    ],
+    actor: Annotated[PermissionActor, require_any_permission(["case.reply", "case.escalate"])],
     db: Annotated[AsyncSession, Depends(get_session)],
 ) -> dict[str, object]:
     del actor
@@ -172,9 +166,7 @@ async def staff_case_detail_route(
 async def assign_case_route(
     case_code: str,
     body: AssignCaseRequest,
-    actor: Annotated[
-        PermissionActor, require_any_permission(["case.reply", "case.escalate"])
-    ],
+    actor: Annotated[PermissionActor, require_any_permission(["case.reply", "case.escalate"])],
     db: Annotated[AsyncSession, Depends(get_session)],
 ) -> dict[str, object]:
     data = await assign_staff_case(
@@ -213,9 +205,7 @@ async def update_case_status_route(
 async def escalate_case_route(
     case_code: str,
     body: EscalateCaseRequest,
-    actor: Annotated[
-        PermissionActor, require_any_permission(["case.reply", "case.escalate"])
-    ],
+    actor: Annotated[PermissionActor, require_any_permission(["case.reply", "case.escalate"])],
     db: Annotated[AsyncSession, Depends(get_session)],
 ) -> dict[str, object]:
     data = await escalate_case(

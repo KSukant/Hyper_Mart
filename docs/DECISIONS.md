@@ -106,3 +106,12 @@ Deferred post-launch: subscriptions, trade-in, beauty routines, WhatsApp bot, au
 - **4-Digit Delivery Code:** Generated at warehouse handover (`handed_over`), stored as HMAC-SHA256 hash (`code_hash`) + Fernet ciphertext (`code_enc`), decrypted and returned ONLY in `GET /api/v1/orders/{order_code}` for the owning customer (never to staff or delivery partners). Five wrong attempts lock the delivery (`409 DELIVERY_LOCKED`) until Operations unlocks and regenerates it.
 - **COD Payment Mode Storage:** Cash vs UPI-at-door collection mode is recorded in `CodCollection.reason` (`mode:cash` / `mode:upi`) without altering the Phase 2 `cod_collections` schema.
 - **RTO Stock & Refund:** Good RTO units move `packed -> available` (`reason="returned"`); damaged units move `packed -> damaged` (`reason="damaged"`). Paid online RTO orders create a Finance refund request (`auto_release=False`, `refund_source="return"`); COD RTO orders create no refund.
+
+
+### Phase 5E Returns, Refunds & Support Decisions & Assumptions
+
+- **Return Policy Windows:** Return eligibility and windows are driven by `return_policies` (`window_hours`, `policy_type`). Fresh/perishable items (`quality_complaint_only`) route to a `SupportCase` (`quality_complaint`) with photo evidence instead of a `Return`.
+- **Finance Two-Step Separation of Duties (ASSUMPTION – client to confirm):** Per `PERMISSIONS.md`, `finance_manager` is the only role holding both `refund.approve` and `refund.release` (`finance_executive` holds `refund.prepare` only). In single-manager deployments, `finance_manager` (`FIN-201`) can both approve and release a refund; `finance_executive` (`FIN-202`) prepares/reviews.
+- **COD Manual Refunds (ASSUMPTION – client to confirm):** COD refunds are paid manually by Finance via UPI/bank transfer and require a `utrReference` at `refund.release`. Customer payout details (`payoutUpiId`) are stored Fernet-encrypted and revealed only via an audited Finance endpoint.
+- **Support Replacements (ASSUMPTION – client to confirm):** `POST /api/v1/support/cases/{case_code}/request-replacement` logs an internal case note, audit entry, and Operations notification rather than creating a zero-value order directly.
+- **Support Refund Source:** Goodwill/complaint refunds requested from Support cases use `refund_source="shortage"` to stay within the Phase 2 `REFUND_SOURCES` check constraint.

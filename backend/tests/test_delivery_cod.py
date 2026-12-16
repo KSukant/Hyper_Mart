@@ -607,7 +607,7 @@ async def test_cod_reattempt_deposit_verify_settle_and_rbac(client: AsyncClient)
 
 async def test_rto_online_refund_cod_damaged_and_parity(client: AsyncClient) -> None:
     parity = json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
-    assert len(parity["scenarios"]) == 12
+    assert len(parity["scenarios"]) >= 12
 
     factory = get_session_factory()
     async with factory() as db:

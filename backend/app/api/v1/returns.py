@@ -121,9 +121,7 @@ async def my_return_detail_route(
     actor: Annotated[CustomerActor, require_customer()],
     db: Annotated[AsyncSession, Depends(get_session)],
 ) -> dict[str, object]:
-    data = await get_return_detail(
-        db, return_code=return_code, customer_id=actor.customer.id
-    )
+    data = await get_return_detail(db, return_code=return_code, customer_id=actor.customer.id)
     return ok_response(data)
 
 
@@ -223,9 +221,7 @@ async def record_pickup_route(
 @router.post("/returns/{return_code}/handover-warehouse")
 async def handover_return_route(
     return_code: str,
-    actor: Annotated[
-        PermissionActor, require_any_permission(["return.pickup", "return.inspect"])
-    ],
+    actor: Annotated[PermissionActor, require_any_permission(["return.pickup", "return.inspect"])],
     db: Annotated[AsyncSession, Depends(get_session)],
 ) -> dict[str, object]:
     data = await handover_return_to_warehouse(db, return_code=return_code, actor=actor)

@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { jsonStorage, safeLocalStorage } from "./persistStorage";
+import { isApiDataSource } from "@/lib/api/http";
 import { buildInitialStockLedger } from "@/data/inventory";
 import { DEFAULT_OPERATIONAL_SETTINGS, type OperationalSettings } from "@/data/settings";
 import { useOrders, type PlacedOrder } from "@/store";
@@ -353,7 +354,7 @@ let syncStarted = false;
 export function initHmSync(): void {
   if (typeof window === "undefined" || syncStarted) return;
   syncStarted = true;
-  const isApi = import.meta.env.VITE_DATA_SOURCE === "api";
+  const isApi = isApiDataSource();
   if (!isApi && !useHm.persist.hasHydrated()) {
     void useHm.persist.rehydrate();
   }

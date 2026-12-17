@@ -97,3 +97,22 @@ QC each work it on `/warehouse/worker`. The Manager hands it over, the Delivery 
 marks it delivered on `/delivery-partner/dashboard`, and the customer's `/orders/[id]`
 then shows "Delivered". Admins can change roles, switch accounts off and reset demo data
 on `/admin/users`.
+
+## Running in API mode (`VITE_DATA_SOURCE=api`)
+
+1. Start PostgreSQL & Redis: `npm.cmd run backend:db`
+2. Start the FastAPI backend: `npm.cmd run backend:dev` (port `8000`)
+3. Start the ARQ background worker: `npm.cmd run backend:worker`
+4. Start Vite in API mode (PowerShell):
+   ```powershell
+   $env:VITE_DATA_SOURCE="api"; npm.cmd run dev
+   ```
+5. **Reading the dev OTP (never shown in the UI):**
+   `Invoke-RestMethod "http://127.0.0.1:8000/api/v1/dev/otp-inbox?phone=9876543210"`
+6. **Running API-mode E2E tests against `hypermart_e2e`:**
+   ```powershell
+   npm.cmd run e2e:db:reset
+   npm.cmd run backend:e2e
+   # In a second terminal:
+   $env:VITE_DATA_SOURCE="api"; npx.cmd playwright test tests/e2e/api-customer.spec.ts
+   ```

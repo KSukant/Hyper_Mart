@@ -614,7 +614,9 @@ async def test_dev_mock_payment_endpoint_and_prod_404(
         monkeypatch.setenv("SESSION_SECRET", "x" * 64)
         get_settings.cache_clear()
         prod_app = create_app()
-        async with AsyncClient(transport=ASGITransport(app=prod_app), base_url="https://test") as pc:
+        async with AsyncClient(
+            transport=ASGITransport(app=prod_app), base_url="https://test"
+        ) as pc:
             await pc.get("/api/v1/auth/csrf")
             ptok = pc.cookies.get("hm_csrf") or ""
             prod_res = await pc.post(

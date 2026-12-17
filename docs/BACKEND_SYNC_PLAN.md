@@ -78,3 +78,7 @@ When `VITE_DATA_SOURCE=api` rolls out:
 - [ ] Replace `withDataSource` local branch calls in `src/lib/api/*.ts` with `apiRequest(...)` endpoints.
 - [ ] Verify Razorpay webhook signature secret and SSE/WebSocket live updates across two browser tabs.
 - [ ] Run full Playwright E2E regression (`order-flow.spec.ts`, `staff-portals.spec.ts`, `sample-data.spec.ts`) against FastAPI-backed app.
+
+## 7. Phase 9A Status (Customer Website Connected)
+- **Customer Storefront (`VITE_DATA_SOURCE=api`):** Complete. Customer OTP login/session restore (`/api/v1/auth/*`), catalogue/offers/availability/pincode/slots, guest-to-server cart merge, wishlist & addresses, checkout (COD, Razorpay, and dev mock-payment simulation), orders/tracking/returns/support, and customer notifications + SSE (`/api/v1/events/customer`) are wired through `src/lib/api/*`.
+- **Local Mode (`VITE_DATA_SOURCE=local`):** Remains the default until Phase 9B completes staff portals.

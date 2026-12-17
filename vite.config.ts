@@ -17,6 +17,7 @@ export default defineConfig({
   },
   define: {
     "import.meta.env.VITE_RENDER_EPOCH": JSON.stringify(renderEpoch),
+    "__HM_DATA_SOURCE__": JSON.stringify(process.env.VITE_DATA_SOURCE ?? "local"),
   },
   server: {
     port: 3000,

@@ -7,7 +7,8 @@ import {
   rupeesToPaise,
   type BackendOrderPayload,
 } from "./mappers";
-import { useAuth, type PlacedOrder } from "@/store";
+import { useAuth, useOrders, type PlacedOrder } from "@/store";
+import { fetchMyOrderDetailApi } from "./customerOrders";
 import type { CartItem, SavedAddress } from "@/types";
 import type { ApiResult } from "./types";
 
@@ -96,7 +97,9 @@ export async function submitCheckout(body: CheckoutPayload): Promise<CheckoutRes
 
   const slotDate = body.slot?.date ?? new Date().toISOString().slice(0, 10);
   const slotCode =
-    body.slot?.slotId && body.slot.slotId.startsWith("SLOT-") ? body.slot.slotId : "SLOT-01";
+    body.slot?.slotId && /^(s-\d+|SLOT-\d+)$/i.test(body.slot.slotId)
+      ? body.slot.slotId
+      : "s-15";
 
   const res = await apiRequest<
     BackendOrderPayload & {
@@ -118,9 +121,14 @@ export async function submitCheckout(body: CheckoutPayload): Promise<CheckoutRes
       paymentMethod: body.paymentMethod,
       substitutionPref: "cancel_item",
       ...(body.expectedPayable != null
-        ? { expectedPayablePaise: rupeesToPaise(body.expectedPayable) }
+        ? { expectedTotalPaise: rupeesToPaise(body.expectedPayable) }
         : {}),
-      ...(body.gift ? { gift: body.gift } : {}),
+      ...(body.gift
+        ? {
+            giftWrap: true,
+            ...(body.gift.message ? { giftMessage: body.gift.message } : {}),
+          }
+        : {}),
       ...(body.installationSlot ? { installationSlot: body.installationSlot } : {}),
     },
     { "Idempotency-Key": newIdempotencyKey() }
@@ -129,11 +137,13 @@ export async function submitCheckout(body: CheckoutPayload): Promise<CheckoutRes
   if (!res.ok) {
     const details = res.error.details as Record<string, unknown> | undefined;
     const newPaise =
-      typeof details?.newPayablePaise === "number"
-        ? details.newPayablePaise
-        : typeof details?.payablePaise === "number"
-          ? details.payablePaise
-          : undefined;
+      typeof details?.currentTotalPaise === "number"
+        ? details.currentTotalPaise
+        : typeof details?.newPayablePaise === "number"
+          ? details.newPayablePaise
+          : typeof details?.payablePaise === "number"
+            ? details.payablePaise
+            : undefined;
     return {
       ok: false,
       errorCode: res.error.code,
@@ -142,7 +152,18 @@ export async function submitCheckout(body: CheckoutPayload): Promise<CheckoutRes
     };
   }
 
-  const order = mapBackendOrderToLegacy(res.data, useAuth.getState().customerId ?? "");
+  const cid = useAuth.getState().customerId ?? "";
+  const order = mapBackendOrderToLegacy(res.data, cid);
+  useOrders.setState((s) => ({
+    orders: [order, ...s.orders.filter((o) => o.id !== order.id)],
+  }));
+  void fetchMyOrderDetailApi(res.data.orderCode, cid).then((d) => {
+    if (d.ok) {
+      useOrders.setState((s) => ({
+        orders: [d.data.legacy, ...s.orders.filter((o) => o.id !== d.data.legacy.id)],
+      }));
+    }
+  });
   if (body.paymentMethod === "cod") {
     return {
       ok: true,

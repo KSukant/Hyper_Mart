@@ -1,9 +1,18 @@
 import { create } from "zustand";
-import { skuCodeForProduct } from "@/data/catalog";
+import { skuCodeForProduct, SKU_CATALOG } from "@/data/catalog";
 import type { CartItem } from "@/types";
 import { apiRequest, isApiDataSource } from "./http";
 import { paiseToRupees } from "./mappers";
 import type { ApiResult } from "./types";
+
+export interface BackendCartFlags {
+  outOfStock?: boolean;
+  onlyNLeft?: number | null;
+  priceChanged?: boolean;
+  offerExpired?: boolean;
+  maxQtyReached?: boolean;
+  notServiceable?: boolean;
+}
 
 export interface BackendCartLine {
   skuCode: string;
@@ -12,13 +21,34 @@ export interface BackendCartLine {
   variantKey?: string;
   qty: number;
   unitPricePaise?: number;
+  unitFinalPricePaise?: number;
   lineTotalPaise?: number;
-  flags?: string[];
+  flags?: string[] | BackendCartFlags;
   available?: number;
 }
 
+export interface BackendCartSummary {
+  itemsTotalPaise?: number;
+  mrpTotalPaise?: number;
+  discountPaise?: number;
+  memberSavingPaise?: number;
+  deliveryFeePaise?: number;
+  codFeePaise?: number;
+  coldChainFeePaise?: number;
+  heavyFeePaise?: number;
+  giftWrapFeePaise?: number;
+  installationFeePaise?: number;
+  taxInclusivePaise?: number;
+  cgstPaise?: number;
+  sgstPaise?: number;
+  igstPaise?: number;
+  totalPaise?: number;
+}
+
 export interface BackendCartResponse {
-  items: BackendCartLine[];
+  lines?: BackendCartLine[];
+  items?: BackendCartLine[];
+  summary?: BackendCartSummary;
   itemsTotalPaise?: number;
   discountPaise?: number;
   deliveryFeePaise?: number;
@@ -29,6 +59,11 @@ export interface BackendCartResponse {
   gstTotalPaise?: number;
   notices?: string[];
   mergedCount?: number;
+}
+
+export interface BackendCartMergeResponse {
+  cart?: BackendCartResponse;
+  changes?: Array<{ skuCode?: string; action?: string; reason?: string; applied?: number }>;
 }
 
 export interface CartQuoteSummary {
@@ -58,33 +93,64 @@ export function toSkuCode(item: Pick<CartItem, "productId" | "variantKey">): str
   return skuCodeForProduct(item.productId, item.variantKey.replace(/\|rental$/, ""));
 }
 
+function normalizeFlags(flags: BackendCartLine["flags"]): string[] {
+  if (!flags) return [];
+  if (Array.isArray(flags)) return flags;
+  const out: string[] = [];
+  if (flags.outOfStock) out.push("out_of_stock");
+  if (flags.onlyNLeft != null) out.push(`only_${flags.onlyNLeft}_left`);
+  if (flags.priceChanged) out.push("price_changed");
+  if (flags.offerExpired) out.push("offer_expired");
+  if (flags.maxQtyReached) out.push("max_qty_reached");
+  if (flags.notServiceable) out.push("not_serviceable");
+  return out;
+}
+
+function resolveProductAndVariant(line: BackendCartLine): { productId: string; variantKey: string } {
+  const matched = SKU_CATALOG.find((s) => s.skuCode === line.skuCode);
+  if (matched) {
+    return {
+      productId: matched.productId,
+      variantKey: matched.variantKey,
+    };
+  }
+  return {
+    productId: line.productId ?? line.productCode ?? line.skuCode,
+    variantKey: line.variantKey ?? "default",
+  };
+}
+
 export function mapBackendCartToItems(raw: BackendCartResponse): CartItem[] {
   const flagsMap: Record<string, string[]> = {};
-  const items: CartItem[] = (raw.items ?? []).map((it) => {
-    if (it.flags && it.flags.length > 0) {
-      flagsMap[it.skuCode] = it.flags;
+  const rawLines = raw.lines ?? raw.items ?? [];
+  const items: CartItem[] = rawLines.map((it) => {
+    const f = normalizeFlags(it.flags);
+    if (f.length > 0) {
+      flagsMap[it.skuCode] = f;
     }
-    const prodId = it.productId ?? it.productCode ?? it.skuCode;
+    const resolved = resolveProductAndVariant(it);
     return {
-      productId: prodId,
-      variantKey: it.variantKey ?? "default",
+      productId: resolved.productId,
+      variantKey: resolved.variantKey,
       qty: it.qty,
     };
   });
 
+  const s = raw.summary;
+  const payablePaise = s?.totalPaise ?? raw.payablePaise;
   useServerCartMeta.setState({
     flagsBySku: flagsMap,
     quote:
-      raw.payablePaise != null
+      payablePaise != null
         ? {
-            itemsTotal: paiseToRupees(raw.itemsTotalPaise ?? 0),
-            discount: paiseToRupees(raw.discountPaise ?? 0),
-            deliveryFee: paiseToRupees(raw.deliveryFeePaise ?? 0),
-            codFee: paiseToRupees(raw.codFeePaise ?? 0),
-            coldChainFee: paiseToRupees(raw.coldChainFeePaise ?? 0),
-            heavyFee: paiseToRupees(raw.heavyFeePaise ?? 0),
-            payable: paiseToRupees(raw.payablePaise ?? 0),
-            gstTotal: paiseToRupees(raw.gstTotalPaise ?? 0),
+            itemsTotal: paiseToRupees(s?.itemsTotalPaise ?? raw.itemsTotalPaise ?? 0),
+            discount: paiseToRupees(s?.discountPaise ?? raw.discountPaise ?? 0),
+            deliveryFee: paiseToRupees(s?.deliveryFeePaise ?? raw.deliveryFeePaise ?? 0),
+            codFee: paiseToRupees(s?.codFeePaise ?? raw.codFeePaise ?? 0),
+            coldChainFee: paiseToRupees(s?.coldChainFeePaise ?? raw.coldChainFeePaise ?? 0),
+            heavyFee: paiseToRupees(s?.heavyFeePaise ?? raw.heavyFeePaise ?? 0),
+            payable: paiseToRupees(payablePaise),
+            gstTotal: paiseToRupees(s?.taxInclusivePaise ?? raw.gstTotalPaise ?? 0),
           }
         : null,
     mergeNotices: raw.notices ?? [],
@@ -157,11 +223,18 @@ export async function mergeGuestCartApi(
     if (!res.ok) return res;
     return { ok: true, data: { items: res.data, notices: [] } };
   }
-  const res = await apiRequest<BackendCartResponse>("POST", "/cart/merge", {
-    items: guestItems.map((it) => ({ skuCode: toSkuCode(it), qty: it.qty })),
+  const res = await apiRequest<BackendCartMergeResponse | BackendCartResponse>("POST", "/cart/merge", {
+    lines: guestItems.map((it) => ({ skuCode: toSkuCode(it), qty: it.qty })),
     ...(pincode ? { pincode } : {}),
   });
   if (!res.ok) return res;
-  const items = mapBackendCartToItems(res.data);
-  return { ok: true, data: { items, notices: res.data.notices ?? [] } };
+  const payload = res.data as BackendCartMergeResponse & BackendCartResponse;
+  const cartBody: BackendCartResponse = payload.cart ?? payload;
+  const items = mapBackendCartToItems(cartBody);
+  const notices =
+    cartBody.notices ??
+    (payload.changes ?? [])
+      .filter((c) => c.reason)
+      .map((c) => `${c.skuCode ?? "Item"}: ${c.reason}`);
+  return { ok: true, data: { items, notices } };
 }

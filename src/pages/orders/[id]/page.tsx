@@ -1,5 +1,5 @@
 import { Link, useParams, useSearchParams } from "react-router";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import {
   CheckCircle2,
   Truck,
@@ -65,6 +65,9 @@ import { ORDER_STATUS_META, CUSTOMER_TIMELINE_STEPS } from "@/lib/orderFlow";
 import { cancelOrder } from "@/lib/api/orders";
 import { requestReturn } from "@/lib/api/returns";
 import { createSupportCase } from "@/lib/api/support";
+import { fetchMyOrderDetailApi } from "@/lib/api/customerOrders";
+import { isApiDataSource } from "@/lib/api/http";
+import { useAuth } from "@/store";
 import { customerActor } from "@/lib/api/types";
 import { STAFF } from "@/lib/staff";
 
@@ -85,6 +88,17 @@ function OrderView() {
   const { id } = useParams<{ id: string }>();
   const orders = useAllOrders();
   const found = orders.some((o) => o.id === id);
+  useEffect(() => {
+    if (!isApiDataSource() || !id || found) return;
+    const cid = useAuth.getState().customerId ?? "";
+    void fetchMyOrderDetailApi(id, cid).then((res) => {
+      if (res.ok) {
+        useOrders.setState((s) => ({
+          orders: [res.data.legacy, ...s.orders.filter((o) => o.id !== res.data.legacy.id)],
+        }));
+      }
+    });
+  }, [id, found]);
   if (!found) {
     return (
       <TaskPage>

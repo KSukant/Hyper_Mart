@@ -21,7 +21,7 @@ import { isApiDataSource } from "@/lib/api/http";
 export { departments, cities, LOW_STOCK_THRESHOLD, skuCodeForProduct, barcodeForProduct };
 
 export function liveMasterProducts(includeInactive = false): Product[] {
-  if (isApiDataSource()) {
+  if (typeof isApiDataSource === "function" && isApiDataSource()) {
     const apiState = useCatalogApiCache.getState();
     const list = (apiState.loaded ? apiState.products : masterProducts).map((p) =>
       applyCatalogOverride(p, {})
@@ -41,7 +41,7 @@ export function useCatalog(warehouseId?: string) {
   const apiLoaded = useCatalogApiCache((s) => s.loaded);
   const apiStock = useCatalogApiCache((s) => s.stockBySku);
   return useMemo(() => {
-    if (isApiDataSource()) {
+    if (typeof isApiDataSource === "function" && isApiDataSource()) {
       const base = apiLoaded ? apiProducts : masterProducts;
       const activeProducts = base.map((p) => applyCatalogOverride(p, {})).filter((p) => p.active);
       return {
@@ -111,9 +111,13 @@ export const getReturnPolicy = (p: Product): ReturnPolicy =>
   returnPolicies.find((r) => r.id === getCategory(p.categoryId)?.returnPolicyId)!;
 
 export function getPincodeArea(pin: string): PincodeArea {
-  if (isApiDataSource()) {
-    const cached = useCatalogApiCache.getState().pincodeCache[pin];
-    if (cached) return cached;
+  try {
+    if (typeof isApiDataSource === "function" && isApiDataSource()) {
+      const cached = useCatalogApiCache.getState().pincodeCache[pin];
+      if (cached) return cached;
+    }
+  } catch {
+    // Ignore during circular CommonJS module init in Node tests
   }
   return pincodes.find((p) => p.pincode === pin) ?? {
     pincode: pin,
@@ -139,7 +143,7 @@ export interface StockInfo {
 }
 
 export function getStock(productId: string, warehouseId: string, variantKey?: string): StockInfo {
-  if (isApiDataSource()) {
+  if (typeof isApiDataSource === "function" && isApiDataSource()) {
     const apiState = useCatalogApiCache.getState();
     const cleanKey = variantKey ? variantKey.replace(/\|rental$/, "") : undefined;
     const keys = cleanKey
@@ -212,7 +216,7 @@ export const productsInCity = (warehouseId: string) =>
   liveMasterProducts().filter((p) => isStockedIn(p, warehouseId));
 
 export const offersFor = (cityId: string, now: number) => {
-  if (isApiDataSource()) {
+  if (typeof isApiDataSource === "function" && isApiDataSource()) {
     const apiState = useCatalogApiCache.getState();
     const serverNow = now + apiState.serverOffsetMs;
     const source = apiState.loaded ? apiState.offers : offers;

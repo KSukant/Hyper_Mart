@@ -61,3 +61,14 @@ In the planned Python FastAPI backend phase, each module swaps internal `perform
 - `INVALID_STATE`: Action disallowed in current status transition.
 - `VALIDATION_ERROR`: Wrong barcode, >±10% weight, unticked checklist, unprinted labels, missing reason, invalid delivery code / locked.
 - `OUT_OF_STOCK`: Insufficient `available` inventory during reservation.
+
+## 8. Phase 9A Customer Website Backend Wiring (`VITE_DATA_SOURCE=api`)
+- `src/lib/api/http.ts`: `/api/v1` base, `credentials: "include"`, automatic `hm_csrf` → `X-CSRF-Token` on writes, `Idempotency-Key` helper, `401`/`409`/`429` handling.
+- `src/lib/api/mappers.ts`: `paiseToRupees` / `rupeesToPaise`, IST date helpers, status mapping tables, and `BackendOrderPayload` → `PlacedOrder` / `HmOrder`.
+- `src/lib/api/auth.ts`: `sendCustomerOtp`, `verifyCustomerOtp`, `fetchCurrentCustomer`, `logoutCustomer`, `logoutAllCustomerDevices`.
+- `src/lib/api/catalogue.ts`: `hydrateCatalogFromApi`, `fetchProductsApi`, `fetchOffersApi`, `fetchAvailabilityApi`, `checkPincodeApi`, `fetchDeliverySlotsApi`, `quotePricingApi`.
+- `src/lib/api/cart.ts`: `fetchServerCartApi`, `addCartItemApi`, `updateCartItemApi`, `removeCartItemApi`, `clearServerCartApi`, `mergeGuestCartApi`.
+- `src/lib/api/customer.ts`: `fetchAddressesApi`, `createAddressApi`, `updateAddressApi`, `deleteAddressApi`, `setDefaultAddressApi`, `fetchWishlistApi`, `addWishlistApi`, `removeWishlistApi`.
+- `src/lib/api/checkout.ts`: `submitCheckout` (`POST /api/v1/checkout`, Razorpay `checkout.js` + `/api/v1/payments/verify`, dev mock `/api/v1/dev/mock-payment/{order_code}`, `/api/v1/payments/{order_code}/retry`).
+- `src/lib/api/customerOrders.ts`: `fetchMyOrdersApi`, `fetchMyOrderDetailApi`, `cancelMyOrderApi`, `fetchMyReturnsApi`, `createReturnApi`, `cancelReturnApi`, `fetchMySupportCasesApi`, `createSupportCaseApi`, `replySupportCaseApi`.
+- `src/lib/api/notifications.ts`: `fetchCustomerNotificationsApi`, `markCustomerNotificationReadApi`, `markAllCustomerNotificationsReadApi`, `fetchNotificationPreferencesApi`, `updateNotificationPreferencesApi`, `connectCustomerSse` (`/api/v1/events/customer`).

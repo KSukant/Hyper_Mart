@@ -1,10 +1,18 @@
 import type { ActionErrorCode } from "@/lib/orderFlow";
 import type { ApiResult } from "./types";
 
+declare const __HM_DATA_SOURCE__: string | undefined;
+
 export type DataSourceMode = "local" | "api";
 
-export const DATA_SOURCE: DataSourceMode =
-  import.meta.env.VITE_DATA_SOURCE === "api" ? "api" : "local";
+const rawDataSource =
+  typeof __HM_DATA_SOURCE__ !== "undefined"
+    ? __HM_DATA_SOURCE__
+    : typeof process !== "undefined"
+      ? process.env?.VITE_DATA_SOURCE
+      : "local";
+
+export const DATA_SOURCE: DataSourceMode = rawDataSource === "api" ? "api" : "local";
 
 export function isApiDataSource(): boolean {
   return DATA_SOURCE === "api";

@@ -286,10 +286,17 @@ export function mapBackendOrderToLegacy(raw: BackendOrderPayload, customerId = "
       ? raw.paymentMethod
       : "upi";
 
+  const slotDate =
+    raw.slotDate ??
+    (raw as { slot?: { date?: string } }).slot?.date ??
+    (raw.createdAt ? raw.createdAt.slice(0, 10) : new Date().toISOString().slice(0, 10));
+  const slotCode =
+    raw.slotCode ?? (raw as { slot?: { code?: string } }).slot?.code ?? "s-15";
+
   return {
     id: raw.orderCode,
     customerId,
-    placedAt: raw.createdAt,
+    placedAt: raw.createdAt ?? new Date().toISOString(),
     cityId: "cbe",
     warehouseId: raw.warehouseCode ?? "WH-CBE-01",
     addressId: addr.id,
@@ -316,8 +323,8 @@ export function mapBackendOrderToLegacy(raw: BackendOrderPayload, customerId = "
               : "pending",
     },
     slot: {
-      date: raw.slotDate ?? raw.createdAt.slice(0, 10),
-      slotId: raw.slotCode ?? "SLOT-01",
+      date: slotDate,
+      slotId: slotCode,
     },
     timeline: (raw.history ?? []).map((h) => ({
       status: mapOrderStatusToLegacy(h.status),
@@ -327,8 +334,8 @@ export function mapBackendOrderToLegacy(raw: BackendOrderPayload, customerId = "
     shipments: [
       {
         label: "Shipment 1",
-        date: raw.slotDate ?? raw.createdAt.slice(0, 10),
-        slotLabel: raw.slotLabel ?? raw.slotCode ?? "Delivery Slot",
+        date: slotDate,
+        slotLabel: raw.slotLabel ?? slotCode ?? "Delivery Slot",
         productIds: mappedLines.map((l) => l.productId),
       },
     ],
@@ -414,8 +421,11 @@ export function mapBackendOrderToHm(raw: BackendOrderPayload, customerId = ""): 
     cityId: "cbe",
     warehouseId: raw.warehouseCode ?? "WH-CBE-01",
     slot: {
-      date: raw.slotDate ?? raw.createdAt.slice(0, 10),
-      slotId: raw.slotCode ?? "SLOT-01",
+      date:
+        raw.slotDate ??
+        (raw as { slot?: { date?: string } }).slot?.date ??
+        (raw.createdAt ? raw.createdAt.slice(0, 10) : new Date().toISOString().slice(0, 10)),
+      slotId: raw.slotCode ?? (raw as { slot?: { code?: string } }).slot?.code ?? "s-15",
       slotLabel: raw.slotLabel ?? raw.slotCode ?? "Delivery Slot",
     },
     items: lines,

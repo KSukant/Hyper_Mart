@@ -586,7 +586,7 @@ async def report_pick_shortage(
                     "orderCode": order.order_code,
                     "message": f"Item unavailable in {order.order_code}; adjusted before packing.",
                 },
-                channels=("in_app", "sms"),
+                channels=("in_app", "email"),
                 dedupe_key=f"shortage-apology:{order.order_code}:{oi.line_code}",
                 source=order.source,
                 at=now,

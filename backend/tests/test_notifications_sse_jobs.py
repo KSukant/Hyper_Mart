@@ -471,3 +471,31 @@ async def test_jobs_locks_cleanup_and_production_guards(client: AsyncClient) -> 
             EMAIL_DELIVERY_MODE="dev_outbox",
             ENABLE_SAMPLE_ENDPOINTS=False,
         )
+
+
+async def test_dev_sms_and_email_viewers_404_in_production(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from httpx import ASGITransport
+
+    from app.main import create_app
+
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("OTP_DELIVERY_MODE", "msg91")
+    monkeypatch.setenv("PAYMENT_MODE", "razorpay")
+    monkeypatch.setenv("RAZORPAY_KEY_ID", "rzp_test_dummy_id")
+    monkeypatch.setenv("RAZORPAY_KEY_SECRET", "dummy_key_secret_for_prod_test")
+    monkeypatch.setenv("RAZORPAY_WEBHOOK_SECRET", "dummy_wh_secret_for_prod_test")
+    monkeypatch.setenv("EMAIL_DELIVERY_MODE", "resend")
+    monkeypatch.setenv("RESEND_API_KEY", "re_test_dummy_key")
+    monkeypatch.setenv("ENABLE_SAMPLE_ENDPOINTS", "false")
+    monkeypatch.setenv("CORS_ALLOWED_ORIGINS", '["https://hypermart.in"]')
+    monkeypatch.setenv("SESSION_SECRET", "x" * 64)
+    get_settings.cache_clear()
+    try:
+        prod_app = create_app()
+        async with AsyncClient(transport=ASGITransport(app=prod_app), base_url="http://test") as pc:
+            assert (await pc.get("/api/v1/dev/sms-inbox")).status_code == 404
+            assert (await pc.get("/api/v1/dev/email-outbox")).status_code == 404
+    finally:
+        get_settings.cache_clear()

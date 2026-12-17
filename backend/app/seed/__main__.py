@@ -5,7 +5,7 @@ import sys
 from app.db.session import close_connections, get_session_factory
 from app.seed.dev_credentials import run_dev_credentials
 from app.seed.load_master import run_load_master, run_verify, run_verify_permissions
-from app.seed.reset_dev import reset_dev_database
+from app.seed.reset_dev import reset_dev_database, reset_e2e_database
 from app.services.samples_service import verify_sample_consistency
 
 
@@ -37,9 +37,13 @@ async def _main(cmd: str) -> int:
             result = await reset_dev_database(confirmed=confirmed)
             print("Dev database reset complete:", json.dumps(result, indent=2))
             return 0
+        if cmd == "reset-e2e":
+            result = await reset_e2e_database()
+            print("E2E database reset complete:", json.dumps(result, indent=2))
+            return 0
         print(
             "Usage: python -m app.seed "
-            "[load-master|verify|verify-permissions|dev-credentials|reset-dev --yes]",
+            "[load-master|verify|verify-permissions|dev-credentials|reset-dev --yes|reset-e2e]",
             file=sys.stderr,
         )
         return 2

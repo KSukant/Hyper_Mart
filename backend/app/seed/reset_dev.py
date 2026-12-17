@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -84,3 +85,41 @@ async def reset_dev_database(
         "devCredentials": dev_counts,
         "verify": verify_report["counts"],
     }
+
+
+async def reset_e2e_database() -> dict[str, object]:
+    """Ensure local hypermart_e2e exists, drop/recreate schema, migrate, and seed."""
+    settings = get_settings()
+    if settings.APP_ENV != "development":
+        raise RuntimeError(
+            f"Refusing reset-e2e when APP_ENV={settings.APP_ENV!r} (must be 'development')."
+        )
+
+    base_admin = make_url(settings.MIGRATION_DATABASE_URL or settings.DATABASE_URL)
+    base_app = make_url(settings.DATABASE_URL)
+    e2e_admin_url = base_admin.set(database="hypermart_e2e").render_as_string(hide_password=False)
+    e2e_app_url = base_app.set(database="hypermart_e2e").render_as_string(hide_password=False)
+
+    validate_reset_target(
+        app_env=settings.APP_ENV,
+        db_url=e2e_admin_url,
+        confirmed=True,
+        allowed_db="hypermart_e2e",
+    )
+
+    postgres_url = base_admin.set(database="postgres").render_as_string(hide_password=False)
+    pg_eng = create_async_engine(postgres_url, isolation_level="AUTOCOMMIT")
+    try:
+        async with pg_eng.connect() as conn:
+            exists = await conn.scalar(
+                text("SELECT 1 FROM pg_database WHERE datname = 'hypermart_e2e'")
+            )
+            if not exists:
+                await conn.execute(text("CREATE DATABASE hypermart_e2e"))
+    finally:
+        await pg_eng.dispose()
+
+    os.environ["DATABASE_URL"] = e2e_app_url
+    os.environ["MIGRATION_DATABASE_URL"] = e2e_admin_url
+    get_settings.cache_clear()
+    return await reset_dev_database(confirmed=True, allowed_db="hypermart_e2e")

@@ -56,7 +56,7 @@ from app.services.refund_service import decide_refund, prepare_refund, release_r
 _SEED_DIR = Path(__file__).resolve().parents[3] / "seed"
 _SAMPLE_FILE = _SEED_DIR / "sample-orders.json"
 _MASTER_FILE = _SEED_DIR / "master-data.json"
-_ALLOWED_SAMPLE_DBS = ("hypermart", "hypermart_test")
+_ALLOWED_SAMPLE_DBS = ("hypermart", "hypermart_test", "hypermart_e2e")
 
 
 def _db_name(dsn: str) -> str:

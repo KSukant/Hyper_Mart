@@ -288,3 +288,29 @@ async def test_samples_guards_admin_staff_and_audit_viewer(client: AsyncClient) 
             await db.execute(delete(Session))
             await db.commit()
         await close_connections()
+
+
+async def test_reset_activity_resets_counters_and_sample_codes_match_twice(
+    client: AsyncClient,
+) -> None:
+    expected_codes = [
+        "HM-261209-0001",
+        "HM-261210-0001",
+        "HM-261211-0001",
+        "HM-261212-0001",
+        "HM-261214-0001",
+    ]
+    factory = get_session_factory()
+    try:
+        adm_h = await _staff_login(client, "ADM-001")
+        for _ in range(2):
+            rst = await client.post("/api/v1/admin/samples/reset-activity", headers=adm_h)
+            assert rst.status_code == 200
+            ld = await client.post("/api/v1/admin/samples/load", headers=adm_h)
+            assert ld.status_code == 200, ld.text
+            assert ld.json()["data"]["orderCodes"] == expected_codes
+    finally:
+        async with factory() as db:
+            await db.execute(delete(Session))
+            await db.commit()
+        await close_connections()

@@ -693,6 +693,19 @@ async def reset_all_activity(
                 ):
                     await conn.execute(text(f"ALTER TABLE {append_tbl} ENABLE TRIGGER USER"))
 
+            if cfg.APP_ENV == "development":
+                await conn.execute(
+                    text(
+                        "DELETE FROM id_sequences "
+                        "WHERE counter_key LIKE 'HM-%' "
+                        "OR counter_key LIKE 'INV-%' "
+                        "OR counter_key IN ("
+                        "'ASG','AUD','CASE','COD','DEP','JOB','MOV','NTF',"
+                        "'PAK','PAY','PCK','PK','QC','REF','RET','ADJ','WLT'"
+                        ")"
+                    )
+                )
+
             if keep_session_id:
                 await conn.execute(
                     text("DELETE FROM sessions WHERE id::text != :sid"), {"sid": keep_session_id}

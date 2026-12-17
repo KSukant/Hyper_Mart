@@ -320,6 +320,24 @@ export const useHm = create<HmStore>()(
 /* ── Cross-tab instant synchronization (Part H1) ── */
 let hmChannel: BroadcastChannel | null = null;
 const CHANNEL_NAME = "hypermart-unified-sync";
+const apiRefetchListeners = new Set<() => void>();
+
+export function onHmApiRefetch(listener: () => void): () => void {
+  apiRefetchListeners.add(listener);
+  return () => {
+    apiRefetchListeners.delete(listener);
+  };
+}
+
+function triggerApiRefetchListeners(): void {
+  for (const fn of apiRefetchListeners) {
+    try {
+      fn();
+    } catch {
+      // Ignore subscriber errors
+    }
+  }
+}
 
 export function broadcastHmChange(): void {
   if (typeof window === "undefined") return;
@@ -335,19 +353,24 @@ let syncStarted = false;
 export function initHmSync(): void {
   if (typeof window === "undefined" || syncStarted) return;
   syncStarted = true;
-  if (!useHm.persist.hasHydrated()) {
+  const isApi = import.meta.env.VITE_DATA_SOURCE === "api";
+  if (!isApi && !useHm.persist.hasHydrated()) {
     void useHm.persist.rehydrate();
   }
   try {
     hmChannel = new BroadcastChannel(CHANNEL_NAME);
     hmChannel.onmessage = () => {
-      void useHm.persist.rehydrate();
+      if (isApi) {
+        triggerApiRefetchListeners();
+      } else {
+        void useHm.persist.rehydrate();
+      }
     };
   } catch {
     // Ignore when BroadcastChannel unsupported
   }
   window.addEventListener("storage", (e) => {
-    if (e.key === "hm-unified" || e.key === "hm-orders" || e.key === "hm-staff") {
+    if (!isApi && (e.key === "hm-unified" || e.key === "hm-orders" || e.key === "hm-staff")) {
       void useHm.persist.rehydrate();
     }
   });

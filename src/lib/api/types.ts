@@ -5,7 +5,15 @@ import { useStaffSession } from "@/store/staffSession";
 
 export type ApiResult<T> =
   | { ok: true; data: T; message?: string }
-  | { ok: false; error: { code: ActionErrorCode | string; message: string } };
+  | {
+      ok: false;
+      error: {
+        code: ActionErrorCode | string;
+        message: string;
+        status?: number;
+        details?: unknown;
+      };
+    };
 
 export function toApiResult<T>(res: ActionResult<T>): ApiResult<T> {
   return res;

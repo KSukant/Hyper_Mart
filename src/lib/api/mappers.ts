@@ -1,0 +1,546 @@
+import type {
+  HmNotification,
+  HmOrder,
+  HmOrderLine,
+  HmOrderStatus,
+  HmPaymentMethod,
+  HmPaymentStatus,
+  HmRefundStatus,
+  HmReturn,
+  HmReturnStatus,
+  HmStatusHistoryEntry,
+  HmSupportCase,
+  HmSupportStatus,
+} from "@/store/hmTypes";
+import type { OrderStatus, SavedAddress } from "@/types";
+import type { PlacedOrder } from "@/store/index";
+import { getProductById } from "@/lib/catalog";
+
+/* ── Money conversions (paise <-> whole rupees at the API boundary) ── */
+
+export function paiseToRupees(paise: number | null | undefined): number {
+  if (paise == null || Number.isNaN(paise)) return 0;
+  return Math.round(paise / 100);
+}
+
+export function rupeesToPaise(rupees: number | null | undefined): number {
+  if (rupees == null || Number.isNaN(rupees)) return 0;
+  return Math.round(rupees * 100);
+}
+
+/* ── Date formatting in IST ── */
+
+export function formatIstDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+export function formatIstTime(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleTimeString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+export function formatIstDateTime(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+/* ── Status Mapping Tables (backend snake_case -> frontend status enums) ── */
+
+export const BACKEND_TO_HM_ORDER_STATUS: Record<string, HmOrderStatus> = {
+  placed: "placed",
+  payment_pending: "placed",
+  confirmed: "confirmed",
+  on_hold: "on_hold",
+  released: "released",
+  picking: "picking",
+  exception: "exception",
+  picked: "picked",
+  packing: "packing",
+  sent_back: "sent_back",
+  packed: "packed",
+  qc_pending: "qc_pending",
+  qc_failed: "qc_failed",
+  qc_hold: "qc_hold",
+  qc_passed: "qc_passed",
+  ready_for_dispatch: "ready_for_dispatch",
+  assigned_to_partner: "assigned_to_partner",
+  handed_over: "handed_over",
+  out_for_delivery: "out_for_delivery",
+  delivery_failed: "delivery_failed",
+  reattempt_scheduled: "reattempt_scheduled",
+  delivered: "delivered",
+  cancelled: "cancelled",
+  returned_to_warehouse: "returned_to_warehouse",
+  rto_received: "returned_to_warehouse",
+};
+
+export const BACKEND_TO_LEGACY_ORDER_STATUS: Record<string, OrderStatus> = {
+  placed: "placed",
+  payment_pending: "placed",
+  confirmed: "confirmed",
+  on_hold: "confirmed",
+  released: "picking",
+  picking: "picking",
+  exception: "picking",
+  picked: "picking",
+  packing: "picking",
+  sent_back: "picking",
+  packed: "packed",
+  qc_pending: "packed",
+  qc_failed: "packed",
+  qc_hold: "packed",
+  qc_passed: "packed",
+  ready_for_dispatch: "packed",
+  assigned_to_partner: "packed",
+  handed_over: "packed",
+  out_for_delivery: "out_for_delivery",
+  delivery_failed: "out_for_delivery",
+  reattempt_scheduled: "out_for_delivery",
+  delivered: "delivered",
+  cancelled: "cancelled",
+  returned_to_warehouse: "cancelled",
+  rto_received: "cancelled",
+};
+
+export const BACKEND_TO_RETURN_STATUS: Record<string, HmReturnStatus> = {
+  requested: "requested",
+  approved: "approved",
+  rejected: "rejected",
+  pickup_assigned: "pickup_assigned",
+  picked_up: "collected",
+  collected: "collected",
+  handed_to_warehouse: "handed_to_warehouse",
+  inspected_restock: "inspected_accepted",
+  inspected_accepted: "inspected_accepted",
+  inspected_damaged: "inspected_damaged",
+  refunded: "inspected_accepted",
+  closed: "inspected_accepted",
+};
+
+export const BACKEND_TO_REFUND_STATUS: Record<string, HmRefundStatus> = {
+  requested: "requested",
+  pending_review: "under_review",
+  under_review: "under_review",
+  approved: "approved",
+  rejected: "rejected",
+  processing: "processing",
+  successful: "successful",
+  failed: "failed",
+};
+
+export const BACKEND_TO_SUPPORT_STATUS: Record<string, HmSupportStatus> = {
+  open: "open",
+  in_progress: "in_progress",
+  routed: "routed",
+  resolved: "resolved",
+  closed: "closed",
+};
+
+export function mapOrderStatusToHm(status: string): HmOrderStatus {
+  return BACKEND_TO_HM_ORDER_STATUS[status] ?? "placed";
+}
+
+export function mapOrderStatusToLegacy(status: string): OrderStatus {
+  return BACKEND_TO_LEGACY_ORDER_STATUS[status] ?? "placed";
+}
+
+/* ── Backend -> Frontend Record Mappers ── */
+
+export interface BackendOrderPayload {
+  orderCode: string;
+  status: string;
+  paymentMethod: string;
+  paymentStatus?: string;
+  itemsTotalPaise?: number;
+  discountPaise?: number;
+  deliveryFeePaise?: number;
+  codFeePaise?: number;
+  coldChainFeePaise?: number;
+  heavyFeePaise?: number;
+  payablePaise?: number;
+  finalPayablePaise?: number;
+  gstTotalPaise?: number;
+  cgstPaise?: number;
+  sgstPaise?: number;
+  slotCode?: string;
+  slotLabel?: string;
+  slotDate?: string;
+  warehouseCode?: string;
+  invoiceNo?: string | null;
+  deliveryCode?: string | null;
+  substitutionPref?: string | null;
+  createdAt: string;
+  deliveredAt?: string | null;
+  paymentExpiresAt?: string | null;
+  address?: {
+    id?: string;
+    label?: string;
+    recipientName?: string;
+    phone?: string;
+    line1?: string;
+    line2?: string;
+    area?: string;
+    city?: string;
+    pincode?: string;
+  };
+  items?: Array<{
+    lineCode?: string;
+    skuCode: string;
+    productId?: string;
+    productCode?: string;
+    productTitle?: string;
+    variantKey?: string;
+    variantLabel?: string;
+    department?: string;
+    qty: number;
+    pickedQty?: number;
+    unitPricePaise?: number;
+    lineTotalPaise?: number;
+    itemStatus?: string;
+    isWeighted?: boolean;
+    orderedWeightGrams?: number | null;
+    actualWeightGrams?: number | null;
+    serialNumber?: string | null;
+    image?: string;
+  }>;
+  history?: Array<{
+    from?: string;
+    status: string;
+    at: string;
+    actorId?: string;
+    actorName?: string;
+    actorRole?: string;
+    note?: string;
+  }>;
+  refunds?: Array<{
+    refundCode: string;
+    amountPaise: number;
+    status: string;
+    reason?: string;
+  }>;
+}
+
+export function mapBackendAddressToSaved(
+  addr: NonNullable<BackendOrderPayload["address"]>
+): SavedAddress {
+  const lbl = addr.label === "Work" || addr.label === "Other" ? addr.label : "Home";
+  return {
+    id: addr.id ?? "addr-1",
+    label: lbl,
+    name: addr.recipientName ?? "Customer",
+    phone: addr.phone ?? "",
+    line1: addr.line1 ?? "",
+    line2: addr.line2,
+    area: addr.area ?? "",
+    city: addr.city ?? "Coimbatore",
+    state: "Tamil Nadu",
+    pincode: addr.pincode ?? "641004",
+  };
+}
+
+export function mapBackendOrderToLegacy(raw: BackendOrderPayload, customerId = ""): PlacedOrder {
+  const status = mapOrderStatusToLegacy(raw.status);
+  const lines = raw.items ?? [];
+  const mappedLines: PlacedOrder["lines"] = lines.map((it) => {
+    const prodId = it.productId ?? it.productCode ?? it.skuCode;
+    const localProd = getProductById(prodId);
+    return {
+      productId: prodId,
+      variantKey: it.variantKey ?? it.skuCode,
+      qty: it.qty,
+      unitPrice: paiseToRupees(it.unitPricePaise ?? 0),
+      returnPolicyId: localProd?.returnPolicyId ?? "rp-packed-food",
+      returnPolicyVersion: 1,
+      serialNo: it.serialNumber ?? undefined,
+      lineStatus: status,
+    };
+  });
+
+  const addr = mapBackendAddressToSaved(raw.address ?? {});
+  const finalRs = paiseToRupees(raw.finalPayablePaise ?? raw.payablePaise ?? 0);
+  const payableRs = paiseToRupees(raw.payablePaise ?? raw.finalPayablePaise ?? 0);
+  const method: HmPaymentMethod =
+    raw.paymentMethod === "cod" ||
+    raw.paymentMethod === "card" ||
+    raw.paymentMethod === "netbanking" ||
+    raw.paymentMethod === "wallet"
+      ? raw.paymentMethod
+      : "upi";
+
+  return {
+    id: raw.orderCode,
+    customerId,
+    placedAt: raw.createdAt,
+    cityId: "cbe",
+    warehouseId: raw.warehouseCode ?? "WH-CBE-01",
+    addressId: addr.id,
+    status,
+    lines: mappedLines,
+    charges: {
+      itemsTotal: paiseToRupees(raw.itemsTotalPaise ?? 0),
+      delivery: paiseToRupees(raw.deliveryFeePaise ?? 0),
+      coldChain: paiseToRupees(raw.coldChainFeePaise ?? 0),
+      heavy: paiseToRupees(raw.heavyFeePaise ?? 0),
+      cod: paiseToRupees(raw.codFeePaise ?? 0),
+      discount: paiseToRupees(raw.discountPaise ?? 0),
+      total: finalRs || payableRs,
+    },
+    payment: {
+      method,
+      status:
+        raw.paymentStatus === "captured" || raw.paymentStatus === "successful"
+          ? "paid"
+          : raw.paymentStatus === "refunded"
+            ? "refunded"
+            : raw.paymentMethod === "cod"
+              ? "cod_due"
+              : "pending",
+    },
+    slot: {
+      date: raw.slotDate ?? raw.createdAt.slice(0, 10),
+      slotId: raw.slotCode ?? "SLOT-01",
+    },
+    timeline: (raw.history ?? []).map((h) => ({
+      status: mapOrderStatusToLegacy(h.status),
+      at: h.at,
+      note: h.note,
+    })),
+    shipments: [
+      {
+        label: "Shipment 1",
+        date: raw.slotDate ?? raw.createdAt.slice(0, 10),
+        slotLabel: raw.slotLabel ?? raw.slotCode ?? "Delivery Slot",
+        productIds: mappedLines.map((l) => l.productId),
+      },
+    ],
+    address: addr,
+    refund: raw.refunds?.[0]
+      ? {
+          amount: raw.refunds.reduce((s, r) => s + paiseToRupees(r.amountPaise), 0),
+          expected: "3–5 business days",
+          status: raw.refunds[0].status,
+        }
+      : undefined,
+  };
+}
+
+export function mapBackendOrderToHm(raw: BackendOrderPayload, customerId = ""): HmOrder {
+  const addr = mapBackendAddressToSaved(raw.address ?? {});
+  const lines: HmOrderLine[] = (raw.items ?? []).map((it, idx) => {
+    const prodId = it.productId ?? it.productCode ?? it.skuCode;
+    const localProd = getProductById(prodId);
+    const unitRs = paiseToRupees(it.unitPricePaise ?? 0);
+    return {
+      lineId: it.lineCode ?? `${raw.orderCode}-L${idx + 1}`,
+      productId: prodId,
+      sku: it.skuCode,
+      barcode: "",
+      variantKey: it.variantKey ?? it.skuCode,
+      department: localProd?.department ?? "food",
+      name: it.productTitle ?? localProd?.name ?? it.skuCode,
+      image: it.image ?? localProd?.images?.[0]?.src ?? "",
+      bin: "",
+      serialNo: it.serialNumber ?? undefined,
+      handling: localProd?.handling ?? [],
+      returnPolicyId: localProd?.returnPolicyId ?? "rp-packed-food",
+      returnPolicyVersion: 1,
+      qtyOrdered: it.qty,
+      unitPrice: unitRs,
+      lineTotal: paiseToRupees(it.lineTotalPaise ?? (it.unitPricePaise ?? 0) * it.qty),
+      soldByWeight: Boolean(it.isWeighted),
+      estimatedWeightGrams: it.orderedWeightGrams ?? undefined,
+      actualWeightGrams: it.actualWeightGrams ?? undefined,
+      pickedQty: it.pickedQty ?? it.qty,
+      shortQty: Math.max(0, it.qty - (it.pickedQty ?? it.qty)),
+      scannedAtPick: false,
+      scannedAtPackQty: 0,
+      itemStatus: "normal",
+    };
+  });
+
+  const payable = paiseToRupees(raw.payablePaise ?? 0);
+  const finalPayable = paiseToRupees(raw.finalPayablePaise ?? raw.payablePaise ?? 0);
+  const method: HmPaymentMethod =
+    raw.paymentMethod === "cod" ||
+    raw.paymentMethod === "card" ||
+    raw.paymentMethod === "netbanking" ||
+    raw.paymentMethod === "wallet"
+      ? raw.paymentMethod
+      : "upi";
+  const paymentStatus: HmPaymentStatus =
+    raw.paymentStatus === "captured" || raw.paymentStatus === "successful"
+      ? "successful"
+      : raw.paymentStatus === "refunded"
+        ? "refunded"
+        : raw.paymentStatus === "failed"
+          ? "failed"
+          : "pending";
+
+  const history: HmStatusHistoryEntry[] = (raw.history ?? []).map((h) => ({
+    from: h.from ? mapOrderStatusToHm(h.from) : "none",
+    to: mapOrderStatusToHm(h.status),
+    at: h.at,
+    by: h.actorName ?? h.actorId ?? "system",
+    role: h.actorRole ?? "system",
+    note: h.note,
+  }));
+
+  return {
+    id: raw.orderCode,
+    source: "real",
+    customerId,
+    customerName: addr.name,
+    customerPhone: addr.phone,
+    address: addr,
+    cityId: "cbe",
+    warehouseId: raw.warehouseCode ?? "WH-CBE-01",
+    slot: {
+      date: raw.slotDate ?? raw.createdAt.slice(0, 10),
+      slotId: raw.slotCode ?? "SLOT-01",
+      slotLabel: raw.slotLabel ?? raw.slotCode ?? "Delivery Slot",
+    },
+    items: lines,
+    paymentMethod: method,
+    paymentStatus,
+    paymentId: "",
+    status: mapOrderStatusToHm(raw.status),
+    amounts: {
+      itemsTotal: paiseToRupees(raw.itemsTotalPaise ?? 0),
+      delivery: paiseToRupees(raw.deliveryFeePaise ?? 0),
+      coldChain: paiseToRupees(raw.coldChainFeePaise ?? 0),
+      heavy: paiseToRupees(raw.heavyFeePaise ?? 0),
+      cod: paiseToRupees(raw.codFeePaise ?? 0),
+      discount: paiseToRupees(raw.discountPaise ?? 0),
+      gstIncluded: paiseToRupees(raw.gstTotalPaise ?? 0),
+      payable,
+      finalPayable,
+    },
+    createdAt: raw.createdAt,
+    updatedAt: raw.createdAt,
+    statusHistory: history,
+    deliveryCode: raw.deliveryCode ?? undefined,
+    deliveryCodeAttempts: 0,
+    deliveryCodeLocked: false,
+    notes: [],
+  };
+}
+
+export function mapBackendNotification(raw: {
+  notificationCode: string;
+  type?: string;
+  message: string;
+  link?: string | null;
+  read: boolean;
+  at: string;
+}): HmNotification {
+  const mappedType: HmNotification["type"] =
+    raw.type === "warning"
+      ? "warning"
+      : raw.type === "critical" || raw.type === "error"
+        ? "critical"
+        : raw.type === "action"
+          ? "action"
+          : "info";
+
+  return {
+    id: raw.notificationCode,
+    source: "real",
+    targetRole: "all",
+    type: mappedType,
+    message: raw.message,
+    link: raw.link ?? "",
+    read: raw.read,
+    at: raw.at,
+  };
+}
+
+export function mapBackendReturn(raw: {
+  returnCode: string;
+  orderCode: string;
+  status: string;
+  reason: string;
+  refundAmountPaise?: number;
+  createdAt: string;
+  items?: Array<{ lineCode: string; skuCode: string; qty: number }>;
+}): HmReturn {
+  return {
+    id: raw.returnCode,
+    source: "real",
+    orderId: raw.orderCode,
+    lineIds: (raw.items ?? []).map((it) => it.lineCode),
+    customerId: "",
+    status: BACKEND_TO_RETURN_STATUS[raw.status] ?? "requested",
+    reason: raw.reason,
+    amount: paiseToRupees(raw.refundAmountPaise ?? 0),
+    createdAt: raw.createdAt,
+    updatedAt: undefined,
+  } as HmReturn;
+}
+
+const SUPPORT_CATEGORY_MAP: Record<string, HmSupportCase["category"]> = {
+  damaged_item: "Quality",
+  missing_item: "Complaint",
+  wrong_item: "Complaint",
+  quality_complaint: "Quality",
+  late_delivery: "Delivery",
+  payment_issue: "Payment",
+  other: "Other",
+};
+
+export function mapBackendSupportCase(raw: {
+  caseCode: string;
+  orderCode?: string | null;
+  category: string;
+  status: string;
+  createdAt: string;
+  messages?: Array<{
+    messageCode?: string;
+    senderType?: string;
+    senderName?: string;
+    body: string;
+    internal?: boolean;
+    at: string;
+  }>;
+}): HmSupportCase {
+  return {
+    id: raw.caseCode,
+    source: "real",
+    orderId: raw.orderCode ?? "",
+    customerId: "",
+    customerName: "You",
+    customerPhone: "",
+    category: SUPPORT_CATEGORY_MAP[raw.category] ?? "Other",
+    priority: "Medium",
+    status: BACKEND_TO_SUPPORT_STATUS[raw.status] ?? "open",
+    createdAt: raw.createdAt,
+    slaDueAt: raw.createdAt,
+    messages: (raw.messages ?? []).map((m, idx) => ({
+      id: m.messageCode ?? `${raw.caseCode}-M${idx + 1}`,
+      senderId: m.senderType ?? "customer",
+      senderName: m.senderName ?? (m.senderType === "customer" ? "You" : "Support"),
+      senderRole: m.senderType === "customer" ? "customer" : "support_agent",
+      visibility: m.internal ? "internal" : "customer",
+      body: m.body,
+      at: m.at,
+    })),
+  };
+}

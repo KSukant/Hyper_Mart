@@ -907,3 +907,28 @@ async def test_new_otp_customer_and_staff_notifications_e2e_and_sse(client: Asyn
     finally:
         await pubsub.unsubscribe(EVENTS_CHANNEL)
         await pubsub.aclose()  # type: ignore[no-untyped-call]
+
+
+async def test_sse_connection_counter_self_heals_after_ttl(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import asyncio
+    from app.api.v1 import events as events_api
+    from app.db.session import get_redis
+
+    redis = get_redis()
+    for k in await redis.keys("hm:sse:*"):
+        await redis.delete(k)
+
+    c1_h = await _cust_login(client, "cu-001")
+    with monkeypatch.context() as m:
+        m.setattr(events_api, "_STREAM_TTL_SECONDS", 1)
+        # Simulate an abrupt server crash leaving the IP stream counter at the max limit with TTL=1s
+        await redis.set("hm:sse:ip:127.0.0.1", events_api._MAX_STREAMS_PER_IP, ex=1)
+        blocked = await client.get("/api/v1/events/customer?once=true", headers=c1_h)
+        assert blocked.status_code == 429
+
+        # After the short TTL expires, a new connection is allowed without manual cleanup
+        await asyncio.sleep(1.2)
+        allowed = await client.get("/api/v1/events/customer?once=true", headers=c1_h)
+        assert allowed.status_code == 200

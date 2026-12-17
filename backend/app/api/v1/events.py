@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import asyncio
 import json
-from collections.abc import AsyncIterator
+import time
+from collections.abc import AsyncIterator, Callable
 from typing import Any
 
 from fastapi import APIRouter, Depends, Header, Query, Request
@@ -27,6 +28,7 @@ router = APIRouter(prefix="/events", tags=["realtime"])
 _MAX_STREAMS_PER_SESSION = 3
 _MAX_STREAMS_PER_IP = 10
 _HEARTBEAT_SECONDS = 25
+_STREAM_TTL_SECONDS = 45
 
 
 async def _acquire_stream_slot(request: Request, redis: Redis, session_id: str) -> tuple[str, str]:
@@ -40,8 +42,7 @@ async def _acquire_stream_slot(request: Request, redis: Redis, session_id: str) 
     ip = get_client_ip(request, settings)
     ip_key = f"hm:sse:ip:{ip}"
     ip_cnt = int(await redis.incr(ip_key))
-    if ip_cnt == 1:
-        await redis.expire(ip_key, 3600)
+    await redis.expire(ip_key, _STREAM_TTL_SECONDS)
     if ip_cnt > _MAX_STREAMS_PER_IP:
         await redis.decr(ip_key)
         raise AppError(
@@ -52,8 +53,7 @@ async def _acquire_stream_slot(request: Request, redis: Redis, session_id: str) 
 
     key = f"hm:sse:conn:{session_id}"
     cnt = int(await redis.incr(key))
-    if cnt == 1:
-        await redis.expire(key, 3600)
+    await redis.expire(key, _STREAM_TTL_SECONDS)
     if cnt > _MAX_STREAMS_PER_SESSION:
         await redis.decr(key)
         await redis.decr(ip_key)
@@ -63,6 +63,14 @@ async def _acquire_stream_slot(request: Request, redis: Redis, session_id: str) 
             http_status=429,
         )
     return key, ip_key
+
+
+async def _refresh_stream_slot(redis: Redis, keys: tuple[str, str]) -> None:
+    for key in keys:
+        try:
+            await redis.expire(key, _STREAM_TTL_SECONDS)
+        except Exception:
+            pass
 
 
 async def _release_stream_slot(redis: Redis, keys: tuple[str, str]) -> None:
@@ -83,21 +91,20 @@ def _sse_headers() -> dict[str, str]:
     }
 
 
-@router.get("/customer")
-async def customer_events_stream(
+def _stream_events(
+    *,
     request: Request,
-    once: bool = Query(default=False),
-    last_event_id: str | None = Header(default=None, alias="Last-Event-ID"),
-    actor: CustomerActor = require_customer(),
-    redis: Redis = Depends(get_redis),
+    redis: Redis,
+    slot_key: tuple[str, str],
+    once: bool,
+    last_event_id: str | None,
+    is_visible: Callable[[dict[str, Any]], bool],
 ) -> StreamingResponse:
-    slot_key = await _acquire_stream_slot(request, redis, str(actor.session.id))
-    customer_code = actor.customer.customer_code
-
     async def event_gen() -> AsyncIterator[str]:
         pubsub = redis.pubsub()
         await pubsub.subscribe(EVENTS_CHANNEL)
         seq = int(last_event_id) if (last_event_id and last_event_id.isdigit()) else 0
+        last_hb = time.monotonic()
         try:
             yield 'event: heartbeat\ndata: {"status":"connected"}\n\n'
             if once:
@@ -111,22 +118,43 @@ async def customer_events_stream(
                         payload: dict[str, Any] = json.loads(msg["data"])
                     except ValueError:
                         payload = {}
-                    if payload and event_visible_to_customer(payload, customer_code):
+                    if payload and is_visible(payload):
                         seq += 1
                         ev_name = payload.get("event", "update")
                         yield f"id: {seq}\nevent: {ev_name}\ndata: {json.dumps(payload)}\n\n"
                     continue
                 await asyncio.sleep(0.1)
-                # Periodic heartbeat
-                if seq == 0 or int(asyncio.get_running_loop().time()) % _HEARTBEAT_SECONDS == 0:
+                now_mono = time.monotonic()
+                if now_mono - last_hb >= _HEARTBEAT_SECONDS:
+                    last_hb = now_mono
+                    await _refresh_stream_slot(redis, slot_key)
                     yield "event: heartbeat\ndata: {}\n\n"
-                    await asyncio.sleep(1.0)
         finally:
             await pubsub.unsubscribe(EVENTS_CHANNEL)
             await pubsub.aclose()  # type: ignore[no-untyped-call]
             await _release_stream_slot(redis, slot_key)
 
     return StreamingResponse(event_gen(), media_type="text/event-stream", headers=_sse_headers())
+
+
+@router.get("/customer")
+async def customer_events_stream(
+    request: Request,
+    once: bool = Query(default=False),
+    last_event_id: str | None = Header(default=None, alias="Last-Event-ID"),
+    actor: CustomerActor = require_customer(),
+    redis: Redis = Depends(get_redis),
+) -> StreamingResponse:
+    slot_key = await _acquire_stream_slot(request, redis, str(actor.session.id))
+    customer_code = actor.customer.customer_code
+    return _stream_events(
+        request=request,
+        redis=redis,
+        slot_key=slot_key,
+        once=once,
+        last_event_id=last_event_id,
+        is_visible=lambda payload: event_visible_to_customer(payload, customer_code),
+    )
 
 
 @router.get("/staff")
@@ -138,42 +166,17 @@ async def staff_events_stream(
     redis: Redis = Depends(get_redis),
 ) -> StreamingResponse:
     slot_key = await _acquire_stream_slot(request, redis, str(actor.session.id))
-
-    async def event_gen() -> AsyncIterator[str]:
-        pubsub = redis.pubsub()
-        await pubsub.subscribe(EVENTS_CHANNEL)
-        seq = int(last_event_id) if (last_event_id and last_event_id.isdigit()) else 0
-        try:
-            yield 'event: heartbeat\ndata: {"status":"connected"}\n\n'
-            if once:
-                return
-            while True:
-                if await request.is_disconnected():
-                    break
-                msg = await pubsub.get_message(ignore_subscribe_messages=True, timeout=1.0)
-                if msg and msg.get("data"):
-                    try:
-                        payload: dict[str, Any] = json.loads(msg["data"])
-                    except ValueError:
-                        payload = {}
-                    if payload and event_visible_to_staff(
-                        payload,
-                        employee_id=actor.employee_id,
-                        role_code=actor.role_code,
-                        warehouse_code=actor.warehouse_code,
-                        permissions=actor.permissions,
-                    ):
-                        seq += 1
-                        ev_name = payload.get("event", "update")
-                        yield f"id: {seq}\nevent: {ev_name}\ndata: {json.dumps(payload)}\n\n"
-                    continue
-                await asyncio.sleep(0.1)
-                if int(asyncio.get_running_loop().time()) % _HEARTBEAT_SECONDS == 0:
-                    yield "event: heartbeat\ndata: {}\n\n"
-                    await asyncio.sleep(1.0)
-        finally:
-            await pubsub.unsubscribe(EVENTS_CHANNEL)
-            await pubsub.aclose()  # type: ignore[no-untyped-call]
-            await _release_stream_slot(redis, slot_key)
-
-    return StreamingResponse(event_gen(), media_type="text/event-stream", headers=_sse_headers())
+    return _stream_events(
+        request=request,
+        redis=redis,
+        slot_key=slot_key,
+        once=once,
+        last_event_id=last_event_id,
+        is_visible=lambda payload: event_visible_to_staff(
+            payload,
+            employee_id=actor.employee_id,
+            role_code=actor.role_code,
+            warehouse_code=actor.warehouse_code,
+            permissions=actor.permissions,
+        ),
+    )

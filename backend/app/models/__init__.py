@@ -27,7 +27,15 @@ from app.models.fulfilment import (
     QcInspection,
     QcResult,
 )
-from app.models.governance import AuditLog, IdSequence, Notification, Setting
+from app.models.governance import (
+    AuditLog,
+    IdSequence,
+    JobRun,
+    Notification,
+    NotificationOutbox,
+    NotificationPreference,
+    Setting,
+)
 from app.models.idempotency import IdempotencyKey
 from app.models.identity import (
     Customer,
@@ -89,8 +97,11 @@ __all__ = [
     "IdempotencyKey",
     "HandoverLedger",
     "IdSequence",
+    "JobRun",
     "LoginAttempt",
     "Notification",
+    "NotificationOutbox",
+    "NotificationPreference",
     "Offer",
     "Order",
     "OrderItem",

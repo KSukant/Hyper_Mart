@@ -25,7 +25,7 @@ from app.auth.permissions import (
 from app.core.config import Settings
 from app.core.errors import AppError
 from app.core.ids import next_business_code
-from app.models.governance import AuditLog, Notification
+from app.models.governance import AuditLog
 from app.models.identity import (
     Permission,
     Role,
@@ -190,16 +190,21 @@ async def update_role_grants(
     affected_staff = (
         await db.scalars(select(Staff).where(Staff.role_code == role_code, Staff.active.is_(True)))
     ).all()
+    from uuid import uuid4
+
+    from app.services.notification_service import enqueue_event
+
     for st in affected_staff:
-        ntf_code = await next_business_code(db, "NTF")
-        db.add(
-            Notification(
-                notification_code=ntf_code,
-                target_role=role_code,
-                target_user=st.employee_id,
-                notif_type="security",
-                message="Your permissions were changed",
-            )
+        await enqueue_event(
+            db,
+            event_type="rbac.alert",
+            recipient_type="staff",
+            recipient_id=st.employee_id,
+            target_role=role_code,
+            data={"message": "Your permissions were changed"},
+            channels=("in_app",),
+            dedupe_key=f"rbac-role:{role_code}:{st.employee_id}:{uuid4().hex}",
+            notif_type="security",
         )
 
     await db.commit()
@@ -318,15 +323,20 @@ async def upsert_staff_override(
             reason=cleaned_reason,
         )
     )
-    ntf_code = await next_business_code(db, "NTF")
-    db.add(
-        Notification(
-            notification_code=ntf_code,
-            target_role=staff.role_code,
-            target_user=staff.employee_id,
-            notif_type="security",
-            message="Your permissions were changed",
-        )
+    from uuid import uuid4
+
+    from app.services.notification_service import enqueue_event
+
+    await enqueue_event(
+        db,
+        event_type="rbac.alert",
+        recipient_type="staff",
+        recipient_id=staff.employee_id,
+        target_role=staff.role_code,
+        data={"message": "Your permissions were changed"},
+        channels=("in_app",),
+        dedupe_key=f"rbac-ovr:{staff.employee_id}:{permission_code}:{uuid4().hex}",
+        notif_type="security",
     )
 
     await db.commit()
@@ -385,15 +395,20 @@ async def delete_staff_override(
             reason=reason.strip() or "Removed by admin",
         )
     )
-    ntf_code = await next_business_code(db, "NTF")
-    db.add(
-        Notification(
-            notification_code=ntf_code,
-            target_role=staff.role_code,
-            target_user=staff.employee_id,
-            notif_type="security",
-            message="Your permissions were changed",
-        )
+    from uuid import uuid4
+
+    from app.services.notification_service import enqueue_event
+
+    await enqueue_event(
+        db,
+        event_type="rbac.alert",
+        recipient_type="staff",
+        recipient_id=staff.employee_id,
+        target_role=staff.role_code,
+        data={"message": "Your permissions were changed"},
+        channels=("in_app",),
+        dedupe_key=f"rbac-ovr:{staff.employee_id}:{permission_code}:{uuid4().hex}",
+        notif_type="security",
     )
 
     await db.commit()

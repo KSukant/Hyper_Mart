@@ -12,7 +12,7 @@ from app.core.ids import next_business_code
 from app.core.masking import mask_name
 from app.core.security import mask_phone
 from app.models.fulfilment import PickingLine, PickingTask
-from app.models.governance import AuditLog, Notification
+from app.models.governance import AuditLog
 from app.models.inventory import StockLevel, StockMovement
 from app.models.locations import Pincode, Warehouse
 from app.models.orders import Order, OrderItem, OrderStatusHistory
@@ -368,17 +368,25 @@ async def release_order_to_warehouse(
         )
     )
 
-    notif_code = await next_business_code(db, "NTF", pad=5)
-    db.add(
-        Notification(
-            notification_code=notif_code,
-            source=order.source,
-            target_role="warehouse_manager",
-            notif_type="info",
-            message=f"Order {order.order_code} released to {order.warehouse_code} ({task_code})",
-            link=f"/warehouse/assignments?order={order.order_code}",
-            at=now,
-        )
+    from app.services.notification_service import enqueue_event
+
+    await enqueue_event(
+        db,
+        event_type="order.released",
+        recipient_type="role",
+        target_role="warehouse_manager",
+        warehouse_code=order.warehouse_code,
+        entity_code=order.order_code,
+        link=f"/warehouse/assignments?order={order.order_code}",
+        data={
+            "orderCode": order.order_code,
+            "warehouseCode": order.warehouse_code,
+            "message": f"Order {order.order_code} released to {order.warehouse_code} ({task_code})",
+        },
+        channels=("in_app",),
+        dedupe_key=f"order-released-wh:{order.order_code}:{task_code}",
+        source=order.source,
+        at=now,
     )
 
     return {

@@ -12,11 +12,23 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.ids import next_business_code
-from app.db.session import get_session_factory
+from app.db.session import get_redis, get_session_factory
+from app.jobs.scheduled_jobs import (
+    JOB_CATALOG,
+    acquire_job_lock,
+    cleanup_expired_records_in_session,
+    monitor_sla_breaches_in_session,
+    record_job_run,
+    release_job_lock,
+    scan_low_stock_alerts_in_session,
+    send_daily_manager_summary_in_session,
+    send_near_expiry_digest_in_session,
+)
 from app.models.governance import AuditLog
 from app.models.orders import Order, OrderStatusHistory
 from app.models.payments import Payment, WebhookEvent
 from app.services.inventory_service import release_reservation
+from app.services.notification_service import dispatch_outbox_in_session
 from app.services.payment_service import apply_webhook_event
 from app.services.refund_service import retry_failed_refunds_in_session
 from app.services.serviceability import release_slot_capacity
@@ -161,28 +173,149 @@ async def retry_failed_webhooks_in_session(
     return retried
 
 
+async def _run_locked_job(
+    job_name: str,
+    fn: Any,
+    *,
+    at: datetime | None = None,
+) -> Any:
+    redis = get_redis()
+    token = await acquire_job_lock(redis, job_name)
+    if token is None:
+        logger.info("Skipping %s because another worker holds the lock", job_name)
+        return None
+    started = datetime.now(UTC)
+    factory = get_session_factory()
+    try:
+        async with factory() as db:
+            async with db.begin():
+                result = await fn(db, redis=redis, at=at)
+            finished = datetime.now(UTC)
+            res_payload = result if isinstance(result, dict) else {"value": result}
+            await record_job_run(
+                db,
+                job_name=job_name,
+                status="ok",
+                started_at=started,
+                finished_at=finished,
+                result=res_payload,
+            )
+            return result
+    except Exception as exc:
+        async with factory() as err_db:
+            await record_job_run(
+                err_db,
+                job_name=job_name,
+                status="error",
+                started_at=started,
+                finished_at=datetime.now(UTC),
+                error=f"{type(exc).__name__}: {str(exc)[:300]}",
+            )
+        raise
+    finally:
+        await release_job_lock(redis, job_name, token)
+
+
 async def expire_unpaid_reservations(_ctx: dict[str, Any], *, at: datetime | None = None) -> int:
     """ARQ cron task: expire unpaid online reservations every minute."""
-    factory = get_session_factory()
-    async with factory() as db, db.begin():
-        count = await expire_unpaid_reservations_in_session(db, at=at)
-    if count:
-        logger.info("Expired unpaid reservations count=%d", count)
-    return count
+
+    async def _job(db: AsyncSession, **_kw: Any) -> int:
+        return await expire_unpaid_reservations_in_session(db, at=at)
+
+    res = await _run_locked_job("expire_unpaid_reservations", _job, at=at)
+    return int(res or 0)
 
 
 async def retry_failed_webhooks(_ctx: dict[str, Any], *, at: datetime | None = None) -> int:
     """ARQ cron task: retry failed webhook events every 2 minutes."""
-    factory = get_session_factory()
-    async with factory() as db, db.begin():
+
+    async def _job(db: AsyncSession, **_kw: Any) -> int:
         return await retry_failed_webhooks_in_session(db, at=at)
+
+    res = await _run_locked_job("retry_failed_webhooks", _job, at=at)
+    return int(res or 0)
 
 
 async def retry_failed_refunds(_ctx: dict[str, Any], *, at: datetime | None = None) -> int:
     """ARQ cron task: retry failed automatic refunds with exponential backoff."""
-    factory = get_session_factory()
-    async with factory() as db, db.begin():
+
+    async def _job(db: AsyncSession, **_kw: Any) -> int:
         return await retry_failed_refunds_in_session(db, at=at)
+
+    res = await _run_locked_job("retry_failed_refunds", _job, at=at)
+    return int(res or 0)
+
+
+async def dispatch_notification_outbox(
+    _ctx: dict[str, Any], *, at: datetime | None = None
+) -> dict[str, int]:
+    """ARQ cron task: send queued notifications every 10 seconds."""
+
+    async def _job(db: AsyncSession, *, redis: Any = None, **_kw: Any) -> dict[str, int]:
+        return await dispatch_outbox_in_session(db, redis=redis, at=at)
+
+    res = await _run_locked_job("dispatch_notification_outbox", _job, at=at)
+    return res or {"sent": 0, "deferred": 0, "failed": 0, "dead": 0}
+
+
+async def monitor_sla_breaches(
+    _ctx: dict[str, Any], *, at: datetime | None = None
+) -> dict[str, int]:
+    """ARQ cron task: monitor SLA breaches every 5 minutes."""
+
+    async def _job(db: AsyncSession, **_kw: Any) -> dict[str, int]:
+        return await monitor_sla_breaches_in_session(db, at=at)
+
+    res = await _run_locked_job("monitor_sla_breaches", _job, at=at)
+    return res or {"orders": 0, "tasks": 0, "cases": 0}
+
+
+async def scan_low_stock_alerts(_ctx: dict[str, Any], *, at: datetime | None = None) -> int:
+    """ARQ cron task: scan low-stock SKUs every 15 minutes (daily dedupe)."""
+
+    async def _job(db: AsyncSession, **_kw: Any) -> int:
+        return await scan_low_stock_alerts_in_session(db, at=at)
+
+    res = await _run_locked_job("scan_low_stock_alerts", _job, at=at)
+    return int(res or 0)
+
+
+async def send_near_expiry_digest(_ctx: dict[str, Any], *, at: datetime | None = None) -> int:
+    """ARQ cron task: send near-expiry digest at 08:30 IST (03:00 UTC)."""
+
+    async def _job(db: AsyncSession, **_kw: Any) -> int:
+        return await send_near_expiry_digest_in_session(db, at=at)
+
+    res = await _run_locked_job("send_near_expiry_digest", _job, at=at)
+    return int(res or 0)
+
+
+async def send_daily_manager_summary(_ctx: dict[str, Any], *, at: datetime | None = None) -> int:
+    """ARQ cron task: send daily manager summary at 08:00 IST (02:30 UTC)."""
+
+    async def _job(db: AsyncSession, **_kw: Any) -> int:
+        return await send_daily_manager_summary_in_session(db, at=at)
+
+    res = await _run_locked_job("send_daily_manager_summary", _job, at=at)
+    return int(res or 0)
+
+
+async def cleanup_expired_records(
+    _ctx: dict[str, Any], *, at: datetime | None = None
+) -> dict[str, int]:
+    """ARQ cron task: daily cleanup at 02:30 IST (21:00 UTC)."""
+
+    async def _job(db: AsyncSession, **_kw: Any) -> dict[str, int]:
+        return await cleanup_expired_records_in_session(db, at=at)
+
+    res = await _run_locked_job("cleanup_expired_records", _job, at=at)
+    return res or {
+        "sessions": 0,
+        "otps": 0,
+        "idempotencyKeys": 0,
+        "readNotifications": 0,
+        "webhooks": 0,
+    }
 
 
 class WorkerSettings:
@@ -191,7 +324,16 @@ class WorkerSettings:
     redis_settings = RedisSettings.from_dsn(get_settings().REDIS_URL)
     cron_jobs = [
         cron(heartbeat, minute=set(range(60)), second=0),  # type: ignore[arg-type]
+        cron(dispatch_notification_outbox, minute=set(range(60)), second={5, 15, 25, 35, 45, 55}),  # type: ignore[arg-type]
         cron(expire_unpaid_reservations, minute=set(range(60)), second=15),  # type: ignore[arg-type]
         cron(retry_failed_webhooks, minute=set(range(0, 60, 2)), second=30),  # type: ignore[arg-type]
         cron(retry_failed_refunds, minute=set(range(0, 60, 2)), second=45),  # type: ignore[arg-type]
+        cron(monitor_sla_breaches, minute=set(range(0, 60, 5)), second=20),  # type: ignore[arg-type]
+        cron(scan_low_stock_alerts, minute={0, 15, 30, 45}, second=40),  # type: ignore[arg-type]
+        cron(send_daily_manager_summary, hour=2, minute=30, second=0),  # type: ignore[arg-type]
+        cron(send_near_expiry_digest, hour=3, minute=0, second=0),  # type: ignore[arg-type]
+        cron(cleanup_expired_records, hour=21, minute=0, second=0),  # type: ignore[arg-type]
     ]
+
+
+__all__ = ["JOB_CATALOG", "WorkerSettings"]

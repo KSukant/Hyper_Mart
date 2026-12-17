@@ -23,13 +23,14 @@ from app.models.delivery import (
     ProofOfDelivery,
 )
 from app.models.fulfilment import Package, PackageItem
-from app.models.governance import AuditLog, Notification
+from app.models.governance import AuditLog
 from app.models.identity import Staff
 from app.models.inventory import StockLevel, StockMovement
 from app.models.orders import DeliveryCode, Order, OrderItem, OrderStatusHistory
 from app.models.payments import Payment
 from app.models.refunds import Refund
 from app.services.inventory_service import complete_sale
+from app.services.notification_service import enqueue_event
 from app.services.refund_service import create_refund
 
 
@@ -92,18 +93,28 @@ async def _add_notification(
     notif_type: str = "info",
     message: str,
     link: str | None = None,
+    event_type: str = "delivery.update",
 ) -> None:
-    notif_code = await next_business_code(db, "NTF")
-    db.add(
-        Notification(
-            notification_code=notif_code,
-            source=source,
-            target_role=target_role,
-            target_user=target_user,
-            notif_type=notif_type,
-            message=message,
-            link=link,
-        )
+    from uuid import uuid4
+
+    if target_role:
+        rec_type = "role"
+    elif target_user and target_user.startswith("cu-"):
+        rec_type = "customer"
+    else:
+        rec_type = "staff"
+    await enqueue_event(
+        db,
+        event_type=event_type,
+        recipient_type=rec_type,
+        recipient_id=target_user,
+        target_role=target_role,
+        link=link,
+        data={"message": message},
+        channels=("in_app",),
+        dedupe_key=f"{event_type}:{uuid4().hex}",
+        source=source,
+        notif_type=notif_type,
     )
 
 

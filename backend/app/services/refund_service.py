@@ -14,7 +14,7 @@ from app.core.errors import AppError
 from app.core.ids import next_business_code
 from app.core.security import decrypt_secret, encrypt_secret
 from app.integrations.razorpay import RazorpayGateway
-from app.models.governance import AuditLog, Notification, Setting
+from app.models.governance import AuditLog, Setting
 from app.models.orders import Order
 from app.models.payments import Payment
 from app.models.refunds import Refund
@@ -219,20 +219,28 @@ async def retry_failed_refunds_in_session(
             if refund.retry_count >= AUTO_REFUND_MAX_RETRIES:
                 refund.needs_support_review = True
                 refund.next_retry_at = None
-                notif_code = await next_business_code(db, "NTF", pad=5)
-                db.add(
-                    Notification(
-                        notification_code=notif_code,
-                        source=order.source,
-                        target_role="finance_manager",
-                        notif_type="error",
-                        message=(
+                from app.services.notification_service import enqueue_event
+
+                await enqueue_event(
+                    db,
+                    event_type="refund.failed_escalation",
+                    recipient_type="role",
+                    target_role="finance_manager",
+                    entity_code=refund.refund_code,
+                    link=f"/finance/refunds/{refund.refund_code}",
+                    data={
+                        "refundCode": refund.refund_code,
+                        "orderCode": order.order_code,
+                        "message": (
                             f"Automatic refund {refund.refund_code} for {order.order_code} "
                             f"failed after {AUTO_REFUND_MAX_RETRIES} retries"
                         ),
-                        link=f"/finance/refunds/{refund.refund_code}",
-                        at=now,
-                    )
+                    },
+                    channels=("in_app",),
+                    dedupe_key=f"refund-retry-max:{refund.refund_code}",
+                    source=order.source,
+                    notif_type="error",
+                    at=now,
                 )
             else:
                 backoff_mins = 2**refund.retry_count
@@ -436,15 +444,27 @@ async def decide_refund(
             reason=reason,
         )
     )
-    db.add(
-        Notification(
-            notification_code=await next_business_code(db, "NTF"),
-            source=ref.source,
-            target_user=str(order.customer_id),
-            notif_type="info",
-            message=f"Your refund {ref.refund_code} was {target}.",
-            link=f"/orders/{order.order_code}",
-        )
+    from app.models.identity import Customer
+    from app.services.notification_service import enqueue_event
+
+    cust = await db.scalar(select(Customer).where(Customer.id == order.customer_id))
+    rec_code = cust.customer_code if cust else str(order.customer_id)
+    await enqueue_event(
+        db,
+        event_type="refund.approved" if target == "approved" else "refund.rejected",
+        recipient_type="customer",
+        recipient_id=rec_code,
+        entity_code=ref.refund_code,
+        link=f"/orders/{order.order_code}",
+        data={
+            "refundCode": ref.refund_code,
+            "orderCode": order.order_code,
+            "amountRupees": round(ref.amount_paise / 100),
+            "message": f"Your refund {ref.refund_code} was {target}.",
+        },
+        channels=("in_app",),
+        dedupe_key=f"refund-decide:{ref.refund_code}:{target}",
+        source=ref.source,
     )
     await db.commit()
     return _refund_summary(ref, order.order_code)
@@ -569,15 +589,28 @@ async def release_refund_payout(
             reason=note,
         )
     )
-    db.add(
-        Notification(
-            notification_code=await next_business_code(db, "NTF"),
-            source=ref.source,
-            target_user=str(order.customer_id),
-            notif_type="info",
-            message=f"Your refund {ref.refund_code} ({ref.amount_paise} paise) has been released.",
-            link=f"/orders/{order.order_code}",
-        )
+    from app.models.identity import Customer
+    from app.services.notification_service import enqueue_event
+
+    cust = await db.scalar(select(Customer).where(Customer.id == order.customer_id))
+    rec_code = cust.customer_code if cust else str(order.customer_id)
+    first_name = ((cust.full_name or "").strip().split(" ")[0] or "there") if cust else "there"
+    await enqueue_event(
+        db,
+        event_type="refund.processed",
+        recipient_type="customer",
+        recipient_id=rec_code,
+        entity_code=ref.refund_code,
+        link=f"/orders/{order.order_code}",
+        data={
+            "refundCode": ref.refund_code,
+            "orderCode": order.order_code,
+            "amountRupees": round(ref.amount_paise / 100),
+            "firstName": first_name,
+        },
+        channels=("in_app", "email"),
+        dedupe_key=f"refund-processed:{ref.refund_code}",
+        source=ref.source,
     )
     await db.commit()
     return _refund_summary(ref, order.order_code)

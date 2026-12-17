@@ -82,10 +82,13 @@ class Settings(BaseSettings):
     MSG91_AUTH_KEY: str | None = None
     MSG91_TEMPLATE_ID: str | None = None
     MSG91_SENDER_ID: str = "HYPMRT"
+    MSG91_TEMPLATE_MAP_JSON: str = "{}"
     RAZORPAY_KEY_ID: SecretStr | None = None
     RAZORPAY_KEY_SECRET: SecretStr | None = None
     RAZORPAY_WEBHOOK_SECRET: SecretStr | None = None
-    RESEND_API_KEY: str | None = None
+    EMAIL_DELIVERY_MODE: Literal["dev_outbox", "resend"] = "dev_outbox"
+    RESEND_API_KEY: SecretStr | None = None
+    RESEND_FROM_EMAIL: str = "HyperMart <no-reply@hypermart.local>"
     R2_ENDPOINT: str | None = None
     R2_BUCKET: str | None = None
     R2_ACCESS_KEY_ID: str | None = None
@@ -151,6 +154,12 @@ class Settings(BaseSettings):
 
         if self.APP_ENV == "production" and self.PAYMENT_MODE == "mock":
             raise ValueError("PAYMENT_MODE cannot be mock in production")
+        if self.APP_ENV == "production" and self.EMAIL_DELIVERY_MODE == "dev_outbox":
+            raise ValueError("EMAIL_DELIVERY_MODE cannot be dev_outbox in production")
+        if self.EMAIL_DELIVERY_MODE == "resend" and (
+            not self.RESEND_API_KEY or not self.RESEND_API_KEY.get_secret_value().strip()
+        ):
+            raise ValueError("RESEND_API_KEY is required when EMAIL_DELIVERY_MODE=resend")
 
         if self.PAYMENT_MODE == "razorpay":
             missing_rzp = [

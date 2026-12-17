@@ -212,3 +212,11 @@ Replacing browser `BroadcastChannel`, authenticated portals subscribe to **`GET 
   - `POST /api/v1/admin/samples/reset-activity` (`activity.reset`): clears all transactional/activity tables and resets stock to `seed/master-data.json` `startingInventory`.
   - `POST /api/v1/admin/samples/reset-and-load` (`activity.reset` + `samples.manage`): resets activity and loads S1–S5.
   - `GET /api/v1/admin/samples/verify` (`samples.manage`): runs all 37 sample consistency checks (`passedCount`, `totalCount`, `checks`).
+- **Notifications, Preferences, Outbox & Realtime SSE (Phase 7):**
+  - `GET /api/v1/notifications/my`, `GET /api/v1/notifications/my/unread-count`, `POST /api/v1/notifications/my/{notification_code}/read`, `POST /api/v1/notifications/my/read-all` (`customer`).
+  - `GET /api/v1/notifications/my/preferences`, `PATCH /api/v1/notifications/my/preferences` (`customer`, marketing/reminders default `false`, transactional always on).
+  - `GET /api/v1/notifications/staff`, `GET /api/v1/notifications/staff/unread-count`, `POST /api/v1/notifications/staff/{notification_code}/read`, `POST /api/v1/notifications/staff/read-all` (staff, filtered by role + warehouse scope).
+  - `GET /api/v1/admin/notifications/outbox` (`audit.view` / `settings.edit`): outbox status counts, recent issues, and `job_runs` health.
+  - `POST /api/v1/admin/notifications/outbox/{outbox_id}/retry` (`audit.view` / `settings.edit`): re-queues a `dead`/`failed` outbox message.
+  - `GET /api/v1/events/customer` (`customer`), `GET /api/v1/events/staff` (staff, role + warehouse scoped): SSE streams (`text/event-stream`, 25s heartbeat, max 3 streams/session).
+  - `GET /api/v1/dev/sms-inbox`, `GET /api/v1/dev/email-outbox` (development only; `404` in production).

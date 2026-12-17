@@ -122,3 +122,10 @@ Deferred post-launch: subscriptions, trade-in, beauty routines, WhatsApp bot, au
 
 - **IST Report Day Boundaries:** All transactional timestamps are stored in UTC (`timestamptz`), while Finance & KPI reports (`sales`, `gst`, `payments`, `refunds`, `cod`, `dashboard`) group and filter `from`/`to` dates by `Asia/Kolkata` (IST, UTC+05:30) calendar day boundaries.
 - **Sample Orders Replay (`S1`–`S5`):** `POST /api/v1/admin/samples/load` replays `seed/sample-orders.json` through the real checkout, payment, fulfilment, QC, delivery, COD, return, refund, and support services using PostgreSQL master prices and server-side `quote_cart` evaluated at `seed/master-data.json`'s `exportedAt` timestamp (matching the frontend's active offer window for exact `2,625,500` / `500` / `138,700` paise parity). Sample management and activity reset endpoints return `404` when `APP_ENV=production`.
+
+
+### Phase 7 Notifications, SSE & Jobs Assumptions
+
+- **Quiet Hours & Rate Limits (ASSUMPTION – client to confirm):** Non-urgent customer SMS/email notifications defer during `22:00`–`07:00` IST; urgent delivery/OTP/cancellation alerts bypass quiet hours. Default per-recipient per-channel rate limit is `20/hour`.
+- **Optional Customer Email (ASSUMPTION – client to confirm):** Order confirmation, refund processed, and invoice-ready emails send via Resend only if the customer has an email on file and `email_enabled = true`.
+- **Data Retention Defaults (ASSUMPTION – client to confirm):** Cleanup job purges expired sessions/OTPs immediately, idempotency keys > `24h`, read notifications > `90` days, and processed webhook events > `30` days.

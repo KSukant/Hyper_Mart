@@ -96,3 +96,9 @@ By default `PAYMENT_MODE=mock` is active, so local development and tests run wit
 8. **Return to Refund Release (Phase 5E):** Customer `POST /api/v1/returns` -> Support `SUP-102` `POST /api/v1/returns/{retCode}/decide` (`approve`) -> Ops `OPS-301` `assign-pickup` (`DL-501`) -> Partner `DL-501` `pickup` (`collected`) & `handover-warehouse` -> QC `WH-431` `inspect` (`good` -> restocks + creates `REF-...`) -> Finance Exec `FIN-202` `prepare` -> Finance Manager `FIN-201` `decide` (`approve`) & `release`.
 
 9. **Sample Orders & Finance Reports (Phase 5F):** Log in as Super Admin (`ADM-001`) -> `POST /api/v1/admin/samples/reset-and-load` (replays S1–S5 through real services; disabled in production) -> `GET /api/v1/admin/samples/verify` (or `npm.cmd run backend:seed:verify-samples`) -> read `GET /api/v1/reports/{sales,gst,payments,refunds,cod,dashboard}` (add `?format=csv` for CSV downloads) and `GET /api/v1/orders/{orderCode}/invoice`.
+
+## Running the Worker, Dev SMS/Email & SSE Streams (Phase 7)
+1. Start the ARQ background worker in a separate terminal: `npm.cmd run backend:worker`.
+2. In development (`OTP_DELIVERY_MODE=dev_inbox`, `EMAIL_DELIVERY_MODE=dev_outbox`), inspect queued/sent messages via `GET /api/v1/dev/sms-inbox` and `GET /api/v1/dev/email-outbox` (both return `404` in production).
+3. Monitor outbox counts, dead-letter retries, and `job_runs` health as Super Admin at `GET /api/v1/admin/notifications/outbox`.
+4. Watch live events while walking an order: connect with an authenticated session cookie to `GET /api/v1/events/customer` or `GET /api/v1/events/staff` (`curl.exe -N -b cookies.txt http://127.0.0.1:8000/api/v1/events/staff`).

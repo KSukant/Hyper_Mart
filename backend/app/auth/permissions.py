@@ -297,6 +297,32 @@ def require_authenticated_actor() -> Any:
     return Depends(_dependency)
 
 
+def require_staff() -> Any:
+    """FastAPI dependency for any authenticated staff member (resolved with permissions)."""
+
+    async def _dependency(
+        request: Request,
+        db: AsyncSession = Depends(get_session),
+        redis: Redis = Depends(get_redis),
+        settings: Settings = Depends(get_settings),
+    ) -> PermissionActor:
+        staff_actor, perms = await _resolve_staff_with_permissions(request, db, redis, settings)
+        return PermissionActor(
+            staff_id=staff_actor.staff.id,
+            employee_id=staff_actor.staff.employee_id,
+            role_code=staff_actor.staff.role_code,
+            tier=staff_actor.session.tier or 3,
+            warehouse_code=staff_actor.staff.warehouse_code,
+            scope="all",
+            permissions=perms,
+            staff=staff_actor.staff,
+            session=staff_actor.session,
+        )
+
+    _dependency._access_marker = AccessMarker(kind="actor")  # type: ignore[attr-defined]
+    return Depends(_dependency)
+
+
 def require_staff_pending_ok() -> Any:
     """FastAPI dependency for TOTP/password-change endpoints before TOTP is completed."""
 

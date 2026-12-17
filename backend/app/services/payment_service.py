@@ -18,7 +18,7 @@ from app.integrations.razorpay import (
     verify_checkout_signature,
     verify_webhook_signature,
 )
-from app.models.governance import AuditLog, Notification
+from app.models.governance import AuditLog
 from app.models.identity import Customer
 from app.models.orders import Order, OrderStatusHistory
 from app.models.payments import Payment, PaymentAttempt, WebhookEvent
@@ -264,20 +264,28 @@ async def mark_payment_successful(
             at=now,
         )
 
-        notif_code = await next_business_code(db, "NTF", pad=5)
-        db.add(
-            Notification(
-                notification_code=notif_code,
-                source=order.source,
-                target_role="support_agent",
-                notif_type="warning",
-                message=(
+        from app.services.notification_service import enqueue_event
+
+        await enqueue_event(
+            db,
+            event_type="payment.late_flag",
+            recipient_type="role",
+            target_role="support_agent",
+            entity_code=order.order_code,
+            link=f"/support/orders/{order.order_code}",
+            data={
+                "orderCode": order.order_code,
+                "amountRupees": round(payment.amount_paise / 100),
+                "message": (
                     f"Late payment received on cancelled order {order.order_code}; "
                     f"automatic refund {refund.refund_code} ({refund.status})"
                 ),
-                link=f"/support/orders/{order.order_code}",
-                at=now,
-            )
+            },
+            channels=("in_app",),
+            dedupe_key=f"late-payment:{order.order_code}:{payment.id}",
+            source=order.source,
+            notif_type="warning",
+            at=now,
         )
 
         audit_code = await next_business_code(db, "AUD", pad=5)
@@ -372,7 +380,29 @@ async def mark_payment_successful(
         )
     )
 
-    # TODO Phase 7: dispatch SSE order.updated + customer confirmation notification
+    from app.models.identity import Customer
+    from app.services.notification_service import enqueue_event
+
+    cust = await db.scalar(select(Customer).where(Customer.id == order.customer_id))
+    if cust is not None:
+        first_name = (cust.full_name or "").strip().split(" ")[0] or "there"
+        await enqueue_event(
+            db,
+            event_type="order.confirmed",
+            recipient_type="customer",
+            recipient_id=cust.customer_code,
+            entity_code=order.order_code,
+            link=f"/orders/{order.order_code}",
+            data={
+                "orderCode": order.order_code,
+                "amountRupees": round(order.payable_paise / 100),
+                "firstName": first_name,
+            },
+            channels=("in_app", "email"),
+            dedupe_key=f"order-confirmed:{order.order_code}",
+            source=order.source,
+            at=now,
+        )
 
     return {
         "orderCode": order.order_code,

@@ -13,7 +13,7 @@ from app.core.errors import AppError
 from app.core.ids import next_business_code
 from app.models.catalogue import Product, ReturnPolicy, Sku
 from app.models.delivery import DeliveryAssignment
-from app.models.governance import AuditLog, Notification
+from app.models.governance import AuditLog
 from app.models.identity import Staff
 from app.models.inventory import StockLevel, StockMovement
 from app.models.orders import Order, OrderItem, OrderStatusHistory
@@ -22,6 +22,7 @@ from app.models.refunds import Refund
 from app.models.returns import Return, ReturnInspection, ReturnItem
 from app.models.support import CaseMessage, SupportCase
 from app.services.inventory_service import restock_return
+from app.services.notification_service import enqueue_event
 from app.services.refund_service import create_refund
 
 
@@ -62,17 +63,27 @@ async def _add_notification(
     target_user: str | None = None,
     message: str,
     link: str | None = None,
+    event_type: str = "return.update",
 ) -> None:
-    db.add(
-        Notification(
-            notification_code=await next_business_code(db, "NTF"),
-            source=source,
-            target_role=target_role,
-            target_user=target_user,
-            notif_type="info",
-            message=message,
-            link=link,
-        )
+    from uuid import uuid4
+
+    if target_role:
+        rec_type = "role"
+    elif target_user and target_user.startswith("cu-"):
+        rec_type = "customer"
+    else:
+        rec_type = "staff"
+    await enqueue_event(
+        db,
+        event_type=event_type,
+        recipient_type=rec_type,
+        recipient_id=target_user,
+        target_role=target_role,
+        link=link,
+        data={"message": message},
+        channels=("in_app",),
+        dedupe_key=f"{event_type}:{uuid4().hex}",
+        source=source,
     )
 
 

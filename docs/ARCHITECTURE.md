@@ -129,3 +129,9 @@ Once the backend is live (`Phase 9`):
 10. **Testing:** Full pytest suite + Playwright E2E against live FastAPI + Postgres.
 11. **Deployment:** Container build, India-region Postgres/Redis/API, Vercel SPA deploy.
 12. **Handover:** Runbooks, CA tax/PIN finalization, monitoring alerts.
+
+## Phase 7 Outbox, Realtime SSE & Scheduled Jobs
+
+- **Transactional Outbox (`notification_outbox`):** Business mutations call `enqueue_event(...)` inside the same database transaction. In-app notifications are persisted cleanly (`notifications`), while SMS (`MSG91`) and Email (`Resend`) are dispatched by the ARQ worker (`dispatch_notification_outbox`) with exponential backoff, quiet hours (`22:00`–`07:00` IST for non-urgent customer messages), per-recipient rate limits, and `dedupe_key` idempotency.
+- **Realtime SSE (`/api/v1/events/customer`, `/api/v1/events/staff`):** Services publish minimal PII-free event payloads (`event`, `orderCode`, `warehouseCode`, `targetRole`, `customerCode`) to Redis pub/sub (`hm:events`). SSE endpoints filter every message against the logged-in actor's ownership/role/warehouse scope, cap at 3 concurrent streams per session, and emit 25s heartbeats (proxied cleanly via Vite `/api`).
+- **Scheduled Jobs & Locks (`job_runs`):** Every ARQ cron job acquires a Redis distributed lock (`hm:job:lock:<name>`) and records start/finish/status/result in `job_runs` (surfaced in the admin outbox monitor).

@@ -15,6 +15,8 @@ async def test_dev_endpoints_disabled_in_production(monkeypatch: pytest.MonkeyPa
     monkeypatch.setenv("RAZORPAY_KEY_ID", "rzp_test_dummy_id")
     monkeypatch.setenv("RAZORPAY_KEY_SECRET", "dummy_key_secret_for_prod_test")
     monkeypatch.setenv("RAZORPAY_WEBHOOK_SECRET", "dummy_wh_secret_for_prod_test")
+    monkeypatch.setenv("EMAIL_DELIVERY_MODE", "resend")
+    monkeypatch.setenv("RESEND_API_KEY", "re_test_dummy_key")
     monkeypatch.setenv("ENABLE_SAMPLE_ENDPOINTS", "false")
     monkeypatch.setenv("CORS_ALLOWED_ORIGINS", '["https://hypermart.in"]')
     monkeypatch.setenv(

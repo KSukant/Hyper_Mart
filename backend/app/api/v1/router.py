@@ -13,10 +13,12 @@ from app.api.v1.checkout import router as checkout_router
 from app.api.v1.cod import router as cod_router
 from app.api.v1.customer import router as customer_router
 from app.api.v1.delivery import router as delivery_router
+from app.api.v1.events import router as events_router
 from app.api.v1.fulfilment import router as fulfilment_router
 from app.api.v1.health import router as health_router
 from app.api.v1.inventory import router as inventory_router
 from app.api.v1.locations import router as locations_router
+from app.api.v1.notifications import router as notifications_router
 from app.api.v1.operations import router as operations_router
 from app.api.v1.orders import router as orders_router
 from app.api.v1.payments import router as payments_router
@@ -30,6 +32,8 @@ from app.api.v1.support_contact import router as support_contact_router
 
 api_router = APIRouter()
 api_router.include_router(health_router)
+api_router.include_router(events_router)
+api_router.include_router(notifications_router)
 api_router.include_router(auth_router)
 api_router.include_router(cart_router)
 api_router.include_router(catalogue_router)

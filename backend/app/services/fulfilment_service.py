@@ -21,7 +21,7 @@ from app.models.fulfilment import (
     QcInspection,
     QcResult,
 )
-from app.models.governance import AuditLog, Notification
+from app.models.governance import AuditLog
 from app.models.identity import Staff
 from app.models.inventory import StockLevel
 from app.models.orders import Order, OrderItem, OrderStatusHistory
@@ -551,22 +551,46 @@ async def report_pick_shortage(
                 at=now,
             )
         )
-        notif_code = await next_business_code(db, "NTF", pad=5)
-        db.add(
-            Notification(
-                notification_code=notif_code,
-                source=order.source,
-                target_role="support_agent",
-                notif_type="warning",
-                message=f"Call customer for shortage on {order.order_code} ({case_code})",
-                link=f"/support/cases/{case_code}",
-                at=now,
-            )
+        from app.services.notification_service import enqueue_event
+
+        await enqueue_event(
+            db,
+            event_type="shortage.call_me",
+            recipient_type="role",
+            target_role="support_agent",
+            warehouse_code=order.warehouse_code,
+            entity_code=order.order_code,
+            link=f"/support/cases/{case_code}",
+            data={"orderCode": order.order_code, "caseCode": case_code},
+            channels=("in_app",),
+            dedupe_key=f"shortage-call-me:{order.order_code}:{oi.line_code}",
+            source=order.source,
+            at=now,
         )
         support_case_code = case_code
     else:
         oi.item_status = "cancelled" if pl.picked_qty == 0 else "short_picked"
-        # TODO Phase 7: send shortage apology SMS/push notification
+        from app.models.identity import Customer
+        from app.services.notification_service import enqueue_event
+
+        cust = await db.scalar(select(Customer).where(Customer.id == order.customer_id))
+        if cust is not None:
+            await enqueue_event(
+                db,
+                event_type="order.shortage",
+                recipient_type="customer",
+                recipient_id=cust.customer_code,
+                entity_code=order.order_code,
+                link=f"/orders/{order.order_code}",
+                data={
+                    "orderCode": order.order_code,
+                    "message": f"Item unavailable in {order.order_code}; adjusted before packing.",
+                },
+                channels=("in_app", "sms"),
+                dedupe_key=f"shortage-apology:{order.order_code}:{oi.line_code}",
+                source=order.source,
+                at=now,
+            )
 
     audit_code = await next_business_code(db, "AUD", pad=5)
     db.add(

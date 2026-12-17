@@ -188,6 +188,8 @@ async def test_samples_guards_admin_staff_and_audit_viewer(client: AsyncClient) 
         RAZORPAY_KEY_ID="rzp_live_test123",
         RAZORPAY_KEY_SECRET="rzp_live_secret123",
         RAZORPAY_WEBHOOK_SECRET="rzp_webhook_secret123",
+        EMAIL_DELIVERY_MODE="resend",
+        RESEND_API_KEY="re_test_dummy_key",
         DATABASE_URL="postgresql+asyncpg://hypermart:hypermart@127.0.0.1:5433/hypermart_test",
         REDIS_URL="redis://127.0.0.1:6379/0",
         SESSION_SECRET="x" * 32,

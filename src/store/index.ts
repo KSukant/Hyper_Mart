@@ -163,7 +163,25 @@ import {
   removeWishlistApi,
   useCustomerAccountApi,
 } from "@/lib/api/customer";
+import { fetchMyOrdersApi } from "@/lib/api/customerOrders";
+import { connectCustomerSse, fetchCustomerNotificationsApi } from "@/lib/api/notifications";
 import { isApiDataSource, setUnauthorizedHandler } from "@/lib/api/http";
+
+let stopCustomerSse: (() => void) | null = null;
+
+function startCustomerLiveSync(customerCode: string): void {
+  stopCustomerSse?.();
+  const refresh = () => {
+    void fetchMyOrdersApi(customerCode).then((r) => {
+      if (r.ok) useOrders.setState({ orders: r.data.legacy });
+    });
+    void fetchCustomerNotificationsApi();
+  };
+  refresh();
+  stopCustomerSse = connectCustomerSse(() => {
+    refresh();
+  });
+}
 
 /* ── Mock sign-in (PROJECT.md §11) ── */
 interface AuthState {
@@ -195,6 +213,7 @@ export const useAuth = create<AuthState>()(
           void fetchWishlistApi().then((r) => {
             if (r.ok) useWish.setState({ ids: r.data });
           });
+          startCustomerLiveSync(id);
         }
       },
       setCustomer: (customer) =>
@@ -204,8 +223,11 @@ export const useAuth = create<AuthState>()(
           sessionRestored: true,
         }),
       signOut: () => {
+        stopCustomerSse?.();
+        stopCustomerSse = null;
         set({ customerId: null, customer: null, sessionRestored: true });
         if (isApiDataSource()) {
+          useOrders.setState({ orders: [] });
           useCustomerAccountApi.setState({ addresses: [], addressesLoaded: false, wishlistLoaded: false });
         }
       },
@@ -230,6 +252,7 @@ export const useAuth = create<AuthState>()(
           void fetchWishlistApi().then((r) => {
             if (r.ok) useWish.setState({ ids: r.data });
           });
+          startCustomerLiveSync(res.data.customerCode);
         } else {
           set({ customerId: null, customer: null, sessionRestored: true });
         }

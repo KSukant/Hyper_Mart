@@ -15,10 +15,19 @@ import { offers, heroSlides } from "@/data/offers";
 import { reviews } from "@/data/customers";
 import type { Product, Department, Stock, PincodeArea, Category, Brand, ReturnPolicy } from "@/types";
 import { availableOf, useHm } from "@/store/hm";
+import { hydrateCatalogFromApi, useCatalogApiCache } from "@/lib/api/catalogue";
+import { isApiDataSource } from "@/lib/api/http";
 
 export { departments, cities, LOW_STOCK_THRESHOLD, skuCodeForProduct, barcodeForProduct };
 
 export function liveMasterProducts(includeInactive = false): Product[] {
+  if (isApiDataSource()) {
+    const apiState = useCatalogApiCache.getState();
+    const list = (apiState.loaded ? apiState.products : masterProducts).map((p) =>
+      applyCatalogOverride(p, {})
+    );
+    return includeInactive ? list : list.filter((p) => p.active);
+  }
   const ov = useHm.getState().catalogOverrides;
   const list = masterProducts.map((p) => applyCatalogOverride(p, ov));
   return includeInactive ? list : list.filter((p) => p.active);
@@ -28,7 +37,20 @@ export function liveMasterProducts(includeInactive = false): Product[] {
 export function useCatalog(warehouseId?: string) {
   const overrides = useHm((s) => s.catalogOverrides);
   const liveStock = useHm((s) => s.stock);
+  const apiProducts = useCatalogApiCache((s) => s.products);
+  const apiLoaded = useCatalogApiCache((s) => s.loaded);
+  const apiStock = useCatalogApiCache((s) => s.stockBySku);
   return useMemo(() => {
+    if (isApiDataSource()) {
+      const base = apiLoaded ? apiProducts : masterProducts;
+      const activeProducts = base.map((p) => applyCatalogOverride(p, {})).filter((p) => p.active);
+      return {
+        products: activeProducts,
+        cityProducts: activeProducts,
+        getProductById: (idOrSlug: string) =>
+          activeProducts.find((p) => p.id === idOrSlug || p.slug === idOrSlug),
+      };
+    }
     const activeProducts = masterProducts
       .map((p) => applyCatalogOverride(p, overrides))
       .filter((p) => p.active);
@@ -44,8 +66,10 @@ export function useCatalog(warehouseId?: string) {
       getProductById: (idOrSlug: string) =>
         activeProducts.find((p) => p.id === idOrSlug || p.slug === idOrSlug),
     };
-  }, [overrides, liveStock, warehouseId]);
+  }, [overrides, liveStock, warehouseId, apiProducts, apiLoaded, apiStock]);
 }
+
+export { hydrateCatalogFromApi };
 
 export const getProduct = (slugOrId: string) =>
   liveMasterProducts().find((p) => p.slug === slugOrId || p.id === slugOrId);
@@ -87,6 +111,10 @@ export const getReturnPolicy = (p: Product): ReturnPolicy =>
   returnPolicies.find((r) => r.id === getCategory(p.categoryId)?.returnPolicyId)!;
 
 export function getPincodeArea(pin: string): PincodeArea {
+  if (isApiDataSource()) {
+    const cached = useCatalogApiCache.getState().pincodeCache[pin];
+    if (cached) return cached;
+  }
   return pincodes.find((p) => p.pincode === pin) ?? {
     pincode: pin,
     area: "",
@@ -111,6 +139,28 @@ export interface StockInfo {
 }
 
 export function getStock(productId: string, warehouseId: string, variantKey?: string): StockInfo {
+  if (isApiDataSource()) {
+    const apiState = useCatalogApiCache.getState();
+    const cleanKey = variantKey ? variantKey.replace(/\|rental$/, "") : undefined;
+    const keys = cleanKey
+      ? [skuCodeForProduct(productId, cleanKey)]
+      : Array.from(
+          new Set(
+            stock
+              .filter((s) => s.productId === productId && s.warehouseId === warehouseId)
+              .map((s) => skuCodeForProduct(productId, s.variantKey))
+          )
+        );
+    const availRows = keys
+      .map((k) => apiState.stockBySku[k])
+      .filter((x): x is NonNullable<typeof x> => Boolean(x));
+    if (availRows.length > 0) {
+      const available = availRows.reduce((sum, r) => sum + r.available, 0);
+      if (available === 0) return { status: "out", available: 0 };
+      if (!variantKey && availRows.length > 1) return { status: "in_stock", available };
+      return { status: available <= LOW_STOCK_THRESHOLD ? "low" : "in_stock", available };
+    }
+  }
   const liveRows = useHm.getState().stock.filter((s) => s.productId === productId && s.warehouseId === warehouseId);
   const staticRows = stock.filter((s) => s.productId === productId && s.warehouseId === warehouseId);
   if (!liveRows.length && !staticRows.length) return { status: "not_stocked", available: 0 };
@@ -161,8 +211,17 @@ export const isStockedIn = (p: Product, warehouseId: string) =>
 export const productsInCity = (warehouseId: string) =>
   liveMasterProducts().filter((p) => isStockedIn(p, warehouseId));
 
-export const offersFor = (cityId: string, now: number) =>
-  offers.filter((o) => o.cityIds.includes(cityId) && Date.parse(o.startsAt) <= now && now < Date.parse(o.endsAt));
+export const offersFor = (cityId: string, now: number) => {
+  if (isApiDataSource()) {
+    const apiState = useCatalogApiCache.getState();
+    const serverNow = now + apiState.serverOffsetMs;
+    const source = apiState.loaded ? apiState.offers : offers;
+    return source.filter(
+      (o) => o.cityIds.includes(cityId) && Date.parse(o.startsAt) <= serverNow && serverNow < Date.parse(o.endsAt)
+    );
+  }
+  return offers.filter((o) => o.cityIds.includes(cityId) && Date.parse(o.startsAt) <= now && now < Date.parse(o.endsAt));
+};
 
 export const heroSlidesFor = (cityId: string) =>
   heroSlides.filter((h) => h.cityIds === "all" || h.cityIds.includes(cityId));

@@ -2,6 +2,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import { MotionConfig, motion } from "framer-motion";
 import { rehydrateAll, useOrders } from "@/store";
+import { hydrateCatalogFromApi } from "@/lib/api/catalogue";
+import { isApiDataSource } from "@/lib/api/http";
+import { onHmApiRefetch } from "@/store/hm";
 import { syncAcrossTabs } from "@/store/persistStorage";
 import { scrollToSectionId } from "@/lib/scroll";
 import { Header } from "./Header";
@@ -24,7 +27,14 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   // Restore client state
   useEffect(() => {
-    rehydrateAll().finally(() => setReady(true));
+    rehydrateAll()
+      .then(() => (isApiDataSource() ? hydrateCatalogFromApi() : undefined))
+      .finally(() => setReady(true));
+    if (isApiDataSource()) {
+      return onHmApiRefetch(() => {
+        void hydrateCatalogFromApi();
+      });
+    }
     // Order status changes made by staff in another tab show up here at once.
     return syncAcrossTabs([useOrders]);
   }, []);

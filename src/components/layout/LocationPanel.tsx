@@ -3,6 +3,8 @@ import { useState, useEffect } from "react";
 import { MapPin, LocateFixed, Search, CheckCircle2, AlertTriangle, Building2, Home, Briefcase, Clock, X, ArrowRight } from "lucide-react";
 import { useLocation, useAuth } from "@/store";
 import { getPincodeArea, getCity, getWarehouse } from "@/lib/catalog";
+import { checkPincodeApi } from "@/lib/api/catalogue";
+import { isApiDataSource } from "@/lib/api/http";
 import { pincodes } from "@/mocks/geo";
 import { cn } from "@/lib/cn";
 import { toast } from "@/components/ui/primitives";
@@ -62,13 +64,19 @@ export function LocationPanel({ open, onClose }: LocationPanelProps) {
 
   if (!open) return null;
 
-  const handlePincodeCheck = (pinToTest: string) => {
+  const handlePincodeCheck = async (pinToTest: string) => {
     const clean = pinToTest.trim();
     if (!/^\d{6}$/.test(clean)) {
       setFeedback({ ok: false, text: "Please enter a valid 6-digit Indian pincode." });
       return;
     }
-    const area = getPincodeArea(clean);
+    let area = getPincodeArea(clean);
+    if (isApiDataSource()) {
+      const apiRes = await checkPincodeApi(clean);
+      if (apiRes.ok) {
+        area = apiRes.data;
+      }
+    }
     if (!area.serviceable || !area.cityId) {
       setFeedback({
         ok: false,

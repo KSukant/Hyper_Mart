@@ -12,6 +12,7 @@ import { cn } from "@/lib/cn";
 
 import { logoutAllCustomerDevices, logoutCustomer, sendCustomerOtp, verifyCustomerOtp } from "@/lib/api/auth";
 import { isApiDataSource } from "@/lib/api/http";
+import { useCustomerAccountApi } from "@/lib/api/customer";
 
 function SignIn() {
   const signIn = useAuth((s) => s.signIn); const setMember = useMember((s) => s.setMember);
@@ -86,6 +87,7 @@ export default function Account() {
   const { customerId, customer: authCustomer, signOut } = useAuth(useShallow((s) => ({ customerId: s.customerId, customer: s.customer, signOut: s.signOut }))); const { isMember, setMember } = useMember(useShallow((s) => ({ isMember: s.isMember, setMember: s.setMember })));
   const wishCount = useWish((s) => s.ids.length);
   const orders = useAllOrders();
+  const apiAddresses = useCustomerAccountApi((s) => s.addresses);
   const demoMatch = demoCustomers.find((x) => x.id === customerId);
   const c = authCustomer
     ? {
@@ -95,7 +97,7 @@ export default function Account() {
         email: authCustomer.email ?? "",
         isMember: authCustomer.isMember,
         memberSince: authCustomer.memberSince ?? undefined,
-        addresses: demoMatch?.addresses ?? [],
+        addresses: isApiDataSource() ? apiAddresses : (demoMatch?.addresses ?? []),
         fitProfile: demoMatch?.fitProfile,
         beautyProfile: demoMatch?.beautyProfile,
         savedDevices: demoMatch?.savedDevices ?? [],

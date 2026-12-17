@@ -1,5 +1,5 @@
 import { useShallow } from "zustand/react/shallow";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useState, useRef, useEffect } from "react";
 import {
   User,
@@ -18,15 +18,18 @@ import { useAuth, useWish, useOrders } from "@/store";
 import { demoCustomers } from "@/data/customers";
 import { toast } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
+import { logoutCustomer } from "@/lib/api/auth";
+import { isApiDataSource } from "@/lib/api/http";
 
 export function AccountMenu({ className }: { className?: string }) {
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const { customerId, signIn, signOut } = useAuth(useShallow((s) => ({ customerId: s.customerId, signIn: s.signIn, signOut: s.signOut })));
+  const { customerId, authCustomer, signIn, signOut } = useAuth(useShallow((s) => ({ customerId: s.customerId, authCustomer: s.customer, signIn: s.signIn, signOut: s.signOut })));
   const wishCount = useWish((s) => s.ids.length);
   const localOrders = useOrders((s) => s.orders);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  const customer = demoCustomers.find((c) => c.id === customerId) ?? demoCustomers[0];
+  const customer = authCustomer ?? demoCustomers.find((c) => c.id === customerId) ?? demoCustomers[0];
   const isSignedIn = !!customerId;
 
   useEffect(() => {
@@ -184,7 +187,10 @@ export function AccountMenu({ className }: { className?: string }) {
               <div className="mt-2 border-t border-line pt-2">
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={async () => {
+                    if (isApiDataSource()) {
+                      await logoutCustomer();
+                    }
                     signOut();
                     setOpen(false);
                     toast("Signed out successfully");
@@ -210,6 +216,11 @@ export function AccountMenu({ className }: { className?: string }) {
                 <button
                   type="button"
                   onClick={() => {
+                    if (isApiDataSource()) {
+                      setOpen(false);
+                      navigate("/account");
+                      return;
+                    }
                     signIn("cu-001");
                     setOpen(false);
                     toast("Signed in as Priya Raman (Demo)");
@@ -223,6 +234,11 @@ export function AccountMenu({ className }: { className?: string }) {
                 <button
                   type="button"
                   onClick={() => {
+                    if (isApiDataSource()) {
+                      setOpen(false);
+                      navigate("/account");
+                      return;
+                    }
                     signIn("cu-001");
                     setOpen(false);
                     toast("Account created! Welcome to HyperMart.");

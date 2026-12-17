@@ -116,11 +116,61 @@ export const useOrders = create<OrdersState>()(
   )
 );
 
+import { fetchCurrentCustomer, type CustomerProfile } from "@/lib/api/auth";
+import { isApiDataSource, setUnauthorizedHandler } from "@/lib/api/http";
+
 /* ── Mock sign-in (PROJECT.md §11) ── */
-interface AuthState { customerId: string | null; signIn: (id: string) => void; signOut: () => void }
-export const useAuth = create<AuthState>()(persist((set) => ({
-  customerId: null, signIn: (id) => set({ customerId: id }), signOut: () => set({ customerId: null }),
-}), { name: "hm-auth", storage, skipHydration: true }));
+interface AuthState {
+  customerId: string | null;
+  customer: CustomerProfile | null;
+  sessionRestored: boolean;
+  signIn: (id: string, customer?: CustomerProfile | null) => void;
+  setCustomer: (customer: CustomerProfile | null) => void;
+  signOut: () => void;
+  restoreCustomerSession: () => Promise<void>;
+}
+export const useAuth = create<AuthState>()(
+  persist(
+    (set) => ({
+      customerId: null,
+      customer: null,
+      sessionRestored: false,
+      signIn: (id, customer = null) =>
+        set({ customerId: id, customer, sessionRestored: true }),
+      setCustomer: (customer) =>
+        set({
+          customer,
+          customerId: customer?.customerCode ?? null,
+          sessionRestored: true,
+        }),
+      signOut: () => set({ customerId: null, customer: null, sessionRestored: true }),
+      restoreCustomerSession: async () => {
+        if (!isApiDataSource()) {
+          set({ sessionRestored: true });
+          return;
+        }
+        const res = await fetchCurrentCustomer();
+        if (res.ok && res.data) {
+          set({
+            customerId: res.data.customerCode,
+            customer: res.data,
+            sessionRestored: true,
+          });
+          useMember.setState({ isMember: res.data.isMember });
+        } else {
+          set({ customerId: null, customer: null, sessionRestored: true });
+        }
+      },
+    }),
+    { name: "hm-auth", storage, skipHydration: true }
+  )
+);
+
+if (typeof window !== "undefined" && isApiDataSource()) {
+  setUnauthorizedHandler(() => {
+    useAuth.getState().signOut();
+  });
+}
 
 /* ── Wishlist ── */
 interface WishState { ids: string[]; toggle: (id: string) => void }
@@ -128,4 +178,11 @@ export const useWish = create<WishState>()(persist((set, get) => ({
   ids: [], toggle: (id) => set({ ids: get().ids.includes(id) ? get().ids.filter((x) => x !== id) : [...get().ids, id] }),
 }), { name: "hm-wish", storage, skipHydration: true }));
 
-export const rehydrateAll = () => Promise.all([useLocation, useMember, useCart, useOrders, useAuth, useWish].map((s) => s.persist.rehydrate()));
+export const rehydrateAll = async () => {
+  if (isApiDataSource()) {
+    await Promise.all([useLocation, useMember, useCart, useWish].map((s) => s.persist.rehydrate()));
+    await useAuth.getState().restoreCustomerSession();
+    return;
+  }
+  await Promise.all([useLocation, useMember, useCart, useOrders, useAuth, useWish].map((s) => s.persist.rehydrate()));
+};

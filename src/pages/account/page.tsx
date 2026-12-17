@@ -10,15 +10,50 @@ import { useAllOrders } from "@/lib/orders";
 import { formatINR, formatDay } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
+import { logoutAllCustomerDevices, logoutCustomer, sendCustomerOtp, verifyCustomerOtp } from "@/lib/api/auth";
+import { isApiDataSource } from "@/lib/api/http";
+
 function SignIn() {
   const signIn = useAuth((s) => s.signIn); const setMember = useMember((s) => s.setMember);
-  const [phone, setPhone] = useState(""); const [step, setStep] = useState<"phone" | "otp">("phone"); const [otp, setOtp] = useState(""); const [err, setErr] = useState("");
+  const [phone, setPhone] = useState(""); const [step, setStep] = useState<"phone" | "otp">("phone"); const [otp, setOtp] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const digits = phone.replace(/\D/g, "").slice(-10);
-  const send = () => { if (!/^[6-9]\d{9}$/.test(digits)) return setErr("Enter a valid 10-digit mobile number."); setErr(""); setStep("otp"); toast("OTP sent (demo: 123456)"); };
-  const verify = () => {
-    if (otp !== "123456") return setErr("That code isn't right. Demo code is 123456.");
-    const c = demoCustomers.find((x) => x.phone.replace(/\D/g, "").endsWith(digits)) ?? demoCustomers[0];
-    signIn(c.id); setMember(c.isMember); toast(`Welcome, ${c.name.split(" ")[0]}`);
+  const send = async () => {
+    if (!/^[6-9]\d{9}$/.test(digits)) return setErr("Enter a valid 10-digit mobile number.");
+    setErr("");
+    if (!isApiDataSource()) {
+      setStep("otp");
+      toast("OTP sent (demo: 123456)");
+      return;
+    }
+    setBusy(true);
+    const res = await sendCustomerOtp(digits);
+    setBusy(false);
+    if (!res.ok) {
+      setErr(res.error.message);
+      return;
+    }
+    setStep("otp");
+    toast(`OTP sent to +91 •••••${digits.slice(-4)}`);
+  };
+  const verify = async () => {
+    if (!isApiDataSource()) {
+      if (otp !== "123456") return setErr("That code isn't right. Demo code is 123456.");
+      const c = demoCustomers.find((x) => x.phone.replace(/\D/g, "").endsWith(digits)) ?? demoCustomers[0];
+      signIn(c.id); setMember(c.isMember); toast(`Welcome, ${c.name.split(" ")[0]}`);
+      return;
+    }
+    if (otp.length !== 6) return setErr("Enter the 6-digit code sent to your mobile.");
+    setErr("");
+    setBusy(true);
+    const res = await verifyCustomerOtp(digits, otp);
+    setBusy(false);
+    if (!res.ok) {
+      setErr(res.error.message);
+      return;
+    }
+    signIn(res.data.customerCode, res.data);
+    setMember(res.data.isMember);
+    toast(`Welcome, ${res.data.name.split(" ")[0]}`);
   };
   return (
     <TaskPage wide={false} crumbs={[{ label: "Home", href: "/" }, { label: "Sign in" }]}>
@@ -36,9 +71,11 @@ function SignIn() {
           ) : (
             <Field label="6-digit code" error={err}><input inputMode="numeric" autoComplete="one-time-code" maxLength={6} className={cn(inputCls, "text-center font-display text-2xl tracking-[0.5em]")} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))} onKeyDown={(e) => e.key === "Enter" && verify()} /></Field>
           )}
-          <button className={btn("primary", "lg", "mt-4 w-full")} onClick={step === "phone" ? send : verify}>{step === "phone" ? "Send code" : "Verify and continue"} <ArrowRight className="h-4 w-4" /></button>
+          <button disabled={busy} className={btn("primary", "lg", "mt-4 w-full")} onClick={step === "phone" ? send : verify}>{step === "phone" ? (busy ? "Sending..." : "Send code") : (busy ? "Verifying..." : "Verify and continue")} <ArrowRight className="h-4 w-4" /></button>
           {step === "otp" && <button className="mt-3 text-sm font-semibold text-primary" onClick={() => { setStep("phone"); setOtp(""); setErr(""); }}>Change number</button>}
-          <div className="mt-6 rounded-2xl bg-primary-soft p-4 text-xs text-muted"><b className="text-ink">Demo accounts:</b> {demoCustomers.map((c) => <button key={c.id} className="mr-2 font-semibold text-primary underline" onClick={() => setPhone(c.phone.replace("+91", "").trim())}>{c.name} ({c.phone})</button>)}<br />OTP is always 123456.</div>
+          {!isApiDataSource() && (
+            <div className="mt-6 rounded-2xl bg-primary-soft p-4 text-xs text-muted"><b className="text-ink">Demo accounts:</b> {demoCustomers.map((c) => <button key={c.id} className="mr-2 font-semibold text-primary underline" onClick={() => setPhone(c.phone.replace("+91", "").trim())}>{c.name} ({c.phone})</button>)}<br />OTP is always 123456.</div>
+          )}
         </div>
       </div>
     </TaskPage>
@@ -46,10 +83,25 @@ function SignIn() {
 }
 
 export default function Account() {
-  const { customerId, signOut } = useAuth(useShallow((s) => ({ customerId: s.customerId, signOut: s.signOut }))); const { isMember, setMember } = useMember(useShallow((s) => ({ isMember: s.isMember, setMember: s.setMember })));
+  const { customerId, customer: authCustomer, signOut } = useAuth(useShallow((s) => ({ customerId: s.customerId, customer: s.customer, signOut: s.signOut }))); const { isMember, setMember } = useMember(useShallow((s) => ({ isMember: s.isMember, setMember: s.setMember })));
   const wishCount = useWish((s) => s.ids.length);
   const orders = useAllOrders();
-  const c = demoCustomers.find((x) => x.id === customerId);
+  const demoMatch = demoCustomers.find((x) => x.id === customerId);
+  const c = authCustomer
+    ? {
+        id: authCustomer.customerCode,
+        name: authCustomer.name,
+        phone: authCustomer.phone,
+        email: authCustomer.email ?? "",
+        isMember: authCustomer.isMember,
+        memberSince: authCustomer.memberSince ?? undefined,
+        addresses: demoMatch?.addresses ?? [],
+        fitProfile: demoMatch?.fitProfile,
+        beautyProfile: demoMatch?.beautyProfile,
+        savedDevices: demoMatch?.savedDevices ?? [],
+        consents: demoMatch?.consents ?? { orderUpdates: true, offers: false, restock: false, whatsapp: false },
+      }
+    : demoMatch;
   if (!c) return <SignIn />;
   const mine = orders.filter((o) => o.customerId === c.id || !o.customerId || o.customerId === "guest");
   const active = mine.filter((o) => !["delivered", "cancelled"].includes(o.status)).length;
@@ -70,7 +122,12 @@ export default function Account() {
         <span className="grid h-16 w-16 place-items-center rounded-full bg-accent font-display text-2xl font-extrabold text-accent-text">{c.name.split(" ").map((n) => n[0]).join("")}</span>
         <div className="flex-1"><h1 className="text-2xl font-extrabold sm:text-3xl">Hi, {c.name.split(" ")[0]}</h1><p className="text-sm text-white/75">{c.phone} · {c.email}</p></div>
         {isMember && <Pill tone="lime" icon={<Crown className="h-3.5 w-3.5" />}>Rewards member</Pill>}
-        <button onClick={() => { signOut(); toast("Signed out"); }} className={btn("white", "sm", "relative")}><LogOut className="h-4 w-4" />Sign out</button>
+        <div className="flex flex-wrap gap-2">
+          <button onClick={async () => { if (isApiDataSource()) await logoutCustomer(); signOut(); toast("Signed out"); }} className={btn("white", "sm", "relative")}><LogOut className="h-4 w-4" />Sign out</button>
+          {isApiDataSource() && (
+            <button onClick={async () => { await logoutAllCustomerDevices(); signOut(); toast("Signed out from all devices"); }} className={btn("white", "sm", "relative")}>Sign out all devices</button>
+          )}
+        </div>
       </div>
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="grid gap-4 sm:grid-cols-2 lg:col-span-8">

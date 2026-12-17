@@ -20,6 +20,8 @@ import {
 import { Logo } from "./Logo";
 import { MAIN_DOMAINS } from "./CategoryMegaMenu";
 import { useAuth, useLocation } from "@/store";
+import { isApiDataSource } from "@/lib/api/http";
+import { useNavigate } from "react-router";
 import { getCity } from "@/lib/catalog";
 import { demoCustomers } from "@/data/customers";
 import { cn } from "@/lib/cn";
@@ -33,10 +35,11 @@ interface MobileNavigationDrawerProps {
 
 export function MobileNavigationDrawer({ open, onClose, onOpenLocation }: MobileNavigationDrawerProps) {
   const pathname = useRouterLocation().pathname;
-  const { customerId, signIn } = useAuth(useShallow((s) => ({ customerId: s.customerId, signIn: s.signIn })));
+  const navigate = useNavigate();
+  const { customerId, authCustomer, signIn } = useAuth(useShallow((s) => ({ customerId: s.customerId, authCustomer: s.customer, signIn: s.signIn })));
   const { pincode, cityId } = useLocation(useShallow((s) => ({ pincode: s.pincode, cityId: s.cityId })));
   const city = getCity(cityId)?.name ?? "Coimbatore";
-  const customer = demoCustomers.find((c) => c.id === customerId);
+  const customer = authCustomer ?? demoCustomers.find((c) => c.id === customerId);
 
   const [categoriesExpanded, setCategoriesExpanded] = useState(true);
 
@@ -120,6 +123,11 @@ export function MobileNavigationDrawer({ open, onClose, onOpenLocation }: Mobile
               <button
                 type="button"
                 onClick={() => {
+                  if (isApiDataSource()) {
+                    onClose();
+                    navigate("/account");
+                    return;
+                  }
                   signIn("cu-001");
                   toast("Signed in as Priya Raman (Demo)");
                 }}

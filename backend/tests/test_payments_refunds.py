@@ -557,3 +557,72 @@ def test_payment_mode_startup_guards_and_csrf_exempt_list() -> None:
             SESSION_SECRET="x" * 40,
             PAYMENT_MODE="razorpay",
         )
+
+
+async def test_dev_mock_payment_endpoint_and_prod_404(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from httpx import ASGITransport
+
+    from app.main import create_app
+
+    try:
+        headers, co = await _online_checkout_setup(client)
+        oc = str(co["orderCode"])
+
+        # Simulate failure -> order stays placed, payment becomes failed
+        fail_res = await client.post(
+            f"/api/v1/dev/mock-payment/{oc}",
+            headers=headers,
+            json={"outcome": "failure"},
+        )
+        assert fail_res.status_code == 200
+        assert fail_res.json()["data"]["paymentStatus"] == "failed"
+        assert fail_res.json()["data"]["orderStatus"] == "placed"
+
+        # Retry then simulate success -> order confirmed
+        ret_res = await client.post(f"/api/v1/payments/{oc}/retry", headers=headers, json={})
+        assert ret_res.status_code == 200
+        ok_res = await client.post(
+            f"/api/v1/dev/mock-payment/{oc}",
+            headers=headers,
+            json={"outcome": "success"},
+        )
+        assert ok_res.status_code == 200
+        assert ok_res.json()["data"]["outcome"] == "success"
+        assert ok_res.json()["data"]["orderStatus"] == "confirmed"
+
+        # 404 in production
+        monkeypatch.setenv("APP_ENV", "production")
+        monkeypatch.setenv(
+            "DATABASE_URL",
+            "postgresql+asyncpg://hm_prod:StrongProdPass#99@127.0.0.1:5433/hypermart_test",
+        )
+        monkeypatch.setenv(
+            "MIGRATION_DATABASE_URL",
+            "postgresql+asyncpg://hm_mig:StrongMigPass#99@127.0.0.1:5433/hypermart_test",
+        )
+        monkeypatch.setenv("OTP_DELIVERY_MODE", "msg91")
+        monkeypatch.setenv("PAYMENT_MODE", "razorpay")
+        monkeypatch.setenv("RAZORPAY_KEY_ID", "rzp_test_dummy_id")
+        monkeypatch.setenv("RAZORPAY_KEY_SECRET", "dummy_key_secret_for_prod_test")
+        monkeypatch.setenv("RAZORPAY_WEBHOOK_SECRET", "dummy_wh_secret_for_prod_test")
+        monkeypatch.setenv("EMAIL_DELIVERY_MODE", "resend")
+        monkeypatch.setenv("RESEND_API_KEY", "re_test_dummy_key")
+        monkeypatch.setenv("ENABLE_SAMPLE_ENDPOINTS", "false")
+        monkeypatch.setenv("CORS_ALLOWED_ORIGINS", '["https://hypermart.in"]')
+        monkeypatch.setenv("SESSION_SECRET", "x" * 64)
+        get_settings.cache_clear()
+        prod_app = create_app()
+        async with AsyncClient(transport=ASGITransport(app=prod_app), base_url="https://test") as pc:
+            await pc.get("/api/v1/auth/csrf")
+            ptok = pc.cookies.get("hm_csrf") or ""
+            prod_res = await pc.post(
+                f"/api/v1/dev/mock-payment/{oc}",
+                headers={"X-CSRF-Token": ptok, "Origin": "https://hypermart.in"},
+                json={"outcome": "success"},
+            )
+            assert prod_res.status_code == 404
+    finally:
+        get_settings.cache_clear()
+        await close_connections()

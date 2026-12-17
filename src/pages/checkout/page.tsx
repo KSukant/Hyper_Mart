@@ -39,7 +39,16 @@ import {
 import { getPincodeArea, getCity, getReturnPolicy, brandName } from "@/lib/catalog";
 import { formatDay, formatINR, addDays, isoDay } from "@/lib/format";
 import { cn } from "@/lib/cn";
-import { submitCheckout } from "@/lib/api/checkout";
+import {
+  loadRazorpayCheckoutScript,
+  retryOnlinePaymentApi,
+  simulateMockPaymentApi,
+  submitCheckout,
+  verifyRazorpayPaymentApi,
+  type OnlinePaymentSession,
+} from "@/lib/api/checkout";
+import { useCustomerAccountApi } from "@/lib/api/customer";
+import { isApiDataSource } from "@/lib/api/http";
 import { getProducePieceCount } from "@/lib/groceryDescriptions";
 
 const STEPS = [
@@ -59,7 +68,8 @@ export default function Checkout() {
   const addOrder = useOrders((s) => s.addOrder);
   const [step, setStep] = useState(0);
 
-  const demo = demoCustomers[0].addresses;
+  const apiAddresses = useCustomerAccountApi((s) => s.addresses);
+  const demo = isApiDataSource() ? apiAddresses : demoCustomers[0].addresses;
   const [addr, setAddr] = useState<SavedAddress | null>(demo[0] ?? null);
   const [form, setForm] = useState({
     name: "",
@@ -90,8 +100,10 @@ export default function Checkout() {
   const [state, setState] = useState<"idle" | "processing" | "failed" | "pending">("idle");
   // All hooks above the early returns below (the cart can fill in after the first render).
   const [errorMessage, setErrorMessage] = useState("");
+  const [mockSession, setMockSession] = useState<OnlinePaymentSession | null>(null);
+  const [confirmedTotal, setConfirmedTotal] = useState<number | null>(null);
 
-  if (v.valid.length === 0 && state === "idle") {
+  if (v.valid.length === 0 && state === "idle" && !mockSession) {
     return (
       <TaskPage crumbs={[{ label: "Cart", href: "/cart" }, { label: "Checkout" }]}>
         <EmptyState
@@ -211,13 +223,61 @@ export default function Checkout() {
         },
         gift: gift.on ? { recipientName: gift.name, message: gift.msg, hidePrice: gift.hide } : undefined,
         installationSlot: install || undefined,
+        expectedPayable: confirmedTotal ?? charges.total,
       });
 
       if (!data.ok) {
         setState("failed");
+        if (data.errorCode === "PRICE_CHANGED" && data.newPayableRupees != null) {
+          setConfirmedTotal(data.newPayableRupees);
+          const msg = `Price updated to ${formatINR(data.newPayableRupees)}. Click again to confirm.`;
+          setErrorMessage(msg);
+          toast(msg);
+          return;
+        }
         const errText = data.error || "Payment verification failed. Please try again.";
         setErrorMessage(errText);
         toast(errText);
+        return;
+      }
+
+      if (data.paymentSession) {
+        if (data.paymentSession.paymentMode === "razorpay") {
+          const loaded = await loadRazorpayCheckoutScript();
+          const Rzp = (window as unknown as { Razorpay?: new (opts: Record<string, unknown>) => { open: () => void } }).Razorpay;
+          if (loaded && Rzp && data.paymentSession.keyId) {
+            const rzp = new Rzp({
+              key: data.paymentSession.keyId,
+              amount: data.paymentSession.amountPaise,
+              currency: "INR",
+              name: "HyperMart",
+              order_id: data.paymentSession.gatewayOrderId,
+              prefill: data.paymentSession.prefill,
+              handler: async (resp: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
+                const ver = await verifyRazorpayPaymentApi({
+                  gatewayOrderId: resp.razorpay_order_id,
+                  gatewayPaymentId: resp.razorpay_payment_id,
+                  signature: resp.razorpay_signature,
+                });
+                if (ver.ok) {
+                  setState("idle");
+                  clear();
+                  toast("Order placed successfully!", `/orders/${data.order.id}`, "View order");
+                  navigate(`/orders/${data.order.id}`);
+                } else {
+                  setState("failed");
+                  setErrorMessage(ver.error.message);
+                  toast(ver.error.message);
+                }
+              },
+            });
+            rzp.open();
+            setState("pending");
+            return;
+          }
+        }
+        setMockSession(data.paymentSession);
+        setState("pending");
         return;
       }
 
@@ -1104,6 +1164,59 @@ export default function Checkout() {
                   {state === "processing" ? "Verifying payment with bank..." : `Pay ₹ ${charges.total.toLocaleString("en-IN")}`}
                 </button>
               </div>
+              {import.meta.env.DEV && isApiDataSource() && mockSession?.paymentMode === "mock" && (
+                <div className="mt-3 flex flex-wrap gap-2 rounded-2xl border border-line bg-bg p-3">
+                  <button
+                    type="button"
+                    className={btn("primary", "sm")}
+                    onClick={async () => {
+                      const sim = await simulateMockPaymentApi(mockSession.orderCode, "success");
+                      if (sim.ok) {
+                        setState("idle");
+                        clear();
+                        toast("Order placed successfully!", `/orders/${mockSession.orderCode}`, "View order");
+                        navigate(`/orders/${mockSession.orderCode}`);
+                      } else {
+                        setState("failed");
+                        setErrorMessage(sim.error.message);
+                        toast(sim.error.message);
+                      }
+                    }}
+                  >
+                    Simulate Payment Success
+                  </button>
+                  <button
+                    type="button"
+                    className={btn("secondary", "sm")}
+                    onClick={async () => {
+                      const sim = await simulateMockPaymentApi(mockSession.orderCode, "failure");
+                      setState("failed");
+                      setErrorMessage(sim.ok ? "Simulated payment failure. You can retry within 15 minutes." : sim.error.message);
+                    }}
+                  >
+                    Simulate Payment Failure
+                  </button>
+                  {state === "failed" && (
+                    <button
+                      type="button"
+                      className={btn("secondary", "sm")}
+                      onClick={async () => {
+                        const ret = await retryOnlinePaymentApi(mockSession.orderCode);
+                        if (ret.ok) {
+                          setMockSession({ ...mockSession, gatewayOrderId: ret.data.gatewayOrderId });
+                          setState("pending");
+                          setErrorMessage("");
+                          toast("Payment attempt reset. Ready to pay.");
+                        } else {
+                          toast(ret.error.message);
+                        }
+                      }}
+                    >
+                      Retry Payment
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>

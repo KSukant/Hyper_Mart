@@ -22,6 +22,7 @@ from app.auth.sessions import (
     CUSTOMER_COOKIE_NAME,
     STAFF_COOKIE_NAME,
     clear_session_cookie,
+    revoke_all_subject_sessions,
     revoke_session_by_raw_id,
     set_session_cookie,
 )
@@ -144,6 +145,24 @@ async def logout(
         clear_session_cookie(response, "staff", settings)
     await db.commit()
     return ok_response({"loggedOut": True})
+
+
+@router.post("/logout-all")
+async def logout_all_sessions(
+    response: Response,
+    actor: AuthActor = require_authenticated_actor(),
+    db: AsyncSession = Depends(get_session),
+    redis: Redis = Depends(get_redis),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """Revoke every active session for the authenticated customer or staff member."""
+    count = await revoke_all_subject_sessions(
+        db, redis, actor.session.subject_type, actor.session.subject_id
+    )
+    await db.commit()
+    clear_session_cookie(response, "customer", settings)
+    clear_session_cookie(response, "staff", settings)
+    return ok_response({"revokedCount": count})
 
 
 @router.get("/me")

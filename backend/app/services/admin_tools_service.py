@@ -10,6 +10,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.permissions import PermissionActor, invalidate_staff_permissions_cache
+from app.auth.sessions import revoke_all_subject_sessions
 from app.core.errors import AppError
 from app.core.ids import next_business_code
 from app.core.masking import mask_email, mask_name
@@ -316,6 +317,8 @@ async def update_staff_member(
         staff.active = active
 
     await invalidate_staff_permissions_cache(redis, staff.id)
+    if staff.role_code != before["roleCode"] or not staff.active:
+        await revoke_all_subject_sessions(db, redis, "staff", staff.id)
     db.add(
         AuditLog(
             audit_code=await next_business_code(db, "AUD"),

@@ -9,9 +9,12 @@ from fastapi import APIRouter, Depends, Header, Query, Request
 from fastapi.responses import StreamingResponse
 from redis.asyncio import Redis
 
+from app.auth.csrf import is_allowed_origin
 from app.auth.deps import CustomerActor
 from app.auth.permissions import PermissionActor, require_customer, require_staff
+from app.core.config import get_settings
 from app.core.errors import AppError
+from app.core.rate_limit import get_client_ip
 from app.db.session import get_redis
 from app.services.realtime_bus import (
     EVENTS_CHANNEL,
@@ -22,31 +25,54 @@ from app.services.realtime_bus import (
 router = APIRouter(prefix="/events", tags=["realtime"])
 
 _MAX_STREAMS_PER_SESSION = 3
+_MAX_STREAMS_PER_IP = 10
 _HEARTBEAT_SECONDS = 25
 
 
-async def _acquire_stream_slot(redis: Redis, session_id: str) -> str:
+async def _acquire_stream_slot(request: Request, redis: Redis, session_id: str) -> tuple[str, str]:
+    settings = get_settings()
+    if not is_allowed_origin(request, settings):
+        raise AppError(
+            code="ORIGIN_MISMATCH",
+            message="SSE origin is not allowed",
+            http_status=403,
+        )
+    ip = get_client_ip(request, settings)
+    ip_key = f"hm:sse:ip:{ip}"
+    ip_cnt = int(await redis.incr(ip_key))
+    if ip_cnt == 1:
+        await redis.expire(ip_key, 3600)
+    if ip_cnt > _MAX_STREAMS_PER_IP:
+        await redis.decr(ip_key)
+        raise AppError(
+            code="TOO_MANY_STREAMS",
+            message="Maximum concurrent event streams exceeded for this IP",
+            http_status=429,
+        )
+
     key = f"hm:sse:conn:{session_id}"
     cnt = int(await redis.incr(key))
     if cnt == 1:
         await redis.expire(key, 3600)
     if cnt > _MAX_STREAMS_PER_SESSION:
         await redis.decr(key)
+        await redis.decr(ip_key)
         raise AppError(
             code="TOO_MANY_STREAMS",
             message="Maximum concurrent event streams exceeded for this session",
             http_status=429,
         )
-    return key
+    return key, ip_key
 
 
-async def _release_stream_slot(redis: Redis, key: str) -> None:
-    try:
-        val = int(await redis.decr(key))
-        if val <= 0:
-            await redis.delete(key)
-    except Exception:
-        pass
+async def _release_stream_slot(redis: Redis, keys: tuple[str, str]) -> None:
+    for key in keys:
+        try:
+            val = int(await redis.decr(key))
+            if val <= 0:
+                await redis.delete(key)
+        except Exception:
+            pass
 
 
 def _sse_headers() -> dict[str, str]:
@@ -65,7 +91,7 @@ async def customer_events_stream(
     actor: CustomerActor = require_customer(),
     redis: Redis = Depends(get_redis),
 ) -> StreamingResponse:
-    slot_key = await _acquire_stream_slot(redis, str(actor.session.id))
+    slot_key = await _acquire_stream_slot(request, redis, str(actor.session.id))
     customer_code = actor.customer.customer_code
 
     async def event_gen() -> AsyncIterator[str]:
@@ -111,7 +137,7 @@ async def staff_events_stream(
     actor: PermissionActor = require_staff(),
     redis: Redis = Depends(get_redis),
 ) -> StreamingResponse:
-    slot_key = await _acquire_stream_slot(redis, str(actor.session.id))
+    slot_key = await _acquire_stream_slot(request, redis, str(actor.session.id))
 
     async def event_gen() -> AsyncIterator[str]:
         pubsub = redis.pubsub()

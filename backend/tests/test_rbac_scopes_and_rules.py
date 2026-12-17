@@ -315,6 +315,14 @@ async def test_production_disables_samples_and_reset_even_for_super_admin(
     factory = get_session_factory()
     get_settings.cache_clear()
     monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv(
+        "DATABASE_URL",
+        "postgresql+asyncpg://hm_prod:StrongProdPass#99@127.0.0.1:5433/hypermart_test",
+    )
+    monkeypatch.setenv(
+        "MIGRATION_DATABASE_URL",
+        "postgresql+asyncpg://hm_mig:StrongMigPass#99@127.0.0.1:5433/hypermart_test",
+    )
     monkeypatch.setenv("ENABLE_SAMPLE_ENDPOINTS", "false")
     monkeypatch.setenv("OTP_DELIVERY_MODE", "msg91")
     monkeypatch.setenv("PAYMENT_MODE", "razorpay")

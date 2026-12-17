@@ -10,6 +10,14 @@ from app.seed.reset_dev import validate_reset_target
 
 async def test_dev_endpoints_disabled_in_production(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv(
+        "DATABASE_URL",
+        "postgresql+asyncpg://hm_prod:StrongProdPass#99@127.0.0.1:5433/hypermart_test",
+    )
+    monkeypatch.setenv(
+        "MIGRATION_DATABASE_URL",
+        "postgresql+asyncpg://hm_mig:StrongMigPass#99@127.0.0.1:5433/hypermart_test",
+    )
     monkeypatch.setenv("OTP_DELIVERY_MODE", "msg91")
     monkeypatch.setenv("PAYMENT_MODE", "razorpay")
     monkeypatch.setenv("RAZORPAY_KEY_ID", "rzp_test_dummy_id")

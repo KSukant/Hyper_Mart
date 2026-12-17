@@ -1,0 +1,333 @@
+from __future__ import annotations
+
+import logging
+from uuid import uuid4
+
+import pytest
+from cryptography.fernet import Fernet
+from httpx import ASGITransport, AsyncClient
+from pydantic import ValidationError
+from sqlalchemy import select
+
+from app.auth.sessions import CUSTOMER_COOKIE_NAME, STAFF_COOKIE_NAME, create_session
+from app.core.config import Settings, get_settings
+from app.core.logging import _RequestContextFilter, scrub_sensitive_text
+from app.core.security import decrypt_secret, encrypt_secret
+from app.core.upload_validator import validate_image_upload
+from app.db.session import get_redis, get_session_factory
+from app.main import create_app
+from app.models.identity import Customer, CustomerAddress, Staff
+from app.models.orders import Order
+
+
+async def _cust_login(client: AsyncClient, customer_code: str) -> dict[str, str]:
+    settings = get_settings()
+    factory = get_session_factory()
+    redis = get_redis()
+    async with factory() as db:
+        cust = await db.scalar(select(Customer).where(Customer.customer_code == customer_code))
+        assert cust is not None
+        raw_sid, _ = await create_session(
+            db,
+            redis,
+            subject_type="customer",
+            subject_id=cust.id,
+            role_code="customer",
+            tier=0,
+            totp_verified=False,
+            ip_address="127.0.0.1",
+            user_agent="pytest-p8",
+            settings=settings,
+        )
+        await db.commit()
+    client.cookies.delete(STAFF_COOKIE_NAME)
+    client.cookies.set(CUSTOMER_COOKIE_NAME, raw_sid)
+    csrf = await client.get("/api/v1/auth/csrf")
+    tok = client.cookies.get("hm_csrf") or csrf.cookies.get("hm_csrf") or ""
+    return {"X-CSRF-Token": tok}
+
+
+async def _staff_login(client: AsyncClient, employee_id: str) -> dict[str, str]:
+    settings = get_settings()
+    factory = get_session_factory()
+    redis = get_redis()
+    async with factory() as db:
+        st = await db.scalar(select(Staff).where(Staff.employee_id == employee_id))
+        assert st is not None
+        raw_sid, _ = await create_session(
+            db,
+            redis,
+            subject_type="staff",
+            subject_id=st.id,
+            role_code=st.role_code,
+            tier=1,
+            totp_verified=True,
+            ip_address="127.0.0.1",
+            user_agent="pytest-p8",
+            settings=settings,
+        )
+        await db.commit()
+    client.cookies.delete(CUSTOMER_COOKIE_NAME)
+    client.cookies.set(STAFF_COOKIE_NAME, raw_sid)
+    csrf = await client.get("/api/v1/auth/csrf")
+    tok = client.cookies.get("hm_csrf") or csrf.cookies.get("hm_csrf") or ""
+    return {"X-CSRF-Token": tok}
+
+
+async def test_security_headers_cors_and_docs_disabled_in_prod(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    r = await client.get("/api/v1/health")
+    assert r.status_code == 200
+    assert r.headers.get("X-Content-Type-Options") == "nosniff"
+    assert r.headers.get("X-Frame-Options") == "DENY"
+    assert r.headers.get("Referrer-Policy") == "strict-origin-when-cross-origin"
+    assert r.headers.get("Cross-Origin-Opener-Policy") == "same-origin"
+    assert "frame-ancestors 'none'" in (r.headers.get("Content-Security-Policy") or "")
+    assert r.headers.get("Server") == "HyperMart"
+    assert "Strict-Transport-Security" not in r.headers
+
+    # Swagger works in dev
+    assert (await client.get("/docs")).status_code == 200
+
+    # CORS preflight
+    pre = await client.options(
+        "/api/v1/catalogue/products",
+        headers={
+            "Origin": "http://localhost:3001",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+    assert pre.status_code == 200
+    assert pre.headers.get("Access-Control-Allow-Origin") == "http://localhost:3001"
+    assert pre.headers.get("Access-Control-Allow-Credentials") == "true"
+
+    bad_pre = await client.options(
+        "/api/v1/catalogue/products",
+        headers={
+            "Origin": "https://evil.example",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+    assert bad_pre.headers.get("Access-Control-Allow-Origin") is None
+
+    # Docs disabled & HSTS present in production
+    with monkeypatch.context() as m:
+        m.setenv("APP_ENV", "production")
+        m.setenv(
+            "DATABASE_URL",
+            "postgresql+asyncpg://hm_prod:StrongProdPass#99@127.0.0.1:5433/hypermart_test",
+        )
+        m.setenv(
+            "MIGRATION_DATABASE_URL",
+            "postgresql+asyncpg://hm_mig:StrongMigPass#99@127.0.0.1:5433/hypermart_test",
+        )
+        m.setenv("OTP_DELIVERY_MODE", "msg91")
+        m.setenv("PAYMENT_MODE", "razorpay")
+        m.setenv("RAZORPAY_KEY_ID", "rzp_test_dummy_id")
+        m.setenv("RAZORPAY_KEY_SECRET", "dummy_key_secret_for_prod_test")
+        m.setenv("RAZORPAY_WEBHOOK_SECRET", "dummy_wh_secret_for_prod_test")
+        m.setenv("EMAIL_DELIVERY_MODE", "resend")
+        m.setenv("RESEND_API_KEY", "re_test_dummy_key")
+        m.setenv("ENABLE_SAMPLE_ENDPOINTS", "false")
+        m.setenv("CORS_ALLOWED_ORIGINS", '["https://hypermart.in"]')
+        m.setenv("SESSION_SECRET", "x" * 64)
+        get_settings.cache_clear()
+        prod_app = create_app()
+        async with AsyncClient(transport=ASGITransport(app=prod_app), base_url="http://test") as pc:
+            assert (await pc.get("/docs")).status_code == 404
+            assert (await pc.get("/openapi.json")).status_code == 404
+            hr = await pc.get("/api/v1/health")
+            assert hr.status_code == 200
+            assert "max-age=31536000" in (hr.headers.get("Strict-Transport-Security") or "")
+    get_settings.cache_clear()
+
+
+async def test_request_size_depth_strict_schemas_and_upload_validator(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    c1_h = await _cust_login(client, "cu-001")
+
+    # 1. Unknown fields rejected (extra="forbid" mass-assignment guard)
+    r_extra_cart = await client.post(
+        "/api/v1/cart/items",
+        json={"skuCode": "HM-PFOOD001-DEF", "qty": 1, "price": 1, "isMember": True},
+        headers=c1_h,
+    )
+    assert r_extra_cart.status_code == 422
+
+    r_extra_login = await client.post(
+        "/api/v1/auth/staff/login",
+        json={"employeeId": "ADM-001", "credential": "x", "role": "super_admin"},
+        headers=c1_h,
+    )
+    assert r_extra_login.status_code == 422
+
+    # 2. Oversized body -> 413 PAYLOAD_TOO_LARGE
+    with monkeypatch.context() as m:
+        m.setenv("MAX_JSON_BODY_BYTES", "128")
+        get_settings.cache_clear()
+        big = await client.post(
+            "/api/v1/pricing/quote",
+            json={"lines": [{"skuCode": "HM-PFOOD001-DEF", "qty": 1}], "padding": "x" * 200},
+            headers=c1_h,
+        )
+        assert big.status_code == 413
+        assert big.json()["error"]["code"] == "PAYLOAD_TOO_LARGE"
+    get_settings.cache_clear()
+
+    # 3. Excessive JSON depth -> 422
+    nested: dict[str, object] = {"a": 1}
+    for _ in range(25):
+        nested = {"n": nested}
+    deep = await client.post("/api/v1/pricing/quote", json=nested, headers=c1_h)
+    assert deep.status_code == 422
+
+    # 4. Upload validator magic bytes
+    jpeg = validate_image_upload(b"\xff\xd8\xff\xe0" + b"\x00" * 32, declared_mime="image/jpeg")
+    assert jpeg.extension == "jpg"
+    assert jpeg.object_key.startswith("evidence/")
+
+    from app.core.errors import AppError
+
+    with pytest.raises(AppError) as exc_info:
+        validate_image_upload(b"<svg><script>alert(1)</script></svg>", declared_mime="image/png")
+    assert exc_info.value.code == "INVALID_FILE_TYPE"
+
+    # 5. SQL-looking input in search is safe
+    sqli = await client.get("/api/v1/catalogue/products?q=' OR 1=1 --")
+    assert sqli.status_code == 200
+
+
+async def test_rate_limiter_origin_checks_logout_all_and_key_rotation(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    redis = get_redis()
+    for k in await redis.keys("hm:rl:public:*"):
+        await redis.delete(k)
+    # 1. Global rate limiter returns 429 + Retry-After
+    with monkeypatch.context() as m:
+        m.setenv("RATE_LIMIT_PUBLIC_PER_MIN", "2")
+        get_settings.cache_clear()
+        assert (await client.get("/api/v1/catalogue/brands")).status_code == 200
+        assert (await client.get("/api/v1/catalogue/brands")).status_code == 200
+        r3 = await client.get("/api/v1/catalogue/brands")
+        assert r3.status_code == 429
+        assert r3.json()["error"]["code"] == "RATE_LIMITED"
+        assert int(r3.headers.get("Retry-After", "0")) >= 1
+    for k in await redis.keys("hm:rl:public:*"):
+        await redis.delete(k)
+    get_settings.cache_clear()
+
+    # 2. Origin mismatch on state-changing POST & SSE -> 403
+    c1_h = await _cust_login(client, "cu-001")
+    bad_post = await client.post(
+        "/api/v1/notifications/my/read-all",
+        headers={**c1_h, "Origin": "https://evil.example"},
+    )
+    assert bad_post.status_code == 403
+    assert bad_post.json()["error"]["code"] == "ORIGIN_MISMATCH"
+
+    bad_sse = await client.get(
+        "/api/v1/events/customer?once=true",
+        headers={**c1_h, "Origin": "https://evil.example"},
+    )
+    assert bad_sse.status_code == 403
+
+    # 3. Missing/wrong CSRF -> 403
+    no_csrf = await client.post(
+        "/api/v1/notifications/my/read-all", headers={"X-CSRF-Token": "bad"}
+    )
+    assert no_csrf.status_code == 403
+    assert no_csrf.json()["error"]["code"] == "CSRF_FAILED"
+
+    # 4. logout-all revokes all customer sessions
+    lo = await client.post("/api/v1/auth/logout-all", headers=c1_h)
+    assert lo.status_code == 200
+    assert lo.json()["data"]["revokedCount"] >= 1
+    assert (await client.get("/api/v1/orders")).status_code == 401
+
+    # 5. MultiFernet key rotation
+    old_key = Fernet.generate_key().decode("ascii")
+    new_key = Fernet.generate_key().decode("ascii")
+    ct = encrypt_secret("JBSWY3DPEHPK3PXP", old_key)
+    assert decrypt_secret(ct, new_key, extra_keys=[old_key]) == "JBSWY3DPEHPK3PXP"
+
+    # 6. Log scrubbing & request ID
+    scrubbed = scrub_sensitive_text(
+        "phone=9876543210 email=priya@example.com otp=123456 deliveryCode=8899 secret=abc"
+    )
+    assert "9876543210" not in scrubbed
+    assert "priya@example.com" not in scrubbed
+    assert "123456" not in scrubbed
+    assert "8899" not in scrubbed
+    assert "abc" not in scrubbed
+
+    rec = logging.LogRecord("test", logging.INFO, __file__, 1, "otp=%s", ("654321",), None)
+    _RequestContextFilter().filter(rec)
+    assert "654321" not in rec.getMessage()
+    assert hasattr(rec, "request_id")
+
+    # 7. Production guard refuses DEBUG / weak DB password
+    with pytest.raises(ValidationError):
+        Settings(
+            APP_ENV="production",
+            LOG_LEVEL="DEBUG",
+            DATABASE_URL="postgresql+asyncpg://u:p@localhost:5432/db",
+            REDIS_URL="redis://localhost:6379/0",
+            SESSION_SECRET="x" * 40,
+            OTP_HMAC_SECRET="y" * 40,
+            TOTP_ENCRYPTION_KEY=new_key,
+            OTP_DELIVERY_MODE="msg91",
+            PAYMENT_MODE="razorpay",
+            RAZORPAY_KEY_ID="rzp_live_x",
+            RAZORPAY_KEY_SECRET="rzp_secret_x",
+            RAZORPAY_WEBHOOK_SECRET="rzp_wh_x",
+            EMAIL_DELIVERY_MODE="resend",
+            RESEND_API_KEY="re_live_x",
+            ENABLE_SAMPLE_ENDPOINTS=False,
+        )
+
+
+async def test_idor_sweep_across_customer_and_staff_routes(client: AsyncClient) -> None:
+    factory = get_session_factory()
+    async with factory() as db:
+        c1 = await db.scalar(select(Customer).where(Customer.customer_code == "cu-001"))
+        assert c1 is not None
+        addr1 = await db.scalar(select(CustomerAddress).where(CustomerAddress.customer_id == c1.id))
+        ord1 = await db.scalar(select(Order).where(Order.customer_id == c1.id))
+
+    c2_h = await _cust_login(client, "cu-002")
+    if addr1 is not None:
+        assert (
+            await client.delete(f"/api/v1/customer/addresses/{addr1.id}", headers=c2_h)
+        ).status_code == 404
+    fake_code = f"HM-NOPE-{uuid4().hex[:6]}"
+    assert (await client.get(f"/api/v1/orders/{fake_code}", headers=c2_h)).status_code == 404
+    assert (
+        await client.get(f"/api/v1/orders/{fake_code}/invoice", headers=c2_h)
+    ).status_code == 404
+    assert (await client.get("/api/v1/returns/my/RET-NOPE-1", headers=c2_h)).status_code == 404
+    assert (
+        await client.get("/api/v1/support/cases/my/SUP-NOPE-1", headers=c2_h)
+    ).status_code == 404
+    if ord1 is not None:
+        assert (
+            await client.get(f"/api/v1/orders/{ord1.order_code}", headers=c2_h)
+        ).status_code == 404
+        assert (
+            await client.get(f"/api/v1/orders/{ord1.order_code}/invoice", headers=c2_h)
+        ).status_code == 404
+
+    # Wrong-role staff sweep
+    pck_h = await _staff_login(client, "WH-411")
+    for path in (
+        "/api/v1/admin/staff",
+        "/api/v1/admin/audit-logs",
+        "/api/v1/admin/notifications/outbox",
+        "/api/v1/reports/sales",
+        "/api/v1/reports/gst",
+        "/api/v1/refunds",
+        "/api/v1/operations/orders",
+    ):
+        assert (await client.get(path, headers=pck_h)).status_code == 403

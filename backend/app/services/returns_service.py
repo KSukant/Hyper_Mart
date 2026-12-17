@@ -22,7 +22,7 @@ from app.models.refunds import Refund
 from app.models.returns import Return, ReturnInspection, ReturnItem
 from app.models.support import CaseMessage, SupportCase
 from app.services.inventory_service import restock_return
-from app.services.notification_service import enqueue_event
+from app.services.notification_service import enqueue_event, resolve_customer_notification_target
 from app.services.refund_service import create_refund
 
 
@@ -61,13 +61,20 @@ async def _add_notification(
     source: str,
     target_role: str | None = None,
     target_user: str | None = None,
+    customer_id: UUID | None = None,
     message: str,
     link: str | None = None,
     event_type: str = "return.update",
 ) -> None:
     from uuid import uuid4
 
-    if target_role:
+    if customer_id is not None:
+        resolved = await resolve_customer_notification_target(db, customer_id)
+        if resolved is None:
+            return
+        rec_type = "customer"
+        target_user = resolved
+    elif target_role:
         rec_type = "role"
     elif target_user and target_user.startswith("cu-"):
         rec_type = "customer"
@@ -597,7 +604,7 @@ async def decide_return_request(
     await _add_notification(
         db,
         source=ret.source,
-        target_user=str(ret.customer_id),
+        customer_id=ret.customer_id,
         message=f"Your return request {ret.return_code} was {target}.",
         link=f"/returns/{ret.return_code}",
     )
@@ -966,7 +973,7 @@ async def inspect_return(
     await _add_notification(
         db,
         source=ret.source,
-        target_user=str(ret.customer_id),
+        customer_id=ret.customer_id,
         message=(
             f"Return {ret.return_code} inspection complete ({ret.status})."
             + (f" Refund {refund_code} requested." if refund_code else "")

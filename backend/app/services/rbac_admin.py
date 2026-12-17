@@ -192,14 +192,14 @@ async def update_role_grants(
     ).all()
     from uuid import uuid4
 
-    from app.services.notification_service import enqueue_event
+    from app.services.notification_service import enqueue_event, notification_target_for_staff
 
     for st in affected_staff:
         await enqueue_event(
             db,
             event_type="rbac.alert",
             recipient_type="staff",
-            recipient_id=st.employee_id,
+            recipient_id=notification_target_for_staff(st),
             target_role=role_code,
             data={"message": "Your permissions were changed"},
             channels=("in_app",),
@@ -325,13 +325,13 @@ async def upsert_staff_override(
     )
     from uuid import uuid4
 
-    from app.services.notification_service import enqueue_event
+    from app.services.notification_service import enqueue_event, notification_target_for_staff
 
     await enqueue_event(
         db,
         event_type="rbac.alert",
         recipient_type="staff",
-        recipient_id=staff.employee_id,
+        recipient_id=notification_target_for_staff(staff),
         target_role=staff.role_code,
         data={"message": "Your permissions were changed"},
         channels=("in_app",),
@@ -397,13 +397,13 @@ async def delete_staff_override(
     )
     from uuid import uuid4
 
-    from app.services.notification_service import enqueue_event
+    from app.services.notification_service import enqueue_event, notification_target_for_staff
 
     await enqueue_event(
         db,
         event_type="rbac.alert",
         recipient_type="staff",
-        recipient_id=staff.employee_id,
+        recipient_id=notification_target_for_staff(staff),
         target_role=staff.role_code,
         data={"message": "Your permissions were changed"},
         channels=("in_app",),

@@ -381,7 +381,7 @@ async def mark_payment_successful(
     )
 
     from app.models.identity import Customer
-    from app.services.notification_service import enqueue_event
+    from app.services.notification_service import enqueue_event, notification_target_for_customer
 
     cust = await db.scalar(select(Customer).where(Customer.id == order.customer_id))
     if cust is not None:
@@ -390,7 +390,7 @@ async def mark_payment_successful(
             db,
             event_type="order.confirmed",
             recipient_type="customer",
-            recipient_id=cust.customer_code,
+            recipient_id=notification_target_for_customer(cust),
             entity_code=order.order_code,
             link=f"/orders/{order.order_code}",
             data={

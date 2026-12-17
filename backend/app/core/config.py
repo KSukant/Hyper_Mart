@@ -82,6 +82,7 @@ class Settings(BaseSettings):
     # Phase 8 security & rate-limit settings
     TRUSTED_PROXY_IPS: list[str] = Field(default_factory=list)
     RATE_LIMIT_ENABLED: bool = True
+    DEV_RELAXED_RATE_LIMITS: bool = True
     RATE_LIMIT_AUTH_PER_MIN: int = 30
     RATE_LIMIT_CHECKOUT_PER_MIN: int = 20
     RATE_LIMIT_PUBLIC_PER_MIN: int = 120
@@ -130,6 +131,22 @@ class Settings(BaseSettings):
     def validate_environment_guards(self) -> "Settings":
         if self.ENABLE_SAMPLE_ENDPOINTS is None:
             self.ENABLE_SAMPLE_ENDPOINTS = self.APP_ENV == "development"
+
+        if self.APP_ENV == "development" and self.DEV_RELAXED_RATE_LIMITS:
+            dev_defaults = {
+                "OTP_PHONE_MAX_SENDS": 20,
+                "OTP_IP_MAX_SENDS": 100,
+                "STAFF_IP_MAX_ATTEMPTS": 200,
+                "RATE_LIMIT_AUTH_PER_MIN": 300,
+                "RATE_LIMIT_CHECKOUT_PER_MIN": 120,
+                "RATE_LIMIT_PUBLIC_PER_MIN": 1000,
+                "RATE_LIMIT_STAFF_PER_MIN": 1000,
+                "RATE_LIMIT_DEFAULT_PER_MIN": 1000,
+                "CHECKOUT_PER_CUSTOMER_PER_MIN": 60,
+            }
+            for field_name, dev_val in dev_defaults.items():
+                if field_name not in self.model_fields_set:
+                    setattr(self, field_name, dev_val)
 
         if self.APP_ENV == "production":
             if self.ENABLE_SAMPLE_ENDPOINTS:

@@ -43,15 +43,33 @@ class _RequestContextFilter(logging.Filter):
         record.request_id = get_request_id()
         if isinstance(record.msg, str):
             if record.args:
-                try:
-                    formatted = record.msg % record.args
-                    record.msg = scrub_sensitive_text(formatted)
-                    record.args = None
-                except Exception:
+                if record.name == "uvicorn.access" and isinstance(record.args, tuple):
+                    record.args = tuple(
+                        scrub_sensitive_text(a) if isinstance(a, str) else a for a in record.args
+                    )
                     record.msg = scrub_sensitive_text(record.msg)
+                else:
+                    try:
+                        formatted = record.msg % record.args
+                        record.msg = scrub_sensitive_text(formatted)
+                        record.args = None
+                    except Exception:
+                        record.msg = scrub_sensitive_text(record.msg)
             else:
                 record.msg = scrub_sensitive_text(record.msg)
         return True
+
+
+def attach_uvicorn_log_scrubbers() -> None:
+    """Attach the PII/secret scrubber filter to Uvicorn's own loggers and handlers."""
+    flt = _RequestContextFilter()
+    for logger_name in ("uvicorn", "uvicorn.error", "uvicorn.access"):
+        uv_logger = logging.getLogger(logger_name)
+        if not any(isinstance(f, _RequestContextFilter) for f in uv_logger.filters):
+            uv_logger.addFilter(flt)
+        for h in uv_logger.handlers:
+            if not any(isinstance(f, _RequestContextFilter) for f in h.filters):
+                h.addFilter(flt)
 
 
 class _JsonFormatter(logging.Formatter):
@@ -91,3 +109,4 @@ def configure_logging(app_env: str, log_level: str) -> None:
         )
 
     root.addHandler(handler)
+    attach_uvicorn_log_scrubbers()

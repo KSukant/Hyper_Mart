@@ -4,6 +4,7 @@ import json
 import secrets
 from datetime import UTC, datetime
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -30,7 +31,7 @@ from app.models.orders import DeliveryCode, Order, OrderItem, OrderStatusHistory
 from app.models.payments import Payment
 from app.models.refunds import Refund
 from app.services.inventory_service import complete_sale
-from app.services.notification_service import enqueue_event
+from app.services.notification_service import enqueue_event, resolve_customer_notification_target
 from app.services.refund_service import create_refund
 
 
@@ -90,6 +91,7 @@ async def _add_notification(
     source: str,
     target_role: str | None = None,
     target_user: str | None = None,
+    customer_id: UUID | None = None,
     notif_type: str = "info",
     message: str,
     link: str | None = None,
@@ -97,7 +99,13 @@ async def _add_notification(
 ) -> None:
     from uuid import uuid4
 
-    if target_role:
+    if customer_id is not None:
+        resolved = await resolve_customer_notification_target(db, customer_id)
+        if resolved is None:
+            return
+        rec_type = "customer"
+        target_user = resolved
+    elif target_role:
         rec_type = "role"
     elif target_user and target_user.startswith("cu-"):
         rec_type = "customer"
@@ -498,7 +506,7 @@ async def handover_order_packages(
     await _add_notification(
         db,
         source=order.source,
-        target_user=str(order.customer_id),
+        customer_id=order.customer_id,
         message=(
             f"Order {order.order_code} handed over to delivery partner. "
             "Your 4-digit delivery code is ready in Order Details."
@@ -690,7 +698,7 @@ async def start_partner_delivery(
     await _add_notification(
         db,
         source=order.source,
-        target_user=str(order.customer_id),
+        customer_id=order.customer_id,
         message=(
             f"Order {order.order_code} is out for delivery. "
             "Share your 4-digit delivery code at the door."
@@ -883,7 +891,7 @@ async def complete_partner_delivery(
     await _add_notification(
         db,
         source=order.source,
-        target_user=str(order.customer_id),
+        customer_id=order.customer_id,
         message=f"Order {order.order_code} delivered. Thank you for shopping with HyperMart!",
         link=f"/orders/{order.order_code}",
     )
@@ -933,7 +941,7 @@ async def unlock_delivery_code(
     await _add_notification(
         db,
         source=order.source,
-        target_user=str(order.customer_id),
+        customer_id=order.customer_id,
         message=f"New 4-digit delivery code generated for {order.order_code}.",
         link=f"/orders/{order.order_code}",
     )
@@ -1009,7 +1017,7 @@ async def fail_partner_delivery(
     await _add_notification(
         db,
         source=order.source,
-        target_user=str(order.customer_id),
+        customer_id=order.customer_id,
         message=f"Delivery attempt failed for {order.order_code} ({reason}).",
         link=f"/orders/{order.order_code}",
     )
@@ -1120,7 +1128,7 @@ async def disposition_failed_delivery(
         await _add_notification(
             db,
             source=order.source,
-            target_user=str(order.customer_id),
+            customer_id=order.customer_id,
             message=f"Reattempt scheduled for {order.order_code}.",
             link=f"/orders/{order.order_code}",
         )
@@ -1159,7 +1167,7 @@ async def disposition_failed_delivery(
         await _add_notification(
             db,
             source=order.source,
-            target_user=str(order.customer_id),
+            customer_id=order.customer_id,
             message=f"Order {order.order_code} is returning to our warehouse.",
             link=f"/orders/{order.order_code}",
         )
@@ -1400,7 +1408,7 @@ async def receive_rto_order(
     await _add_notification(
         db,
         source=order.source,
-        target_user=str(order.customer_id),
+        customer_id=order.customer_id,
         message=(
             f"Order {order.order_code} returned and closed."
             + (f" Refund {refund_code} requested." if refund_code else "")

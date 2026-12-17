@@ -507,3 +507,403 @@ async def test_dev_sms_and_email_viewers_404_in_production(
             assert (await pc.get("/api/v1/dev/email-outbox")).status_code == 404
     finally:
         get_settings.cache_clear()
+
+
+async def test_new_otp_customer_and_staff_notifications_e2e_and_sse(client: AsyncClient) -> None:
+    import asyncio
+    import json
+
+    from app.services.realtime_bus import EVENTS_CHANNEL
+
+    # 1. Create a BRAND-NEW customer via the real OTP flow
+    phone = "9876501234"
+    redis = get_redis()
+    async for k in redis.scan_iter("hm:otp:*"):
+        await redis.delete(k)
+    async for k in redis.scan_iter("hm:dev_otp:*"):
+        await redis.delete(k)
+    async for k in redis.scan_iter("hm:rl:*"):
+        await redis.delete(k)
+    csrf_resp = await client.get("/api/v1/auth/csrf")
+    csrf_tok = client.cookies.get("hm_csrf") or csrf_resp.cookies.get("hm_csrf") or ""
+    send_res = await client.post(
+        "/api/v1/auth/customer/otp/send",
+        headers={"X-CSRF-Token": csrf_tok},
+        json={"phone": phone},
+    )
+    assert send_res.status_code == 200
+    inbox_res = await client.get(f"/api/v1/dev/otp-inbox?phone={phone}")
+    assert inbox_res.status_code == 200
+    otp_code = inbox_res.json()["data"]["code"]
+
+    ver_res = await client.post(
+        "/api/v1/auth/customer/otp/verify",
+        headers={"X-CSRF-Token": csrf_tok},
+        json={"phone": phone, "code": otp_code},
+    )
+    assert ver_res.status_code == 200
+    new_cust_code = ver_res.json()["data"]["customer"]["customerCode"]
+    assert new_cust_code.startswith(("cu-", "CUST-"))
+
+    # Refresh CSRF token after login rotation
+    csrf2 = await client.get("/api/v1/auth/csrf")
+    cust_h = {"X-CSRF-Token": client.cookies.get("hm_csrf") or csrf2.cookies.get("hm_csrf") or ""}
+    cust_sid = client.cookies.get("hm_cust_sid") or ""
+
+    async def _use_cust() -> dict[str, str]:
+        client.cookies.clear()
+        client.cookies.set("hm_cust_sid", cust_sid)
+        c_resp = await client.get("/api/v1/auth/csrf")
+        tok = client.cookies.get("hm_csrf") or c_resp.cookies.get("hm_csrf") or ""
+        return {"X-CSRF-Token": tok}
+
+    # Subscribe to Redis EVENTS_CHANNEL to verify live SSE payloads
+    redis = get_redis()
+    pubsub = redis.pubsub()
+    await pubsub.subscribe(EVENTS_CHANNEL)
+    await pubsub.get_message(timeout=0.5)
+    collected_events: list[dict[str, object]] = []
+
+    async def _drain_pubsub() -> None:
+        await asyncio.sleep(0.1)
+        while True:
+            msg = await pubsub.get_message(ignore_subscribe_messages=False, timeout=0.05)
+            if not msg:
+                break
+            if msg.get("type") == "message" and isinstance(msg.get("data"), str):
+                collected_events.append(json.loads(msg["data"]))
+
+    try:
+        # 2. Pick a real returnable fashion SKU + active delivery slot from DB
+        from app.models.catalogue import Product, Sku
+        from app.models.locations import DeliverySlot
+
+        factory = get_session_factory()
+        async with factory() as db:
+            sku = await db.scalar(
+                select(Sku)
+                .join(Product, Sku.product_id == Product.id)
+                .where(
+                    Sku.active.is_(True),
+                    Product.active.is_(True),
+                    Product.return_policy_code == "rp-fashion",
+                    ~Product.handling.contains(["chilled"]),
+                    ~Product.handling.contains(["heavy"]),
+                )
+                .limit(1)
+            )
+            slot = await db.scalar(
+                select(DeliverySlot)
+                .where(DeliverySlot.active.is_(True))
+                .order_by(DeliverySlot.slot_code.asc())
+                .limit(1)
+            )
+            assert sku is not None and slot is not None
+            sku_code, barcode, slot_code = sku.sku_code, sku.barcode, slot.slot_code
+
+        # 3. Address + Cart + COD Checkout (confirmed)
+        addr_res = await client.post(
+            "/api/v1/customer/addresses",
+            headers=cust_h,
+            json={
+                "label": "Home",
+                "recipientName": "New Otp Tester",
+                "phone": phone,
+                "line1": "12 Race Course Rd",
+                "area": "Race Course",
+                "city": "Coimbatore",
+                "pincode": "641004",
+                "isDefault": True,
+            },
+        )
+        assert addr_res.status_code in (200, 201), addr_res.text
+        addr_id = str(addr_res.json()["data"]["id"])
+
+        await client.delete("/api/v1/cart", headers=cust_h)
+        add_cart = await client.post(
+            "/api/v1/cart/items",
+            headers=cust_h,
+            json={"skuCode": sku_code, "qty": 1, "pincode": "641004"},
+        )
+        assert add_cart.status_code in (200, 201), add_cart.text
+
+        chk = await client.post(
+            "/api/v1/checkout",
+            headers={**cust_h, "Idempotency-Key": f"e2e-ntf-{uuid4().hex}"},
+            json={
+                "addressId": addr_id,
+                "slotDate": (datetime.now(UTC) + timedelta(days=5)).date().isoformat(),
+                "slotCode": slot_code,
+                "paymentMethod": "cod",
+                "substitutionPref": "cancel_item",
+            },
+        )
+        assert chk.status_code in (200, 201), chk.text
+        oc = chk.json()["data"]["orderCode"]
+        payable_paise = chk.json()["data"]["payablePaise"]
+
+        # 4. Release -> Warehouse-scoped staff alert + Pick -> Pack -> QC
+        ops_h = await _staff_login(client, "OPS-301")
+        rel = await client.post(f"/api/v1/operations/orders/{oc}/release", headers=ops_h, json={})
+        assert rel.status_code == 200, rel.text
+        rel_data = rel.json()["data"]
+        pick_code = rel_data["pickingTaskCode"]
+        wh_code = rel_data["warehouseCode"]
+
+        # Verify warehouse_manager in that warehouse sees the warehouse-scoped notification
+        wh_h = await _staff_login(client, "WH-401")
+        wh_notifs = await client.get("/api/v1/notifications/staff?limit=100", headers=wh_h)
+        assert wh_notifs.status_code == 200
+        assert any(
+            n.get("entityCode") == oc and n.get("warehouseCode") == wh_code
+            for n in wh_notifs.json()["data"]["items"]
+        ), wh_notifs.json()["data"]["items"][:3]
+
+        assert (
+            await client.post(
+                f"/api/v1/fulfilment/picking/{pick_code}/assign",
+                headers=wh_h,
+                json={"employeeId": "WH-411"},
+            )
+        ).status_code == 200
+        pick_h = await _staff_login(client, "WH-411")
+        assert (
+            await client.post(
+                f"/api/v1/fulfilment/picking/{pick_code}/start", headers=pick_h, json={}
+            )
+        ).status_code == 200
+        my_picks = (await client.get("/api/v1/fulfilment/picking/my", headers=pick_h)).json()[
+            "data"
+        ]["items"]
+        line_code = next(p for p in my_picks if p["taskCode"] == pick_code)["lines"][0]["lineCode"]
+        assert (
+            await client.post(
+                f"/api/v1/fulfilment/picking/{pick_code}/scan",
+                headers=pick_h,
+                json={"code": barcode, "qty": 1},
+            )
+        ).status_code == 200
+        comp_pick = await client.post(
+            f"/api/v1/fulfilment/picking/{pick_code}/complete", headers=pick_h, json={}
+        )
+        assert comp_pick.status_code == 200
+        pack_code = comp_pick.json()["data"]["packingTaskCode"]
+
+        wh_h = await _staff_login(client, "WH-401")
+        assert (
+            await client.post(
+                f"/api/v1/fulfilment/packing/{pack_code}/assign",
+                headers=wh_h,
+                json={"employeeId": "WH-421"},
+            )
+        ).status_code == 200
+        pack_h = await _staff_login(client, "WH-421")
+        assert (
+            await client.post(
+                f"/api/v1/fulfilment/packing/{pack_code}/start", headers=pack_h, json={}
+            )
+        ).status_code == 200
+        pkg_res = await client.post(
+            f"/api/v1/fulfilment/packing/{pack_code}/packages",
+            headers=pack_h,
+            json={
+                "packagingType": "Box S",
+                "weightKg": 1.0,
+                "items": [{"lineCode": line_code, "qty": 1}],
+            },
+        )
+        assert pkg_res.status_code in (200, 201), pkg_res.text
+        pkg_code = pkg_res.json()["data"]["packageCode"]
+        assert (
+            await client.get(
+                f"/api/v1/fulfilment/packing/{pack_code}/packages/{pkg_code}/label", headers=pack_h
+            )
+        ).status_code == 200
+        comp_pack = await client.post(
+            f"/api/v1/fulfilment/packing/{pack_code}/complete",
+            headers=pack_h,
+            json={"checklist": [{"key": "seal", "ok": True}]},
+        )
+        assert comp_pack.status_code == 200
+        qc_code = comp_pack.json()["data"]["qcCode"]
+
+        wh_h = await _staff_login(client, "WH-401")
+        assert (
+            await client.post(
+                f"/api/v1/fulfilment/qc/{qc_code}/assign",
+                headers=wh_h,
+                json={"employeeId": "WH-431"},
+            )
+        ).status_code == 200
+        qc_h = await _staff_login(client, "WH-431")
+        assert (
+            await client.post(
+                f"/api/v1/fulfilment/qc/{qc_code}/decide",
+                headers=qc_h,
+                json={"decision": "pass", "checks": [{"checkKey": "seal", "passed": True}]},
+            )
+        ).status_code == 200
+
+        # 5. Dispatch -> Out for delivery -> Delivered
+        ops_h = await _staff_login(client, "OPS-301")
+        asg_res = await client.post(
+            f"/api/v1/delivery/orders/{oc}/assign",
+            headers=ops_h,
+            json={"partnerCode": "DL-501"},
+        )
+        assert asg_res.status_code == 200, asg_res.text
+        asg_data = asg_res.json()["data"]
+        asg_code = asg_data["assignmentCode"]
+
+        wh_h = await _staff_login(client, "WH-401")
+        assert (
+            await client.post(
+                f"/api/v1/delivery/orders/{oc}/handover",
+                headers=wh_h,
+                json={"scannedPackageCodes": asg_data["packageCodes"]},
+            )
+        ).status_code == 200
+
+        p1_h = await _staff_login(client, "DL-501")
+        assert (
+            await client.post(f"/api/v1/delivery/{asg_code}/start", headers=p1_h, json={})
+        ).status_code == 200
+
+        # Fetch delivery code as the new customer
+        cust_h = await _use_cust()
+        ord_det = await client.get(f"/api/v1/orders/{oc}", headers=cust_h)
+        assert ord_det.status_code == 200
+        del_code = ord_det.json()["data"]["deliveryCode"]
+
+        p1_h = await _staff_login(client, "DL-501")
+        assert (
+            await client.post(
+                f"/api/v1/delivery/{asg_code}/complete",
+                headers=p1_h,
+                json={
+                    "deliveryCode": del_code,
+                    "codCollectedPaise": payable_paise,
+                    "codMode": "cash",
+                },
+            )
+        ).status_code == 200
+
+        # 5. Support case + staff reply
+        cust_h = await _use_cust()
+        case_res = await client.post(
+            "/api/v1/support/cases",
+            headers=cust_h,
+            json={
+                "orderCode": oc,
+                "category": "other",
+                "message": "Please reply to trigger notification",
+            },
+        )
+        assert case_res.status_code in (200, 201), case_res.text
+        case_code = case_res.json()["data"]["caseCode"]
+
+        sup_h = await _staff_login(client, "SUP-102")
+        assert (
+            await client.post(
+                f"/api/v1/support/cases/{case_code}/reply",
+                headers=sup_h,
+                json={"body": "We are checking your order now.", "internal": False},
+            )
+        ).status_code == 200
+
+        # 6. Return request + Support approve
+        cust_h = await _use_cust()
+        ret_res = await client.post(
+            "/api/v1/returns",
+            headers=cust_h,
+            json={
+                "orderCode": oc,
+                "reason": "damaged",
+                "items": [{"lineCode": line_code, "qty": 1}],
+            },
+        )
+        assert ret_res.status_code in (200, 201), ret_res.text
+        ret_code = ret_res.json()["data"]["returnCode"]
+
+        sup_h = await _staff_login(client, "SUP-102")
+        assert (
+            await client.post(
+                f"/api/v1/returns/{ret_code}/decide",
+                headers=sup_h,
+                json={"decision": "approve"},
+            )
+        ).status_code == 200
+
+        # 7. Refund request + Finance approve + release
+        req_ref = await client.post(
+            f"/api/v1/support/cases/{case_code}/request-refund",
+            headers=sup_h,
+            json={"amountPaise": 100, "reason": "Goodwill credit"},
+        )
+        assert req_ref.status_code in (200, 201), req_ref.text
+        ref_code = req_ref.json()["data"]["refundCode"]
+
+        fe_h = await _staff_login(client, "FIN-202")
+        assert (
+            await client.post(
+                f"/api/v1/refunds/{ref_code}/prepare",
+                headers=fe_h,
+                json={"payoutUpiId": "tester@okicici", "note": "Verified UPI"},
+            )
+        ).status_code == 200
+        fm_h = await _staff_login(client, "FIN-201")
+        assert (
+            await client.post(
+                f"/api/v1/refunds/{ref_code}/decide",
+                headers=fm_h,
+                json={"decision": "approve"},
+            )
+        ).status_code == 200
+        assert (
+            await client.post(
+                f"/api/v1/refunds/{ref_code}/release",
+                headers=fm_h,
+                json={"utrReference": "UTR-NOTIFY-1"},
+            )
+        ).status_code == 200
+
+        # 8. Assert ALL notifications appear in the new customer's /notifications/my + unreadCount
+        cust_h = await _use_cust()
+        my_notifs = await client.get("/api/v1/notifications/my", headers=cust_h)
+        assert my_notifs.status_code == 200
+        body = my_notifs.json()["data"]
+        items = body["items"]
+        assert body["unreadCount"] >= 5
+        ev_types = {it["eventType"] for it in items}
+        assert "delivery.update" in ev_types
+        assert "support.update" in ev_types
+        assert "return.update" in ev_types
+        assert "refund.approved" in ev_types
+        assert "refund.processed" in ev_types
+
+        # 9. Assert SSE stream events arrived for the brand-new customer AND for WH-401 staff
+        await _drain_pubsub()
+        cust_sse = [ev for ev in collected_events if event_visible_to_customer(ev, new_cust_code)]
+        cust_sse_names = {str(ev.get("event")) for ev in cust_sse}
+        assert "notification.delivery.update" in cust_sse_names
+        assert "notification.support.update" in cust_sse_names
+        assert "notification.return.update" in cust_sse_names
+        assert "notification.refund.approved" in cust_sse_names
+        assert "notification.refund.processed" in cust_sse_names
+
+        wh_sse = [
+            ev
+            for ev in collected_events
+            if event_visible_to_staff(
+                ev,
+                employee_id="WH-401",
+                role_code="warehouse_manager",
+                warehouse_code=wh_code,
+                permissions={"fulfilment.view": "own_warehouse"},
+            )
+            and ev.get("event") == "notification.order.released"
+        ]
+        assert len(wh_sse) >= 1
+    finally:
+        await pubsub.unsubscribe(EVENTS_CHANNEL)
+        await pubsub.aclose()  # type: ignore[no-untyped-call]

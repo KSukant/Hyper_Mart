@@ -444,28 +444,30 @@ async def decide_refund(
             reason=reason,
         )
     )
-    from app.models.identity import Customer
-    from app.services.notification_service import enqueue_event
-
-    cust = await db.scalar(select(Customer).where(Customer.id == order.customer_id))
-    rec_code = cust.customer_code if cust else str(order.customer_id)
-    await enqueue_event(
-        db,
-        event_type="refund.approved" if target == "approved" else "refund.rejected",
-        recipient_type="customer",
-        recipient_id=rec_code,
-        entity_code=ref.refund_code,
-        link=f"/orders/{order.order_code}",
-        data={
-            "refundCode": ref.refund_code,
-            "orderCode": order.order_code,
-            "amountRupees": round(ref.amount_paise / 100),
-            "message": f"Your refund {ref.refund_code} was {target}.",
-        },
-        channels=("in_app",),
-        dedupe_key=f"refund-decide:{ref.refund_code}:{target}",
-        source=ref.source,
+    from app.services.notification_service import (
+        enqueue_event,
+        resolve_customer_notification_target,
     )
+
+    rec_code = await resolve_customer_notification_target(db, order.customer_id)
+    if rec_code is not None:
+        await enqueue_event(
+            db,
+            event_type="refund.approved" if target == "approved" else "refund.rejected",
+            recipient_type="customer",
+            recipient_id=rec_code,
+            entity_code=ref.refund_code,
+            link=f"/orders/{order.order_code}",
+            data={
+                "refundCode": ref.refund_code,
+                "orderCode": order.order_code,
+                "amountRupees": round(ref.amount_paise / 100),
+                "message": f"Your refund {ref.refund_code} was {target}.",
+            },
+            channels=("in_app",),
+            dedupe_key=f"refund-decide:{ref.refund_code}:{target}",
+            source=ref.source,
+        )
     await db.commit()
     return _refund_summary(ref, order.order_code)
 
@@ -590,28 +592,29 @@ async def release_refund_payout(
         )
     )
     from app.models.identity import Customer
-    from app.services.notification_service import enqueue_event
+    from app.services.notification_service import enqueue_event, notification_target_for_customer
 
     cust = await db.scalar(select(Customer).where(Customer.id == order.customer_id))
-    rec_code = cust.customer_code if cust else str(order.customer_id)
-    first_name = ((cust.full_name or "").strip().split(" ")[0] or "there") if cust else "there"
-    await enqueue_event(
-        db,
-        event_type="refund.processed",
-        recipient_type="customer",
-        recipient_id=rec_code,
-        entity_code=ref.refund_code,
-        link=f"/orders/{order.order_code}",
-        data={
-            "refundCode": ref.refund_code,
-            "orderCode": order.order_code,
-            "amountRupees": round(ref.amount_paise / 100),
-            "firstName": first_name,
-        },
-        channels=("in_app", "email"),
-        dedupe_key=f"refund-processed:{ref.refund_code}",
-        source=ref.source,
-    )
+    if cust is not None:
+        rec_code = notification_target_for_customer(cust)
+        first_name = (cust.full_name or "").strip().split(" ")[0] or "there"
+        await enqueue_event(
+            db,
+            event_type="refund.processed",
+            recipient_type="customer",
+            recipient_id=rec_code,
+            entity_code=ref.refund_code,
+            link=f"/orders/{order.order_code}",
+            data={
+                "refundCode": ref.refund_code,
+                "orderCode": order.order_code,
+                "amountRupees": round(ref.amount_paise / 100),
+                "firstName": first_name,
+            },
+            channels=("in_app", "email"),
+            dedupe_key=f"refund-processed:{ref.refund_code}",
+            source=ref.source,
+        )
     await db.commit()
     return _refund_summary(ref, order.order_code)
 

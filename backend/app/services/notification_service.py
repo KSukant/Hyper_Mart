@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 from dataclasses import dataclass
@@ -9,7 +10,7 @@ from uuid import UUID
 
 import httpx
 from redis.asyncio import Redis
-from sqlalchemy import CursorResult, func, select, update
+from sqlalchemy import CursorResult, event, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.permissions import PermissionActor
@@ -17,10 +18,11 @@ from app.core.config import Settings, get_settings
 from app.core.errors import AppError
 from app.core.ids import next_business_code
 from app.core.security import mask_phone
+from app.db.session import get_redis
 from app.integrations.email_resend import send_email
 from app.integrations.msg91 import send_transactional_sms
 from app.models.governance import JobRun, Notification, NotificationOutbox, NotificationPreference
-from app.models.identity import Customer
+from app.models.identity import Customer, Staff
 from app.services.realtime_bus import publish_realtime_event
 
 logger = logging.getLogger("hypermart.notifications")
@@ -467,6 +469,55 @@ async def get_customer_preferences(db: AsyncSession, customer_id: UUID) -> Notif
     return pref
 
 
+def notification_target_for_customer(customer: Customer) -> str:
+    """Return the canonical notification target identifier for a customer."""
+    return customer.customer_code
+
+
+def notification_target_for_staff(staff: Staff) -> str:
+    """Return the canonical notification target identifier for a staff member."""
+    return staff.employee_id
+
+
+async def resolve_customer_notification_target(db: AsyncSession, customer_id: UUID) -> str | None:
+    """Resolve a customer UUID to its canonical customer_code for notifications."""
+    code = await db.scalar(select(Customer.customer_code).where(Customer.id == customer_id))
+    return str(code) if code else None
+
+
+async def _publish_sse_batch(events: list[dict[str, Any]]) -> None:
+    try:
+        redis = get_redis()
+    except Exception:
+        return
+    for ev in events:
+        await publish_realtime_event(redis, **ev)
+
+
+def _queue_post_commit_sse(db: AsyncSession, payload: dict[str, Any]) -> None:
+    pending: list[dict[str, Any]] = db.info.setdefault("_pending_sse_events", [])
+    pending.append(payload)
+    if db.info.get("_sse_hooks_attached"):
+        return
+    db.info["_sse_hooks_attached"] = True
+
+    def _on_commit(session: Any) -> None:
+        events = list(session.info.pop("_pending_sse_events", []))
+        if not events:
+            return
+        try:
+            loop = asyncio.get_running_loop()
+            loop.create_task(_publish_sse_batch(events))
+        except RuntimeError:
+            pass
+
+    def _on_rollback(session: Any) -> None:
+        session.info.pop("_pending_sse_events", None)
+
+    event.listen(db.sync_session, "after_commit", _on_commit)
+    event.listen(db.sync_session, "after_rollback", _on_rollback)
+
+
 async def enqueue_event(
     db: AsyncSession,
     *,
@@ -494,6 +545,20 @@ async def enqueue_event(
         safe_data["entityCode"] = entity_code
     tpl, _, body = render_template(event_type, safe_data)
     effective_notif_type = notif_type or tpl.notif_type
+
+    # Normalize customer recipient_id to canonical customer_code if a UUID string was passed
+    if (
+        recipient_type == "customer"
+        and recipient_id
+        and not recipient_id.startswith(("cu-", "CUST-"))
+    ):
+        try:
+            cid = UUID(recipient_id)
+            resolved = await resolve_customer_notification_target(db, cid)
+            if resolved:
+                recipient_id = resolved
+        except ValueError:
+            pass
 
     # Transactional notifications cannot be suppressed; marketing/reminders/email can
     pref: NotificationPreference | None = None
@@ -556,6 +621,17 @@ async def enqueue_event(
             row.status = "sent"
             row.attempts = 1
             row.sent_at = now
+            _queue_post_commit_sse(
+                db,
+                {
+                    "event": f"notification.{event_type}",
+                    "customer_code": recipient_id if recipient_type == "customer" else None,
+                    "target_role": target_role,
+                    "target_user": recipient_id if recipient_type == "staff" else None,
+                    "warehouse_code": warehouse_code,
+                    "entity_code": entity_code,
+                },
+            )
 
         db.add(row)
         created.append(row)

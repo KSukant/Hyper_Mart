@@ -331,3 +331,61 @@ async def test_idor_sweep_across_customer_and_staff_routes(client: AsyncClient) 
         "/api/v1/operations/orders",
     ):
         assert (await client.get(path, headers=pck_h)).status_code == 403
+
+
+def test_uvicorn_access_log_scrubs_phone_query_and_prod_rate_limits_enforced() -> None:
+    from app.core.logging import _RequestContextFilter, attach_uvicorn_log_scrubbers
+
+    attach_uvicorn_log_scrubbers()
+    uv_access = logging.getLogger("uvicorn.access")
+    assert any(isinstance(f, _RequestContextFilter) for f in uv_access.filters)
+
+    # Simulate uvicorn.access log record with ?phone=9876543210 in 5-tuple args
+    rec = logging.LogRecord(
+        "uvicorn.access",
+        logging.INFO,
+        __file__,
+        1,
+        '%s - "%s %s HTTP/%s" %d',
+        ("127.0.0.1:51234", "GET", "/api/v1/dev/otp-inbox?phone=9876543210", "1.1", 200),
+        None,
+    )
+    _RequestContextFilter().filter(rec)
+    msg = rec.getMessage()
+    assert "9876543210" not in msg
+    assert "******3210" in msg
+    assert isinstance(rec.args, tuple) and len(rec.args) == 5
+
+    # Verify dev relaxes rate limits by default, while production enforces strict limits
+    dev_cfg = Settings(
+        APP_ENV="development",
+        DATABASE_URL="postgresql+asyncpg://u:p@localhost:5432/db",
+        REDIS_URL="redis://localhost:6379/0",
+        SESSION_SECRET="x" * 40,
+    )
+    assert dev_cfg.RATE_LIMIT_AUTH_PER_MIN == 300
+    assert dev_cfg.RATE_LIMIT_PUBLIC_PER_MIN == 1000
+    assert dev_cfg.OTP_IP_MAX_SENDS == 100
+
+    prod_cfg = Settings(
+        APP_ENV="production",
+        DATABASE_URL="postgresql+asyncpg://hm_prod:StrongPass99@localhost:5432/db",
+        MIGRATION_DATABASE_URL="postgresql+asyncpg://hm_mig:StrongMigPass99@localhost:5432/db",
+        REDIS_URL="redis://localhost:6379/0",
+        SESSION_SECRET="x" * 40,
+        OTP_HMAC_SECRET="y" * 40,
+        TOTP_ENCRYPTION_KEY=Fernet.generate_key().decode("ascii"),
+        OTP_DELIVERY_MODE="msg91",
+        PAYMENT_MODE="razorpay",
+        RAZORPAY_KEY_ID="rzp_live_x",
+        RAZORPAY_KEY_SECRET="rzp_secret_x",
+        RAZORPAY_WEBHOOK_SECRET="rzp_wh_x",
+        EMAIL_DELIVERY_MODE="resend",
+        RESEND_API_KEY="re_live_x",
+        ENABLE_SAMPLE_ENDPOINTS=False,
+    )
+    assert prod_cfg.RATE_LIMIT_AUTH_PER_MIN == 30
+    assert prod_cfg.RATE_LIMIT_PUBLIC_PER_MIN == 120
+    assert prod_cfg.OTP_IP_MAX_SENDS == 10
+    assert prod_cfg.OTP_PHONE_MAX_SENDS == 3
+    assert prod_cfg.STAFF_IP_MAX_ATTEMPTS == 30

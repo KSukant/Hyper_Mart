@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
+from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.deps import CustomerActor
@@ -14,7 +14,7 @@ from app.auth.permissions import (
     require_permission,
 )
 from app.db.session import get_session
-from app.schemas.common import ok_response
+from app.schemas.common import StrictRequestModel, ok_response
 from app.services.returns_service import (
     assign_return_pickup,
     cancel_customer_return,
@@ -33,13 +33,13 @@ from app.services.returns_service import (
 router = APIRouter(tags=["returns"])
 
 
-class ReturnLineInput(BaseModel):
+class ReturnLineInput(StrictRequestModel):
     lineCode: str = Field(..., min_length=2, max_length=48)
     qty: int = Field(..., ge=1)
     serialNumber: str | None = Field(default=None, max_length=64)
 
 
-class CreateReturnRequest(BaseModel):
+class CreateReturnRequest(StrictRequestModel):
     orderCode: str = Field(..., min_length=3, max_length=32)
     items: list[ReturnLineInput] = Field(..., min_length=1, max_length=50)
     reason: str = Field(..., min_length=2, max_length=200)
@@ -47,21 +47,21 @@ class CreateReturnRequest(BaseModel):
     evidenceObjectKey: str | None = Field(default=None, max_length=500)
 
 
-class DecideReturnRequest(BaseModel):
+class DecideReturnRequest(StrictRequestModel):
     decision: str = Field(..., pattern=r"^(approve|reject)$")
     reason: str | None = Field(default=None, max_length=500)
 
 
-class AssignPickupRequest(BaseModel):
+class AssignPickupRequest(StrictRequestModel):
     partnerCode: str = Field(..., min_length=2, max_length=32)
 
 
-class RecordPickupRequest(BaseModel):
+class RecordPickupRequest(StrictRequestModel):
     outcome: str = Field(..., pattern=r"^(collected|failed)$")
     note: str | None = Field(default=None, max_length=500)
 
 
-class InspectLineInput(BaseModel):
+class InspectLineInput(StrictRequestModel):
     lineCode: str = Field(..., min_length=2, max_length=48)
     condition: str = Field(..., pattern=r"^(good|damaged|rejected)$")
     sealed: bool = True
@@ -70,7 +70,7 @@ class InspectLineInput(BaseModel):
     note: str | None = Field(default=None, max_length=500)
 
 
-class InspectReturnRequest(BaseModel):
+class InspectReturnRequest(StrictRequestModel):
     items: list[InspectLineInput] = Field(..., min_length=1, max_length=50)
     note: str | None = Field(default=None, max_length=500)
 

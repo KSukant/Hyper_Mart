@@ -3,12 +3,12 @@ from __future__ import annotations
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
+from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.permissions import PermissionActor, require_any_permission, require_permission
 from app.db.session import get_session
-from app.schemas.common import ok_response
+from app.schemas.common import StrictRequestModel, ok_response
 from app.services.cod_service import (
     create_cod_deposit,
     get_cod_summary,
@@ -20,19 +20,19 @@ from app.services.cod_service import (
 router = APIRouter(prefix="/cod", tags=["cod"])
 
 
-class CreateDepositRequest(BaseModel):
+class CreateDepositRequest(StrictRequestModel):
     orderCodes: list[str] = Field(..., min_length=1, max_length=100)
     amountPaise: int = Field(..., ge=0)
     reference: str = Field(..., min_length=2, max_length=120)
 
 
-class VerifyDepositRequest(BaseModel):
+class VerifyDepositRequest(StrictRequestModel):
     decision: str = Field(..., pattern=r"^(verify|mismatch)$")
     mismatchType: str | None = Field(default=None, max_length=64)
     mismatchNote: str | None = Field(default=None, max_length=500)
 
 
-class SettleDepositRequest(BaseModel):
+class SettleDepositRequest(StrictRequestModel):
     note: str | None = Field(default=None, max_length=500)
 
 

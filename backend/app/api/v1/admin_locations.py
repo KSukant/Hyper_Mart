@@ -4,14 +4,14 @@ from datetime import date
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
+from pydantic import Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.permissions import PermissionActor, require_permission
 from app.db.session import get_session
 from app.models.locations import DeliveryHoliday, DeliverySlot, Pincode
-from app.schemas.common import ok_response
+from app.schemas.common import StrictRequestModel, ok_response
 from app.services.serviceability import (
     admin_add_holiday,
     admin_bulk_update_pincodes,
@@ -23,7 +23,7 @@ from app.services.serviceability import (
 router = APIRouter(prefix="/admin/locations", tags=["admin-locations"])
 
 
-class WarehouseUpdateRequest(BaseModel):
+class WarehouseUpdateRequest(StrictRequestModel):
     active: bool | None = None
     sameDayCutoff: str | None = Field(default=None, pattern=r"^\d{2}:\d{2}$")
     docks: int | None = Field(default=None, ge=1)
@@ -31,19 +31,19 @@ class WarehouseUpdateRequest(BaseModel):
     reason: str = Field(..., min_length=3, max_length=255)
 
 
-class PincodeBulkItem(BaseModel):
+class PincodeBulkItem(StrictRequestModel):
     pincode: str = Field(..., min_length=4, max_length=12)
     serviceable: bool | None = None
     codEligible: bool | None = None
     codBlockedReason: str | None = None
 
 
-class PincodeBulkUpdateRequest(BaseModel):
+class PincodeBulkUpdateRequest(StrictRequestModel):
     updates: list[PincodeBulkItem] = Field(..., min_length=1)
     reason: str = Field(..., min_length=3, max_length=255)
 
 
-class SlotUpsertRequest(BaseModel):
+class SlotUpsertRequest(StrictRequestModel):
     slotCode: str = Field(..., min_length=2, max_length=16)
     label: str = Field(..., min_length=2, max_length=64)
     fromTime: str = Field(..., pattern=r"^\d{2}:\d{2}$")
@@ -55,7 +55,7 @@ class SlotUpsertRequest(BaseModel):
     reason: str = Field(..., min_length=3, max_length=255)
 
 
-class HolidayCreateRequest(BaseModel):
+class HolidayCreateRequest(StrictRequestModel):
     holidayDate: date
     warehouseCode: str | None = None
     reason: str = Field(..., min_length=2, max_length=255)

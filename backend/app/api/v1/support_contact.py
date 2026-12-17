@@ -4,18 +4,18 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field
+from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.permissions import PermissionActor, require_permission
 from app.db.session import get_session
-from app.schemas.common import ok_response
+from app.schemas.common import StrictRequestModel, ok_response
 from app.services.customer_contact import reveal_customer_contact
 
 router = APIRouter(prefix="/support", tags=["support-contact"])
 
 
-class RevealContactRequest(BaseModel):
+class RevealContactRequest(StrictRequestModel):
     reason: str = Field(..., min_length=3, max_length=255)
 
 

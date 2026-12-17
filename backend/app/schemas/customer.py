@@ -2,10 +2,12 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import Field
+
+from app.schemas.common import StrictRequestModel
 
 
-class AddressCreateRequest(BaseModel):
+class AddressCreateRequest(StrictRequestModel):
     label: Literal["Home", "Work", "Other"] = "Home"
     recipientName: str = Field(..., min_length=2, max_length=160)
     phone: str = Field(..., min_length=10, max_length=16)
@@ -20,7 +22,7 @@ class AddressCreateRequest(BaseModel):
     isDefault: bool = False
 
 
-class AddressUpdateRequest(BaseModel):
+class AddressUpdateRequest(StrictRequestModel):
     label: Literal["Home", "Work", "Other"] | None = None
     recipientName: str | None = Field(default=None, min_length=2, max_length=160)
     phone: str | None = Field(default=None, min_length=10, max_length=16)

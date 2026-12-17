@@ -4,7 +4,7 @@ import json
 from typing import Any
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field
+from pydantic import Field
 from redis.asyncio import Redis
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -14,13 +14,13 @@ from app.auth.permissions import PermissionActor, require_permission
 from app.core.ids import next_business_code
 from app.db.session import get_redis, get_session
 from app.models.governance import AuditLog, Setting
-from app.schemas.common import ok_response
+from app.schemas.common import StrictRequestModel, ok_response
 from app.services.pricing_engine import get_effective_settings, invalidate_settings_cache
 
 router = APIRouter(prefix="/admin/settings", tags=["admin-settings"])
 
 
-class SettingUpdateRequest(BaseModel):
+class SettingUpdateRequest(StrictRequestModel):
     value: dict[str, Any] | list[Any] | str | int | float | bool | None
     reason: str = Field(..., min_length=3, max_length=255)
 

@@ -2,10 +2,12 @@ from __future__ import annotations
 
 from datetime import date
 
-from pydantic import BaseModel, Field
+from pydantic import Field
+
+from app.schemas.common import StrictRequestModel
 
 
-class ReceiveLineInput(BaseModel):
+class ReceiveLineInput(StrictRequestModel):
     skuCode: str | None = None
     barcode: str | None = None
     qty: int = Field(..., gt=0)
@@ -15,32 +17,32 @@ class ReceiveLineInput(BaseModel):
     binCode: str | None = None
 
 
-class ReceiveGoodsRequest(BaseModel):
+class ReceiveGoodsRequest(StrictRequestModel):
     warehouseCode: str = "wh-cbe-01"
     referenceCode: str = Field(..., min_length=2, max_length=64)
     lines: list[ReceiveLineInput] = Field(..., min_length=1)
 
 
-class AdjustmentRequestCreate(BaseModel):
+class AdjustmentRequestCreate(StrictRequestModel):
     warehouseCode: str = "wh-cbe-01"
     skuCode: str = Field(..., min_length=2, max_length=64)
     delta: int
     reason: str = Field(..., min_length=3, max_length=255)
 
 
-class AdjustmentDecideRequest(BaseModel):
+class AdjustmentDecideRequest(StrictRequestModel):
     approve: bool
     note: str | None = Field(default=None, max_length=255)
 
 
-class MarkDamagedRequest(BaseModel):
+class MarkDamagedRequest(StrictRequestModel):
     warehouseCode: str = "wh-cbe-01"
     skuCode: str = Field(..., min_length=2, max_length=64)
     qty: int = Field(..., gt=0)
     reason: str = Field(..., min_length=3, max_length=255)
 
 
-class ReorderLevelUpdateRequest(BaseModel):
+class ReorderLevelUpdateRequest(StrictRequestModel):
     warehouseCode: str = "wh-cbe-01"
     reorderLevel: int = Field(..., ge=0)
     reason: str = Field(..., min_length=3, max_length=255)

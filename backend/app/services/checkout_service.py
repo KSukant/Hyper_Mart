@@ -6,7 +6,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import Field
 from redis.asyncio import Redis
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,6 +21,7 @@ from app.models.inventory import Bin, StockLevel
 from app.models.orders import Order, OrderItem, OrderStatusHistory
 from app.models.payments import Payment
 from app.models.shopping import Cart, CartItem
+from app.schemas.common import StrictRequestModel
 from app.services.inventory_service import reserve_stock
 from app.services.payment_service import start_online_payment
 from app.services.pricing_engine import get_effective_settings, quote_cart
@@ -29,7 +30,7 @@ from app.services.serviceability import require_serviceable, reserve_slot_capaci
 IST = timedelta(hours=5, minutes=30)
 
 
-class CheckoutRequest(BaseModel):
+class CheckoutRequest(StrictRequestModel):
     addressId: UUID | None = None
     addressCode: str | None = None
     slotDate: date

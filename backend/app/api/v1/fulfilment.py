@@ -3,12 +3,12 @@ from __future__ import annotations
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
+from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.permissions import PermissionActor, require_permission
 from app.db.session import get_session
-from app.schemas.common import ok_response
+from app.schemas.common import StrictRequestModel, ok_response
 from app.services.fulfilment_service import (
     assign_pack_task,
     assign_pick_task,
@@ -32,45 +32,45 @@ from app.services.fulfilment_service import (
 router = APIRouter(prefix="/fulfilment", tags=["fulfilment"])
 
 
-class AssignEmployeeRequest(BaseModel):
+class AssignEmployeeRequest(StrictRequestModel):
     employeeId: str = Field(..., min_length=2, max_length=32)
 
 
-class ScanItemRequest(BaseModel):
+class ScanItemRequest(StrictRequestModel):
     code: str = Field(..., min_length=2, max_length=64)
     qty: int = Field(default=1, ge=1)
 
 
-class RecordWeightRequest(BaseModel):
+class RecordWeightRequest(StrictRequestModel):
     lineCode: str = Field(..., min_length=2, max_length=48)
     actualWeightGrams: int = Field(..., ge=1)
 
 
-class ShortageRequest(BaseModel):
+class ShortageRequest(StrictRequestModel):
     lineCode: str = Field(..., min_length=2, max_length=48)
     shortQty: int = Field(..., ge=1)
     reason: str = Field(..., min_length=2, max_length=300)
     substituteSkuCode: str | None = Field(default=None, max_length=64)
 
 
-class PackageItemEntry(BaseModel):
+class PackageItemEntry(StrictRequestModel):
     lineCode: str = Field(..., min_length=2, max_length=48)
     qty: int = Field(..., ge=1)
 
 
-class CreatePackageRequest(BaseModel):
+class CreatePackageRequest(StrictRequestModel):
     packagingType: Literal["Paper bag", "Box S", "Box M", "Box L", "Insulated cold box"] = "Box M"
     weightKg: float = Field(default=1.0, ge=0.01)
     items: list[PackageItemEntry] = Field(..., min_length=1)
 
 
-class QcCheckEntry(BaseModel):
+class QcCheckEntry(StrictRequestModel):
     checkKey: str = Field(..., min_length=1, max_length=64)
     passed: bool = True
     note: str | None = None
 
 
-class QcDecideRequest(BaseModel):
+class QcDecideRequest(StrictRequestModel):
     decision: Literal["pass", "fail"]
     checks: list[QcCheckEntry] = Field(default_factory=list)
     reason: str | None = Field(default=None, max_length=300)

@@ -15,6 +15,7 @@ from app.core.config import get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging, reset_request_id, set_request_id
 from app.core.rate_limit import register_rate_limit_middleware
+from app.core.request_limits import register_request_limit_middleware
 from app.db.session import check_database, check_redis, close_connections
 
 logger = logging.getLogger("hypermart.http")
@@ -59,6 +60,7 @@ def create_app() -> FastAPI:
 
     register_csrf_middleware(application, settings)
     register_rate_limit_middleware(application)
+    register_request_limit_middleware(application)
     application.add_middleware(
         CORSMiddleware,
         allow_origins=settings.CORS_ALLOWED_ORIGINS,

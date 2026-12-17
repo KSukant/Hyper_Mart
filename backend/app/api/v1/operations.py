@@ -4,12 +4,12 @@ from datetime import date
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
+from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.permissions import PermissionActor, require_any_permission, require_permission
 from app.db.session import get_session
-from app.schemas.common import ok_response
+from app.schemas.common import StrictRequestModel, ok_response
 from app.services.operations_service import (
     add_order_internal_note,
     bulk_release_orders,
@@ -25,33 +25,33 @@ from app.services.operations_service import (
 router = APIRouter(prefix="/operations/orders", tags=["operations"])
 
 
-class HoldRequest(BaseModel):
+class HoldRequest(StrictRequestModel):
     reason: str = Field(..., min_length=3, max_length=300)
 
 
-class UnholdRequest(BaseModel):
+class UnholdRequest(StrictRequestModel):
     note: str | None = Field(default=None, max_length=300)
 
 
-class ReleaseRequest(BaseModel):
+class ReleaseRequest(StrictRequestModel):
     warehouseCode: str | None = Field(default=None, max_length=32)
     note: str | None = Field(default=None, max_length=300)
 
 
-class BulkReleaseRequest(BaseModel):
+class BulkReleaseRequest(StrictRequestModel):
     orderCodes: list[str] = Field(..., min_length=1, max_length=100)
 
 
-class StaffCancelRequest(BaseModel):
+class StaffCancelRequest(StrictRequestModel):
     reason: str = Field(..., min_length=3, max_length=300)
 
 
-class SlotReassignRequest(BaseModel):
+class SlotReassignRequest(StrictRequestModel):
     slotDate: date
     slotCode: str = Field(..., min_length=2, max_length=16)
 
 
-class InternalNoteRequest(BaseModel):
+class InternalNoteRequest(StrictRequestModel):
     note: str = Field(..., min_length=2, max_length=500)
 
 

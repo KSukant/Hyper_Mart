@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
+from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.deps import CustomerActor
@@ -14,7 +14,7 @@ from app.auth.permissions import (
     require_permission,
 )
 from app.db.session import get_session
-from app.schemas.common import ok_response
+from app.schemas.common import StrictRequestModel, ok_response
 from app.services.support_service import (
     assign_staff_case,
     create_customer_case,
@@ -33,7 +33,7 @@ from app.services.support_service import (
 router = APIRouter(prefix="/support/cases", tags=["support"])
 
 
-class CreateCaseRequest(BaseModel):
+class CreateCaseRequest(StrictRequestModel):
     orderCode: str | None = Field(default=None, max_length=32)
     category: str = Field(
         ...,
@@ -43,36 +43,36 @@ class CreateCaseRequest(BaseModel):
     photoObjectKey: str | None = Field(default=None, max_length=500)
 
 
-class CustomerReplyRequest(BaseModel):
+class CustomerReplyRequest(StrictRequestModel):
     body: str = Field(..., min_length=1, max_length=2000)
 
 
-class AssignCaseRequest(BaseModel):
+class AssignCaseRequest(StrictRequestModel):
     employeeId: str | None = Field(default=None, max_length=32)
 
 
-class StaffReplyRequest(BaseModel):
+class StaffReplyRequest(StrictRequestModel):
     body: str = Field(..., min_length=1, max_length=2000)
     internal: bool = False
 
 
-class UpdateCaseStatusRequest(BaseModel):
+class UpdateCaseStatusRequest(StrictRequestModel):
     status: str = Field(..., pattern=r"^(open|in_progress|routed|resolved|closed)$")
     note: str | None = Field(default=None, max_length=500)
 
 
-class EscalateCaseRequest(BaseModel):
+class EscalateCaseRequest(StrictRequestModel):
     reason: str = Field(..., min_length=3, max_length=500)
     targetEmployeeId: str | None = Field(default=None, max_length=32)
 
 
-class CaseRefundRequest(BaseModel):
+class CaseRefundRequest(StrictRequestModel):
     amountPaise: int = Field(..., ge=1)
     reason: str = Field(..., min_length=3, max_length=500)
     source: str | None = Field(default=None, pattern=r"^(goodwill|complaint)$")
 
 
-class CaseReplacementRequest(BaseModel):
+class CaseReplacementRequest(StrictRequestModel):
     lineCode: str = Field(..., min_length=2, max_length=48)
     qty: int = Field(..., ge=1)
     reason: str = Field(..., min_length=3, max_length=500)

@@ -3,14 +3,14 @@ from __future__ import annotations
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, Request
-from pydantic import BaseModel, Field
+from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.deps import CustomerActor
 from app.auth.permissions import public, require_customer
 from app.core.config import Settings, get_settings
 from app.db.session import get_session
-from app.schemas.common import ok_response
+from app.schemas.common import StrictRequestModel, ok_response
 from app.services.payment_service import (
     handle_razorpay_webhook,
     retry_online_payment,
@@ -20,7 +20,7 @@ from app.services.payment_service import (
 router = APIRouter(prefix="/payments", tags=["payments"])
 
 
-class VerifyPaymentRequest(BaseModel):
+class VerifyPaymentRequest(StrictRequestModel):
     gatewayOrderId: str = Field(..., min_length=4, max_length=120)
     gatewayPaymentId: str = Field(..., min_length=4, max_length=120)
     signature: str = Field(..., min_length=8, max_length=256)

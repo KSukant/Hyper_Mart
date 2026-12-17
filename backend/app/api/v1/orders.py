@@ -3,13 +3,13 @@ from __future__ import annotations
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
+from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.deps import CustomerActor
 from app.auth.permissions import PermissionActor, require_any_permission, require_customer
 from app.db.session import get_session
-from app.schemas.common import ok_response
+from app.schemas.common import StrictRequestModel, ok_response
 from app.services.order_service import (
     cancel_customer_order,
     get_customer_order_detail,
@@ -21,7 +21,7 @@ from app.services.order_service import (
 router = APIRouter(prefix="/orders", tags=["orders"])
 
 
-class CancelOrderRequest(BaseModel):
+class CancelOrderRequest(StrictRequestModel):
     reason: str = Field(..., min_length=3, max_length=300)
 
 

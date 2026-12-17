@@ -4,13 +4,13 @@ from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
+from pydantic import Field
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.permissions import PermissionActor, require_any_permission, require_permission
 from app.db.session import get_redis, get_session
-from app.schemas.common import ok_response
+from app.schemas.common import StrictRequestModel, ok_response
 from app.services.admin_tools_service import (
     create_staff_member,
     get_customer_detail_masked,
@@ -24,7 +24,7 @@ from app.services.admin_tools_service import (
 router = APIRouter(tags=["admin"])
 
 
-class CreateStaffRequest(BaseModel):
+class CreateStaffRequest(StrictRequestModel):
     employeeId: str = Field(..., min_length=2, max_length=32)
     name: str = Field(..., min_length=2, max_length=160)
     roleCode: str = Field(..., min_length=2, max_length=64)
@@ -33,7 +33,7 @@ class CreateStaffRequest(BaseModel):
     initialSecret: str = Field(..., min_length=4, max_length=120)
 
 
-class UpdateStaffRequest(BaseModel):
+class UpdateStaffRequest(StrictRequestModel):
     roleCode: str | None = Field(default=None, max_length=64)
     warehouseCode: str | None = Field(default=None, max_length=32)
     active: bool | None = None

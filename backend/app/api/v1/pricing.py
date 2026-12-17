@@ -3,25 +3,25 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field
+from pydantic import Field
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.permissions import public
 from app.db.session import get_redis, get_session
-from app.schemas.common import ok_response
+from app.schemas.common import StrictRequestModel, ok_response
 from app.services.pricing_engine import quote_cart
 
 router = APIRouter(prefix="/pricing", tags=["pricing"])
 
 
-class QuoteLineInput(BaseModel):
+class QuoteLineInput(StrictRequestModel):
     skuCode: str = Field(..., min_length=2, max_length=64)
     qty: float = Field(..., gt=0)
     grade: str | None = None
 
 
-class PricingQuoteRequest(BaseModel):
+class PricingQuoteRequest(StrictRequestModel):
     lines: list[QuoteLineInput] = Field(..., min_length=1)
     pincode: str | None = None
     cityCode: str | None = None

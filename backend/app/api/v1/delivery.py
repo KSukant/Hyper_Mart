@@ -3,12 +3,12 @@ from __future__ import annotations
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
+from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.permissions import PermissionActor, require_any_permission, require_permission
 from app.db.session import get_session
-from app.schemas.common import ok_response
+from app.schemas.common import StrictRequestModel, ok_response
 from app.services.delivery_service import (
     accept_partner_delivery,
     assign_delivery_partner,
@@ -28,25 +28,25 @@ from app.services.delivery_service import (
 router = APIRouter(prefix="/delivery", tags=["delivery"])
 
 
-class AssignPartnerRequest(BaseModel):
+class AssignPartnerRequest(StrictRequestModel):
     partnerCode: str = Field(..., min_length=2, max_length=32)
 
 
-class BulkAssignItem(BaseModel):
+class BulkAssignItem(StrictRequestModel):
     orderCode: str = Field(..., min_length=3, max_length=32)
     partnerCode: str = Field(..., min_length=2, max_length=32)
 
 
-class BulkAssignRequest(BaseModel):
+class BulkAssignRequest(StrictRequestModel):
     assignments: list[BulkAssignItem] = Field(..., min_length=1, max_length=100)
 
 
-class HandoverRequest(BaseModel):
+class HandoverRequest(StrictRequestModel):
     scannedPackageCodes: list[str] = Field(..., min_length=1, max_length=50)
     conditionNote: str | None = Field(default=None, max_length=500)
 
 
-class CompleteDeliveryRequest(BaseModel):
+class CompleteDeliveryRequest(StrictRequestModel):
     deliveryCode: str = Field(..., min_length=4, max_length=4, pattern=r"^\d{4}$")
     codCollectedPaise: int | None = Field(default=None, ge=0)
     codMode: str | None = Field(default=None, pattern=r"^(cash|upi)$")
@@ -54,27 +54,27 @@ class CompleteDeliveryRequest(BaseModel):
     note: str | None = Field(default=None, max_length=500)
 
 
-class UnlockCodeRequest(BaseModel):
+class UnlockCodeRequest(StrictRequestModel):
     reason: str = Field(..., min_length=3, max_length=500)
 
 
-class FailDeliveryRequest(BaseModel):
+class FailDeliveryRequest(StrictRequestModel):
     reason: str = Field(..., min_length=2, max_length=200)
     note: str | None = Field(default=None, max_length=500)
 
 
-class DispositionRequest(BaseModel):
+class DispositionRequest(StrictRequestModel):
     action: str = Field(..., pattern=r"^(reattempt|rto)$")
     note: str | None = Field(default=None, max_length=500)
     partnerCode: str | None = Field(default=None, min_length=2, max_length=32)
 
 
-class RtoDamagedItem(BaseModel):
+class RtoDamagedItem(StrictRequestModel):
     skuCode: str = Field(..., min_length=2, max_length=64)
     qty: int = Field(..., ge=1)
 
 
-class RtoReceiveRequest(BaseModel):
+class RtoReceiveRequest(StrictRequestModel):
     scannedPackageCodes: list[str] = Field(..., min_length=1, max_length=50)
     damagedItems: list[RtoDamagedItem] = Field(default_factory=list)
     note: str | None = Field(default=None, max_length=500)

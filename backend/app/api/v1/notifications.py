@@ -4,7 +4,7 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
+from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.deps import CustomerActor
@@ -15,7 +15,7 @@ from app.auth.permissions import (
     require_staff,
 )
 from app.db.session import get_session
-from app.schemas.common import ok_response
+from app.schemas.common import StrictRequestModel, ok_response
 from app.services.notification_service import (
     get_customer_preferences,
     get_outbox_monitor,
@@ -29,7 +29,7 @@ from app.services.notification_service import (
 router = APIRouter(tags=["notifications"])
 
 
-class PreferencesUpdateRequest(BaseModel):
+class PreferencesUpdateRequest(StrictRequestModel):
     marketingEnabled: bool | None = None
     remindersEnabled: bool | None = None
     emailEnabled: bool | None = None

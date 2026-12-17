@@ -3,17 +3,19 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import Field
+
+from app.schemas.common import StrictRequestModel
 
 
-class ProductImageInput(BaseModel):
+class ProductImageInput(StrictRequestModel):
     src: str = Field(..., min_length=1)
     alt: str = ""
     sortOrder: int = 0
     isPrimary: bool = False
 
 
-class SkuCreateInput(BaseModel):
+class SkuCreateInput(StrictRequestModel):
     skuCode: str = Field(..., min_length=2, max_length=64)
     variantKey: str = Field(default="default", min_length=1, max_length=120)
     skuName: str = Field(..., min_length=1, max_length=240)
@@ -28,7 +30,7 @@ class SkuCreateInput(BaseModel):
     cityCode: str = "cbe"
 
 
-class ProductCreateRequest(BaseModel):
+class ProductCreateRequest(StrictRequestModel):
     productCode: str = Field(..., min_length=2, max_length=32)
     slug: str = Field(..., min_length=2, max_length=160)
     name: str = Field(..., min_length=2, max_length=220)
@@ -52,7 +54,7 @@ class ProductCreateRequest(BaseModel):
     reason: str = Field(default="Catalogue create", min_length=3, max_length=255)
 
 
-class ProductUpdateRequest(BaseModel):
+class ProductUpdateRequest(StrictRequestModel):
     name: str | None = Field(default=None, min_length=2, max_length=220)
     categoryCode: str | None = None
     brandCode: str | None = None
@@ -72,7 +74,7 @@ class ProductUpdateRequest(BaseModel):
     reason: str = Field(..., min_length=3, max_length=255)
 
 
-class CategoryCreateRequest(BaseModel):
+class CategoryCreateRequest(StrictRequestModel):
     categoryCode: str = Field(..., min_length=2, max_length=64)
     department: Literal["food", "fashion", "beauty", "electronics"]
     parentCode: str | None = None
@@ -83,7 +85,7 @@ class CategoryCreateRequest(BaseModel):
     icon: str = "Package"
 
 
-class BrandCreateRequest(BaseModel):
+class BrandCreateRequest(StrictRequestModel):
     brandCode: str = Field(..., min_length=2, max_length=64)
     name: str = Field(..., min_length=2, max_length=120)
     departments: list[Literal["food", "fashion", "beauty", "electronics"]] = Field(
@@ -92,7 +94,7 @@ class BrandCreateRequest(BaseModel):
     authorisedSource: str = "own_sourcing"
 
 
-class PriceUpdateRequest(BaseModel):
+class PriceUpdateRequest(StrictRequestModel):
     cityCode: str = "cbe"
     pricePaise: int = Field(..., ge=0)
     mrpPaise: int = Field(..., ge=0)
@@ -100,7 +102,7 @@ class PriceUpdateRequest(BaseModel):
     reason: str = Field(..., min_length=3, max_length=255)
 
 
-class OfferCreateRequest(BaseModel):
+class OfferCreateRequest(StrictRequestModel):
     offerCode: str = Field(..., min_length=2, max_length=32)
     productCode: str = Field(..., min_length=2, max_length=32)
     cityCodes: list[str] = Field(default_factory=list)
@@ -117,7 +119,7 @@ class OfferCreateRequest(BaseModel):
     reason: str = Field(default="Offer created", min_length=3, max_length=255)
 
 
-class OfferUpdateRequest(BaseModel):
+class OfferUpdateRequest(StrictRequestModel):
     label: str | None = Field(default=None, min_length=2, max_length=160)
     discountPct: int | None = Field(default=None, ge=0, le=90)
     memberExtraPct: int | None = Field(default=None, ge=0, le=90)

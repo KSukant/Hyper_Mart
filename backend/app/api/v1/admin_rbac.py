@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
+from pydantic import Field
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -12,7 +12,7 @@ from app.auth.permission_matrix import Scope
 from app.auth.permissions import PermissionActor, require_permission
 from app.core.config import Settings, get_settings
 from app.db.session import get_redis, get_session
-from app.schemas.common import ok_response
+from app.schemas.common import StrictRequestModel, ok_response
 from app.services.rbac_admin import (
     delete_staff_override,
     get_role_grants,
@@ -27,17 +27,17 @@ from app.services.rbac_admin import (
 router = APIRouter(prefix="/admin", tags=["admin-rbac"])
 
 
-class RoleGrantItem(BaseModel):
+class RoleGrantItem(StrictRequestModel):
     permission: str = Field(..., min_length=3, max_length=80)
     scope: Scope = "all"
 
 
-class UpdateRoleGrantsRequest(BaseModel):
+class UpdateRoleGrantsRequest(StrictRequestModel):
     grants: list[RoleGrantItem]
     reason: str = Field(..., min_length=3, max_length=255)
 
 
-class UpsertOverrideRequest(BaseModel):
+class UpsertOverrideRequest(StrictRequestModel):
     permission: str = Field(..., min_length=3, max_length=80)
     allow: bool = True
     scope: Scope = "all"

@@ -3,14 +3,14 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
+from pydantic import Field
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.deps import CustomerActor
 from app.auth.permissions import require_customer
 from app.db.session import get_redis, get_session
-from app.schemas.common import ok_response
+from app.schemas.common import StrictRequestModel, ok_response
 from app.services.cart_service import (
     add_cart_item,
     build_cart_response,
@@ -23,26 +23,26 @@ from app.services.cart_service import (
 router = APIRouter(prefix="/cart", tags=["cart"])
 
 
-class CartAddItemRequest(BaseModel):
+class CartAddItemRequest(StrictRequestModel):
     skuCode: str = Field(..., min_length=2, max_length=64)
     qty: int = Field(default=1, ge=1)
     grade: str = Field(default="A", min_length=1, max_length=4)
     pincode: str | None = None
 
 
-class CartUpdateItemRequest(BaseModel):
+class CartUpdateItemRequest(StrictRequestModel):
     qty: int = Field(..., ge=0)
     grade: str = Field(default="A", min_length=1, max_length=4)
     pincode: str | None = None
 
 
-class CartMergeLine(BaseModel):
+class CartMergeLine(StrictRequestModel):
     skuCode: str = Field(..., min_length=2, max_length=64)
     qty: int = Field(..., ge=1)
     grade: str = Field(default="A", min_length=1, max_length=4)
 
 
-class CartMergeRequest(BaseModel):
+class CartMergeRequest(StrictRequestModel):
     lines: list[CartMergeLine] = Field(default_factory=list)
     pincode: str | None = None
 

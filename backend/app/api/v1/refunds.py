@@ -3,12 +3,12 @@ from __future__ import annotations
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
+from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.permissions import PermissionActor, require_any_permission, require_permission
 from app.db.session import get_session
-from app.schemas.common import ok_response
+from app.schemas.common import StrictRequestModel, ok_response
 from app.services.refund_service import (
     decide_refund,
     list_refunds_queue,
@@ -20,22 +20,22 @@ from app.services.refund_service import (
 router = APIRouter(prefix="/refunds", tags=["refunds"])
 
 
-class PrepareRefundRequest(BaseModel):
+class PrepareRefundRequest(StrictRequestModel):
     note: str | None = Field(default=None, max_length=500)
     payoutUpiId: str | None = Field(default=None, max_length=120)
 
 
-class DecideRefundRequest(BaseModel):
+class DecideRefundRequest(StrictRequestModel):
     decision: str = Field(..., pattern=r"^(approve|reject)$")
     reason: str | None = Field(default=None, max_length=500)
 
 
-class ReleaseRefundRequest(BaseModel):
+class ReleaseRefundRequest(StrictRequestModel):
     utrReference: str | None = Field(default=None, max_length=120)
     note: str | None = Field(default=None, max_length=500)
 
 
-class RevealPayoutRequest(BaseModel):
+class RevealPayoutRequest(StrictRequestModel):
     reason: str = Field(..., min_length=3, max_length=500)
 
 

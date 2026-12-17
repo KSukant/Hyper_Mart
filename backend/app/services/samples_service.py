@@ -470,7 +470,7 @@ async def load_sample_orders(
                         "cod_collections",
                     ):
                         await conn.execute(
-                            text(f"UPDATE {tbl} SET source = 'sample' WHERE order_id = :oid"),
+                            text(f"UPDATE {tbl} SET source = 'sample' WHERE order_id = :oid"),  # nosec B608
                             {"oid": oid},
                         )
                     await conn.execute(
@@ -683,7 +683,7 @@ async def reset_all_activity(
                     "notifications",
                     "audit_log",
                 ):
-                    await conn.execute(text(f"DELETE FROM {tbl}"))
+                    await conn.execute(text(f"DELETE FROM {tbl}"))  # nosec B608
             finally:
                 for append_tbl in (
                     "audit_log",

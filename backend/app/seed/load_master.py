@@ -733,7 +733,7 @@ async def verify_master_data(
         "dev_customers": max(0, counts.get("customers", 0) - seeded_customers),
     }
     for tbl in ("orders", "customer_addresses", "carts", "sessions"):
-        cnt = await session.execute(text(f"SELECT COUNT(*) FROM {tbl}"))
+        cnt = await session.execute(text(f"SELECT COUNT(*) FROM {tbl}"))  # nosec B608
         info[tbl] = int(cnt.scalar_one())
 
     errors: list[str] = []

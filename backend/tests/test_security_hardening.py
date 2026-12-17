@@ -365,7 +365,7 @@ def test_uvicorn_access_log_scrubs_phone_query_and_prod_rate_limits_enforced() -
     )
     assert dev_cfg.RATE_LIMIT_AUTH_PER_MIN == 300
     assert dev_cfg.RATE_LIMIT_PUBLIC_PER_MIN == 1000
-    assert dev_cfg.OTP_IP_MAX_SENDS == 100
+    assert dev_cfg.OTP_IP_MAX_SENDS == 500
 
     prod_cfg = Settings(
         APP_ENV="production",
@@ -384,8 +384,31 @@ def test_uvicorn_access_log_scrubs_phone_query_and_prod_rate_limits_enforced() -
         RESEND_API_KEY="re_live_x",
         ENABLE_SAMPLE_ENDPOINTS=False,
     )
-    assert prod_cfg.RATE_LIMIT_AUTH_PER_MIN == 30
-    assert prod_cfg.RATE_LIMIT_PUBLIC_PER_MIN == 120
-    assert prod_cfg.OTP_IP_MAX_SENDS == 10
+    assert prod_cfg.RATE_LIMIT_AUTH_PER_MIN == 120
+    assert prod_cfg.RATE_LIMIT_PUBLIC_PER_MIN == 600
+    assert prod_cfg.OTP_IP_MAX_SENDS == 200
+    assert prod_cfg.OTP_IP_MAX_PER_DAY == 200
     assert prod_cfg.OTP_PHONE_MAX_SENDS == 3
-    assert prod_cfg.STAFF_IP_MAX_ATTEMPTS == 30
+    assert prod_cfg.STAFF_IP_MAX_ATTEMPTS == 200
+
+
+async def test_logged_in_sessions_share_ip_without_blocking_each_other(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    redis = get_redis()
+    for k in await redis.keys("hm:rl:public:*"):
+        await redis.delete(k)
+    with monkeypatch.context() as m:
+        m.setenv("RATE_LIMIT_PUBLIC_PER_MIN", "2")
+        get_settings.cache_clear()
+        await _cust_login(client, "cu-001")
+        assert (await client.get("/api/v1/catalogue/brands")).status_code == 200
+        assert (await client.get("/api/v1/catalogue/brands")).status_code == 200
+        assert (await client.get("/api/v1/catalogue/brands")).status_code == 429
+
+        # Second customer on the exact same IP has an isolated session bucket
+        await _cust_login(client, "cu-002")
+        assert (await client.get("/api/v1/catalogue/brands")).status_code == 200
+    for k in await redis.keys("hm:rl:public:*"):
+        await redis.delete(k)
+    get_settings.cache_clear()

@@ -69,25 +69,25 @@ class Settings(BaseSettings):
     OTP_PHONE_WINDOW_SECONDS: int = 600
     OTP_PHONE_MAX_SENDS: int = 3
     OTP_IP_WINDOW_SECONDS: int = 3600
-    OTP_IP_MAX_SENDS: int = 10
+    OTP_IP_MAX_SENDS: int = 200
     OTP_PHONE_MAX_PER_DAY: int = 10
-    OTP_IP_MAX_PER_DAY: int = 40
+    OTP_IP_MAX_PER_DAY: int = 200
     STAFF_LOCKOUT_THRESHOLD: int = 5
     STAFF_LOCKOUT_WINDOW_SECONDS: int = 900
     STAFF_LOCKOUT_DURATION_SECONDS: int = 900
     STAFF_IP_WINDOW_SECONDS: int = 900
-    STAFF_IP_MAX_ATTEMPTS: int = 30
+    STAFF_IP_MAX_ATTEMPTS: int = 200
     TOTP_MAX_VERIFY_ATTEMPTS: int = 5
 
     # Phase 8 security & rate-limit settings
     TRUSTED_PROXY_IPS: list[str] = Field(default_factory=list)
     RATE_LIMIT_ENABLED: bool = True
     DEV_RELAXED_RATE_LIMITS: bool = True
-    RATE_LIMIT_AUTH_PER_MIN: int = 30
-    RATE_LIMIT_CHECKOUT_PER_MIN: int = 20
-    RATE_LIMIT_PUBLIC_PER_MIN: int = 120
+    RATE_LIMIT_AUTH_PER_MIN: int = 120
+    RATE_LIMIT_CHECKOUT_PER_MIN: int = 60
+    RATE_LIMIT_PUBLIC_PER_MIN: int = 600
     RATE_LIMIT_STAFF_PER_MIN: int = 240
-    RATE_LIMIT_DEFAULT_PER_MIN: int = 120
+    RATE_LIMIT_DEFAULT_PER_MIN: int = 300
     CHECKOUT_PER_CUSTOMER_PER_MIN: int = 15
     RETURN_REFUND_MAX_PER_DAY: int = 10
     MAX_JSON_BODY_BYTES: int = 1_048_576  # 1 MB
@@ -135,8 +135,9 @@ class Settings(BaseSettings):
         if self.APP_ENV == "development" and self.DEV_RELAXED_RATE_LIMITS:
             dev_defaults = {
                 "OTP_PHONE_MAX_SENDS": 20,
-                "OTP_IP_MAX_SENDS": 100,
-                "STAFF_IP_MAX_ATTEMPTS": 200,
+                "OTP_IP_MAX_SENDS": 500,
+                "OTP_IP_MAX_PER_DAY": 500,
+                "STAFF_IP_MAX_ATTEMPTS": 500,
                 "RATE_LIMIT_AUTH_PER_MIN": 300,
                 "RATE_LIMIT_CHECKOUT_PER_MIN": 120,
                 "RATE_LIMIT_PUBLIC_PER_MIN": 1000,

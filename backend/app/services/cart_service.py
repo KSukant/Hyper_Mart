@@ -169,6 +169,7 @@ async def build_cart_response(
         enriched_lines.append(
             {
                 **ql,
+                "variantKey": sku.variant_key,
                 "grade": matched_item.grade,
                 "maxQtyPerOrder": prod.max_qty_per_order,
                 "flags": {

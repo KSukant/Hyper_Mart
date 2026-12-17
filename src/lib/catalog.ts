@@ -146,16 +146,25 @@ export function getStock(productId: string, warehouseId: string, variantKey?: st
   if (typeof isApiDataSource === "function" && isApiDataSource()) {
     const apiState = useCatalogApiCache.getState();
     const cleanKey = variantKey ? variantKey.replace(/\|rental$/, "") : undefined;
-    const keys = cleanKey
-      ? [skuCodeForProduct(productId, cleanKey)]
-      : Array.from(
-          new Set(
-            stock
-              .filter((s) => s.productId === productId && s.warehouseId === warehouseId)
-              .map((s) => skuCodeForProduct(productId, s.variantKey))
-          )
-        );
-    const availRows = keys
+    const apiKeys = cleanKey
+      ? [
+          apiState.skuByProductVariant[`${productId}:${cleanKey}`] ??
+            skuCodeForProduct(productId, cleanKey),
+        ]
+      : Object.entries(apiState.skuByCode)
+          .filter(([, v]) => v.productId === productId)
+          .map(([code]) => code);
+    const fallbackKeys =
+      apiKeys.length > 0
+        ? apiKeys
+        : Array.from(
+            new Set(
+              stock
+                .filter((s) => s.productId === productId && s.warehouseId === warehouseId)
+                .map((s) => skuCodeForProduct(productId, s.variantKey))
+            )
+          );
+    const availRows = fallbackKeys
       .map((k) => apiState.stockBySku[k])
       .filter((x): x is NonNullable<typeof x> => Boolean(x));
     if (availRows.length > 0) {

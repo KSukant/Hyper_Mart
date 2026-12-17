@@ -35,7 +35,11 @@ export interface BackendProductSummary {
   department: string;
   categoryCode: string;
   brandCode: string;
+  unit?: string;
   codAllowed: boolean;
+  handling?: string[];
+  tags?: string[];
+  primaryImage?: string | null;
   defaultSkuCode: string;
   availability: {
     inStock: boolean;
@@ -54,11 +58,28 @@ export interface BackendProductSummary {
   };
 }
 
+export interface BackendProductDetail extends BackendProductSummary {
+  description?: string;
+  returnPolicyId?: string;
+  gstRatePct?: number;
+  images?: Array<{ src: string; alt: string }>;
+  skus?: Array<{
+    skuCode: string;
+    variantKey: string;
+    skuName?: string;
+    soldByWeight?: boolean;
+    availability?: { inStock: boolean; status: string; lowStockLabel?: string | null; available?: number };
+    priceInfo?: BackendProductSummary["priceInfo"] | null;
+  }>;
+}
+
 interface CatalogApiCacheState {
   loaded: boolean;
   products: Product[];
   offers: Offer[];
   stockBySku: Record<string, BackendStockAvail>;
+  skuByCode: Record<string, { productId: string; variantKey: string }>;
+  skuByProductVariant: Record<string, string>;
   pincodeCache: Record<string, PincodeArea>;
   slotsByPincode: Record<string, DeliverySlot[]>;
   serverOffsetMs: number;
@@ -69,6 +90,8 @@ export const useCatalogApiCache = create<CatalogApiCacheState>(() => ({
   products: masterProducts,
   offers: staticOffers,
   stockBySku: {},
+  skuByCode: {},
+  skuByProductVariant: {},
   pincodeCache: {},
   slotsByPincode: {},
   serverOffsetMs: 0,
@@ -212,24 +235,112 @@ export async function quotePricingApi(input: {
   });
 }
 
+function toFrontendProduct(bp: BackendProductSummary, existing?: Product): Product {
+  const basePrice = paiseToRupees(bp.priceInfo.pricePaise);
+  const baseMrp = paiseToRupees(bp.priceInfo.mrpPaise);
+  const baseMember =
+    bp.priceInfo.memberPricePaise != null ? paiseToRupees(bp.priceInfo.memberPricePaise) : undefined;
+  if (existing) {
+    return {
+      ...existing,
+      name: bp.name || existing.name,
+      codAllowed: bp.codAllowed,
+      price: basePrice || existing.price,
+      mrp: baseMrp || existing.mrp,
+      memberPrice: baseMember ?? existing.memberPrice,
+    };
+  }
+  const dept = (bp.department === "food" || bp.department === "fashion" || bp.department === "beauty" || bp.department === "electronics"
+    ? bp.department
+    : "food") as Product["department"];
+  const imgSrc = bp.primaryImage || "/images/placeholder.jpg";
+  return {
+    id: bp.productCode,
+    slug: bp.slug,
+    name: bp.name,
+    brandId: bp.brandCode,
+    soldBy: "HyperMart",
+    department: dept,
+    categoryId: bp.categoryCode,
+    description: bp.name,
+    highlights: [],
+    images: [{ src: imgSrc, alt: bp.name, kind: "main" }],
+    unit: bp.unit ?? "1 unit",
+    mrp: baseMrp || basePrice,
+    price: basePrice,
+    memberPrice: baseMember,
+    gstRatePct: 12,
+    hsn: "0000",
+    rating: 4.5,
+    ratingCount: 0,
+    returnPolicyId: "rp-packed-food",
+    manufacturer: { name: "HyperMart", address: "Coimbatore, TN", countryOfOrigin: "India" },
+    weightKg: 0.5,
+    packedDimensionsCm: { l: 15, w: 10, h: 10 },
+    handling: (bp.handling as Product["handling"]) ?? ["standard"],
+    codAllowed: bp.codAllowed,
+    maxQtyPerOrder: 10,
+    tags: bp.tags ?? [],
+    attrs: { kind: dept } as unknown as Product["attrs"],
+  };
+}
+
+export async function fetchProductDetailApi(slug: string): Promise<ApiResult<BackendProductDetail>> {
+  const res = await apiRequest<BackendProductDetail>(
+    "GET",
+    `/catalogue/products/${encodeURIComponent(slug)}`
+  );
+  if (!res.ok) return res;
+  const bp = res.data;
+  useCatalogApiCache.setState((s) => {
+    const existing = s.products.find((p) => p.slug === bp.slug || p.id === bp.productCode);
+    const mapped = toFrontendProduct(bp, existing);
+    const nextProducts = existing
+      ? s.products.map((p) => (p.id === existing.id ? mapped : p))
+      : [...s.products, mapped];
+    const nextSkuByCode = { ...s.skuByCode };
+    const nextSkuByPv = { ...s.skuByProductVariant };
+    const nextStockBySku = { ...s.stockBySku };
+    if (bp.defaultSkuCode) {
+      nextSkuByCode[bp.defaultSkuCode] = { productId: mapped.id, variantKey: "default" };
+      nextSkuByPv[`${mapped.id}:default`] = bp.defaultSkuCode;
+    }
+    for (const sk of bp.skus ?? []) {
+      const vk = sk.variantKey || "default";
+      nextSkuByCode[sk.skuCode] = { productId: mapped.id, variantKey: vk };
+      nextSkuByPv[`${mapped.id}:${vk}`] = sk.skuCode;
+      if (sk.availability) {
+        const av =
+          typeof sk.availability.available === "number"
+            ? sk.availability.available
+            : sk.availability.inStock
+              ? 10
+              : 0;
+        nextStockBySku[sk.skuCode] = {
+          skuCode: sk.skuCode,
+          warehouseCode: "wh-cbe-01",
+          available: av,
+          status: sk.availability.status,
+          lowStockLabel: sk.availability.lowStockLabel,
+        };
+      }
+    }
+    return {
+      products: nextProducts,
+      skuByCode: nextSkuByCode,
+      skuByProductVariant: nextSkuByPv,
+      stockBySku: nextStockBySku,
+    };
+  });
+  return res;
+}
+
 export async function hydrateCatalogFromApi(warehouseCode = "wh-cbe-01"): Promise<void> {
   if (!isApiDataSource()) return;
 
-  const allSkuCodes = Array.from(
-    new Set(
-      masterProducts.flatMap((p) => {
-        const keys = staticStock
-          .filter((s) => s.productId === p.id)
-          .map((s) => skuCodeForProduct(p.id, s.variantKey));
-        return keys.length > 0 ? keys : [skuCodeForProduct(p.id, "default")];
-      })
-    )
-  );
-
-  const [prodRes, offerRes, availRes] = await Promise.all([
+  const [prodRes, offerRes] = await Promise.all([
     fetchProductsApi({ limit: 100 }),
     fetchOffersApi(),
-    fetchAvailabilityApi(allSkuCodes, warehouseCode),
   ]);
 
   const bySlug = new Map<string, BackendProductSummary>();
@@ -239,24 +350,46 @@ export async function hydrateCatalogFromApi(warehouseCode = "wh-cbe-01"): Promis
     }
   }
 
-  const mergedProducts: Product[] = masterProducts.map((p) => {
+  const skuByCode: Record<string, { productId: string; variantKey: string }> = {};
+  const skuByProductVariant: Record<string, string> = {};
+  const mergedProducts: Product[] = [];
+  const seenSlugs = new Set<string>();
+
+  for (const p of masterProducts) {
     const bp = bySlug.get(p.slug);
-    if (!bp) return p;
-    const basePrice = paiseToRupees(bp.priceInfo.pricePaise);
-    const baseMrp = paiseToRupees(bp.priceInfo.mrpPaise);
-    const baseMember =
-      bp.priceInfo.memberPricePaise != null
-        ? paiseToRupees(bp.priceInfo.memberPricePaise)
-        : undefined;
-    return {
-      ...p,
-      name: bp.name || p.name,
-      codAllowed: bp.codAllowed,
-      price: basePrice || p.price,
-      mrp: baseMrp || p.mrp,
-      memberPrice: baseMember ?? p.memberPrice,
-    };
-  });
+    seenSlugs.add(p.slug);
+    const prod = bp ? toFrontendProduct(bp, p) : p;
+    mergedProducts.push(prod);
+    if (bp?.defaultSkuCode) {
+      skuByCode[bp.defaultSkuCode] = { productId: prod.id, variantKey: "default" };
+      skuByProductVariant[`${prod.id}:default`] = bp.defaultSkuCode;
+    }
+  }
+
+  if (prodRes.ok) {
+    for (const bp of prodRes.data.items) {
+      if (seenSlugs.has(bp.slug)) continue;
+      const prod = toFrontendProduct(bp);
+      mergedProducts.push(prod);
+      if (bp.defaultSkuCode) {
+        skuByCode[bp.defaultSkuCode] = { productId: prod.id, variantKey: "default" };
+        skuByProductVariant[`${prod.id}:default`] = bp.defaultSkuCode;
+      }
+    }
+  }
+
+  const allSkuCodes = Array.from(
+    new Set([
+      ...Object.keys(skuByCode),
+      ...masterProducts.flatMap((p) => {
+        const keys = staticStock
+          .filter((s) => s.productId === p.id)
+          .map((s) => skuCodeForProduct(p.id, s.variantKey));
+        return keys.length > 0 ? keys : [skuCodeForProduct(p.id, "default")];
+      }),
+    ])
+  );
+  const availRes = await fetchAvailabilityApi(allSkuCodes, warehouseCode);
 
   const stockMap: Record<string, BackendStockAvail> = {};
   if (availRes.ok) {
@@ -276,7 +409,7 @@ export async function hydrateCatalogFromApi(warehouseCode = "wh-cbe-01"): Promis
     }
     if (offerRes.data.items.length > 0) {
       const mappedOffers: Offer[] = offerRes.data.items.map((o) => {
-        const localProd = masterProducts.find((mp) => mp.id === o.productCode);
+        const localProd = mergedProducts.find((mp) => mp.id === o.productCode);
         return {
           id: o.offerCode,
           productId: localProd ? localProd.id : o.productCode,
@@ -293,13 +426,15 @@ export async function hydrateCatalogFromApi(warehouseCode = "wh-cbe-01"): Promis
     }
   }
 
-  useCatalogApiCache.setState({
+  useCatalogApiCache.setState((prev) => ({
     loaded: true,
     products: mergedProducts,
     offers: nextOffers,
     stockBySku: stockMap,
+    skuByCode: { ...prev.skuByCode, ...skuByCode },
+    skuByProductVariant: { ...prev.skuByProductVariant, ...skuByProductVariant },
     serverOffsetMs,
-  });
+  }));
 }
 
 export function getStaticOrCachedPincode(pin: string): PincodeArea | undefined {

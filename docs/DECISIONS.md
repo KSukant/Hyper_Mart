@@ -129,3 +129,10 @@ Deferred post-launch: subscriptions, trade-in, beauty routines, WhatsApp bot, au
 - **Quiet Hours & Rate Limits (ASSUMPTION – client to confirm):** Non-urgent customer SMS/email notifications defer during `22:00`–`07:00` IST; urgent delivery/OTP/cancellation alerts bypass quiet hours. Default per-recipient per-channel rate limit is `20/hour`.
 - **Optional Customer Email (ASSUMPTION – client to confirm):** Order confirmation, refund processed, and invoice-ready emails send via Resend only if the customer has an email on file and `email_enabled = true`.
 - **Data Retention Defaults (ASSUMPTION – client to confirm):** Cleanup job purges expired sessions/OTPs immediately, idempotency keys > `24h`, read notifications > `90` days, and processed webhook events > `30` days.
+
+
+### Phase 8 Security Hardening Limits (Chosen Defaults)
+
+- **Global Rate Limits (`RATE_LIMIT_*_PER_MIN`):** Auth/OTP `30/min`, Checkout/Payments `20/min`, Public Catalogue/Locations `120/min`, Staff APIs `240/min`, Default `120/min`.
+- **Abuse Caps:** OTP `10/phone/day` & `40/IP/day` (on top of `3/10m` phone & `10/h` IP), Checkout `6/customer/min`, Returns `10/customer/day`, SSE `3/session` & `10/IP`.
+- **Request & Upload Limits:** JSON body max `1 MB` (`413`), JSON depth max `20`, JSON array len max `500`, image upload max `5 MB` (`JPEG`/`PNG`/`WebP` magic bytes only).

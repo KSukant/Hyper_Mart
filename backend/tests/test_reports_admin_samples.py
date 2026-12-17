@@ -191,6 +191,7 @@ async def test_samples_guards_admin_staff_and_audit_viewer(client: AsyncClient) 
         EMAIL_DELIVERY_MODE="resend",
         RESEND_API_KEY="re_test_dummy_key",
         DATABASE_URL="postgresql+asyncpg://hypermart:hypermart@127.0.0.1:5433/hypermart_test",
+        MIGRATION_DATABASE_URL=None,
         REDIS_URL="redis://127.0.0.1:6379/0",
         SESSION_SECRET="x" * 32,
         OTP_HMAC_SECRET="y" * 32,

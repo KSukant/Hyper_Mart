@@ -102,3 +102,7 @@ By default `PAYMENT_MODE=mock` is active, so local development and tests run wit
 2. In development (`OTP_DELIVERY_MODE=dev_inbox`, `EMAIL_DELIVERY_MODE=dev_outbox`), inspect queued/sent messages via `GET /api/v1/dev/sms-inbox` and `GET /api/v1/dev/email-outbox` (both return `404` in production).
 3. Monitor outbox counts, dead-letter retries, and `job_runs` health as Super Admin at `GET /api/v1/admin/notifications/outbox`.
 4. Watch live events while walking an order: connect with an authenticated session cookie to `GET /api/v1/events/customer` or `GET /api/v1/events/staff` (`curl.exe -N -b cookies.txt http://127.0.0.1:8000/api/v1/events/staff`).
+
+## Security Scans (Phase 8)
+- Run backend SAST + dependency vulnerability scans: `npm.cmd run backend:security` (`bandit -r app -ll -q` and `pip-audit`).
+- Key rotation & incident runbook: see [docs/SECURITY_OPERATIONS.md](../docs/SECURITY_OPERATIONS.md) and [docs/SECURITY_REVIEW.md](../docs/SECURITY_REVIEW.md).

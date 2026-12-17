@@ -220,3 +220,6 @@ Replacing browser `BroadcastChannel`, authenticated portals subscribe to **`GET 
   - `POST /api/v1/admin/notifications/outbox/{outbox_id}/retry` (`audit.view` / `settings.edit`): re-queues a `dead`/`failed` outbox message.
   - `GET /api/v1/events/customer` (`customer`), `GET /api/v1/events/staff` (staff, role + warehouse scoped): SSE streams (`text/event-stream`, 25s heartbeat, max 3 streams/session).
   - `GET /api/v1/dev/sms-inbox`, `GET /api/v1/dev/email-outbox` (development only; `404` in production).
+- **Security Hardening & Session Revocation (Phase 8):**
+  - `POST /api/v1/auth/logout-all` (`require_authenticated_actor`): revokes all active customer or staff sessions and clears auth cookies.
+  - Standard security error codes: `429 RATE_LIMITED` (with `Retry-After` header), `413 PAYLOAD_TOO_LARGE` (`> 1 MB`), `403 ORIGIN_MISMATCH`, `403 CSRF_FAILED`, `422` for unknown request fields (`extra="forbid"`).

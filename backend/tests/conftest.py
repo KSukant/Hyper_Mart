@@ -102,7 +102,14 @@ def _prepare_test_database() -> Iterator[None]:
 @pytest.fixture
 async def client() -> AsyncIterator[AsyncClient]:
     """Provide an AsyncClient wired to a fresh FastAPI app instance."""
+    from app.db.session import get_redis
+
+    await close_connections()
     _enforce_test_database()
+    r = get_redis()
+    for pat in ("hm:rl:*", "hm:abuse:*"):
+        for k in await r.keys(pat):
+            await r.delete(k)
     application = create_app()
     transport = ASGITransport(app=application)
     async with AsyncClient(transport=transport, base_url="http://testserver") as ac:

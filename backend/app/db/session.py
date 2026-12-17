@@ -1,3 +1,4 @@
+import contextlib
 from collections.abc import AsyncIterator
 
 import redis.asyncio as aioredis
@@ -73,9 +74,11 @@ async def close_connections() -> None:
     """Close shared DB engine and Redis client cleanly on shutdown."""
     global _engine, _session_factory, _redis_client
     if _redis_client is not None:
-        await _redis_client.aclose()
+        with contextlib.suppress(RuntimeError):
+            await _redis_client.aclose()
         _redis_client = None
     if _engine is not None:
-        await _engine.dispose()
+        with contextlib.suppress(RuntimeError):
+            await _engine.dispose()
         _engine = None
     _session_factory = None

@@ -218,6 +218,27 @@ async def create_return_request(
     now: datetime | None = None,
 ) -> dict[str, Any]:
     ref_now = now or datetime.now(UTC)
+    if now is None:
+        from app.core.config import get_settings
+
+        day_start = ref_now - timedelta(days=1)
+        recent_cnt = int(
+            (
+                await db.scalar(
+                    select(func.count(Return.id)).where(
+                        Return.customer_id == customer_id,
+                        Return.created_at >= day_start,
+                    )
+                )
+            )
+            or 0
+        )
+        if recent_cnt >= get_settings().RETURN_REFUND_MAX_PER_DAY:
+            raise AppError(
+                code="RATE_LIMITED",
+                message="Daily return request limit reached. Please contact support.",
+                http_status=429,
+            )
     order = await db.scalar(
         select(Order)
         .where(Order.order_code == order_code, Order.customer_id == customer_id)

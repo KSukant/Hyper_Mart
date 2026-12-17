@@ -26,6 +26,7 @@ from app.auth.sessions import (
     set_session_cookie,
 )
 from app.core.config import Settings, get_settings
+from app.core.rate_limit import get_client_ip
 from app.db.session import get_redis, get_session
 from app.models.identity import CustomerAddress
 from app.schemas.auth import (
@@ -55,10 +56,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 def _client_ip(request: Request) -> str | None:
-    forwarded = request.headers.get("X-Forwarded-For")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else None
+    return get_client_ip(request, get_settings())
 
 
 @router.get("/csrf")

@@ -70,12 +70,30 @@ class Settings(BaseSettings):
     OTP_PHONE_MAX_SENDS: int = 3
     OTP_IP_WINDOW_SECONDS: int = 3600
     OTP_IP_MAX_SENDS: int = 10
+    OTP_PHONE_MAX_PER_DAY: int = 10
+    OTP_IP_MAX_PER_DAY: int = 40
     STAFF_LOCKOUT_THRESHOLD: int = 5
     STAFF_LOCKOUT_WINDOW_SECONDS: int = 900
     STAFF_LOCKOUT_DURATION_SECONDS: int = 900
     STAFF_IP_WINDOW_SECONDS: int = 900
     STAFF_IP_MAX_ATTEMPTS: int = 30
     TOTP_MAX_VERIFY_ATTEMPTS: int = 5
+
+    # Phase 8 security & rate-limit settings
+    TRUSTED_PROXY_IPS: list[str] = Field(default_factory=list)
+    RATE_LIMIT_ENABLED: bool = True
+    RATE_LIMIT_AUTH_PER_MIN: int = 30
+    RATE_LIMIT_CHECKOUT_PER_MIN: int = 20
+    RATE_LIMIT_PUBLIC_PER_MIN: int = 120
+    RATE_LIMIT_STAFF_PER_MIN: int = 240
+    RATE_LIMIT_DEFAULT_PER_MIN: int = 120
+    CHECKOUT_PER_CUSTOMER_PER_MIN: int = 6
+    RETURN_REFUND_MAX_PER_DAY: int = 10
+    MAX_JSON_BODY_BYTES: int = 1_048_576  # 1 MB
+    MAX_JSON_DEPTH: int = 20
+    MAX_JSON_ARRAY_LEN: int = 500
+    ENABLE_DOCS_IN_PROD: bool = False
+    EXTRA_TOTP_DECRYPTION_KEYS: list[str] = Field(default_factory=list)
 
     # Phase 6/7 external service placeholders
     PAYMENT_MODE: Literal["mock", "razorpay"] = "mock"

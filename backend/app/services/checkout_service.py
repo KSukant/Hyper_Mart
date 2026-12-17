@@ -85,6 +85,25 @@ async def execute_checkout(
             )
         return existing_idem.status_code, existing_idem.response_json
 
+    if at is None:
+        from app.core.config import get_settings
+        from app.core.rate_limit import check_abuse_cap
+
+        cfg = get_settings()
+        allowed, retry_after = await check_abuse_cap(
+            redis,
+            key=f"hm:abuse:checkout:{customer_id}",
+            limit=cfg.CHECKOUT_PER_CUSTOMER_PER_MIN,
+            window_seconds=60,
+        )
+        if not allowed:
+            raise AppError(
+                "RATE_LIMITED",
+                "Too many checkout attempts. Please wait a moment and try again.",
+                http_status=429,
+                details={"retryAfter": retry_after},
+            )
+
     # 2. Load customer
     customer = (
         await db.execute(select(Customer).where(Customer.id == customer_id))

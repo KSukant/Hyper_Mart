@@ -84,6 +84,14 @@ async def send_customer_otp(
             http_status=429,
             details={"retryAfterSeconds": phone_ttl},
         )
+    phone_day, phone_day_ttl = await _incr_window(redis, f"hm:otp:day:phone:{phone_e164}", 86400)
+    if phone_day > settings.OTP_PHONE_MAX_PER_DAY:
+        raise AppError(
+            code="RATE_LIMITED",
+            message="Daily OTP limit reached for this mobile number. Try again tomorrow.",
+            http_status=429,
+            details={"retryAfterSeconds": phone_day_ttl},
+        )
 
     if ip_hash:
         ip_count, ip_ttl = await _incr_window(
@@ -95,6 +103,14 @@ async def send_customer_otp(
                 message="Too many OTP requests from this network. Try again later.",
                 http_status=429,
                 details={"retryAfterSeconds": ip_ttl},
+            )
+        ip_day, ip_day_ttl = await _incr_window(redis, f"hm:otp:day:ip:{ip_hash}", 86400)
+        if ip_day > settings.OTP_IP_MAX_PER_DAY:
+            raise AppError(
+                code="RATE_LIMITED",
+                message="Daily OTP limit reached from this network. Try again tomorrow.",
+                http_status=429,
+                details={"retryAfterSeconds": ip_day_ttl},
             )
 
     otp = generate_otp(6)

@@ -5,7 +5,7 @@ import hmac
 import re
 import secrets
 
-from cryptography.fernet import Fernet, InvalidToken
+from cryptography.fernet import Fernet, InvalidToken, MultiFernet
 from pwdlib import PasswordHash
 from pwdlib.hashers.argon2 import Argon2Hasher
 
@@ -79,9 +79,15 @@ def encrypt_secret(plaintext: str, key: str) -> str:
     return fernet.encrypt(plaintext.encode("utf-8")).decode("ascii")
 
 
-def decrypt_secret(ciphertext: str, key: str) -> str:
-    """Decrypt a Fernet-encrypted secret."""
-    fernet = Fernet(key.encode("utf-8"))
+def decrypt_secret(
+    ciphertext: str, key: str, extra_keys: list[str] | tuple[str, ...] | None = None
+) -> str:
+    """Decrypt a Fernet-encrypted secret, supporting MultiFernet rotation keys."""
+    fernets = [Fernet(key.encode("utf-8"))]
+    for k in extra_keys or ():
+        if k and k != key:
+            fernets.append(Fernet(k.encode("utf-8")))
+    fernet = MultiFernet(fernets)
     try:
         return fernet.decrypt(ciphertext.encode("utf-8")).decode("utf-8")
     except InvalidToken as exc:

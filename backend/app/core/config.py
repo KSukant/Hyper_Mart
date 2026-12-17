@@ -132,6 +132,20 @@ class Settings(BaseSettings):
             self.ENABLE_SAMPLE_ENDPOINTS = self.APP_ENV == "development"
 
         if self.APP_ENV == "production":
+            if self.LOG_LEVEL.upper() == "DEBUG":
+                raise ValueError("LOG_LEVEL cannot be DEBUG in production")
+            if self.DEV_SKIP_TOTP:
+                raise ValueError("DEV_SKIP_TOTP must be false in production")
+            for db_field in (self.DATABASE_URL, self.MIGRATION_DATABASE_URL):
+                weak_pw = (
+                    "hypermart_dev_password",
+                    "hypermart_app_dev_password",
+                    ":postgres@",
+                    ":password@",
+                    ":@",
+                )
+                if db_field and any(w in db_field for w in weak_pw):
+                    raise ValueError("Production database URL cannot use default/dev password")
             if self.ENABLE_SAMPLE_ENDPOINTS:
                 raise ValueError("ENABLE_SAMPLE_ENDPOINTS must be false in production")
             if _DEFAULT_SECRET_MARKER in self.SESSION_SECRET or len(self.SESSION_SECRET) < 32:

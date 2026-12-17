@@ -7,6 +7,10 @@ from typing import Any
 
 _request_id_var: contextvars.ContextVar[str] = contextvars.ContextVar("request_id", default="-")
 _PHONE_RE = re.compile(r"(?:\+91[\s-]?)?[6-9]\d{9}\b")
+_EMAIL_RE = re.compile(r"\b([A-Za-z0-9._%+-]{1,64})@([A-Za-z0-9.-]+\.[A-Za-z]{2,})\b")
+_SECRET_KV_RE = re.compile(
+    r"(?i)\b(otp|pin|password|secret|token|signature|delivery_?code)\b(\s*[:=]\s*['\"]?)([^\s,'\"\}]+)"
+)
 
 
 def set_request_id(request_id: str) -> contextvars.Token[str]:
@@ -26,11 +30,27 @@ def mask_phones(text: str) -> str:
     return _PHONE_RE.sub(lambda m: f"******{m.group(0)[-4:]}", text)
 
 
+def scrub_sensitive_text(text: str) -> str:
+    """Mask phones, emails, and sensitive key=value fields in log lines."""
+    out = mask_phones(text)
+    out = _EMAIL_RE.sub(lambda m: f"{m.group(1)[:2]}***@{m.group(2)}", out)
+    out = _SECRET_KV_RE.sub(r"\1\2[REDACTED]", out)
+    return out
+
+
 class _RequestContextFilter(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
         record.request_id = get_request_id()
         if isinstance(record.msg, str):
-            record.msg = mask_phones(record.msg)
+            if record.args:
+                try:
+                    formatted = record.msg % record.args
+                    record.msg = scrub_sensitive_text(formatted)
+                    record.args = None
+                except Exception:
+                    record.msg = scrub_sensitive_text(record.msg)
+            else:
+                record.msg = scrub_sensitive_text(record.msg)
         return True
 
 
@@ -41,7 +61,7 @@ class _JsonFormatter(logging.Formatter):
             "level": record.levelname,
             "logger": record.name,
             "requestId": getattr(record, "request_id", get_request_id()),
-            "message": mask_phones(record.getMessage()),
+            "message": scrub_sensitive_text(record.getMessage()),
         }
         for attr in ("method", "path", "status", "durationMs"):
             val = getattr(record, attr, None)

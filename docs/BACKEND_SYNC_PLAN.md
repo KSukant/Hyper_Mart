@@ -82,3 +82,11 @@ When `VITE_DATA_SOURCE=api` rolls out:
 ## 7. Phase 9A Status (Customer Website Connected)
 - **Customer Storefront (`VITE_DATA_SOURCE=api`):** Complete. Customer OTP login/session restore (`/api/v1/auth/*`), catalogue/offers/availability/pincode/slots, guest-to-server cart merge, wishlist & addresses, checkout (COD, Razorpay, and dev mock-payment simulation), orders/tracking/returns/support, and customer notifications + SSE (`/api/v1/events/customer`) are wired through `src/lib/api/*`.
 - **Local Mode (`VITE_DATA_SOURCE=local`):** Remains the default until Phase 9B completes staff portals.
+
+## 8. Phase 9B-1 Status (Operations, Warehouse and Delivery Portals Connected)
+- **Operations:** order queue and detail, release (single/bulk, unpaid online shows `PAYMENT_PENDING`), hold/unhold, cancel, partner assignment, failed-delivery disposition, unlock delivery code, live new orders.
+- **Warehouse:** manager (assign pick/pack/QC, adjustments approve/reject, handover scan, RTO receive), inventory officer (receive, request adjustment), picker, packer, QC (invoice shown on pass, shortage credit shown at packing).
+- **Delivery:** assigned deliveries, start, complete with 4-digit code (attempts left, lock message), COD amount and mode, failed attempt, reattempt, return, COD cash in hand and end-of-day deposit.
+- **Staff session:** backend login per tier, session restore, portal guard by permission list, staff notifications and live stream.
+- **Tests:** API-mode Playwright `api-staff.spec.ts` and `api-staff-flows.spec.ts` against `hypermart_e2e`.
+- **Next (9B-2):** Admin, Finance and Support portals, plus the gaps listed in `docs/API_LAYER.md` section 9. Local mode stays the default until 9C.

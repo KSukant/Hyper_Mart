@@ -1,7 +1,8 @@
+import * as A from "./staffActions";
 import { performAction } from "@/lib/orderFlow";
 import { computeReconciliationMismatches, useHm } from "@/store/hm";
 import type { HmActor, HmCodCollection, HmCodDeposit } from "@/store/hmTypes";
-import { apiRequest, withDataSource } from "./http";
+import { apiRequest, isApiDataSource, withDataSource } from "./http";
 import type { ApiResult } from "./types";
 
 export async function listCodCollections(partnerId?: string): Promise<ApiResult<HmCodCollection[]>> {
@@ -24,6 +25,7 @@ export async function submitCodDeposit(
   amount: number,
   reference: string
 ): Promise<ApiResult<HmCodDeposit>> {
+  if (isApiDataSource()) return A.submitCodDepositApi(orderIds, amount, reference) as Promise<ApiResult<HmCodDeposit>>;
   return performAction({
     actor,
     action: "submit",

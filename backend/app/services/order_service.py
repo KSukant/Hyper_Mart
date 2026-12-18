@@ -114,9 +114,31 @@ async def _build_order_detail(db: AsyncSession, order: Order, *, mask_pii: bool)
             "phone": mask_phone(order.customer_phone),
             "masked": True,
         }
+        # Staff never see the code. They do see whether it is locked, so Operations can unlock it.
         delivery_code_plain: str | None = None
         delivery_code_locked = False
+        if order.status in ("handed_over", "out_for_delivery"):
+            dc_staff = await db.scalar(
+                select(DeliveryCode).where(DeliveryCode.order_id == order.id)
+            )
+            delivery_code_locked = dc_staff is not None and dc_staff.locked_at is not None
         partner_info: dict[str, Any] | None = None
+        live_asg = await db.scalar(
+            select(DeliveryAssignment)
+            .where(
+                DeliveryAssignment.order_id == order.id,
+                DeliveryAssignment.status.notin_(("rejected", "failed")),
+            )
+            .order_by(DeliveryAssignment.assigned_at.desc())
+            .limit(1)
+        )
+        if live_asg is not None:
+            # Codes only: Operations needs the assignment to unlock a code. No contact details.
+            partner_info = {
+                "partnerCode": live_asg.partner_id,
+                "assignmentCode": live_asg.assignment_code,
+                "status": live_asg.status,
+            }
     else:
         addr_out = addr_snap
         customer_info = {

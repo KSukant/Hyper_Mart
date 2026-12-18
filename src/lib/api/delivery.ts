@@ -1,7 +1,8 @@
+import * as A from "./staffActions";
 import { performAction } from "@/lib/orderFlow";
 import { useHm } from "@/store/hm";
 import type { HmActor, HmDeliveryAssignment, HmOrder } from "@/store/hmTypes";
-import { apiRequest, withDataSource } from "./http";
+import { apiRequest, isApiDataSource, withDataSource } from "./http";
 import type { ApiResult } from "./types";
 
 export async function listDeliveryAssignments(partnerId?: string): Promise<ApiResult<HmDeliveryAssignment[]>> {
@@ -19,6 +20,7 @@ export async function assignDeliveryPartner(
   orderId: string,
   partnerId: string
 ): Promise<ApiResult<HmOrder>> {
+  if (isApiDataSource()) return A.assignDeliveryPartnerApi(orderId, partnerId);
   return performAction({
     actor,
     action: "assign_partner",
@@ -29,6 +31,7 @@ export async function assignDeliveryPartner(
 }
 
 export async function acceptDeliveryAssignment(actor: HmActor, assignmentOrOrderId: string): Promise<ApiResult<HmDeliveryAssignment>> {
+  if (isApiDataSource()) return A.acceptDeliveryApi(assignmentOrOrderId);
   return performAction({
     actor,
     action: "accept",
@@ -42,6 +45,7 @@ export async function rejectDeliveryAssignment(
   assignmentOrOrderId: string,
   reason: string
 ): Promise<ApiResult<HmOrder>> {
+  if (isApiDataSource()) return A.rejectDeliveryApi();
   return performAction({
     actor,
     action: "reject",
@@ -52,6 +56,7 @@ export async function rejectDeliveryAssignment(
 }
 
 export async function startDelivery(actor: HmActor, assignmentOrOrderId: string): Promise<ApiResult<HmOrder>> {
+  if (isApiDataSource()) return A.startDeliveryApi(assignmentOrOrderId);
   return performAction({
     actor,
     action: "start_delivery",
@@ -64,8 +69,13 @@ export async function verifyDeliveryCodeAndDeliver(
   actor: HmActor,
   assignmentOrOrderId: string,
   code: string,
-  options?: { cashCollected?: number; codDifferenceReason?: string; photoRef?: string }
+  options?: { cashCollected?: number; codDifferenceReason?: string; photoRef?: string; codMode?: "cash" | "upi" }
 ): Promise<ApiResult<HmOrder>> {
+  if (isApiDataSource()) return A.completeDeliveryApi(assignmentOrOrderId, code, {
+      cashCollected: options?.cashCollected,
+      codMode: options?.codMode,
+      note: options?.codDifferenceReason,
+    });
   return performAction({
     actor,
     action: "verify_and_deliver",
@@ -80,6 +90,7 @@ export async function failDelivery(
   assignmentOrOrderId: string,
   reason: string
 ): Promise<ApiResult<HmOrder>> {
+  if (isApiDataSource()) return A.failDeliveryApi(assignmentOrOrderId, reason);
   return performAction({
     actor,
     action: "fail_delivery",
@@ -95,6 +106,7 @@ export async function resolveFailedDelivery(
   disposition: "reattempt" | "return",
   note?: string
 ): Promise<ApiResult<HmOrder>> {
+  if (isApiDataSource()) return A.resolveFailedDeliveryApi(orderId, disposition, note);
   return performAction({
     actor,
     action: "failed_delivery_disposition",

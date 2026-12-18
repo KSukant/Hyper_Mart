@@ -1,3 +1,4 @@
+import * as A from "./staffActions";
 import { performAction } from "@/lib/orderFlow";
 import { useHm } from "@/store/hm";
 import type { HmActor, HmReturn } from "@/store/hmTypes";
@@ -90,6 +91,7 @@ export async function collectReturnPickup(
   returnId: string,
   condition?: string
 ): Promise<ApiResult<HmReturn>> {
+  if (isApiDataSource()) return A.collectReturnPickupApi(returnId, "collected", condition);
   return performAction({
     actor,
     action: "collect",
@@ -103,6 +105,7 @@ export async function handoverReturnToWarehouse(
   actor: HmActor,
   returnId: string
 ): Promise<ApiResult<HmReturn>> {
+  if (isApiDataSource()) return A.handoverReturnApi(returnId);
   return performAction({
     actor,
     action: "handover_warehouse",

@@ -1674,6 +1674,7 @@ export function performAction(input: PerformActionInput): ActionResult {
                       : t.serialNumbers,
                   completedAt: nowIso,
                   completedBy: actor.name,
+                  invoiceNo: t.invoiceNo ?? nextId("INV"),
                 }
               : t
           ),
@@ -1734,9 +1735,16 @@ export function performAction(input: PerformActionInput): ActionResult {
                   evidencePhoto: typeof payload.photo === "string" ? payload.photo : undefined,
                   completedAt: nowIso,
                   completedBy: actor.name,
+                  invoiceNo: t.invoiceNo ?? nextId("INV"),
                 }
               : t
           ),
+          packingTasks:
+            action === "fail"
+              ? prev.packingTasks.map((pt) =>
+                  pt.orderId === order.id ? { ...pt, status: "in_progress", sendBackReason: qcReason } : pt
+                )
+              : prev.packingTasks,
           exceptions: [newExc, ...prev.exceptions],
           notifications: [
             {

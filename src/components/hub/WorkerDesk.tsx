@@ -142,18 +142,22 @@ export function PickerDesk({ me, focusTaskId }: { me: StaffMember; focusTaskId?:
   );
 }
 
-function PickCard({
+export function PickCard({
   o,
   taskStatus,
   completedBy,
   me,
   runAsync,
+  onStart,
+  onComplete,
 }: {
   o: HmOrder;
   taskStatus: string;
   completedBy?: string;
   me: StaffMember;
   runAsync: RunAsync;
+  onStart?: () => void;
+  onComplete?: () => void;
 }) {
   const actor = staffActor(me);
   const exceptions = useHm((s) => s.exceptions);
@@ -180,7 +184,10 @@ function PickCard({
 
       {taskStatus === "assigned" && (
         <div className="mb-3">
-          <BigButton className="w-full" onClick={() => runAsync(() => startPicking(actor, o.id), `Started picking ${o.id}.`)}>
+          <BigButton
+            className="w-full"
+            onClick={() => runAsync(() => startPicking(actor, o.id), `Started picking ${o.id}.`).then((ok) => { if (ok) onStart?.(); })}
+          >
             <ScanLine className="h-4 w-4" aria-hidden /> Start Picking
           </BigButton>
         </div>
@@ -295,7 +302,7 @@ function PickCard({
           <BigButton
             className="w-full"
             disabled={!readyToFinish}
-            onClick={() => runAsync(() => completePicking(actor, o.id), `Picking completed for ${o.id}. Moved to packing queue.`)}
+            onClick={() => runAsync(() => completePicking(actor, o.id), `Picking completed for ${o.id}. Moved to Completed.`).then((ok) => { if (ok) onComplete?.(); })}
           >
             <ScanLine className="h-4 w-4" aria-hidden /> Complete Picking
           </BigButton>
@@ -338,18 +345,22 @@ export function PackerDesk({ me, focusTaskId }: { me: StaffMember; focusTaskId?:
   );
 }
 
-function PackCard({
+export function PackCard({
   o,
   taskStatus,
   completedBy,
   me,
   runAsync,
+  onStart,
+  onComplete,
 }: {
   o: HmOrder;
   taskStatus: string;
   completedBy?: string;
   me: StaffMember;
   runAsync: RunAsync;
+  onStart?: () => void;
+  onComplete?: () => void;
 }) {
   const actor = staffActor(me);
   const packages = useHm((s) => s.packages).filter((p) => p.orderId === o.id);
@@ -373,7 +384,7 @@ function PackCard({
       <OrderHeader o={o} />
 
       {taskStatus === "assigned" || taskStatus === "unassigned" ? (
-        <BigButton className="w-full" onClick={() => runAsync(() => startPacking(actor, o.id), `Started packing ${o.id}.`)}>
+        <BigButton className="w-full" onClick={() => runAsync(() => startPacking(actor, o.id), `Started packing ${o.id}.`).then((ok) => { if (ok) onStart?.(); })}>
           Start Packing
         </BigButton>
       ) : null}
@@ -497,7 +508,7 @@ function PackCard({
           ))}
 
           <div className="flex flex-wrap gap-2 pt-1">
-            <BigButton className="flex-1" disabled={!canComplete} onClick={() => runAsync(() => completePacking(actor, o.id), `Packing completed for ${o.id}. Sent to QC.`)}>
+            <BigButton className="flex-1" disabled={!canComplete} onClick={() => runAsync(() => completePacking(actor, o.id), `Packing completed for ${o.id}. Sent to QC.`).then((ok) => { if (ok) onComplete?.(); })}>
               <PackageCheck className="h-4 w-4" aria-hidden /> Complete Packing
             </BigButton>
             <SmallButton tone="danger" onClick={() => setSendBackOpen(!sendBackOpen)}>
@@ -556,16 +567,22 @@ export function QcDesk({ me, focusTaskId }: { me: StaffMember; focusTaskId?: str
   );
 }
 
-function QcCard({
+export function QcCard({
   o,
   qc,
   me,
   runAsync,
+  onPass,
+  onHold,
+  onFail,
 }: {
   o: HmOrder;
   qc: ReturnType<typeof useHm.getState>["qcTasks"][number];
   me: StaffMember;
   runAsync: RunAsync;
+  onPass?: () => void;
+  onHold?: () => void;
+  onFail?: () => void;
 }) {
   const actor = staffActor(me);
   const packages = useHm((s) => s.packages).filter((p) => p.orderId === o.id);
@@ -594,15 +611,15 @@ function QcCard({
       <label className="block text-xs font-bold text-gray-700" htmlFor={`qc-${qc.id}`}>Reason (required for Fail or Hold)</label>
       <textarea id={`qc-${qc.id}`} value={reason} onChange={(e) => setReason(e.target.value)} rows={2} className="w-full rounded-xl border border-gray-300 p-2 text-sm" />
       <div className="grid grid-cols-3 gap-2">
-        <BigButton disabled={!allChecked} onClick={() => runAsync(() => passQc(actor, qc.id), `QC passed for ${o.id}. Ready for dispatch.`)}>Pass</BigButton>
-        <BigButton tone="warn" onClick={() => runAsync(() => holdQc(actor, qc.id, reason), `QC hold placed on ${o.id}.`)}>Hold</BigButton>
-        <BigButton tone="danger" onClick={() => runAsync(() => failQc(actor, qc.id, reason), `QC failed for ${o.id}. Dispatch blocked.`)}>Fail</BigButton>
+        <BigButton disabled={!allChecked} onClick={() => runAsync(() => passQc(actor, qc.id), `QC passed for ${o.id}. Ready for dispatch.`).then((ok) => { if (ok) onPass?.(); })}>Pass</BigButton>
+        <BigButton tone="warn" onClick={() => runAsync(() => holdQc(actor, qc.id, reason), `QC hold placed on ${o.id}.`).then((ok) => { if (ok) onHold?.(); })}>Hold</BigButton>
+        <BigButton tone="danger" onClick={() => runAsync(() => failQc(actor, qc.id, reason), `QC failed for ${o.id}. Dispatch blocked.`).then((ok) => { if (ok) onFail?.(); })}>Fail</BigButton>
       </div>
     </article>
   );
 }
 
-function ReturnInspectionPanel({ me }: { me: StaffMember }) {
+export function ReturnInspectionPanel({ me }: { me: StaffMember }) {
   const actor = staffActor(me);
   const returns = useHm((s) => s.returns);
   const pendingReturns = useMemo(() => returns.filter((r) => r.status === "handed_to_warehouse"), [returns]);

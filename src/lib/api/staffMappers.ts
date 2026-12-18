@@ -531,6 +531,7 @@ export function mapQcTask(raw: BQcTask): HmQcTask {
     assignedTo: raw.assignedTo ?? undefined,
     status: mapTaskStatus(raw.status, ["pending", "assigned", "passed", "failed", "hold"] as const, "pending"),
     checklist: [],
+    invoiceNo: raw.invoiceNo ?? undefined,
     createdAt: new Date().toISOString(),
   };
 }

@@ -8,6 +8,8 @@ import { LogOut } from "lucide-react";
 import { useGateStaff } from "@/components/hub/StaffGate";
 import { StaffUserChip } from "@/components/hub/StaffUserChip";
 import { workerRoleToSlug, workerRoleToWarehouseRole } from "@/lib/warehouseAuth";
+import { useWorkerNavSteps } from "@/components/warehouse/worker/workerUtils";
+import type { StaffRole } from "@/lib/staff";
 import {
   Barcode,
   Battery,
@@ -95,16 +97,14 @@ export function WarehouseWorkerShell({
   children: React.ReactNode;
   onSimulateScan?: (barcode: string) => void;
 }) {
+  const gate = useGateStaff();
   const normalizedRole = (role || "").toUpperCase();
-  const effectiveSteps = steps || DEFAULT_ROLE_STEPS[normalizedRole] || [
+  const roleKey = (gate?.staff.role ?? normalizedRole.toLowerCase()) as StaffRole;
+  const dynamicSteps = useWorkerNavSteps(roleKey, gate?.staff.employeeId ?? "");
+  const effectiveSteps = steps || (dynamicSteps.length ? dynamicSteps : DEFAULT_ROLE_STEPS[normalizedRole]) || [
     { stepNum: 1, label: "Home", href: "#", icon: Home },
-    { stepNum: 2, label: "My Tasks", href: "#", icon: ClipboardList, badge: 12 },
-    { stepNum: 3, label: "Current Task", href: "#", icon: Target },
-    { stepNum: 4, label: "Scan Result", href: "#", icon: Barcode },
-    { stepNum: 5, label: "Report Issue", href: "#", icon: AlertTriangle },
-    { stepNum: 6, label: "Handoff & Complete", href: "#", icon: CheckCircle2 },
   ];
-  const effectiveStepIndex = currentStepIndex !== undefined ? currentStepIndex : (currentStep ? currentStep - 1 : 0);
+  const effectiveStepIndex = currentStepIndex !== undefined ? currentStepIndex : (currentStep ? currentStep - 1 : -1);
   const effectiveRoleTitle = roleTitle || title || (role ? role.replace(/_/g, " ") : "Worker Terminal");
   const pathname = useLocation().pathname;
   const navigate = useNavigate();
@@ -124,7 +124,6 @@ export function WarehouseWorkerShell({
   const expectedWarehouseRole = workerRoleToWarehouseRole(normalizedRole);
 
   // Access is decided by <StaffGate> in app/warehouse/layout.tsx.
-  const gate = useGateStaff();
   void authenticatedRole;
   void expectedWarehouseRole;
 
@@ -215,8 +214,8 @@ export function WarehouseWorkerShell({
                   {!collapsed && <span className="truncate">{st.label}</span>}
                 </div>
 
-                {!collapsed && st.badge && (
-                  <span className="w-5 h-5 rounded-full bg-red-500 text-white text-[10px] font-black flex items-center justify-center shadow-xs">
+                {!collapsed && typeof st.badge === "number" && st.badge > 0 && (
+                  <span className="min-w-5 h-5 px-1.5 rounded-full bg-red-500 text-white text-[10px] font-black flex items-center justify-center shadow-xs">
                     {st.badge}
                   </span>
                 )}

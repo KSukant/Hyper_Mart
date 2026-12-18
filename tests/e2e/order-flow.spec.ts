@@ -127,7 +127,7 @@ test.describe("HyperMart full synchronized order flow (Parts G–L)", () => {
     await expect(page.getByTestId("finance-payment-ledger")).toContainText(prepaidOrderId);
 
     await loginPortal(page, "warehouse", "WH-441");
-    await page.goto("/warehouse/inventory");
+    await page.goto("/warehouse/worker/inventory-officer/lookup");
     const reservedCount = await page.evaluate(() => {
       const hm = (window as unknown as { __hm?: typeof useHm }).__hm;
       return hm?.getState().stock.find((r) => r.warehouseId === "wh-cbe-01" && r.productId === "p-food-004")?.reserved ?? 0;
@@ -151,12 +151,14 @@ test.describe("HyperMart full synchronized order flow (Parts G–L)", () => {
     await loginPortal(page, "warehouse", "WH-411");
     await page.goto("/warehouse/worker/picker/tasks");
     await page.getByRole("button", { name: /start picking/i }).click();
+    await expect(page).toHaveURL(/\/warehouse\/worker\/picker\/active/);
+    await expect(page.getByRole("button", { name: /scan barcode/i }).first()).toBeVisible();
     while ((await page.getByRole("button", { name: /scan barcode/i }).count()) > 0) {
       await page.getByRole("button", { name: /scan barcode/i }).first().click();
       await page.waitForTimeout(80);
     }
     await page.getByRole("button", { name: /complete picking/i }).click();
-    await expect(page.getByTestId("action-ok")).toContainText(/picking completed/i);
+    await expect(page).toHaveURL(/\/warehouse\/worker\/picker\/completed/);
 
     const afterPick = await page.evaluate(() => {
       const hm = (window as unknown as { __hm?: typeof useHm }).__hm;
@@ -169,6 +171,8 @@ test.describe("HyperMart full synchronized order flow (Parts G–L)", () => {
     await loginPortal(page, "warehouse", "WH-421");
     await page.goto("/warehouse/worker/packer/tasks");
     await page.getByRole("button", { name: /start packing/i }).click();
+    await expect(page).toHaveURL(/\/warehouse\/worker\/packer\/active/);
+    await expect(page.getByRole("button", { name: /^Scan 1$/i }).first()).toBeVisible();
     await expect(page.getByRole("button", { name: /complete packing/i })).toBeDisabled();
 
     while ((await page.getByRole("button", { name: /^Scan 1$/i }).count()) > 0) {
@@ -186,16 +190,17 @@ test.describe("HyperMart full synchronized order flow (Parts G–L)", () => {
       await page.waitForTimeout(100);
     }
     await page.getByRole("button", { name: /complete packing/i }).click();
-    await expect(page.getByTestId("action-ok")).toContainText(/packing completed/i);
+    await expect(page).toHaveURL(/\/warehouse\/worker\/packer\/sent/);
 
     // ── FLOW 5: QC Pass -> Ops Assign Partner -> Manager Handover -> Delivery with 4-digit code ──
     await loginPortal(page, "warehouse", "WH-431");
-    await page.goto("/warehouse/worker/quality-checker/tasks");
+    await page.goto("/warehouse/worker/quality-checker/queue");
+    await page.getByRole("button", { name: /start check/i }).first().click();
     const qcChecks = page.locator('[data-testid="qc-card"] input[type="checkbox"]');
     await expect(qcChecks.first()).toBeVisible();
     for (let i = 0; i < (await qcChecks.count()); i++) await qcChecks.nth(i).check();
     await page.getByRole("button", { name: /^Pass$/i }).click();
-    await expect(page.getByTestId("action-ok")).toContainText(/qc passed/i);
+    await expect(page).toHaveURL(/\/warehouse\/worker\/quality-checker\/passed/);
 
     // Tab 2 already on /portal sees Assign Partner live without reload
     await expect(tab2.getByRole("button", { name: /assign partner/i })).toBeVisible();
@@ -297,7 +302,8 @@ test.describe("HyperMart full synchronized order flow (Parts G–L)", () => {
     await page.getByRole("button", { name: /complete packing/i }).click();
 
     await loginPortal(page, "warehouse", "WH-431");
-    await page.goto("/warehouse/worker/quality-checker/tasks");
+    await page.goto("/warehouse/worker/quality-checker/queue");
+    await page.getByRole("button", { name: /start check/i }).first().click();
     const qChecks = page.locator('[data-testid="qc-card"] input[type="checkbox"]');
     await expect(qChecks.first()).toBeVisible();
     for (let i = 0; i < (await qChecks.count()); i++) await qChecks.nth(i).check();
@@ -692,6 +698,7 @@ test.describe("HyperMart full synchronized order flow (Parts G–L)", () => {
       currentRoutePath = path;
       if (curPortal !== `${portal}:${empId}`) {
         await loginPortal(page1, portal, empId);
+        await page1.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 10_000 }).catch(() => undefined);
         curPortal = `${portal}:${empId}`;
       }
       await page1.goto(path);

@@ -196,7 +196,7 @@ test.describe("HyperMart live catalogue, 5 sample orders & cross-tab sync", () =
     await expect(page.locator("body")).toContainText(/settled/i);
 
     await loginPortal(page, "warehouse", "WH-441");
-    await page.goto("/warehouse/inventory");
+    await page.goto("/warehouse/worker/inventory-officer/lookup");
     await expect(page.locator("body")).toContainText(/aashirvaad|tomato|iphone|lipstick/i);
 
     await loginPortal(page, "delivery", "DL-501");
@@ -250,16 +250,20 @@ test.describe("HyperMart live catalogue, 5 sample orders & cross-tab sync", () =
     await loginPortal(page, "warehouse", "WH-411");
     await page.goto("/warehouse/worker/picker/tasks");
     await page.getByRole("button", { name: /start picking/i }).click();
+    await expect(page).toHaveURL(/\/warehouse\/worker\/picker\/active/);
+    await expect(page.getByRole("button", { name: /scan barcode/i }).first()).toBeVisible();
     while ((await page.getByRole("button", { name: /scan barcode/i }).count()) > 0) {
       await page.getByRole("button", { name: /scan barcode/i }).first().click();
       await page.waitForTimeout(80);
     }
     await page.getByRole("button", { name: /complete picking/i }).click();
-    await expect(page.getByTestId("action-ok")).toContainText(/picking completed/i);
+    await expect(page).toHaveURL(/\/warehouse\/worker\/picker\/completed/);
 
     await loginPortal(page, "warehouse", "WH-421");
     await page.goto("/warehouse/worker/packer/tasks");
     await page.getByRole("button", { name: /start packing/i }).click();
+    await expect(page).toHaveURL(/\/warehouse\/worker\/packer\/active/);
+    await expect(page.getByRole("button", { name: /^Scan 1$/i }).first()).toBeVisible();
     while ((await page.getByRole("button", { name: /^Scan 1$/i }).count()) > 0) {
       await page.getByRole("button", { name: /^Scan 1$/i }).first().click();
       await page.waitForTimeout(80);
@@ -273,15 +277,16 @@ test.describe("HyperMart live catalogue, 5 sample orders & cross-tab sync", () =
       await page.waitForTimeout(80);
     }
     await page.getByRole("button", { name: /complete packing/i }).click();
-    await expect(page.getByTestId("action-ok")).toContainText(/packing completed/i);
+    await expect(page).toHaveURL(/\/warehouse\/worker\/packer\/sent/);
 
     await loginPortal(page, "warehouse", "WH-431");
-    await page.goto("/warehouse/worker/quality-checker/tasks");
+    await page.goto("/warehouse/worker/quality-checker/queue");
+    await page.getByRole("button", { name: /start check/i }).first().click();
     const qcChecks = page.locator('[data-testid="qc-card"] input[type="checkbox"]');
     await expect(qcChecks.first()).toBeVisible();
     for (let i = 0; i < (await qcChecks.count()); i++) await qcChecks.nth(i).check();
     await page.getByRole("button", { name: /^Pass$/i }).click();
-    await expect(page.getByTestId("action-ok")).toContainText(/qc passed/i);
+    await expect(page).toHaveURL(/\/warehouse\/worker\/quality-checker\/passed/);
 
     await expect(tab2.getByRole("button", { name: /assign partner/i })).toBeVisible();
     await tab2.getByRole("button", { name: /assign partner/i }).click();
@@ -298,8 +303,10 @@ test.describe("HyperMart live catalogue, 5 sample orders & cross-tab sync", () =
     await loginPortal(page, "delivery", "DL-501");
     await page.goto("/delivery-partner/tasks");
     const acceptBtn = page.getByRole("button", { name: /^Accept$/i }).first();
+    const startBtn = page.getByRole("button", { name: /start delivery/i }).first();
+    await expect(acceptBtn.or(startBtn).first()).toBeVisible({ timeout: 10_000 });
     if (await acceptBtn.isVisible().catch(() => false)) await acceptBtn.click();
-    await page.getByRole("button", { name: /start delivery/i }).click();
+    await startBtn.click();
 
     await tab2.goto(`/orders/${sixthOrderId}`);
     const codeBox = tab2.getByTestId("customer-delivery-code");

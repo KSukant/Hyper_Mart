@@ -148,7 +148,8 @@ test.describe("warehouse and delivery on the backend", () => {
     for (const btn of await pickCard.getByRole("button", { name: /Scan Barcode|Re-verify/ }).all()) await btn.click();
     await expect(pickCard.getByRole("button", { name: "Complete Picking" })).toBeEnabled({ timeout: 15_000 });
     await pickCard.getByRole("button", { name: "Complete Picking" }).click();
-    await expect(picker.page.getByTestId("action-ok").first()).toContainText("Picking completed");
+    await expect(picker.page).toHaveURL(/\/warehouse\/worker\/picker\/completed/, { timeout: 15_000 });
+    await expect(picker.page.getByTestId("picker-completed-list")).toContainText(code);
 
     // The manager assigns the packer; the packer packs.
     await expect(assignRow()).toContainText(/picked|packing/i, { timeout: 20_000 });
@@ -169,7 +170,8 @@ test.describe("warehouse and delivery on the backend", () => {
     await expect(packCard.getByText("Label Printed")).toBeVisible({ timeout: 15_000 });
     await expect(packCard.getByRole("button", { name: "Complete Packing" })).toBeEnabled();
     await packCard.getByRole("button", { name: "Complete Packing" }).click();
-    await expect(packer.page.getByTestId("action-ok").first()).toContainText("Packing completed");
+    await expect(packer.page).toHaveURL(/\/warehouse\/worker\/packer\/sent/, { timeout: 15_000 });
+    await expect(packer.page.getByTestId("packer-sent-list")).toContainText(code);
 
     // The manager assigns QC; QC passes and the invoice is shown.
     await expect(assignRow()).toBeVisible();
@@ -177,12 +179,16 @@ test.describe("warehouse and delivery on the backend", () => {
     await assignRow().getByRole("button", { name: "Assign" }).click();
     await expect(ok(mgr.page)).toContainText("assigned");
     const qc = await staffPage(browser, "warehouse", "WH-431");
-    await qc.page.goto("/warehouse/worker");
+    await qc.page.goto("/warehouse/worker/quality-checker/queue");
+    const queueCard = qc.page.getByTestId("qc-card").filter({ hasText: code });
+    await expect(queueCard).toBeVisible({ timeout: 15_000 });
+    await queueCard.getByRole("button", { name: /Start check/i }).click();
     const qcCard = qc.page.getByTestId("qc-card").filter({ hasText: code });
     await expect(qcCard).toBeVisible({ timeout: 15_000 });
     for (const box of await qcCard.getByRole("checkbox").all()) await box.check();
     await qcCard.getByRole("button", { name: "Pass", exact: true }).click();
-    await expect(qc.page.getByTestId("action-ok").first()).toContainText(/Invoice\s+\S+/);
+    await expect(qc.page).toHaveURL(/\/warehouse\/worker\/quality-checker\/passed/, { timeout: 15_000 });
+    await expect(qc.page.getByTestId("qc-passed-list")).toContainText(/INV-/);
 
     // Operations assigns the partner; the manager scans the package out.
     await expect(row(ops.page, "ops-release", code)).toBeVisible({ timeout: 20_000 });

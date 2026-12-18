@@ -115,10 +115,10 @@ test.describe("Portal sidebar navigation & role-isolation checks", () => {
     await verifySidebarLinks(page, "warehouse-mgr", true);
 
     const workerCases: Array<{ id: string; home: string; forbidden: string }> = [
-      { id: "WH-411", home: "/warehouse/worker/picker/tasks", forbidden: "/warehouse/inventory/adjustments" },
-      { id: "WH-421", home: "/warehouse/worker/packer/tasks", forbidden: "/warehouse/quality" },
-      { id: "WH-431", home: "/warehouse/worker/quality-checker/tasks", forbidden: "/warehouse/assignments" },
-      { id: "WH-441", home: "/warehouse/worker/inventory-officer/tasks", forbidden: "/warehouse/assignments" },
+      { id: "WH-411", home: "/warehouse/worker/picker/new", forbidden: "/warehouse/inventory/adjustments" },
+      { id: "WH-421", home: "/warehouse/worker/packer/to-pack", forbidden: "/warehouse/quality" },
+      { id: "WH-431", home: "/warehouse/worker/quality-checker/queue", forbidden: "/warehouse/assignments" },
+      { id: "WH-441", home: "/warehouse/worker/inventory-officer/receiving", forbidden: "/warehouse/assignments" },
     ];
     for (const wc of workerCases) {
       await page.locator('button:has-text("Sign out"):visible').first().click({ timeout: 10000 });

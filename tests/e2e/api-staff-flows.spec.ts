@@ -59,7 +59,7 @@ test.describe("picker rules on the backend", () => {
     await sc.getByRole("button", { name: "Submit Shortage Exception" }).click();
     await expect(sc.getByText(/Short: 1/)).toBeVisible({ timeout: 10_000 });
     await sc.getByRole("button", { name: "Complete Picking" }).click();
-    await expect(ok(p2.page)).toContainText("Picking completed", { timeout: 10_000 });
+    await expect(p2.page).toHaveURL(/\/warehouse\/worker\/picker\/completed/, { timeout: 10_000 });
     await p2.context.close();
     const packed = await pack(c, short.orderCode);
     expect(packed.creditPaise).toBeGreaterThan(0);
@@ -79,12 +79,15 @@ test.describe("QC", () => {
     await c.mgr.post(`/fulfilment/qc/${list.find((q) => q.orderCode === order.orderCode)!.qcCode}/assign`, { employeeId: "WH-431" });
 
     const qc = await staffPage(browser, "warehouse", "WH-431");
-    await qc.page.goto("/warehouse/worker");
+    await qc.page.goto("/warehouse/worker/quality-checker/queue");
+    const queueCard = qc.page.getByTestId("qc-card").filter({ hasText: order.orderCode });
+    await expect(queueCard).toBeVisible({ timeout: 20_000 });
+    await queueCard.getByRole("button", { name: /Start check/i }).click();
     const card = qc.page.getByTestId("qc-card").filter({ hasText: order.orderCode });
     await expect(card).toBeVisible({ timeout: 20_000 });
     await card.getByLabel(/Reason/).fill("Seal broken at inspection");
     await card.getByRole("button", { name: "Fail", exact: true }).click();
-    await expect(ok(qc.page)).toContainText("QC failed");
+    await expect(qc.page).toHaveURL(/\/warehouse\/worker\/quality-checker\/failed/, { timeout: 10_000 });
     const detail = await c.ops.get(`/operations/orders/${order.orderCode}`);
     expect(detail.status).toBe("packing");
     await qc.context.close();
@@ -208,7 +211,7 @@ test.describe("stock", () => {
     const before = await stockAvailable(c, probe);
 
     const off = await staffPage(browser, "warehouse", "WH-441");
-    await off.page.goto("/warehouse/worker/inventory-officer/tasks");
+    await off.page.goto("/warehouse/worker/inventory-officer/receiving");
     const select = off.page.getByLabel("Choose SKU");
     await expect(select).toBeVisible({ timeout: 20_000 });
     const options = await select.locator("option").allTextContents();
@@ -220,6 +223,8 @@ test.describe("stock", () => {
     await expect(ok(off.page)).toContainText("received");
     await expect.poll(async () => stockAvailable(c, probe), { timeout: 15_000 }).toBe(before + 7);
 
+    await off.page.goto("/warehouse/worker/inventory-officer/adjustments");
+    await off.page.getByLabel("Choose SKU").selectOption({ index: idx });
     await off.page.getByPlaceholder(/Delta/).fill("-2");
     await off.page.getByPlaceholder(/Reason/).fill("Cycle count shows two damaged");
     await off.page.getByRole("button", { name: "Request Adj" }).click();

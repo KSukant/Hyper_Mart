@@ -312,6 +312,7 @@ export interface HmQcTask {
   reason?: string;
   evidencePhoto?: string;
   linkedPriorQcId?: string;
+  invoiceNo?: string;
   createdAt: string;
   completedAt?: string;
   completedBy?: string;

@@ -65,9 +65,10 @@ const packTask = (idOrOrder: string) => state().packingTasks.find((t) => t.id ==
 const qcTask = (idOrOrder: string) => state().qcTasks.find((t) => t.id === idOrOrder || t.orderId === idOrOrder);
 const orderOf = (id: string) => state().orders.find((o) => o.id === id);
 const assignmentOf = (idOrOrder: string) =>
-  state().deliveryAssignments.find(
-    (a) => a.id === idOrOrder || (a.orderId === idOrOrder && a.status !== "rejected" && a.status !== "returned_to_warehouse"),
-  );
+  state().deliveryAssignments.find((a) => a.id === idOrOrder) ??
+  [...state().deliveryAssignments]
+    .filter((a) => a.orderId === idOrOrder && a.status !== "rejected" && a.status !== "returned_to_warehouse")
+    .sort((a, b) => (a.assignedAt < b.assignedAt ? 1 : -1))[0];
 
 /* ═══════════ Operations ═══════════ */
 
@@ -130,21 +131,36 @@ export async function assignWarehouseStaffApi(
   orderId: string,
   who: { pickerId?: string; packerId?: string; qcId?: string },
 ): Promise<ApiResult<HmOrder>> {
-  const jobs: Array<{ path: string; employeeId: string }> = [];
+  // Look at the server's tasks as they are now, not as they were when the page last loaded.
+  await refreshStaffData();
+  const jobs: Array<{ path: string; employeeId: string; label: string }> = [];
+  const waiting: string[] = [];
   const pick = pickTask(orderId);
   const pack = packTask(orderId);
   const qc = qcTask(orderId);
-  if (who.pickerId && pick) jobs.push({ path: `/fulfilment/picking/${enc(pick.id)}/assign`, employeeId: who.pickerId });
-  if (who.packerId && pack) jobs.push({ path: `/fulfilment/packing/${enc(pack.id)}/assign`, employeeId: who.packerId });
-  if (who.qcId && qc) jobs.push({ path: `/fulfilment/qc/${enc(qc.id)}/assign`, employeeId: who.qcId });
+  const open = (status?: string) => status !== "completed" && status !== "passed" && status !== "failed";
+  if (who.pickerId) {
+    if (pick && open(pick.status)) jobs.push({ path: `/fulfilment/picking/${enc(pick.id)}/assign`, employeeId: who.pickerId, label: "picker" });
+    else if (!pick) waiting.push("picker");
+  }
+  if (who.packerId) {
+    if (pack && open(pack.status)) jobs.push({ path: `/fulfilment/packing/${enc(pack.id)}/assign`, employeeId: who.packerId, label: "packer" });
+    else if (!pack) waiting.push("packer");
+  }
+  if (who.qcId) {
+    if (qc && open(qc.status)) jobs.push({ path: `/fulfilment/qc/${enc(qc.id)}/assign`, employeeId: who.qcId, label: "QC" });
+    else if (!qc) waiting.push("QC");
+  }
   if (!jobs.length) {
-    return fail("There is no task to assign yet. Packing and QC tasks are created when the step before them finishes.");
+    return fail("Nothing to assign right now. Packing and QC tasks appear when the step before them finishes.");
   }
   for (const j of jobs) {
     const res = await call("POST", j.path, { employeeId: j.employeeId });
     if (!res.ok) return res as ApiResult<HmOrder>;
   }
-  return { ok: true, data: orderOf(orderId) as HmOrder };
+  const done = jobs.map((j) => j.label).join(", ");
+  const later = waiting.length ? ` ${waiting.join(" and ")} can be assigned once that step is reached.` : "";
+  return { ok: true, data: orderOf(orderId) as HmOrder, message: `Team assigned to ${orderId} (${done}).${later}` };
 }
 
 export async function startPickingApi(taskIdOrOrder: string): Promise<ApiResult<HmPickingTask>> {
@@ -165,7 +181,9 @@ export async function scanPickLineApi(
   const code = barcode.trim();
   const line = orderOf(t.orderId)?.items.find((l) => l.barcode === code && l.itemStatus !== "cancelled");
   const remaining = line ? Math.max(1, line.qtyOrdered - line.pickedQty - line.shortQty) : 1;
-  const res = await call("POST", `/fulfilment/picking/${enc(t.id)}/scan`, { code, qty: qty ?? remaining });
+  void remaining;
+  // One scan is one unit, as at the shelf; a line of 3 takes 3 scans.
+  const res = await call("POST", `/fulfilment/picking/${enc(t.id)}/scan`, { code, qty: qty ?? 1 });
   return res.ok ? { ok: true, data: orderOf(t.orderId) as HmOrder } : (res as ApiResult<HmOrder>);
 }
 
@@ -530,9 +548,18 @@ export async function receiveRtoApi(orderId: string, packageCodes: string[], not
 }
 
 export async function unlockDeliveryCodeApi(orderId: string, reason: string): Promise<ApiResult<unknown>> {
-  const a = assignmentOf(orderId) ?? state().deliveryAssignments.find((x) => x.orderId === orderId);
-  if (!a) return fail("No delivery assignment found for this order.", "NOT_FOUND");
-  return call("POST", `/delivery/${enc(a.id)}/unlock-code`, { reason });
+  // Operations does not own the assignment, so ask the order's detail which one is live.
+  let code = state().deliveryAssignments.find((x) => x.orderId === orderId && x.status !== "failed")?.id;
+  if (!code) {
+    const d = await apiRequest<{ deliveryPartner?: { assignmentCode?: string } | null }>(
+      "GET",
+      `/operations/orders/${enc(orderId)}`,
+    );
+    if (d.ok) code = d.data.deliveryPartner?.assignmentCode;
+  }
+  if (!code) return fail("No delivery assignment found for this order.", "NOT_FOUND");
+  invalidateOrderDetail(orderId);
+  return call("POST", `/delivery/${enc(code)}/unlock-code`, { reason });
 }
 
 export async function acceptDeliveryApi(idOrOrder: string): Promise<ApiResult<HmDeliveryAssignment>> {

@@ -1,3 +1,4 @@
+import { bulkReleaseOrdersApi, cancelOrderStaffApi, holdOrderApi, releaseOrderApi } from "./staffActions";
 import { allocateId, availableOf, broadcastHmChange, toLegacyPlacedOrder, useHm } from "@/store/hm";
 import type { HmActor, HmOrder, HmOrderLine, HmPayment, HmStockMovement } from "@/store/hmTypes";
 import { evaluateReleaseChecklist, getActiveSeedContext, performAction } from "@/lib/orderFlow";
@@ -390,10 +391,12 @@ export function getOrderReleaseChecklist(order: HmOrder) {
 }
 
 export async function releaseOrder(actor: HmActor, orderId: string, note?: string): Promise<ApiResult<HmOrder>> {
+  if (isApiDataSource()) return releaseOrderApi(orderId, note);
   return performAction({ actor, action: "release", entity: "order", id: orderId, reason: note }) as ApiResult<HmOrder>;
 }
 
 export async function bulkReleaseOrders(actor: HmActor, orderIds: string[]): Promise<ApiResult<{ released: string[]; failed: Array<{ id: string; message: string }> }>> {
+  if (isApiDataSource()) return bulkReleaseOrdersApi(orderIds);
   const released: string[] = [];
   const failed: Array<{ id: string; message: string }> = [];
   for (const oid of orderIds) {
@@ -405,6 +408,7 @@ export async function bulkReleaseOrders(actor: HmActor, orderIds: string[]): Pro
 }
 
 export async function holdOrder(actor: HmActor, orderId: string, reason: string): Promise<ApiResult<HmOrder>> {
+  if (isApiDataSource()) return holdOrderApi(orderId, reason);
   return performAction({ actor, action: "hold", entity: "order", id: orderId, reason }) as ApiResult<HmOrder>;
 }
 
@@ -419,5 +423,6 @@ export async function cancelOrder(actor: HmActor, orderId: string, reason: strin
     }));
     return { ok: true, data: detail.data.hm };
   }
+  if (isApiDataSource()) return cancelOrderStaffApi(orderId, reason);
   return performAction({ actor, action: "cancel", entity: "order", id: orderId, reason }) as ApiResult<HmOrder>;
 }

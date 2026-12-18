@@ -1,3 +1,4 @@
+import { isApiDataSource } from "@/lib/api/http";
 import type {
   HmActor,
   HmAuditEntry,
@@ -133,6 +134,19 @@ export function generateDeliveryCode(): string {
 }
 
 export function evaluateReleaseChecklist(order: HmOrder, stockList: HmStockRecord[]) {
+  // api mode: the backend decides whether an order may be released (payment, stock, warehouse).
+  if (isApiDataSource() && order.releaseEligible !== undefined) {
+    const paymentOk = order.paymentStatus === "successful" || order.paymentMethod === "cod";
+    const rest = order.releaseEligible || !paymentOk;
+    return {
+      paymentOk,
+      warehouseMatchesPincode: rest,
+      addressServiceable: rest,
+      stockReserved: rest,
+      notCancelled: order.status !== "cancelled" && order.status !== "returned_to_warehouse",
+      allOk: order.releaseEligible,
+    };
+  }
   const area = getPincodeArea(order.address.pincode);
   const paymentOk =
     order.paymentStatus === "successful" ||

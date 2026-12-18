@@ -1,3 +1,6 @@
+import { isApiDataSource } from "@/lib/api/http";
+import { receiveRtoApi, unholdOrderApi, unlockDeliveryCodeApi } from "@/lib/api/staffActions";
+import { useCan } from "@/store/staffSession";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { RotateCcw, Truck, CheckCircle2, AlertTriangle } from "lucide-react";
 import { useHm } from "@/store/hm";
@@ -65,10 +68,19 @@ export function OpsReleasePanel() {
   const [cancelOrderId, setCancelOrderId] = useState<string | null>(null);
   const [cancelReason, setCancelReason] = useState("");
   const [partnerChoice, setPartnerChoice] = useState<Record<string, string>>({});
+  const [unlockReason, setUnlockReason] = useState<Record<string, string>>({});
 
-  const waiting = useMemo(() => orders.filter((o) => o.status === "confirmed" || o.status === "on_hold"), [orders]);
+  const apiMode = isApiDataSource();
+  const canRelease = useCan("operations", "order.release");
+  const canHold = useCan("operations", "order.hold");
+  // api mode: an unpaid online order ("placed") is listed too, with its PAYMENT_PENDING note.
+  const waiting = useMemo(
+    () => orders.filter((o) => o.status === "confirmed" || o.status === "on_hold" || (apiMode && o.status === "placed")),
+    [orders, apiMode],
+  );
   const readyForDispatch = useMemo(() => orders.filter((o) => o.status === "ready_for_dispatch" || o.status === "assigned_to_partner"), [orders]);
   const failedDeliveries = useMemo(() => orders.filter((o) => o.status === "delivery_failed"), [orders]);
+  const lockedCodes = useMemo(() => orders.filter((o) => o.deliveryCodeLocked && o.status === "out_for_delivery"), [orders]);
   const paged = usePaged(orders);
 
   const actor = gate ? staffActor(gate.staff) : { id: "OPS-301", name: "Operations", role: "operations_manager" as StaffRole };
@@ -81,7 +93,7 @@ export function OpsReleasePanel() {
       subtitle="Verify release checklist before sending confirmed orders to warehouse; assign delivery partners once QC passes."
       testId="ops-release"
       right={
-        bulkIds.length > 1 && (
+        canRelease && bulkIds.length > 1 && (
           <SmallButton onClick={() => runAsync(() => bulkReleaseOrders(actor, bulkIds), `Released ${bulkIds.length} ready orders.`)}>
             Bulk Release ({bulkIds.length})
           </SmallButton>
@@ -107,21 +119,31 @@ export function OpsReleasePanel() {
                       <span>{chk.stockReserved ? "✓" : "✗"} Stock reserved</span>
                       <span>{chk.addressServiceable ? "✓" : "✗"} Serviceable PIN {o.address.pincode}</span>
                       <span>{chk.notCancelled ? "✓" : "✗"} Active</span>
+                      {apiMode && !chk.paymentOk && <span className="font-bold text-amber-700" data-testid="payment-pending">PAYMENT_PENDING</span>}
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <StatusPill status={o.status} />
-                    <SmallButton disabled={!chk.allOk} onClick={() => runAsync(() => releaseOrder(actor, o.id), `${o.id} released to warehouse.`)}>
-                      Release
-                    </SmallButton>
-                    {o.status !== "on_hold" && (
+                    {canRelease && (
+                      <SmallButton disabled={!chk.allOk} onClick={() => runAsync(() => releaseOrder(actor, o.id), `${o.id} released to warehouse.`)}>
+                        Release
+                      </SmallButton>
+                    )}
+                    {canHold && o.status !== "on_hold" && (
                       <SmallButton tone="warn" onClick={() => setHoldOrderId(holdOrderId === o.id ? null : o.id)}>
                         Hold
                       </SmallButton>
                     )}
-                    <SmallButton tone="danger" onClick={() => setCancelOrderId(cancelOrderId === o.id ? null : o.id)}>
-                      Cancel
-                    </SmallButton>
+                    {apiMode && canHold && o.status === "on_hold" && (
+                      <SmallButton tone="warn" onClick={() => runAsync(() => unholdOrderApi(o.id), `${o.id} taken off hold.`)}>
+                        Unhold
+                      </SmallButton>
+                    )}
+                    {canHold && (
+                      <SmallButton tone="danger" onClick={() => setCancelOrderId(cancelOrderId === o.id ? null : o.id)}>
+                        Cancel
+                      </SmallButton>
+                    )}
                   </div>
                 </div>
                 {holdOrderId === o.id && (
@@ -175,6 +197,31 @@ export function OpsReleasePanel() {
         </div>
       )}
 
+      {apiMode && canHold && lockedCodes.length > 0 && (
+        <div className="mt-4 border-t border-gray-200 pt-3" data-testid="locked-codes">
+          <h3 className="mb-2 text-xs font-black uppercase tracking-wider text-rose-600">Locked delivery codes ({lockedCodes.length})</h3>
+          <ul className="divide-y divide-gray-100">
+            {lockedCodes.map((o) => (
+              <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-xs">
+                <span><strong className="font-mono">{o.id}</strong> · {o.customerName} · locked after 5 wrong attempts</span>
+                <div className="flex gap-2">
+                  <input
+                    aria-label={`Unlock reason for ${o.id}`}
+                    value={unlockReason[o.id] ?? ""}
+                    onChange={(e) => setUnlockReason({ ...unlockReason, [o.id]: e.target.value })}
+                    placeholder="Reason for unlocking…"
+                    className="h-9 rounded-lg border border-gray-300 px-2 text-xs"
+                  />
+                  <SmallButton onClick={() => runAsync(() => unlockDeliveryCodeApi(o.id, unlockReason[o.id] ?? ""), `Delivery code for ${o.id} unlocked.`)}>
+                    Unlock Code
+                  </SmallButton>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {failedDeliveries.length > 0 && (
         <div className="mt-4 border-t border-gray-200 pt-3">
           <h3 className="mb-2 text-xs font-black uppercase tracking-wider text-rose-600">Failed Deliveries ({failedDeliveries.length})</h3>
@@ -224,15 +271,21 @@ export function ManagerPipelinePanel() {
   const taskCounts = useMemo(() => getOpenTaskCountsByStaff(), [orders]);
   const { msg, runAsync } = useHubAction();
   const [handoverTicks, setHandoverTicks] = useState<Record<string, boolean>>({});
+  const canAssign = useCan("warehouse", "task.pick.assign");
+  const canHandover = useCan("warehouse", "dispatch.handover");
 
   const actor = gate ? staffActor(gate.staff) : { id: "WH-401", name: "Warehouse Manager", role: "warehouse_manager" as StaffRole };
 
   const toAssign = useMemo(
-    () => orders.filter((o) => ["released", "picking", "picked", "packing"].includes(o.status)),
+    () =>
+      orders.filter((o) =>
+        (isApiDataSource() ? ["released", "picking", "picked", "packing", "packed", "qc_pending"] : ["released", "picking", "picked", "packing"]).includes(o.status),
+      ),
     [orders]
   );
   const openExceptions = useMemo(() => exceptions.filter((e) => e.status === "open"), [exceptions]);
   const toHandOver = useMemo(() => orders.filter((o) => o.status === "assigned_to_partner"), [orders]);
+  const toReceive = useMemo(() => orders.filter((o) => o.status === "returned_to_warehouse"), [orders]);
   const inProgress = useMemo(
     () => orders.filter((o) => !["placed", "confirmed", "on_hold", "delivered", "cancelled", "returned_to_warehouse"].includes(o.status)),
     [orders]
@@ -250,7 +303,7 @@ export function ManagerPipelinePanel() {
               o={o}
               staff={staff}
               counts={taskCounts}
-              onAssign={(a) => runAsync(() => assignWarehouseStaff(actor, o.id, a), `Team assigned to ${o.id}.`)}
+              onAssign={(a) => (canAssign ? runAsync(() => assignWarehouseStaff(actor, o.id, a), `Team assigned to ${o.id}.`) : Promise.resolve(false))}
             />
           ))}
         </div>
@@ -291,6 +344,25 @@ export function ManagerPipelinePanel() {
         </div>
       )}
 
+      {isApiDataSource() && canHandover && toReceive.length > 0 && (
+        <div className="mt-4" data-testid="rto-receive">
+          <h3 className="mb-2 text-xs font-black uppercase tracking-wider text-gray-500">Returned parcels to receive ({toReceive.length})</h3>
+          <ul className="divide-y divide-gray-100">
+            {toReceive.map((o) => {
+              const codes = packages.filter((p) => p.orderId === o.id).map((p) => p.id);
+              return (
+                <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-xs">
+                  <span><strong className="font-mono text-sm">{o.id}</strong> · {o.customerName} · Packages: {codes.join(", ") || "—"}</span>
+                  <SmallButton onClick={() => runAsync(() => receiveRtoApi(o.id, codes), `${o.id} received back and restocked.`)}>
+                    Receive Returned Parcel
+                  </SmallButton>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
       <h3 className="mb-2 mt-4 text-xs font-black uppercase tracking-wider text-gray-500">Ready for Partner Handover ({toHandOver.length})</h3>
       {toHandOver.length === 0 ? <EmptyNote>No orders awaiting courier handover. Orders appear here after Operations assigns a partner.</EmptyNote> : (
         <ul className="divide-y divide-gray-100">
@@ -305,9 +377,11 @@ export function ManagerPipelinePanel() {
                   <span>
                     <strong className="font-mono text-sm">{o.id}</strong> · Partner: {nameOf(staff, assign?.partnerId)} · Packages: {pkgIds.join(", ")}
                   </span>
-                  <SmallButton disabled={!allTicked} onClick={() => runAsync(() => confirmHandover(actor, o.id, pkgIds), `${o.id} handed over to partner.`)}>
-                    <Truck className="h-3.5 w-3.5" aria-hidden /> Confirm Handover
-                  </SmallButton>
+                  {canHandover && (
+                    <SmallButton disabled={!allTicked} onClick={() => runAsync(() => confirmHandover(actor, o.id, pkgIds), `${o.id} handed over to partner.`)}>
+                      <Truck className="h-3.5 w-3.5" aria-hidden /> Confirm Handover
+                    </SmallButton>
+                  )}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {pkgIds.map((pid) => (
@@ -503,6 +577,7 @@ export function DeliveryHubPanel() {
   const [diffReasons, setDiffReasons] = useState<Record<string, string>>({});
   const [failId, setFailId] = useState<string | null>(null);
   const [failReason, setFailReason] = useState("Customer unavailable");
+  const [codModes, setCodModes] = useState<Record<string, "cash" | "upi">>({});
 
   const actor = gate ? staffActor(gate.staff) : { id: "DL-501", name: "Delivery Partner", role: "delivery_partner" as StaffRole };
   const mine = useMemo(
@@ -565,6 +640,20 @@ export function DeliveryHubPanel() {
                           className="mt-1 h-10 w-full rounded-lg border border-gray-300 bg-white px-3 font-mono text-sm"
                         />
                       </label>
+                      {isCod && isApiDataSource() && (
+                        <label className="text-xs font-bold text-gray-700">
+                          Collected as
+                          <select
+                            aria-label="COD payment mode"
+                            value={codModes[d.id] ?? "cash"}
+                            onChange={(e) => setCodModes({ ...codModes, [d.id]: e.target.value as "cash" | "upi" })}
+                            className="mt-1 h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm"
+                          >
+                            <option value="cash">Cash</option>
+                            <option value="upi">UPI at the door</option>
+                          </select>
+                        </label>
+                      )}
                       {isCod && (
                         <label className="text-xs font-bold text-gray-700">
                           Cash Collected (expected ₹{o.amounts.finalPayable})
@@ -594,6 +683,7 @@ export function DeliveryHubPanel() {
                               verifyDeliveryCodeAndDeliver(actor, d.id, codeInputs[d.id] ?? "", {
                                 cashCollected: isCod ? Number(cashInputs[d.id] ?? o.amounts.finalPayable) : undefined,
                                 codDifferenceReason: diffReasons[d.id],
+                                codMode: codModes[d.id],
                               }),
                             `${o.id} delivered!`
                           )

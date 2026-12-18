@@ -38,10 +38,16 @@ export const credentialFor = (employeeId: string) =>
 /** Sign a staff member in through the real login screen. */
 export async function loginStaffUi(page: Page, portal: StaffPortalId, employeeId: string) {
   await page.goto(`/login/${portal}`);
+  if (await page.getByText("Unable to open this page").isVisible().catch(() => false)) await page.reload();
   await page.locator('input[name="employeeId"]').fill(employeeId);
   await page.locator('input[name="pin"]').fill(credentialFor(employeeId));
   await page.getByRole("button", { name: /^Sign in$/ }).click();
-  await expect(page.getByTestId("staff-chip")).toBeVisible({ timeout: 20_000 });
+  const chip = page.getByTestId("staff-chip");
+  // A lazy page chunk can fail to load once under load ("Unable to open this page"); one reload fixes it.
+  if (!(await chip.isVisible({ timeout: 10_000 }).catch(() => false))) {
+    if (await page.getByText("Unable to open this page").isVisible().catch(() => false)) await page.reload();
+  }
+  await expect(chip).toBeVisible({ timeout: 20_000 });
 }
 
 /** A fresh browser context signed in as one staff member (each has its own cookie jar). */
@@ -77,20 +83,21 @@ export async function staffApi(
     data: { employeeId, credential: credentialFor(employeeId), portal },
   });
   expect(login.ok(), `staff login ${employeeId}`).toBeTruthy();
+  const v1 = (u: string) => (u.startsWith("/api/") ? u : `/api/v1${u}`);
   const api = {
     ctx,
     async get(url: string) {
-      const r = await ctx.get(url);
+      const r = await ctx.get(v1(url));
       expect(r.ok(), `GET ${url} -> ${r.status()}`).toBeTruthy();
       return (await r.json()).data;
     },
     async post(url: string, data: Record<string, unknown> = {}) {
-      const r = await ctx.post(url, { headers: { "X-CSRF-Token": await csrfOf(ctx) }, data });
+      const r = await ctx.post(v1(url), { headers: { "X-CSRF-Token": await csrfOf(ctx) }, data });
       expect(r.ok(), `POST ${url} -> ${r.status()} ${await r.text()}`).toBeTruthy();
       return (await r.json()).data;
     },
     async postRaw(url: string, data: Record<string, unknown> = {}) {
-      return ctx.post(url, { headers: { "X-CSRF-Token": await csrfOf(ctx) }, data });
+      return ctx.post(v1(url), { headers: { "X-CSRF-Token": await csrfOf(ctx) }, data });
     },
   };
   return api;

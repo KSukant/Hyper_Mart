@@ -94,7 +94,7 @@ export interface BOpsOrderDetail {
   payments?: Array<{ paymentCode: string; method: string; amountPaise: number; status: string; reference?: string }>;
   notes?: unknown[];
   deliveryCodeLocked?: boolean;
-  deliveryPartner?: { firstName?: string } | null;
+  deliveryPartner?: { firstName?: string; partnerCode?: string; assignmentCode?: string; status?: string } | null;
   cancellation?: { reason?: string; by?: string; role?: string; at?: string } | null;
   placedAt?: string;
   releaseEligible?: boolean;
@@ -478,6 +478,7 @@ export function mapOpsOrderDetail(raw: BOpsOrderDetail): HmOrder {
           at: raw.cancellation.at ?? "",
         }
       : undefined,
+    assignedPartnerId: raw.deliveryPartner?.partnerCode,
     deliveryCodeAttempts: 0,
     // Locked after 5 wrong codes; only the flag is shown, never the code itself.
     deliveryCodeLocked: Boolean(raw.deliveryCodeLocked),

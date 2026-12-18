@@ -142,7 +142,7 @@ interface TaskBundle {
   invoices: Map<string, string>;
 }
 
-async function loadTasks(perms: Record<string, string>): Promise<TaskBundle> {
+async function loadTasks(perms: Record<string, string>, employeeId: string): Promise<TaskBundle> {
   const out: TaskBundle = { picking: [], packing: [], qc: [], packages: [], lines: new Map(), slots: new Map(), invoices: new Map() };
   const jobs: Array<Promise<void>> = [];
 
@@ -164,7 +164,7 @@ async function loadTasks(perms: Record<string, string>): Promise<TaskBundle> {
     jobs.push(
       getJson<{ items: BPickTask[] }>(pickPath).then((d) => {
         for (const t of d?.items ?? []) {
-          out.picking.push(mapPickTask(t));
+          out.picking.push(mapPickTask(pickPath.endsWith("/my") ? { ...t, assignedTo: t.assignedTo ?? employeeId } : t));
           addLines(t.orderCode, t.lines, t.slot);
         }
       }),
@@ -175,7 +175,7 @@ async function loadTasks(perms: Record<string, string>): Promise<TaskBundle> {
     jobs.push(
       getJson<{ items: BPackTask[] }>(packPath).then((d) => {
         for (const t of d?.items ?? []) {
-          out.packing.push(mapPackTask(t));
+          out.packing.push(mapPackTask(packPath.endsWith("/my") ? { ...t, assignedTo: t.assignedTo ?? employeeId } : t));
           addLines(t.orderCode, t.lines, t.slot);
           const byCode = new Map((t.lines ?? []).map((l) => [l.lineCode, l.lineCode]));
           out.packages.push(...mapPackages(t.orderCode, t.packages ?? [], byCode));
@@ -188,7 +188,7 @@ async function loadTasks(perms: Record<string, string>): Promise<TaskBundle> {
     jobs.push(
       getJson<{ items: BQcTask[] }>(qcPath).then((d) => {
         for (const t of d?.items ?? []) {
-          out.qc.push(mapQcTask(t));
+          out.qc.push(mapQcTask(qcPath.endsWith("/my") ? { ...t, assignedTo: t.assignedTo ?? employeeId } : t));
           addLines(t.orderCode, t.lines, t.slot);
           if (t.invoiceNo) out.invoices.set(t.orderCode, t.invoiceNo);
           const byCode = new Map((t.lines ?? []).map((l) => [l.lineCode, l.lineCode]));
@@ -323,7 +323,7 @@ async function runRefresh(): Promise<void> {
 
   const [notes, tasks, dispatch, inv, ordersRes, delivery, returns] = await Promise.all([
     loadNotifications(),
-    loadTasks(perms),
+    loadTasks(perms, employeeId),
     has(perms, "delivery.assign", "dispatch.handover") ? loadDispatch() : Promise.resolve({ rows: [] as BDispatchRow[] }),
     has(perms, "stock.receive", "stock.adjust.request", "stock.adjust.approve", "inventory.view", "task.pick.assign", "order.release")
       ? loadInventory(perms)
@@ -456,7 +456,10 @@ async function runRefresh(): Promise<void> {
   patch.packingTasks = tasks.packing;
   patch.qcTasks = overlayQcChecklist(overlaid.orders, tasks.qc);
   patch.packages = overlaid.packages;
-  patch.deliveryAssignments = assignments;
+  // A failed attempt that was rescheduled leaves two rows for one order: show only the live one.
+  patch.deliveryAssignments = assignments.filter(
+    (a) => !(a.status === "failed" && assignments.some((b) => b !== a && b.orderId === a.orderId && b.assignedAt > a.assignedAt)),
+  );
   if (delivery) patch.codCollections = delivery.cod;
   if (returns.length) patch.returns = returns;
 

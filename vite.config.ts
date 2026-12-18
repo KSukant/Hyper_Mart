@@ -26,6 +26,10 @@ export default defineConfig({
       "/api": {
         target: "http://localhost:8000",
         changeOrigin: true,
+        // A browser closing a live SSE stream resets the proxied socket; that must not stop the server.
+        configure: (proxy) => {
+          proxy.on("error", () => {});
+        },
       },
     },
   },

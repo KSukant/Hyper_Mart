@@ -51,7 +51,6 @@ const SUPPORT_NAV_GROUPS: NavGroup[] = [
   {
     title: 'CUSTOMER CARE & DESK',
     items: [
-      { id: 'support-dashboard', label: 'Support Dashboard', href: '/portal/support', icon: LayoutDashboard, permission: 'support.dashboard.read' },
       { id: 'support-cases', label: 'Support Cases', href: '/portal/support', icon: LifeBuoy, badge: '28', permission: 'support.case.read' },
       { id: 'customer-care', label: 'Customer Care Live Desk', href: '/portal/customer-care', icon: Headphones, badge: '24', permission: 'support.customer_care.read' },
       { id: 'customer-360', label: 'Customer 360', href: '/portal/customers/c-101', icon: UserCheck, permission: 'support.customer360.read_limited' },

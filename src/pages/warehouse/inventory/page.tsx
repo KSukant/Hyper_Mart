@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
+import { Link } from "react-router";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";
 import { availableOf, useHm } from "@/store/hm";
 import { EmptyNote, Panel, fmtTime } from "@/components/hub/ui";
-import { AdjustmentApprovalsPanel } from "@/components/hub/HubPanels";
 import { warehouses } from "@/data/locations";
 
 export default function InventoryDashboardPage() {
@@ -44,7 +44,11 @@ export default function InventoryDashboardPage() {
           </p>
         </div>
 
-        <AdjustmentApprovalsPanel />
+        <div className="flex justify-end">
+          <Link to="/warehouse/inventory/adjustments" className="rounded-xl border border-[#087A4A]/30 bg-white px-3 py-1.5 text-xs font-bold text-[#087A4A] hover:bg-[#EAF7EF]">
+            View &amp; Approve Stock Adjustments →
+          </Link>
+        </div>
 
         <Panel
           title={`Live Stock Ledger (${filtered.length} SKUs)`}

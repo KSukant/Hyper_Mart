@@ -631,7 +631,7 @@ function ReturnInspectionPanel({ me }: { me: StaffMember }) {
 
 /* ═══════════════════════════ G7: INVENTORY OFFICER ═══════════════════════════ */
 
-export function InventoryDesk({ me }: { me: StaffMember }) {
+export function InventoryReceivingAndAdjustmentsPanel({ me }: { me: StaffMember }) {
   const actor = staffActor(me);
   const stock = useHm((s) => s.stock);
   const adjustments = useHm((s) => s.stockAdjustments);
@@ -641,6 +641,44 @@ export function InventoryDesk({ me }: { me: StaffMember }) {
   const [reason, setReason] = useState("");
   const [receiveQty, setReceiveQty] = useState("10");
   const [receiveBatch, setReceiveBatch] = useState("");
+  const cbeRows = useMemo(() => stock.filter((r) => r.warehouseId === "wh-cbe-01").slice(0, 35), [stock]);
+
+  return (
+    <Panel title="Goods Receiving & Adjustment Request" subtitle="Receiving adds to On-hand immediately; adjustments require Warehouse Manager approval."
+      right={<Link to="/warehouse/inventory" className="text-xs font-bold text-[#087A4A] underline">Full inventory</Link>}>
+      <div className="mb-2"><ActionMessage msg={msg} /></div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <select value={selectedKey} onChange={(e) => setSelectedKey(e.target.value)} className="h-10 rounded-xl border border-gray-300 px-3 text-xs sm:col-span-2" aria-label="Choose SKU">
+          <option value="">Choose SKU…</option>
+          {cbeRows.map((s) => <option key={s.sku} value={s.sku}>{s.name} (Avail: {availableOf(s)})</option>)}
+        </select>
+        <div className="flex gap-2">
+          <input value={receiveQty} onChange={(e) => setReceiveQty(e.target.value)} type="number" min="1" className="h-10 w-20 rounded-lg border border-gray-300 px-2 text-xs" />
+          <input value={receiveBatch} onChange={(e) => setReceiveBatch(e.target.value)} placeholder="Batch (optional)" className="h-10 flex-1 rounded-lg border border-gray-300 px-2 text-xs" />
+          <SmallButton onClick={() => runAsync(() => receiveGoods(actor, selectedKey, "wh-cbe-01", Number(receiveQty), receiveBatch || undefined), "Goods received.")}>Receive</SmallButton>
+        </div>
+        <div className="flex gap-2">
+          <input value={delta} onChange={(e) => setDelta(e.target.value)} placeholder="Delta (-2 or +5)" className="h-10 w-24 rounded-lg border border-gray-300 px-2 text-xs" />
+          <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason…" className="h-10 flex-1 rounded-lg border border-gray-300 px-2 text-xs" />
+          <SmallButton tone="warn" onClick={() => runAsync(() => requestStockAdjustment(actor, selectedKey, "wh-cbe-01", Number(delta), reason), "Adjustment requested.")}>Request Adj</SmallButton>
+        </div>
+      </div>
+      {adjustments.length > 0 && (
+        <ul className="mt-3 divide-y divide-gray-100 text-xs">
+          {adjustments.slice(0, 8).map((a) => (
+            <li key={a.id} className="flex justify-between py-1.5">
+              <span><strong className="font-mono">{a.id}</strong> · {a.sku} · {a.qtyDelta > 0 ? `+${a.qtyDelta}` : a.qtyDelta} · {a.reason}</span>
+              <span className="font-bold">{a.status}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  );
+}
+
+export function InventoryDesk({ me }: { me: StaffMember }) {
+  const stock = useHm((s) => s.stock);
   const cbeRows = useMemo(() => stock.filter((r) => r.warehouseId === "wh-cbe-01").slice(0, 35), [stock]);
 
   return (
@@ -670,35 +708,7 @@ export function InventoryDesk({ me }: { me: StaffMember }) {
         </div>
       </Panel>
 
-      <Panel title="Goods Receiving & Adjustment Request" subtitle="Receiving adds to On-hand immediately; adjustments require Warehouse Manager approval.">
-        <div className="mb-2"><ActionMessage msg={msg} /></div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <select value={selectedKey} onChange={(e) => setSelectedKey(e.target.value)} className="h-10 rounded-xl border border-gray-300 px-3 text-xs sm:col-span-2" aria-label="Choose SKU">
-            <option value="">Choose SKU…</option>
-            {cbeRows.map((s) => <option key={s.sku} value={s.sku}>{s.name} (Avail: {availableOf(s)})</option>)}
-          </select>
-          <div className="flex gap-2">
-            <input value={receiveQty} onChange={(e) => setReceiveQty(e.target.value)} type="number" min="1" className="h-10 w-20 rounded-lg border border-gray-300 px-2 text-xs" />
-            <input value={receiveBatch} onChange={(e) => setReceiveBatch(e.target.value)} placeholder="Batch (optional)" className="h-10 flex-1 rounded-lg border border-gray-300 px-2 text-xs" />
-            <SmallButton onClick={() => runAsync(() => receiveGoods(actor, selectedKey, "wh-cbe-01", Number(receiveQty), receiveBatch || undefined), "Goods received.")}>Receive</SmallButton>
-          </div>
-          <div className="flex gap-2">
-            <input value={delta} onChange={(e) => setDelta(e.target.value)} placeholder="Delta (-2 or +5)" className="h-10 w-24 rounded-lg border border-gray-300 px-2 text-xs" />
-            <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason…" className="h-10 flex-1 rounded-lg border border-gray-300 px-2 text-xs" />
-            <SmallButton tone="warn" onClick={() => runAsync(() => requestStockAdjustment(actor, selectedKey, "wh-cbe-01", Number(delta), reason), "Adjustment requested.")}>Request Adj</SmallButton>
-          </div>
-        </div>
-        {adjustments.length > 0 && (
-          <ul className="mt-3 divide-y divide-gray-100 text-xs">
-            {adjustments.slice(0, 8).map((a) => (
-              <li key={a.id} className="flex justify-between py-1.5">
-                <span><strong className="font-mono">{a.id}</strong> · {a.sku} · {a.qtyDelta > 0 ? `+${a.qtyDelta}` : a.qtyDelta} · {a.reason}</span>
-                <span className="font-bold">{a.status}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Panel>
+      <InventoryReceivingAndAdjustmentsPanel me={me} />
     </div>
   );
 }

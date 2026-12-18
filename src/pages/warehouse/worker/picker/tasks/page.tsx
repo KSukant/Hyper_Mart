@@ -10,8 +10,12 @@ export default function PickerTasksQueuePage() {
   if (!gate) return null;
 
   return (
-    <WarehouseWorkerShell role="PICKER" roleTitle="Picker · My Tasks">
+    <WarehouseWorkerShell role="PICKER" roleTitle="Picker · Pick Tasks">
       <div className="mx-auto max-w-3xl space-y-4">
+        <div>
+          <h1 className="font-display text-2xl font-black text-[#17231E]">Pick Tasks</h1>
+          <p className="text-xs text-gray-500 mt-0.5">Scan items, record variable weights, report shortages and complete picks.</p>
+        </div>
         <PickerDesk me={gate.staff} focusTaskId={focusTaskId} />
       </div>
     </WarehouseWorkerShell>

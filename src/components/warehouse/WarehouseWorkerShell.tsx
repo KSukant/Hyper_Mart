@@ -51,36 +51,22 @@ export interface WorkerStep {
 
 const DEFAULT_ROLE_STEPS: Record<string, WorkerStep[]> = {
   PICKER: [
-    { stepNum: 1, label: "Home", href: "/warehouse/worker/picker", icon: Home },
-    { stepNum: 2, label: "My Tasks", href: "/warehouse/worker/picker/tasks", icon: ClipboardList, badge: 12 },
-    { stepNum: 3, label: "Current Task", href: "/warehouse/worker/picker/current", icon: Target },
-    { stepNum: 4, label: "Scan Result", href: "/warehouse/worker/picker/scan-result", icon: Barcode },
-    { stepNum: 5, label: "Report Issue", href: "/warehouse/worker/picker/issue-report", icon: AlertTriangle },
-    { stepNum: 6, label: "Handoff & Complete", href: "/warehouse/worker/picker/handoff", icon: CheckCircle2 },
+    { stepNum: 1, label: "Pick Tasks", href: "/warehouse/worker/picker/tasks", icon: ClipboardList },
   ],
   PACKER: [
-    { stepNum: 1, label: "Home", href: "/warehouse/worker/packer", icon: Home },
-    { stepNum: 2, label: "My Tasks", href: "/warehouse/worker/packer/tasks", icon: ClipboardList, badge: 12 },
-    { stepNum: 3, label: "Current Task", href: "/warehouse/worker/packer/current", icon: Target },
-    { stepNum: 4, label: "Scan Result", href: "/warehouse/worker/packer/scan-result", icon: Barcode },
-    { stepNum: 5, label: "Report Issue", href: "/warehouse/worker/packer/issue-report", icon: AlertTriangle },
-    { stepNum: 6, label: "Handoff & Complete", href: "/warehouse/worker/packer/handoff", icon: CheckCircle2 },
+    { stepNum: 1, label: "Packing Tasks", href: "/warehouse/worker/packer/tasks", icon: ClipboardList },
   ],
   QUALITY_CHECKER: [
-    { stepNum: 1, label: "Home", href: "/warehouse/worker/quality-checker", icon: Home },
-    { stepNum: 2, label: "My Tasks", href: "/warehouse/worker/quality-checker/tasks", icon: ClipboardList, badge: 12 },
-    { stepNum: 3, label: "Current Task", href: "/warehouse/worker/quality-checker/current", icon: Target },
-    { stepNum: 4, label: "Scan Result", href: "/warehouse/worker/quality-checker/scan-result", icon: Barcode },
-    { stepNum: 5, label: "Report Issue", href: "/warehouse/worker/quality-checker/issue-report", icon: AlertTriangle },
-    { stepNum: 6, label: "Handoff & Complete", href: "/warehouse/worker/quality-checker/handoff", icon: CheckCircle2 },
+    { stepNum: 1, label: "Quality Check", href: "/warehouse/worker/quality-checker/tasks", icon: ClipboardList },
+    { stepNum: 2, label: "Quality Overview", href: "/warehouse/quality", icon: CheckCircle2 },
+    { stepNum: 3, label: "Rejected Items", href: "/warehouse/quality/rejected", icon: AlertTriangle },
+    { stepNum: 4, label: "Quality Reports", href: "/warehouse/quality/reports", icon: BarChart3 },
   ],
   INVENTORY_OFFICER: [
-    { stepNum: 1, label: "Home", href: "/warehouse/worker/inventory-officer", icon: Home },
-    { stepNum: 2, label: "My Tasks", href: "/warehouse/worker/inventory-officer/tasks", icon: ClipboardList, badge: 12 },
-    { stepNum: 3, label: "Inventory", href: "/warehouse/worker/inventory-officer/current", icon: Layers },
-    { stepNum: 4, label: "Stock Operations", href: "/warehouse/worker/inventory-officer/scan-result", icon: ArrowLeftRight },
-    { stepNum: 5, label: "Cycle Count", href: "/warehouse/worker/inventory-officer/issue-report", icon: CalendarClock },
-    { stepNum: 6, label: "Reports & Alerts", href: "/warehouse/worker/inventory-officer/issue-report-final", icon: BarChart3 },
+    { stepNum: 1, label: "Goods Receiving & Adj", href: "/warehouse/worker/inventory-officer/tasks", icon: ArrowLeftRight },
+    { stepNum: 2, label: "Live Inventory", href: "/warehouse/inventory", icon: Layers },
+    { stepNum: 3, label: "Stock Adjustments", href: "/warehouse/inventory/adjustments", icon: ClipboardList },
+    { stepNum: 4, label: "Cycle Count", href: "/warehouse/inventory/stock-take", icon: CalendarClock },
   ],
 };
 

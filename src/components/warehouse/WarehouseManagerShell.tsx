@@ -56,12 +56,6 @@ const NAV_SECTIONS: NavSection[] = [
     href: "/warehouse/dashboard",
   },
   {
-    id: "orders",
-    label: "Orders",
-    icon: Package,
-    href: "/warehouse/assignments",
-  },
-  {
     id: "assignments",
     label: "Staff Assignments",
     icon: StaffAssignIcon,
@@ -89,7 +83,6 @@ const NAV_SECTIONS: NavSection[] = [
     icon: SlidersHorizontal,
     subItems: [
       { label: "Overview", href: "/warehouse/picking-packing" },
-      { label: "Status", href: "/warehouse/picking-packing/detail" },
       { label: "Picking Queue", href: "/warehouse/picking/queue" },
       { label: "Packing Queue", href: "/warehouse/packing/queue" },
       { label: "Pick List", href: "/warehouse/picking/lists" },
@@ -157,18 +150,10 @@ const NAV_SECTIONS: NavSection[] = [
     icon: BarChart3,
     subItems: [
       { label: "Operational Reports", href: "/warehouse/reports/operational" },
-      { label: "Inventory Reports", href: "/warehouse/reports?type=inventory" },
       { label: "Order Reports", href: "/warehouse/reports" },
-      { label: "Courier Reports", href: "/warehouse/courier/reports" },
       { label: "Performance Reports", href: "/warehouse/reports/performance" },
       { label: "Audit Logs", href: "/warehouse/reports/audit-logs" },
     ],
-  },
-  {
-    id: "settings",
-    label: "Settings",
-    icon: Settings,
-    href: "/admin/settings",
   },
 ];
 

@@ -1,10 +1,8 @@
 import { useShallow } from "zustand/react/shallow";
-import { AdjustmentApprovalsPanel, ManagerPipelinePanel } from "@/components/hub/HubPanels";
-
-import { Users as DashboardUsersIcon, KeyRound as DashboardKeyIcon } from "lucide-react";
-
 import React, { useState } from "react";
 import { Link } from "react-router";
+import { Users as DashboardUsersIcon, KeyRound as DashboardKeyIcon } from "lucide-react";
+import { useHm } from "@/store/hm";
 import {
   ShoppingCart,
   Package,
@@ -36,11 +34,32 @@ export default function WarehouseDashboardPage() {
   const nowIstDate = new Date().toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "2-digit", month: "short", year: "numeric" });
   const nowIstTime = new Date().toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: true });
 
+  const hmOrders = useHm((s) => s.orders);
+  const hmAdjustments = useHm((s) => s.stockAdjustments);
+  const pendingAssign = hmOrders.filter((o) => o.status === "released").length;
+  const pendingAdj = hmAdjustments.filter((a) => a.status === "pending").length;
+  const readyDispatch = hmOrders.filter((o) => o.status === "ready_for_dispatch").length;
+
   return (
     <WarehouseManagerShell pageNumber={2} pageTitle="Warehouse Dashboard">
       <div className="space-y-6">
-        <ManagerPipelinePanel />
-        <AdjustmentApprovalsPanel />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <Link to="/warehouse/assignments" className="rounded-2xl border border-[#E1E8E3] bg-white p-4 hover:border-[#087A4A] transition">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-gray-500">Staff Assignments</p>
+            <p className="mt-1 text-2xl font-black text-[#17231E]">{pendingAssign} awaiting</p>
+            <p className="mt-1 text-xs font-semibold text-[#087A4A]">Assign pickers, packers &amp; QC →</p>
+          </Link>
+          <Link to="/warehouse/inventory/adjustments" className="rounded-2xl border border-[#E1E8E3] bg-white p-4 hover:border-[#087A4A] transition">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-gray-500">Adjustment Approvals</p>
+            <p className="mt-1 text-2xl font-black text-[#17231E]">{pendingAdj} pending</p>
+            <p className="mt-1 text-xs font-semibold text-[#087A4A]">Review stock adjustments →</p>
+          </Link>
+          <Link to="/warehouse/courier" className="rounded-2xl border border-[#E1E8E3] bg-white p-4 hover:border-[#087A4A] transition">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-gray-500">Dispatch Handover</p>
+            <p className="mt-1 text-2xl font-black text-[#17231E]">{readyDispatch} ready</p>
+            <p className="mt-1 text-xs font-semibold text-[#087A4A]">Open courier handover →</p>
+          </Link>
+        </div>
         {/* ── 1. Top Header Row: Warehouse Dashboard, Facility Selector, Live Timestamp ── */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-1">
           <div className="flex flex-wrap items-center gap-3">

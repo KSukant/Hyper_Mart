@@ -198,7 +198,7 @@ export const ROLES: Record<StaffRole, RoleInfo> = {
   picker: {
     label: "Picker",
     portal: "warehouse",
-    home: "/warehouse/worker",
+    home: "/warehouse/worker/picker/tasks",
     description: "Picks the orders assigned to them.",
     permissions: ["wh.pick"],
     pages: ["/warehouse/worker", "/warehouse/worker/picker/**"],
@@ -206,7 +206,7 @@ export const ROLES: Record<StaffRole, RoleInfo> = {
   packer: {
     label: "Packer",
     portal: "warehouse",
-    home: "/warehouse/worker",
+    home: "/warehouse/worker/packer/tasks",
     description: "Packs picked orders assigned to them.",
     permissions: ["wh.pack"],
     pages: ["/warehouse/worker", "/warehouse/worker/packer/**"],
@@ -214,7 +214,7 @@ export const ROLES: Record<StaffRole, RoleInfo> = {
   quality_checker: {
     label: "Quality Checker",
     portal: "warehouse",
-    home: "/warehouse/worker",
+    home: "/warehouse/worker/quality-checker/tasks",
     description: "Passes, fails or holds packed orders and inspects returns.",
     permissions: ["wh.qc", "wh.returns.inspect"],
     pages: ["/warehouse/worker", "/warehouse/worker/quality-checker/**", "/warehouse/quality/**"],
@@ -222,7 +222,7 @@ export const ROLES: Record<StaffRole, RoleInfo> = {
   inventory_officer: {
     label: "Inventory Officer",
     portal: "warehouse",
-    home: "/warehouse/worker",
+    home: "/warehouse/worker/inventory-officer/tasks",
     description: "Views stock, records adjustments with a reason and runs stock take.",
     permissions: ["wh.stock.view", "wh.stock.adjust", "wh.stocktake"],
     pages: ["/warehouse/worker", "/warehouse/worker/inventory-officer/**", "/warehouse/inventory/**"],

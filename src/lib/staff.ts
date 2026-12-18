@@ -230,7 +230,7 @@ export const ROLES: Record<StaffRole, RoleInfo> = {
   delivery_partner: {
     label: "Delivery Partner",
     portal: "delivery",
-    home: "/delivery-partner/dashboard",
+    home: "/delivery-partner/tasks",
     description: "Delivers parcels handed over by the warehouse.",
     permissions: ["delivery.deliver"],
     pages: ["/delivery-partner/**"],

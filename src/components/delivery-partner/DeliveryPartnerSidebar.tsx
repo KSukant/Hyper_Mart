@@ -22,7 +22,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { label: 'Dashboard', href: '/delivery-partner/dashboard', icon: LayoutDashboard },
   { label: 'Route planning', href: '/delivery-partner/route-planning', icon: MapPin },
-  { label: 'Delivery tasks', href: '/delivery-partner/tasks', icon: ClipboardList },
+  { label: "Today's deliveries", href: '/delivery-partner/tasks', icon: ClipboardList },
   { label: 'Proof of delivery', href: '/delivery-partner/proof-of-delivery', icon: ImageIcon },
   { label: 'Exceptions', href: '/delivery-partner/exceptions', icon: AlertTriangle },
   { label: 'COD collection', href: '/delivery-partner/cod-collection', icon: CreditCard },

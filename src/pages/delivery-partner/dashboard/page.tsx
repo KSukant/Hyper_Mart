@@ -1,6 +1,4 @@
 import { useShallow } from "zustand/react/shallow";
-import { DeliveryHubPanel } from "@/components/hub/HubPanels";
-
 import { Link } from "react-router";
 import {
   Package, CheckCircle2, Clock, AlertCircle, ChevronRight,
@@ -98,7 +96,6 @@ export default function DeliveryDashboardPage() {
 
   return (
     <div className="space-y-5 pb-6">
-      <DeliveryHubPanel />
       {/* ── Row 1: Greeting + Context Cards ── */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto_auto_auto] gap-4 items-start">
         {/* Greeting */}

@@ -4,6 +4,7 @@ import { ArrowRight, KeyRound, Loader2, UserRound } from "lucide-react";
 import { Logo } from "@/components/layout/Logo";
 import {
   DEMO_WAREHOUSE,
+  PIN_ROLES,
   PORTALS,
   PORTAL_IDS,
   ROLES,
@@ -14,7 +15,8 @@ import {
   staffList,
   type StaffPortal,
 } from "@/lib/staff";
-import { useStaffSession } from "@/store/staffSession";
+import { isApiDataSource } from "@/lib/api/http";
+import { useStaffSession, type ApiSignInResult } from "@/store/staffSession";
 import { useHub } from "@/store/hub";
 import { useStaffReady } from "@/store/staffBoot";
 
@@ -28,6 +30,11 @@ export function StaffLoginView({ portal }: { portal: StaffPortal }) {
   const notice = useStaffSession((s) => s.notice);
   const existing = useStaffSession((s) => s.sessions[portal]);
   const signIn = useStaffSession((s) => s.signIn);
+  const signInApi = useStaffSession((s) => s.signInApi);
+  const completeTotpApi = useStaffSession((s) => s.completeTotpApi);
+  const pendingTotp = useStaffSession((s) => s.pendingTotp);
+  const apiMode = isApiDataSource();
+  const [totp, setTotp] = useState("");
   const clearNotice = useStaffSession((s) => s.clearNotice);
 
   const [employeeId, setEmployeeId] = useState("");
@@ -46,9 +53,32 @@ export function StaffLoginView({ portal }: { portal: StaffPortal }) {
 
   const accounts = staffList(overrides).filter((s) => ROLES[s.role].portal === portal);
 
-  const submit = (e: FormEvent) => {
+  const finish = (res: ApiSignInResult) => {
+    if (!res.ok) {
+      setError({ text: res.error });
+      setBusy(false);
+      return;
+    }
+    if ("pending" in res) {
+      setBusy(false);
+      return;
+    }
+    useHub.getState().logSignIn(res.staff, "Signed in");
+    navigate(res.redirect, { replace: true });
+  };
+
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (apiMode) {
+      setBusy(true);
+      finish(
+        pendingTotp && pendingTotp.portal === portal
+          ? await completeTotpApi(totp.trim())
+          : await signInApi(portal, employeeId, pin, next),
+      );
+      return;
+    }
     const res = signIn(portal, employeeId, pin, next);
     if (!res.ok) {
       setError({ text: res.error, portal: res.portal });
@@ -58,6 +88,11 @@ export function StaffLoginView({ portal }: { portal: StaffPortal }) {
     useHub.getState().logSignIn(res.staff, "Signed in");
     navigate(res.redirect, { replace: true });
   };
+
+  // api mode: Tier 3 staff type a PIN, everyone else a password (the backend decides what is right).
+  const typed = apiMode ? findStaff(employeeId, overrides) : undefined;
+  const usesPin = !apiMode || !typed || PIN_ROLES.includes(typed.role);
+  const askTotp = apiMode && pendingTotp?.portal === portal;
 
   const shownNotice = notice && notice.portal === portal ? notice.message : null;
 
@@ -101,24 +136,51 @@ export function StaffLoginView({ portal }: { portal: StaffPortal }) {
                 </span>
               </label>
               <label className="block">
-                <span className="text-xs font-bold text-gray-700">PIN</span>
+                <span className="text-xs font-bold text-gray-700">{usesPin ? "PIN" : "Password"}</span>
                 <span className="relative mt-1 block">
                   <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden />
                   <input
                     name="pin"
                     type="password"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    maxLength={4}
+                    inputMode={usesPin ? "numeric" : "text"}
+                    pattern={usesPin ? "[0-9]*" : undefined}
+                    maxLength={apiMode ? 128 : 4}
                     autoComplete="current-password"
                     required
+                    disabled={askTotp}
                     value={pin}
-                    onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
-                    placeholder="4 digits"
+                    onChange={(e) => setPin(apiMode && !usesPin ? e.target.value : e.target.value.replace(/\D/g, "").slice(0, apiMode ? 12 : 4))}
+                    placeholder={usesPin ? (apiMode ? "Your PIN" : "4 digits") : "Your password"}
                     className="h-12 w-full rounded-xl border border-gray-300 pl-9 pr-3 text-sm font-semibold tracking-[0.4em] outline-none focus:border-[var(--portal)] focus:ring-2 focus:ring-[var(--portal)]/30"
                   />
                 </span>
               </label>
+              {askTotp && (
+                <label className="block" data-testid="totp-step">
+                  <span className="text-xs font-bold text-gray-700">
+                    {pendingTotp?.setupRequired ? "Scan this code in your authenticator app, then enter the 6-digit code" : "Authenticator code"}
+                  </span>
+                  {pendingTotp?.setupRequired && pendingTotp.qrSvg && (
+                    <span
+                      className="my-2 block w-40 rounded-lg border border-gray-200 bg-white p-2 [&>svg]:h-auto [&>svg]:w-full"
+                      aria-label="Authenticator QR code"
+                      dangerouslySetInnerHTML={{ __html: pendingTotp.qrSvg }}
+                    />
+                  )}
+                  <input
+                    name="totp"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={8}
+                    required
+                    autoFocus
+                    value={totp}
+                    onChange={(e) => setTotp(e.target.value.replace(/\D/g, "").slice(0, 8))}
+                    placeholder="6-digit code"
+                    className="mt-1 h-12 w-full rounded-xl border border-gray-300 px-3 text-sm font-semibold tracking-[0.3em] outline-none focus:border-[var(--portal)] focus:ring-2 focus:ring-[var(--portal)]/30"
+                  />
+                </label>
+              )}
               <button
                 type="submit"
                 disabled={busy}
@@ -148,9 +210,9 @@ export function StaffLoginView({ portal }: { portal: StaffPortal }) {
           </div>
 
           <div className="border-t border-gray-200 p-6 sm:p-8 md:border-l md:border-t-0" style={{ backgroundColor: info.tint }}>
-            <h2 className="text-sm font-black text-gray-900">Demo accounts</h2>
+            <h2 className="text-sm font-black text-gray-900">{apiMode ? "Team accounts" : "Demo accounts"}</h2>
             <p className="mt-0.5 text-xs text-gray-600">
-              Click one to fill the form. Every PIN is {STAFF_PIN}.
+              {apiMode ? "Click one to fill in the employee ID." : `Click one to fill the form. Every PIN is ${STAFF_PIN}.`}
               {portal === "warehouse" && ` All staff work at ${DEMO_WAREHOUSE.name} (${DEMO_WAREHOUSE.id}).`}
             </p>
             <ul className="mt-4 space-y-2" data-testid="demo-accounts">
@@ -160,7 +222,7 @@ export function StaffLoginView({ portal }: { portal: StaffPortal }) {
                     type="button"
                     onClick={() => {
                       setEmployeeId(a.employeeId);
-                      setPin(STAFF_PIN);
+                      setPin(apiMode ? "" : STAFF_PIN);
                       setError(null);
                       clearNotice();
                     }}

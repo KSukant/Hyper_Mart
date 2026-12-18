@@ -1,0 +1,175 @@
+/**
+ * Helpers shared by the api-mode specs (VITE_DATA_SOURCE=api, backend on hypermart_e2e).
+ * Credentials come from backend/.env and are never printed.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { expect, type APIRequestContext, type Browser, type BrowserContext, type Page } from "@playwright/test";
+
+export const IS_API_MODE = process.env.VITE_DATA_SOURCE === "api";
+export const API_BASE = "http://127.0.0.1:8000/api/v1";
+const WEB_ORIGIN = "http://localhost:3000";
+
+export function readDevEnv(key: string, fallback: string): string {
+  const envPath = path.join(process.cwd(), "backend", ".env");
+  if (!fs.existsSync(envPath)) return fallback;
+  for (const line of fs.readFileSync(envPath, "utf8").split(/\r?\n/)) {
+    const m = line.match(new RegExp(`^${key}=(.*)$`));
+    if (m) return m[1].replace(/^['"]|['"]$/g, "").trim();
+  }
+  return fallback;
+}
+
+const RUN_SEED = String(Date.now()).slice(-5);
+let phoneSeq = 40;
+/** A phone number no other test in this run has used (OTP cool-downs are per number). */
+export function nextPhone(): string {
+  phoneSeq += 1;
+  return `9${RUN_SEED}${String(phoneSeq).padStart(4, "0")}`;
+}
+
+export type StaffPortalId = "operations" | "warehouse" | "delivery" | "admin" | "support" | "finance";
+
+const TIER3 = new Set(["WH-411", "WH-412", "WH-421", "WH-431", "WH-441", "DL-501"]);
+export const isPinAccount = (employeeId: string) => TIER3.has(employeeId);
+export const credentialFor = (employeeId: string) =>
+  isPinAccount(employeeId) ? readDevEnv("DEV_STAFF_PIN", "") : readDevEnv("DEV_STAFF_PASSWORD", "");
+
+/** Sign a staff member in through the real login screen. */
+export async function loginStaffUi(page: Page, portal: StaffPortalId, employeeId: string) {
+  await page.goto(`/login/${portal}`);
+  await page.locator('input[name="employeeId"]').fill(employeeId);
+  await page.locator('input[name="pin"]').fill(credentialFor(employeeId));
+  await page.getByRole("button", { name: /^Sign in$/ }).click();
+  await expect(page.getByTestId("staff-chip")).toBeVisible({ timeout: 20_000 });
+}
+
+/** A fresh browser context signed in as one staff member (each has its own cookie jar). */
+export async function staffPage(
+  browser: Browser,
+  portal: StaffPortalId,
+  employeeId: string,
+): Promise<{ page: Page; context: BrowserContext }> {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  await loginStaffUi(page, portal, employeeId);
+  return { page, context };
+}
+
+async function csrfOf(ctx: APIRequestContext): Promise<string> {
+  const st = await ctx.storageState();
+  return st.cookies.find((c) => c.name === "hm_csrf")?.value ?? "";
+}
+
+/** Signed-in API client for staff set-up and assertions that the UI doesn't need to show. */
+export async function staffApi(
+  playwright: { request: { newContext: (opts?: Record<string, unknown>) => Promise<APIRequestContext> } },
+  employeeId: string,
+  portal: StaffPortalId,
+) {
+  const ctx = await playwright.request.newContext({
+    baseURL: "http://127.0.0.1:8000",
+    extraHTTPHeaders: { Origin: WEB_ORIGIN },
+  });
+  await ctx.get("/api/v1/auth/csrf");
+  const login = await ctx.post("/api/v1/auth/staff/login", {
+    headers: { "X-CSRF-Token": await csrfOf(ctx) },
+    data: { employeeId, credential: credentialFor(employeeId), portal },
+  });
+  expect(login.ok(), `staff login ${employeeId}`).toBeTruthy();
+  const api = {
+    ctx,
+    async get(url: string) {
+      const r = await ctx.get(url);
+      expect(r.ok(), `GET ${url} -> ${r.status()}`).toBeTruthy();
+      return (await r.json()).data;
+    },
+    async post(url: string, data: Record<string, unknown> = {}) {
+      const r = await ctx.post(url, { headers: { "X-CSRF-Token": await csrfOf(ctx) }, data });
+      expect(r.ok(), `POST ${url} -> ${r.status()} ${await r.text()}`).toBeTruthy();
+      return (await r.json()).data;
+    },
+    async postRaw(url: string, data: Record<string, unknown> = {}) {
+      return ctx.post(url, { headers: { "X-CSRF-Token": await csrfOf(ctx) }, data });
+    },
+  };
+  return api;
+}
+
+export interface SeededOrder {
+  orderCode: string;
+  phone: string;
+  /** Customer's own API client (cookie jar), for reading the delivery code like the order page does. */
+  customer: APIRequestContext;
+  finalPayablePaise: number;
+}
+
+const SLOT_DATE = (offsetDays = 2) => new Date(Date.now() + offsetDays * 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * A customer places an order through the real API (OTP login, cart, address, checkout).
+ * Used where the test is about the staff side and the storefront is just the source of an order.
+ */
+export async function seedCustomerOrder(
+  playwright: { request: { newContext: (opts?: Record<string, unknown>) => Promise<APIRequestContext> } },
+  opts: { slug?: string; qty?: number; payment?: "cod" | "upi" } = {},
+): Promise<SeededOrder> {
+  const { slug = "minimalist-niacinamide-serum-30ml", qty = 1, payment = "cod" } = opts;
+  const phone = nextPhone();
+  // Through the web origin (as the browser does), so the cookie jar can move into a browser context.
+  const ctx = await playwright.request.newContext({
+    baseURL: WEB_ORIGIN,
+    extraHTTPHeaders: { Origin: WEB_ORIGIN },
+  });
+  await ctx.get("/api/v1/auth/csrf");
+  const post = async (url: string, data: Record<string, unknown>, extra: Record<string, string> = {}) => {
+    const r = await ctx.post(url, { headers: { "X-CSRF-Token": await csrfOf(ctx), ...extra }, data });
+    expect(r.ok(), `POST ${url} -> ${r.status()} ${await r.text()}`).toBeTruthy();
+    return (await r.json()).data;
+  };
+
+  await post("/api/v1/auth/customer/otp/send", { phone });
+  const inbox = await ctx.get(`/api/v1/dev/otp-inbox?phone=${phone}`, { headers: { "X-CSRF-Token": "" } });
+  const code = (await inbox.json()).data.code;
+  await post("/api/v1/auth/customer/otp/verify", { phone, code });
+
+  const listing = (await (await ctx.get("/api/v1/catalogue/products?limit=100")).json()).data.items as Array<{
+    slug: string;
+    defaultSkuCode?: string;
+  }>;
+  const skuCode = listing.find((p) => p.slug === slug)?.defaultSkuCode ?? "";
+  expect(skuCode, `sku for ${slug}`).toBeTruthy();
+
+  const addr = await post("/api/v1/customer/addresses", {
+    label: "Home",
+    recipientName: "E2E Customer",
+    phone,
+    line1: "42 Race Course Road",
+    area: "Race Course",
+    city: "Coimbatore",
+    pincode: "641004",
+    isDefault: true,
+  });
+  const slotDate = SLOT_DATE();
+  const slots = await (await ctx.get(`/api/v1/locations/slots?pincode=641004&date=${slotDate}`)).json();
+  const slot = (slots.data.items ?? slots.data.slots)[0];
+  await post("/api/v1/cart/items", { skuCode, qty, pincode: "641004" });
+  const order = await post(
+    "/api/v1/checkout",
+    {
+      addressId: addr.id,
+      slotDate,
+      slotCode: slot.slotCode ?? slot.code ?? slot.id,
+      paymentMethod: payment,
+      substitutionPref: "cancel_item",
+    },
+    { "Idempotency-Key": `e2e-${phone}-${Date.now()}` },
+  );
+  const detail = await (await ctx.get(`/api/v1/orders/${order.orderCode}`)).json();
+  return {
+    orderCode: order.orderCode,
+    phone,
+    customer: ctx,
+    finalPayablePaise: detail.data.pricing?.finalPayablePaise ?? detail.data.finalPayablePaise,
+  };
+}

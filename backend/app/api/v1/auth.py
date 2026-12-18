@@ -14,6 +14,7 @@ from app.auth.deps import (
     StaffActor,
 )
 from app.auth.permissions import (
+    compute_effective_permissions,
     public,
     require_authenticated_actor,
     require_staff_pending_ok,
@@ -169,6 +170,8 @@ async def logout_all_sessions(
 async def get_me(
     actor: AuthActor = require_authenticated_actor(),
     db: AsyncSession = Depends(get_session),
+    redis: Redis = Depends(get_redis),
+    settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     if isinstance(actor, CustomerActor):
         addr_count = int(
@@ -187,9 +190,17 @@ async def get_me(
         )
 
     assert isinstance(actor, StaffActor)
+    # Permission code -> scope, so the UI can hide actions the backend would refuse.
+    # Display only: every endpoint still enforces its own permission.
+    permissions = (
+        await compute_effective_permissions(db, redis, actor.staff, settings)
+        if actor.session.totp_verified
+        else {}
+    )
     return ok_response(
         {
             "actorType": "staff",
+            "permissions": permissions,
             "staff": {
                 "id": str(actor.staff.id),
                 "employeeId": actor.staff.employee_id,

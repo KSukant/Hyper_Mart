@@ -1,3 +1,5 @@
+import { isApiDataSource } from "@/lib/api/http";
+import { StaffBell } from "@/components/hub/StaffBell";
 import { useShallow } from "zustand/react/shallow";
 
 import React, { useState, useRef, useEffect } from 'react';
@@ -231,6 +233,9 @@ export const PortalTopbar: React.FC = () => {
       {/* Right Actions */}
       <div className="flex items-center gap-3">
         {/* Scoped Notifications */}
+        {isApiDataSource() ? (
+          <StaffBell />
+        ) : (
         <div className="relative" ref={notificationsRef}>
           <button
             onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
@@ -267,6 +272,8 @@ export const PortalTopbar: React.FC = () => {
             </div>
           )}
         </div>
+
+        )}
 
         {/* Signed-in staff member (per-portal session) */}
         <StaffUserChip />

@@ -21,7 +21,9 @@ from app.services.fulfilment_service import (
     get_my_pick_tasks,
     get_my_qc_inspections,
     get_package_label,
+    list_warehouse_pack_tasks,
     list_warehouse_pick_tasks,
+    list_warehouse_qc_inspections,
     record_pick_weight,
     report_pick_shortage,
     scan_pick_item,
@@ -200,6 +202,18 @@ async def picker_complete_task(
 # --- PACKING ---
 
 
+@router.get("/packing")
+async def wh_list_pack_tasks(
+    actor: Annotated[PermissionActor, require_permission("task.pick.assign")],
+    db: Annotated[AsyncSession, Depends(get_session)],
+    status: str | None = Query(default=None),
+) -> dict[str, Any]:
+    wh = actor.warehouse_code if actor.scope == "own_warehouse" else None
+    return ok_response(
+        {"items": await list_warehouse_pack_tasks(db, warehouse_code=wh, status_filter=status)}
+    )
+
+
 @router.get("/packing/my")
 async def packer_my_tasks(
     actor: Annotated[PermissionActor, require_permission("task.pack.complete")],
@@ -287,6 +301,18 @@ async def packer_complete_task(
 
 
 # --- QUALITY CHECK ---
+
+
+@router.get("/qc")
+async def wh_list_qc_tasks(
+    actor: Annotated[PermissionActor, require_permission("task.pick.assign")],
+    db: Annotated[AsyncSession, Depends(get_session)],
+    status: str | None = Query(default=None),
+) -> dict[str, Any]:
+    wh = actor.warehouse_code if actor.scope == "own_warehouse" else None
+    return ok_response(
+        {"items": await list_warehouse_qc_inspections(db, warehouse_code=wh, status_filter=status)}
+    )
 
 
 @router.get("/qc/my")

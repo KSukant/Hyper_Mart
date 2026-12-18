@@ -13,6 +13,8 @@ import {
 } from "@/lib/staff";
 import { useStaffSession } from "@/store/staffSession";
 import { useStaffReady } from "@/store/staffBoot";
+import { isApiDataSource } from "@/lib/api/http";
+import { ensureStaffData } from "@/lib/api/staffSync";
 
 interface GateValue { staff: StaffMember; portal: StaffPortal }
 const GateContext = createContext<GateValue | null>(null);
@@ -65,6 +67,12 @@ export function StaffGate({ children, prefer }: { children: ReactNode; prefer?: 
     }
     return denied ?? { kind: "login", portal: ordered[0] };
   }, [pathname, ready, sessions, overrides, prefer]);
+
+  // api mode: once someone is let in, load their data and open the live stream.
+  const allowed = decision.kind === "allow";
+  useEffect(() => {
+    if (allowed && isApiDataSource()) void ensureStaffData();
+  }, [allowed]);
 
   useEffect(() => {
     if (decision.kind === "inactive") {

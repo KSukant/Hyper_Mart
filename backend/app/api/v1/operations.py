@@ -7,7 +7,12 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.permissions import PermissionActor, require_any_permission, require_permission
+from app.auth.permissions import (
+    PermissionActor,
+    assert_warehouse_scope,
+    require_any_permission,
+    require_permission,
+)
 from app.db.session import get_session
 from app.schemas.common import StrictRequestModel, ok_response
 from app.services.operations_service import (
@@ -55,12 +60,20 @@ class InternalNoteRequest(StrictRequestModel):
     note: str = Field(..., min_length=2, max_length=500)
 
 
+# Operations and Admin see every order; the warehouse manager sees orders of their own warehouse
+# (customer details stay masked for all of them).
+_ORDER_VIEW_PERMS = [
+    "order.release",
+    "order.hold",
+    "audit.view",
+    "task.pick.assign",
+    "dispatch.handover",
+]
+
+
 @router.get("")
 async def ops_list_orders(
-    actor: Annotated[
-        PermissionActor,
-        require_any_permission(["order.release", "order.hold", "audit.view"]),
-    ],
+    actor: Annotated[PermissionActor, require_any_permission(_ORDER_VIEW_PERMS)],
     db: Annotated[AsyncSession, Depends(get_session)],
     status: str | None = Query(default=None),
     slotDate: date | None = Query(default=None),
@@ -73,7 +86,8 @@ async def ops_list_orders(
     page: int = Query(default=1, ge=1),
     size: int = Query(default=20, ge=1, le=100),
 ) -> dict[str, Any]:
-    _ = actor
+    if actor.scope == "own_warehouse" and actor.role_code != "super_admin":
+        warehouseCode = actor.warehouse_code or "-"
     data = await list_operations_orders(
         db,
         status_filter=status,
@@ -109,14 +123,11 @@ async def ops_bulk_release(
 @router.get("/{order_code}")
 async def ops_get_order(
     order_code: str,
-    actor: Annotated[
-        PermissionActor,
-        require_any_permission(["order.release", "order.hold", "audit.view"]),
-    ],
+    actor: Annotated[PermissionActor, require_any_permission(_ORDER_VIEW_PERMS)],
     db: Annotated[AsyncSession, Depends(get_session)],
 ) -> dict[str, Any]:
-    _ = actor
     data = await get_operations_order_detail(db, order_code=order_code)
+    assert_warehouse_scope(actor, data.get("warehouseCode"))
     return ok_response(data)
 
 

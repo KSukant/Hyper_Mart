@@ -17,6 +17,7 @@ from app.core.logging import configure_logging, reset_request_id, set_request_id
 from app.core.rate_limit import register_rate_limit_middleware
 from app.core.request_limits import register_request_limit_middleware
 from app.db.session import check_database, check_redis, close_connections
+from app.services.notification_service import register_staff_live_hooks
 
 logger = logging.getLogger("hypermart.http")
 
@@ -52,6 +53,7 @@ def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging(settings.APP_ENV, settings.LOG_LEVEL)
 
+    register_staff_live_hooks()
     expose_docs = settings.APP_ENV != "production" or settings.ENABLE_DOCS_IN_PROD
     application = FastAPI(
         title=settings.APP_NAME,

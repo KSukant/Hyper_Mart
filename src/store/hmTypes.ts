@@ -178,6 +178,8 @@ export interface HmOrder {
   gift?: { recipientName: string; message: string; hidePrice: boolean };
   installationSlot?: string;
   notes: string[];
+  /** api mode: the backend's verdict on whether Operations may release this order now. */
+  releaseEligible?: boolean;
   // Compatibility projection helpers for customer order pages
   legacyLines?: Order["lines"];
   legacyStatus?: OrderStatus;
@@ -198,6 +200,8 @@ export interface HmPayment {
 
 export interface HmStockRecord {
   sku: string; // `${productId}:${variantKey}`
+  /** api mode: the backend's SKU code for this row. */
+  skuCode?: string;
   productId: string;
   variantKey: string;
   warehouseId: string;

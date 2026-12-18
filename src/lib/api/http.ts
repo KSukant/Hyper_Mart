@@ -34,9 +34,22 @@ export class ApiError extends Error {
 
 type UnauthorizedHandler = () => void;
 let unauthorizedHandler: UnauthorizedHandler | null = null;
+const extraUnauthorizedHandlers = new Set<UnauthorizedHandler>();
 
+/** The storefront's handler (signs the customer out). */
 export function setUnauthorizedHandler(fn: UnauthorizedHandler | null): void {
   unauthorizedHandler = fn;
+}
+
+/** Extra handlers, e.g. the staff portals. Returns a function that removes it. */
+export function addUnauthorizedHandler(fn: UnauthorizedHandler): () => void {
+  extraUnauthorizedHandlers.add(fn);
+  return () => extraUnauthorizedHandlers.delete(fn);
+}
+
+function notifyUnauthorized(): void {
+  unauthorizedHandler?.();
+  extraUnauthorizedHandlers.forEach((fn) => fn());
 }
 
 export function getCookieValue(name: string): string | null {
@@ -121,11 +134,11 @@ export async function apiRequest<T>(
 
       if (
         res.status === 401 &&
-        unauthorizedHandler &&
         !url.startsWith("/api/v1/auth/me") &&
-        !url.startsWith("/api/v1/auth/customer/otp/")
+        !url.startsWith("/api/v1/auth/customer/otp/") &&
+        !url.startsWith("/api/v1/auth/staff/")
       ) {
-        unauthorizedHandler();
+        notifyUnauthorized();
       }
 
       return {

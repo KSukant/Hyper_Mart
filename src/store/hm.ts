@@ -261,6 +261,8 @@ export const useHm = create<HmStore>()(
       ...buildEmptyHmState(),
 
       syncLegacyOrders: () => {
+        // api mode: the storefront's order list comes from the server, never from this cache.
+        if (isApiDataSource()) return;
         const s = get();
         const mapped = s.orders.map((o) => toLegacyPlacedOrder(o, s.refunds));
         useOrders.setState({ orders: mapped });
@@ -308,8 +310,10 @@ export const useHm = create<HmStore>()(
       migrate: () => buildEmptyHmState(),
       storage: jsonStorage(safeLocalStorage),
       skipHydration: true,
+      // api mode keeps staff data in memory only, so a shared device never holds it after sign-out.
+      partialize: (s) => (isApiDataSource() ? ({} as typeof s) : s),
       onRehydrateStorage: () => (state) => {
-        if (state) {
+        if (state && !isApiDataSource()) {
           const mapped = state.orders.map((o) => toLegacyPlacedOrder(o, state.refunds));
           useOrders.setState({ orders: mapped });
         }

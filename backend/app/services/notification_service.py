@@ -12,6 +12,7 @@ import httpx
 from redis.asyncio import Redis
 from sqlalchemy import CursorResult, event, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Session
 
 from app.auth.permissions import PermissionActor
 from app.core.config import Settings, get_settings
@@ -498,14 +499,19 @@ _PENDING_SSE_TASKS: set[asyncio.Task[None]] = set()
 
 
 def _queue_post_commit_sse(db: AsyncSession, payload: dict[str, Any]) -> None:
-    pending: list[dict[str, Any]] = db.info.setdefault("_pending_sse_events", [])
-    pending.append(payload)
-    if db.info.get("_sse_hooks_attached"):
-        return
-    db.info["_sse_hooks_attached"] = True
+    _queue_on_session(db.sync_session, payload)
 
-    def _on_commit(session: Any) -> None:
-        events = list(session.info.pop("_pending_sse_events", []))
+
+def _queue_on_session(session: Any, payload: dict[str, Any]) -> None:
+    pending: list[dict[str, Any]] = session.info.setdefault("_pending_sse_events", [])
+    pending.append(payload)
+    if session.info.get("_sse_hooks_attached"):
+        return
+    session.info["_sse_hooks_attached"] = True
+
+    def _on_commit(sess: Any) -> None:
+        events = list(sess.info.pop("_pending_sse_events", []))
+        sess.info.pop("_staff_changed_kinds", None)
         if not events:
             return
         try:
@@ -519,11 +525,59 @@ def _queue_post_commit_sse(db: AsyncSession, payload: dict[str, Any]) -> None:
         _PENDING_SSE_TASKS.add(task)
         task.add_done_callback(_PENDING_SSE_TASKS.discard)
 
-    def _on_rollback(session: Any) -> None:
-        session.info.pop("_pending_sse_events", None)
+    def _on_rollback(sess: Any) -> None:
+        sess.info.pop("_pending_sse_events", None)
+        sess.info.pop("_staff_changed_kinds", None)
 
-    event.listen(db.sync_session, "after_commit", _on_commit)
-    event.listen(db.sync_session, "after_rollback", _on_rollback)
+    event.listen(session, "after_commit", _on_commit)
+    event.listen(session, "after_rollback", _on_rollback)
+
+
+# Operational records whose changes should refresh open staff portals. The event carries only
+# the kinds of record that changed (no ids, no customer data); portals refetch what their role
+# may see.
+_STAFF_WATCHED: dict[str, str] = {
+    "Order": "orders",
+    "OrderStatusHistory": "orders",
+    "OrderItem": "orders",
+    "PickingTask": "picking",
+    "PackingTask": "packing",
+    "Package": "packing",
+    "QcInspection": "qc",
+    "DeliveryAssignment": "delivery",
+    "HandoverLedger": "delivery",
+    "StockLevel": "inventory",
+    "StockMovement": "inventory",
+    "StockAdjustment": "inventory",
+    "CodCollection": "cod",
+    "CodDeposit": "cod",
+    "Return": "returns",
+}
+_staff_hooks_registered = False
+
+
+def register_staff_live_hooks() -> None:
+    """Publish a ``staff.changed`` event after any commit that touched operational records."""
+    global _staff_hooks_registered
+    if _staff_hooks_registered:
+        return
+    _staff_hooks_registered = True
+
+    def _after_flush(session: Any, _ctx: Any) -> None:
+        kinds: set[str] = session.info.setdefault("_staff_changed_kinds", set())
+        before = len(kinds)
+        for obj in (*session.new, *session.dirty):
+            kind = _STAFF_WATCHED.get(type(obj).__name__)
+            if kind:
+                kinds.add(kind)
+        if len(kinds) == before:
+            return
+        # One event per commit: replace the queued one so it lists every kind touched so far.
+        pending: list[dict[str, Any]] = session.info.get("_pending_sse_events", [])
+        pending[:] = [p for p in pending if p.get("event") != "staff.changed"]
+        _queue_on_session(session, {"event": "staff.changed", "extra": {"kinds": sorted(kinds)}})
+
+    event.listen(Session, "after_flush", _after_flush)
 
 
 async def queue_customer_order_status_event(

@@ -1,3 +1,5 @@
+import { isApiDataSource } from "@/lib/api/http";
+import { StaffBell } from "@/components/hub/StaffBell";
 import { useShallow } from "zustand/react/shallow";
 import { StaffUserChip } from '@/components/hub/StaffUserChip';
 
@@ -49,6 +51,9 @@ export function DeliveryPartnerTopbar() {
       {/* Right controls */}
       <div className="flex items-center gap-3">
         {/* Notification Bell */}
+        {isApiDataSource() ? (
+          <StaffBell />
+        ) : (
         <div className="relative" ref={notifRef}>
           <button
             onClick={() => { setIsNotifOpen((v) => !v); if (!isNotifOpen) markAllNotificationsRead(); }}
@@ -81,6 +86,8 @@ export function DeliveryPartnerTopbar() {
             </div>
           )}
         </div>
+
+        )}
 
         {/* Online/Offline Status */}
         <div className="relative" ref={statusRef}>

@@ -185,6 +185,19 @@ async def _build_order_detail(db: AsyncSession, order: Order, *, mask_pii: bool)
                 "estimatedWeightGrams": oi.estimated_weight_grams,
                 "returnPolicyCode": oi.return_policy_code,
                 "itemStatus": oi.item_status,
+                # Warehouse progress is for staff screens only.
+                **(
+                    {
+                        "barcode": sku.barcode,
+                        "pickedQty": oi.picked_qty,
+                        "shortQty": oi.short_qty,
+                        "shortReason": oi.short_reason,
+                        "packedQty": oi.scanned_at_pack_qty,
+                        "actualWeightGrams": oi.actual_weight_grams,
+                    }
+                    if mask_pii
+                    else {}
+                ),
             }
             for oi, sku, prod in items
         ],

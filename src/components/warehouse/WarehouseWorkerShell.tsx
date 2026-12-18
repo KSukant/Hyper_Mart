@@ -1,3 +1,5 @@
+import { isApiDataSource } from "@/lib/api/http";
+import { StaffBell } from "@/components/hub/StaffBell";
 import { useShallow } from "zustand/react/shallow";
 
 import React, { useState, useEffect } from "react";
@@ -302,12 +304,16 @@ export function WarehouseWorkerShell({
 
 
             {/* Notification Bell */}
+            {isApiDataSource() ? (
+              <StaffBell />
+            ) : (
             <button className="relative p-2 text-gray-500 hover:text-gray-800 rounded-xl hover:bg-gray-100 transition">
               <span className="w-4 h-4 rounded-full bg-red-500 text-white text-[9px] font-black flex items-center justify-center absolute 0 right-0 shadow-xs">
                 3
               </span>
               <Bell className="w-4 h-4" />
             </button>
+            )}
 
             {/* Signed-in staff member: name, role, employee ID, Sign out */}
             <StaffUserChip />

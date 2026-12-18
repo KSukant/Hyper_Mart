@@ -803,6 +803,81 @@ async def _get_owned_pack_task(
     return row[0], row[1]
 
 
+async def _order_lines_and_packages(
+    db: AsyncSession, order: Order
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Order lines (with picked/packed progress) and packages, for packer and QC desks."""
+    item_rows = (
+        await db.execute(
+            select(OrderItem, Sku)
+            .join(Sku, Sku.id == OrderItem.sku_id)
+            .where(OrderItem.order_id == order.id)
+            .order_by(OrderItem.line_code.asc())
+        )
+    ).all()
+    lines = [
+        {
+            "lineCode": oi.line_code,
+            "skuCode": s.sku_code,
+            "barcode": s.barcode,
+            "name": oi.name,
+            "requiredQty": oi.qty_ordered,
+            "pickedQty": oi.picked_qty,
+            "packedQty": oi.scanned_at_pack_qty,
+            "itemStatus": oi.item_status,
+        }
+        for oi, s in item_rows
+        if oi.item_status != "cancelled"
+    ]
+    code_by_item = {oi.id: oi.line_code for oi, _ in item_rows}
+    pkg_rows = (
+        (
+            await db.execute(
+                select(Package).where(Package.order_id == order.id).order_by(Package.sequence.asc())
+            )
+        )
+        .scalars()
+        .all()
+    )
+    packages: list[dict[str, Any]] = []
+    for pkg in pkg_rows:
+        entries = (
+            (await db.execute(select(PackageItem).where(PackageItem.package_id == pkg.id)))
+            .scalars()
+            .all()
+        )
+        packages.append(
+            {
+                "packageCode": pkg.package_code,
+                "sequence": pkg.sequence,
+                "packagingType": pkg.packaging_type,
+                "weightKg": float(pkg.weight_kg),
+                "labelPrinted": pkg.label_printed,
+                "items": [
+                    {"lineCode": code_by_item.get(e.order_item_id, ""), "qty": e.qty}
+                    for e in entries
+                ],
+            }
+        )
+    return lines, packages
+
+
+async def _pack_task_payload(db: AsyncSession, t: PackingTask, o: Order) -> dict[str, Any]:
+    lines, packages = await _order_lines_and_packages(db, o)
+    return {
+        "taskCode": t.task_code,
+        "orderCode": o.order_code,
+        "warehouseCode": t.warehouse_code,
+        "assignedTo": t.assigned_to,
+        "status": t.status,
+        "slot": {"date": o.slot_date.isoformat(), "code": o.slot_code},
+        "startedAt": t.started_at.isoformat() if t.started_at else None,
+        "completedAt": t.completed_at.isoformat() if t.completed_at else None,
+        "lines": lines,
+        "packages": packages,
+    }
+
+
 async def get_my_pack_tasks(db: AsyncSession, *, packer_id: str) -> list[dict[str, Any]]:
     rows = (
         await db.execute(
@@ -812,15 +887,29 @@ async def get_my_pack_tasks(db: AsyncSession, *, packer_id: str) -> list[dict[st
             .order_by(Order.slot_date.asc(), Order.slot_code.asc())
         )
     ).all()
-    return [
-        {
-            "taskCode": t.task_code,
-            "orderCode": o.order_code,
-            "status": t.status,
-            "slot": {"date": o.slot_date.isoformat(), "code": o.slot_code},
-        }
-        for t, o in rows
-    ]
+    return [await _pack_task_payload(db, t, o) for t, o in rows]
+
+
+async def list_warehouse_pack_tasks(
+    db: AsyncSession,
+    *,
+    warehouse_code: str | None,
+    status_filter: str | None = None,
+) -> list[dict[str, Any]]:
+    conds: list[Any] = []
+    if warehouse_code is not None:
+        conds.append(PackingTask.warehouse_code == warehouse_code)
+    if status_filter:
+        conds.append(PackingTask.status == status_filter.strip())
+    rows = (
+        await db.execute(
+            select(PackingTask, Order)
+            .join(Order, Order.id == PackingTask.order_id)
+            .where(*conds)
+            .order_by(Order.slot_date.asc(), Order.slot_code.asc(), PackingTask.created_at.asc())
+        )
+    ).all()
+    return [await _pack_task_payload(db, t, o) for t, o in rows]
 
 
 async def start_pack_task(
@@ -1164,6 +1253,21 @@ async def assign_qc_inspection(
     return {"qcCode": qc.qc_code, "assignedTo": qc.assigned_to, "status": qc.status}
 
 
+async def _qc_payload(db: AsyncSession, q: QcInspection, o: Order) -> dict[str, Any]:
+    lines, packages = await _order_lines_and_packages(db, o)
+    return {
+        "qcCode": q.qc_code,
+        "orderCode": o.order_code,
+        "warehouseCode": q.warehouse_code,
+        "assignedTo": q.assigned_to,
+        "status": q.status,
+        "slot": {"date": o.slot_date.isoformat(), "code": o.slot_code},
+        "invoiceNo": o.invoice_no if q.status == "passed" else None,
+        "lines": lines,
+        "packages": packages,
+    }
+
+
 async def get_my_qc_inspections(db: AsyncSession, *, qc_id: str) -> list[dict[str, Any]]:
     rows = (
         await db.execute(
@@ -1173,15 +1277,29 @@ async def get_my_qc_inspections(db: AsyncSession, *, qc_id: str) -> list[dict[st
             .order_by(Order.slot_date.asc(), Order.slot_code.asc())
         )
     ).all()
-    return [
-        {
-            "qcCode": q.qc_code,
-            "orderCode": o.order_code,
-            "status": q.status,
-            "slot": {"date": o.slot_date.isoformat(), "code": o.slot_code},
-        }
-        for q, o in rows
-    ]
+    return [await _qc_payload(db, q, o) for q, o in rows]
+
+
+async def list_warehouse_qc_inspections(
+    db: AsyncSession,
+    *,
+    warehouse_code: str | None,
+    status_filter: str | None = None,
+) -> list[dict[str, Any]]:
+    conds: list[Any] = []
+    if warehouse_code is not None:
+        conds.append(QcInspection.warehouse_code == warehouse_code)
+    if status_filter:
+        conds.append(QcInspection.status == status_filter.strip())
+    rows = (
+        await db.execute(
+            select(QcInspection, Order)
+            .join(Order, Order.id == QcInspection.order_id)
+            .where(*conds)
+            .order_by(Order.slot_date.asc(), Order.slot_code.asc(), QcInspection.created_at.asc())
+        )
+    ).all()
+    return [await _qc_payload(db, q, o) for q, o in rows]
 
 
 async def decide_qc_inspection(

@@ -75,6 +75,9 @@ export const PORTALS: Record<StaffPortal, PortalInfo> = {
   delivery: { id: "delivery", label: "Delivery", color: "#B45309", tint: "#FEF3E2", tagline: "Routes, deliveries, COD and returns." },
 };
 
+/** Staff who sign in with a short PIN (backend tier 3); everyone else uses a password. Label only. */
+export const PIN_ROLES: StaffRole[] = ["picker", "packer", "quality_checker", "inventory_officer", "delivery_partner"];
+
 export const PORTAL_IDS = Object.keys(PORTALS) as StaffPortal[];
 
 export const isStaffPortal = (v: string): v is StaffPortal => (PORTAL_IDS as string[]).includes(v);
@@ -266,16 +269,27 @@ export type StaffOverrides = Record<string, { role?: StaffRole; active?: boolean
 
 export const normaliseEmployeeId = (raw: string) => raw.trim().toUpperCase();
 
+/**
+ * Staff known only to the backend (api mode): accounts an admin created after the demo list was
+ * written. Filled in when someone signs in, so every lookup below finds them.
+ */
+const remoteStaff = new Map<string, StaffMember>();
+
+export function registerRemoteStaff(member: StaffMember): void {
+  remoteStaff.set(normaliseEmployeeId(member.employeeId), member);
+}
+
 export function findStaff(employeeId: string, overrides: StaffOverrides = {}): StaffMember | undefined {
   const id = normaliseEmployeeId(employeeId);
-  const base = STAFF.find((s) => s.employeeId === id);
+  const base = STAFF.find((s) => s.employeeId === id) ?? remoteStaff.get(id);
   if (!base) return undefined;
   const o = overrides[id];
   return o ? { ...base, ...o } : base;
 }
 
 export function staffList(overrides: StaffOverrides = {}): StaffMember[] {
-  return STAFF.map((s) => (overrides[s.employeeId] ? { ...s, ...overrides[s.employeeId] } : s));
+  const all = [...STAFF, ...[...remoteStaff.values()].filter((r) => !STAFF.some((s) => s.employeeId === r.employeeId))];
+  return all.map((s) => (overrides[s.employeeId] ? { ...s, ...overrides[s.employeeId] } : s));
 }
 
 export const portalOfRole = (role: StaffRole) => ROLES[role].portal;

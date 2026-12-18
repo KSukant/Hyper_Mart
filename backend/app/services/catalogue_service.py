@@ -1036,3 +1036,190 @@ async def update_offer(
     )
     await db.commit()
     return {"offerCode": offer.offer_code, "active": offer.active}
+
+
+# ── Admin read models (every status, not only live products) ──
+
+
+async def _current_prices(db: AsyncSession, sku_ids: list[Any], city_code: str) -> dict[Any, Price]:
+    if not sku_ids:
+        return {}
+    rows = (
+        await db.scalars(
+            select(Price).where(
+                Price.sku_id.in_(sku_ids),
+                Price.city_code == city_code,
+                Price.effective_to.is_(None),
+            )
+        )
+    ).all()
+    return {p.sku_id: p for p in rows}
+
+
+async def _available_by_sku(db: AsyncSession, sku_ids: list[Any]) -> dict[Any, int]:
+    if not sku_ids:
+        return {}
+    rows = (await db.scalars(select(StockLevel).where(StockLevel.sku_id.in_(sku_ids)))).all()
+    out: dict[Any, int] = defaultdict(int)
+    for st in rows:
+        out[st.sku_id] += max(0, st.on_hand - st.reserved - st.picked - st.packed - st.damaged)
+    return dict(out)
+
+
+def _admin_sku_view(sku: Sku, price: Price | None, available: int) -> dict[str, Any]:
+    return {
+        "skuCode": sku.sku_code,
+        "variantKey": sku.variant_key,
+        "skuName": sku.sku_name,
+        "barcode": sku.barcode,
+        "soldByWeight": sku.sold_by_weight,
+        "active": sku.active,
+        "pricePaise": price.price_paise if price else None,
+        "mrpPaise": price.mrp_paise if price else None,
+        "memberPricePaise": price.member_price_paise if price else None,
+        "available": available,
+    }
+
+
+async def admin_list_products(
+    db: AsyncSession,
+    *,
+    q: str | None = None,
+    status: str | None = None,
+    city_code: str = "cbe",
+) -> dict[str, Any]:
+    stmt = select(Product).order_by(Product.created_at.desc(), Product.product_code.asc())
+    if status:
+        stmt = stmt.where(Product.status == status)
+    if q:
+        pat = f"%{q.strip()}%"
+        stmt = stmt.where(or_(Product.name.ilike(pat), Product.product_code.ilike(pat)))
+    products = list((await db.scalars(stmt)).all())
+    if not products:
+        return {"items": [], "total": 0}
+    skus = list(
+        (await db.scalars(select(Sku).where(Sku.product_id.in_([p.id for p in products])))).all()
+    )
+    prices = await _current_prices(db, [s.id for s in skus], city_code)
+    avail = await _available_by_sku(db, [s.id for s in skus])
+    images = (
+        await db.scalars(
+            select(ProductImage)
+            .where(ProductImage.product_id.in_([p.id for p in products]))
+            .order_by(ProductImage.is_primary.desc(), ProductImage.sort_order.asc())
+        )
+    ).all()
+    first_image: dict[Any, str] = {}
+    for im in images:
+        first_image.setdefault(im.product_id, im.src)
+    by_product: dict[Any, list[Sku]] = defaultdict(list)
+    for s in skus:
+        by_product[s.product_id].append(s)
+
+    items = []
+    for p in products:
+        views = [
+            _admin_sku_view(s, prices.get(s.id), avail.get(s.id, 0))
+            for s in sorted(by_product[p.id], key=lambda x: x.sku_code)
+        ]
+        items.append(
+            {
+                "productCode": p.product_code,
+                "slug": p.slug,
+                "name": p.name,
+                "department": p.department,
+                "categoryCode": p.category_code,
+                "brandCode": p.brand_code,
+                "unit": p.unit,
+                "status": p.status,
+                "primaryImage": first_image.get(p.id),
+                "skus": views,
+                "available": sum(v["available"] for v in views),
+            }
+        )
+    return {"items": items, "total": len(items)}
+
+
+async def admin_product_detail(
+    db: AsyncSession, *, product_code: str, city_code: str = "cbe"
+) -> dict[str, Any]:
+    p = await db.scalar(select(Product).where(Product.product_code == product_code))
+    if p is None:
+        raise AppError(code="NOT_FOUND", message="Product not found", http_status=404)
+    skus = list((await db.scalars(select(Sku).where(Sku.product_id == p.id))).all())
+    prices = await _current_prices(db, [s.id for s in skus], city_code)
+    avail = await _available_by_sku(db, [s.id for s in skus])
+    images = (
+        await db.scalars(
+            select(ProductImage)
+            .where(ProductImage.product_id == p.id)
+            .order_by(ProductImage.is_primary.desc(), ProductImage.sort_order.asc())
+        )
+    ).all()
+    return {
+        "productCode": p.product_code,
+        "slug": p.slug,
+        "name": p.name,
+        "department": p.department,
+        "categoryCode": p.category_code,
+        "brandCode": p.brand_code,
+        "returnPolicyCode": p.return_policy_code,
+        "hsnCode": p.hsn_code,
+        "gstRatePct": p.gst_rate_pct,
+        "description": p.description,
+        "highlights": list(p.highlights or []),
+        "unit": p.unit,
+        "handling": list(p.handling or []),
+        "codAllowed": p.cod_allowed,
+        "maxQtyPerOrder": p.max_qty_per_order,
+        "tags": list(p.tags or []),
+        "status": p.status,
+        "images": [{"src": i.src, "alt": i.alt, "isPrimary": i.is_primary} for i in images],
+        "skus": [
+            _admin_sku_view(s, prices.get(s.id), avail.get(s.id, 0))
+            for s in sorted(skus, key=lambda x: x.sku_code)
+        ],
+    }
+
+
+async def sku_price_history(
+    db: AsyncSession, *, sku_code: str, city_code: str = "cbe"
+) -> dict[str, Any]:
+    sku = await db.scalar(select(Sku).where(Sku.sku_code == sku_code))
+    if sku is None:
+        raise AppError(code="NOT_FOUND", message="SKU not found", http_status=404)
+    rows = (
+        await db.scalars(
+            select(Price)
+            .where(Price.sku_id == sku.id, Price.city_code == city_code)
+            .order_by(Price.effective_from.desc())
+        )
+    ).all()
+    return {
+        "skuCode": sku.sku_code,
+        "items": [
+            {
+                "pricePaise": r.price_paise,
+                "mrpPaise": r.mrp_paise,
+                "memberPricePaise": r.member_price_paise,
+                "effectiveFrom": r.effective_from.isoformat(),
+                "effectiveTo": r.effective_to.isoformat() if r.effective_to else None,
+            }
+            for r in rows
+        ],
+    }
+
+
+async def admin_return_policies(db: AsyncSession) -> dict[str, Any]:
+    rows = (await db.scalars(select(ReturnPolicy).order_by(ReturnPolicy.policy_code))).all()
+    return {
+        "items": [
+            {
+                "policyCode": r.policy_code,
+                "label": r.label,
+                "windowDays": r.window_days,
+                "policyType": r.policy_type,
+            }
+            for r in rows
+        ]
+    }

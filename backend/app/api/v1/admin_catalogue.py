@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Query, Response
 from redis.asyncio import Redis
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,16 +23,57 @@ from app.schemas.catalogue import (
 from app.schemas.common import ok_response
 from app.services.catalogue_service import (
     add_sku_to_product,
+    admin_list_products,
+    admin_product_detail,
+    admin_return_policies,
     create_brand,
     create_category,
     create_offer,
     create_product,
+    sku_price_history,
     update_offer,
     update_product,
     update_sku_price,
 )
 
 router = APIRouter(prefix="/admin/catalogue", tags=["admin-catalogue"])
+
+
+@router.get("/products")
+async def admin_products_list(
+    _actor: PermissionActor = require_any_permission(["catalogue.edit", "price.edit"]),
+    db: AsyncSession = Depends(get_session),
+    q: str | None = Query(default=None, max_length=80),
+    status: str | None = Query(default=None, pattern="^(draft|active|discontinued)$"),
+) -> dict[str, Any]:
+    """Every product (drafts and discontinued too), with SKUs, current prices and stock."""
+    return ok_response(await admin_list_products(db, q=q, status=status))
+
+
+@router.get("/products/{product_code}")
+async def admin_product_get(
+    product_code: str,
+    _actor: PermissionActor = require_any_permission(["catalogue.edit", "price.edit"]),
+    db: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    return ok_response(await admin_product_detail(db, product_code=product_code))
+
+
+@router.get("/skus/{sku_code}/price-history")
+async def admin_price_history(
+    sku_code: str,
+    _actor: PermissionActor = require_any_permission(["catalogue.edit", "price.edit"]),
+    db: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    return ok_response(await sku_price_history(db, sku_code=sku_code))
+
+
+@router.get("/return-policies")
+async def admin_return_policy_list(
+    _actor: PermissionActor = require_any_permission(["catalogue.edit", "price.edit"]),
+    db: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    return ok_response(await admin_return_policies(db))
 
 
 @router.post("/products", status_code=201)

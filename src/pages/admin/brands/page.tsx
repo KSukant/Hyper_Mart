@@ -14,13 +14,39 @@ import {
 } from "lucide-react";
 import { brands as masterBrands, products as masterProducts } from "@/data/catalog";
 import { useHm, availableOf } from "@/store/hm";
+import { isApiDataSource } from "@/lib/api/http";
+import { useAdminResource } from "@/lib/api/adminSync";
+import { AdminLoadState } from "@/components/admin/AdminLoadState";
 import type { BrandAgreement } from "@/types/admin";
 import { toast } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 
 export default function BrandsProcurementPage() {
   const hmStock = useHm((s) => s.stock);
-  const brands: BrandAgreement[] = masterBrands.map((b, idx) => {
+  const api = isApiDataSource();
+  const brandRes = useAdminResource("brands");
+  const productRes = useAdminResource("products");
+  const brandList = api
+    ? (brandRes.data ?? []).map((b) => ({ id: b.brandCode, name: b.name }))
+    : masterBrands.map((b) => ({ id: b.id, name: b.name }));
+  const brands: BrandAgreement[] = brandList.map((b, idx) => {
+    if (api) {
+      const rows = (productRes.data ?? []).filter((p) => p.brandCode === b.id);
+      const skus = rows.reduce((n, p) => n + p.skus.length, 0);
+      const low = rows.filter((p) => p.available <= 5).length;
+      return {
+        id: b.id,
+        name: b.name,
+        domain: [...new Set(rows.map((p) => p.department))].join(", ") || "Multi",
+        activeSkus: skus,
+        agreementId: `HM-BR-${String(idx + 1).padStart(3, "0")}`,
+        agreementPeriod: "Active FY",
+        nextBuyingWindow: "Weekly replenish",
+        daysRemaining: 7,
+        complianceStatus: "Compliant",
+        stockHealth: low > 0 ? "At risk" : "Healthy",
+      };
+    }
     const brandProds = masterProducts.filter((p) => p.brandId === b.id);
     const skuCount = hmStock.filter((s) => brandProds.some((p) => p.id === s.productId)).length;
     const lowCount = hmStock.filter((s) => brandProds.some((p) => p.id === s.productId) && availableOf(s) <= s.reorderLevel).length;
@@ -38,8 +64,10 @@ export default function BrandsProcurementPage() {
       stockHealth: lowCount > 0 ? "At risk" : "Healthy",
     };
   });
-  const totalSkus = hmStock.length;
-  const lowSkus = hmStock.filter((s) => availableOf(s) <= s.reorderLevel).length;
+  const totalSkus = api ? (productRes.data ?? []).reduce((n, p) => n + p.skus.length, 0) : hmStock.length;
+  const lowSkus = api
+    ? (productRes.data ?? []).flatMap((p) => p.skus).filter((k) => k.available <= 5).length
+    : hmStock.filter((s) => availableOf(s) <= s.reorderLevel).length;
   const lowPct = totalSkus > 0 ? Math.round((lowSkus / totalSkus) * 100) : 0;
   const [search, setSearch] = useState("");
 
@@ -50,6 +78,7 @@ export default function BrandsProcurementPage() {
 
   return (
     <div className="space-y-6">
+      <AdminLoadState resources={[brandRes, productRes]} what="brands" />
       {/* ── 1. Page Header ── */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>

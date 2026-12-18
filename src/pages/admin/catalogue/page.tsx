@@ -13,15 +13,22 @@ import {
   Building,
   Sparkles,
 } from "lucide-react";
-import { brands, buildAdminProducts, products } from "@/data/catalog";
+import { brands as masterBrands, products as masterProducts } from "@/data/catalog";
+import { isApiDataSource } from "@/lib/api/http";
+import { useAdminProducts } from "@/lib/api/useAdminProducts";
+import { useAdminResource } from "@/lib/api/adminSync";
+import { AdminLoadState } from "@/components/admin/AdminLoadState";
 import { useHm } from "@/store/hm";
 
 export default function CatalogueOverviewPage() {
-  const catalogOverrides = useHm((s) => s.catalogOverrides);
+  const api = isApiDataSource();
+  const { products: adminProducts, resources } = useAdminProducts();
+  const brandRes = useAdminResource("brands");
+  const brands = api ? (brandRes.data ?? []) : masterBrands;
+  const products = api ? adminProducts.map((p) => ({ department: p.domain })) : masterProducts;
   const hmAudit = useHm((s) => s.auditLog);
   const audit = hmAudit.filter((a) => a.entity === "catalog" || a.action.includes("catalog"));
   const hmStock = useHm((s) => s.stock);
-  const adminProducts = buildAdminProducts(catalogOverrides, hmStock);
   const foodCount = products.filter((p) => p.department === "food").length;
   const beautyCount = products.filter((p) => p.department === "beauty").length;
   const electronicsCount = products.filter((p) => p.department === "electronics").length;
@@ -33,7 +40,7 @@ export default function CatalogueOverviewPage() {
   const draftPct = Math.round((draftCount / totalCount) * 100);
 
   const kpis = [
-    { title: "Total active products", value: String(activeCount), delta: `${hmStock.length} active Coimbatore SKUs`, icon: Package, color: "text-emerald-700 bg-emerald-50" },
+    { title: "Total active products", value: String(activeCount), delta: `${api ? adminProducts.reduce((n, p) => n + p.variants.length, 0) : hmStock.length} active Coimbatore SKUs`, icon: Package, color: "text-emerald-700 bg-emerald-50" },
     { title: "Pending approvals", value: "0", delta: "Queue clear", icon: Clock, color: "text-amber-700 bg-amber-50" },
     { title: "Draft / Inactive", value: String(draftCount), delta: `${draftCount} hidden from storefront`, icon: Ban, color: "text-rose-700 bg-rose-50" },
     { title: "Brands onboarded", value: String(brands.length), delta: "Verified brands", icon: Building, color: "text-blue-700 bg-blue-50" },
@@ -48,6 +55,7 @@ export default function CatalogueOverviewPage() {
 
   return (
     <div className="space-y-6">
+      <AdminLoadState resources={[...resources, brandRes]} what="the catalogue" />
       {/* ── 1. Header ── */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>

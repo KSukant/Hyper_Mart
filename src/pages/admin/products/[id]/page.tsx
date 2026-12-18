@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import {
   ChevronLeft,
@@ -13,21 +13,133 @@ import {
   RotateCcw,
   Package,
 } from "lucide-react";
-import { buildAdminProducts } from "@/data/catalog";
 import { useHm } from "@/store/hm";
+import type { AdminProduct } from "@/types/admin";
+import { isApiDataSource } from "@/lib/api/http";
+import { describeApiError, useAdminResource, type AdminBrand, type AdminCategory, type AdminReturnPolicy } from "@/lib/api/adminSync";
+import { useAdminProducts } from "@/lib/api/useAdminProducts";
+import {
+  addSkuAdminApi,
+  createProductAdminApi,
+  fetchPriceHistoryApi,
+  fetchProductDetailAdminApi,
+  updateProductAdminApi,
+  updateSkuPriceAdminApi,
+  type AdminProductDetail,
+  type PriceHistoryRow,
+} from "@/lib/api/adminCatalogue";
+import { AdminLoadState } from "@/components/admin/AdminLoadState";
 import { toast } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 
+/** Loads what the editor needs, then renders it. Local mode edits the master catalogue; api mode edits the backend's. */
 export default function ProductEditorPage() {
-  const navigate = useNavigate();
   const params = useParams();
-  const id = params?.id as string;
-  const catalogOverrides = useHm((s) => s.catalogOverrides);
-  const hmStock = useHm((s) => s.stock);
-  const setCatalogOverride = useHm((s) => s.setCatalogOverride);
-  const adminProducts = buildAdminProducts(catalogOverrides, hmStock);
+  const id = params?.id as string | undefined;
+  const api = isApiDataSource();
+  const { products } = useAdminProducts();
+  const brands = useAdminResource("brands");
+  const categories = useAdminResource("categories");
+  const policies = useAdminResource("returnPolicies");
+  const [detail, setDetail] = useState<AdminProductDetail | null>(null);
+  const [detailError, setDetailError] = useState<string | undefined>();
+  const [attempt, setAttempt] = useState(0);
 
-  const existing = adminProducts.find((p) => p.id === id) || adminProducts[0];
+  useEffect(() => {
+    if (!api || !id) return;
+    let live = true;
+    void fetchProductDetailAdminApi(id).then((res) => {
+      if (!live) return;
+      if (res.ok) {
+        setDetail(res.data);
+        setDetailError(undefined);
+      } else setDetailError(res.error.message);
+    });
+    return () => {
+      live = false;
+    };
+  }, [api, id, attempt]);
+
+  if (!api) {
+    const existing = products.find((p) => p.id === id) || products[0];
+    return <ProductEditor existing={existing} />;
+  }
+
+  const ready = Boolean(brands.data && categories.data && policies.data && (!id || detail));
+  if (!ready) {
+    return (
+      <div className="mx-auto max-w-6xl space-y-4">
+        <AdminLoadState
+          resources={[
+            brands,
+            categories,
+            policies,
+            { error: detailError, loading: Boolean(id) && !detail && !detailError, reload: async () => setAttempt((n) => n + 1) },
+          ]}
+          what="the product"
+        />
+      </div>
+    );
+  }
+  const first = detail?.skus[0];
+  const existing: AdminProduct = detail
+    ? {
+        id: detail.productCode,
+        name: detail.name,
+        sku: first?.skuCode ?? "",
+        brand: brands.data?.find((b) => b.brandCode === detail.brandCode)?.name ?? detail.brandCode,
+        category: detail.categoryCode,
+        domain: detail.department,
+        packSize: detail.unit,
+        price: first?.price ?? 0,
+        compareAtPrice: first?.mrp ?? 0,
+        stock: detail.available,
+        status: detail.status === "active" ? "Active" : "Draft",
+        image: detail.images[0]?.src ?? "",
+        description: detail.description,
+        lowStockThreshold: 5,
+        variants: [],
+        compliance: { meetsStandards: true, nonHazardous: true, packagingComplies: true },
+      }
+    : {
+        id: "",
+        name: "",
+        sku: "",
+        brand: "",
+        category: "",
+        domain: "food",
+        packSize: "",
+        price: 0,
+        compareAtPrice: 0,
+        stock: 0,
+        status: "Draft",
+        image: "",
+        description: "",
+        lowStockThreshold: 5,
+        variants: [],
+        compliance: { meetsStandards: true, nonHazardous: true, packagingComplies: true },
+      };
+  return (
+    <ProductEditor
+      key={detail?.productCode ?? "new"}
+      existing={existing}
+      backend={{ detail, brands: brands.data!, categories: categories.data!, policies: policies.data! }}
+    />
+  );
+}
+
+interface BackendEditorData {
+  detail: AdminProductDetail | null;
+  brands: AdminBrand[];
+  categories: AdminCategory[];
+  policies: AdminReturnPolicy[];
+}
+
+function ProductEditor({ existing, backend }: { existing: AdminProduct; backend?: BackendEditorData }) {
+  const navigate = useNavigate();
+  const setCatalogOverride = useHm((s) => s.setCatalogOverride);
+  const detail = backend?.detail ?? null;
+  const isNew = Boolean(backend) && !detail;
 
   const [name, setName] = useState(existing.name);
   const [brand, setBrand] = useState(existing.brand);
@@ -55,10 +167,170 @@ export default function ProductEditorPage() {
     packaging: true,
   });
 
-  const totalStock = variants.reduce((acc, v) => acc + (Number(v.stock) || 0), 0);
+  /* ── api mode: the fields the backend needs, and one row per SKU ── */
+  interface SkuRow {
+    skuCode: string;
+    variantKey: string;
+    skuName: string;
+    barcode: string;
+    price: number;
+    mrp: number;
+    memberPrice: number | "";
+    available: number;
+    isNew: boolean;
+    saved: { price: number; mrp: number; memberPrice: number | "" };
+  }
+  const [productCode, setProductCode] = useState(detail?.productCode ?? "");
+  const [slug, setSlug] = useState(detail?.slug ?? "");
+  const [department, setDepartment] = useState<AdminProductDetail["department"]>(detail?.department ?? "food");
+  const [brandCode, setBrandCode] = useState(detail?.brandCode ?? backend?.brands[0]?.brandCode ?? "");
+  const [categoryCode, setCategoryCode] = useState(detail?.categoryCode ?? "");
+  const [returnPolicyCode, setReturnPolicyCode] = useState(detail?.returnPolicyCode ?? backend?.policies[0]?.policyCode ?? "");
+  const [hsn, setHsn] = useState(detail?.hsnCode ?? "");
+  const [gst, setGst] = useState(detail?.gstRatePct ?? 18);
+  const [unit, setUnit] = useState(detail?.unit ?? "");
+  const [imageSrc, setImageSrc] = useState(detail?.images.find((i) => i.isPrimary)?.src ?? detail?.images[0]?.src ?? "");
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<{ kind: "error" | "warn" | "ok"; text: string } | null>(null);
+  const [skuRows, setSkuRows] = useState<SkuRow[]>(() =>
+    detail
+      ? detail.skus.map((k) => ({
+          skuCode: k.skuCode,
+          variantKey: k.variantKey,
+          skuName: k.skuName,
+          barcode: k.barcode,
+          price: k.price ?? 0,
+          mrp: k.mrp ?? 0,
+          memberPrice: k.memberPrice ?? "",
+          available: k.available,
+          isNew: false,
+          saved: { price: k.price ?? 0, mrp: k.mrp ?? 0, memberPrice: k.memberPrice ?? "" },
+        }))
+      : [{ skuCode: "", variantKey: "default", skuName: "", barcode: "", price: 0, mrp: 0, memberPrice: "", available: 0, isNew: true, saved: { price: 0, mrp: 0, memberPrice: "" } }],
+  );
+  const [history, setHistory] = useState<{ sku: string; rows: PriceHistoryRow[] } | null>(null);
+  const categoryChoices = (backend?.categories ?? []).filter((c) => c.department === department);
+
+  const patchRow = (i: number, patch: Partial<SkuRow>) => setSkuRows((rows) => rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
+  const addSkuRow = () =>
+    setSkuRows((rows) => [
+      ...rows,
+      { skuCode: "", variantKey: "", skuName: "", barcode: "", price: rows[0]?.price ?? 0, mrp: rows[0]?.mrp ?? 0, memberPrice: "", available: 0, isNew: true, saved: { price: 0, mrp: 0, memberPrice: "" } },
+    ]);
+  const showHistory = async (skuCode: string) => {
+    const res = await fetchPriceHistoryApi(skuCode);
+    if (res.ok) setHistory({ sku: skuCode, rows: res.data });
+    else setNotice({ kind: "error", text: describeApiError(res.error) });
+  };
+
+  const saveBackend = async (publish: boolean) => {
+    setNotice(null);
+    const nextStatus = publish ? ("active" as const) : ("draft" as const);
+    if (isNew) {
+      if (!name.trim() || !productCode.trim() || !slug.trim() || !categoryCode || !brandCode || !hsn.trim() || !unit.trim()) {
+        setNotice({ kind: "error", text: "Fill in product code, slug, name, brand, category, HSN code and unit." });
+        return;
+      }
+      setBusy(true);
+      const res = await createProductAdminApi({
+        productCode,
+        slug,
+        name,
+        department,
+        categoryCode,
+        brandCode,
+        returnPolicyCode,
+        hsnCode: hsn,
+        gstRatePct: gst,
+        description,
+        unit,
+        status: nextStatus,
+        imageSrc: imageSrc || undefined,
+        skus: skuRows.map((r) => ({
+          skuCode: r.skuCode,
+          variantKey: r.variantKey,
+          skuName: r.skuName || name,
+          barcode: r.barcode,
+          price: r.price,
+          mrp: r.mrp,
+          memberPrice: r.memberPrice === "" ? null : r.memberPrice,
+        })),
+      });
+      setBusy(false);
+      if (!res.ok) return setNotice({ kind: "error", text: describeApiError(res.error) });
+      toast(publish ? "Product published live to HyperMart catalog!" : "Draft saved & product hidden from storefront.");
+      navigate("/admin/products");
+      return;
+    }
+    if (reason.trim().length < 3) {
+      setNotice({ kind: "error", text: "Enter a reason for this change (at least 3 characters)." });
+      return;
+    }
+    setBusy(true);
+    const code = detail!.productCode;
+    const patch = await updateProductAdminApi(
+      code,
+      { name: name.trim(), description: description.trim() || name.trim(), brandCode, categoryCode, returnPolicyCode, hsnCode: hsn.trim(), gstRatePct: gst, unit: unit.trim(), status: nextStatus },
+      reason.trim(),
+    );
+    if (!patch.ok) {
+      setBusy(false);
+      return setNotice({ kind: "error", text: describeApiError(patch.error) });
+    }
+    const problems: string[] = [];
+    const approvals: string[] = [];
+    for (const r of skuRows) {
+      if (r.isNew) {
+        const res = await addSkuAdminApi(code, {
+          skuCode: r.skuCode,
+          variantKey: r.variantKey,
+          skuName: r.skuName || name,
+          barcode: r.barcode,
+          price: r.price,
+          mrp: r.mrp,
+          memberPrice: r.memberPrice === "" ? null : r.memberPrice,
+        });
+        if (!res.ok) problems.push(`${r.skuCode || "new SKU"}: ${describeApiError(res.error)}`);
+      } else if (r.price !== r.saved.price || r.mrp !== r.saved.mrp || r.memberPrice !== r.saved.memberPrice) {
+        const res = await updateSkuPriceAdminApi(
+          r.skuCode,
+          { price: r.price, mrp: r.mrp, memberPrice: r.memberPrice === "" ? null : r.memberPrice },
+          reason.trim(),
+        );
+        if (!res.ok) problems.push(`${r.skuCode}: ${describeApiError(res.error)}`);
+        else if (res.data.status === "approval_required") {
+          approvals.push(`${r.skuCode}: a ${res.data.pctChange}% change is above the ${res.data.thresholdPct}% limit, so it needs approval. The price was not changed.`);
+        }
+      }
+    }
+    setBusy(false);
+    if (problems.length > 0) return setNotice({ kind: "error", text: problems.join(" ") });
+    if (approvals.length > 0) {
+      return setNotice({ kind: "warn", text: `Approval required — ${approvals.join(" ")}` });
+    }
+    toast(publish ? "Product published live to HyperMart catalog!" : "Draft saved & product hidden from storefront.");
+    navigate("/admin/products");
+  };
+
+  const discontinue = async () => {
+    if (reason.trim().length < 3) return setNotice({ kind: "error", text: "Enter a reason for this change (at least 3 characters)." });
+    setBusy(true);
+    const res = await updateProductAdminApi(detail!.productCode, { status: "discontinued" }, reason.trim());
+    setBusy(false);
+    if (!res.ok) return setNotice({ kind: "error", text: describeApiError(res.error) });
+    toast("Product discontinued and hidden from the storefront.");
+    navigate("/admin/products");
+  };
+
+  const totalStock = backend ? skuRows.reduce((acc, r) => acc + r.available, 0) : variants.reduce((acc, v) => acc + (Number(v.stock) || 0), 0);
 
   const handleSave = (publish: boolean) => {
     setStatus(publish ? "Live" : "Draft");
+    if (backend) {
+      void saveBackend(publish);
+      return;
+    }
     setCatalogOverride(existing.id, {
       name: name.trim() || existing.name,
       description: description.trim() || existing.description,
@@ -91,7 +363,7 @@ export default function ProductEditorPage() {
               Products
             </Link>
             <span>/</span>
-            <span className="text-neutral-800">Edit product</span>
+            <span className="text-neutral-800">{isNew ? "New product" : "Edit product"}</span>
           </div>
           <h1 className="font-display text-2xl font-extrabold text-neutral-900">
             {name || "Untitled Product"}
@@ -144,6 +416,21 @@ export default function ProductEditorPage() {
         </div>
       </div>
 
+      {notice && (
+        <p
+          role="alert"
+          data-testid="product-save-notice"
+          className={cn(
+            "rounded-xl border px-4 py-2.5 text-xs font-semibold",
+            notice.kind === "error" && "border-rose-200 bg-rose-50 text-rose-700",
+            notice.kind === "warn" && "border-amber-200 bg-amber-50 text-amber-800",
+            notice.kind === "ok" && "border-emerald-200 bg-emerald-50 text-emerald-800",
+          )}
+        >
+          {notice.text}
+        </p>
+      )}
+
       {/* ── 2. Grid Layout: Main Details + Side Panels ── */}
       <div className="grid grid-cols-1 lg:grid-cols-[1.8fr_1fr] gap-6">
         {/* Left Column: Product Info, Media, Variants */}
@@ -179,6 +466,71 @@ export default function ProductEditorPage() {
             </div>
           </div>
 
+          {backend && (
+            <div className="rounded-2xl border border-neutral-200/80 bg-white p-6 shadow-2xs space-y-4" data-testid="catalogue-details">
+              <h2 className="text-sm font-bold text-neutral-900 uppercase tracking-wider">Catalogue details</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-neutral-700 mb-1">Product code</label>
+                  <input aria-label="Product code" value={productCode} readOnly={!isNew} onChange={(e) => setProductCode(e.target.value)} className="h-10 w-full rounded-xl border border-neutral-200 px-3 text-xs font-medium text-neutral-900 focus:border-emerald-700 focus:outline-none font-mono" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-neutral-700 mb-1">URL slug</label>
+                  <input aria-label="URL slug" value={slug} readOnly={!isNew} onChange={(e) => setSlug(e.target.value)} className="h-10 w-full rounded-xl border border-neutral-200 px-3 text-xs font-medium text-neutral-900 focus:border-emerald-700 focus:outline-none font-mono" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-neutral-700 mb-1">Department</label>
+                  <select aria-label="Department" value={department} disabled={!isNew} onChange={(e) => { setDepartment(e.target.value as typeof department); setCategoryCode(""); }} className="h-10 w-full rounded-xl border border-neutral-200 px-3 text-xs font-medium text-neutral-900 focus:border-emerald-700 focus:outline-none bg-white">
+                    <option value="food">Food & Grocery</option>
+                    <option value="electronics">Electronics</option>
+                    <option value="beauty">Beauty & Personal Care</option>
+                    <option value="fashion">Fashion & Apparel</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-neutral-700 mb-1">Pack size / unit</label>
+                  <input aria-label="Unit" value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="e.g. 30 ml" className="h-10 w-full rounded-xl border border-neutral-200 px-3 text-xs font-medium text-neutral-900 focus:border-emerald-700 focus:outline-none" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-neutral-700 mb-1">Return policy</label>
+                  <select aria-label="Return policy" value={returnPolicyCode} onChange={(e) => setReturnPolicyCode(e.target.value)} className="h-10 w-full rounded-xl border border-neutral-200 px-3 text-xs font-medium text-neutral-900 focus:border-emerald-700 focus:outline-none bg-white">
+                    {backend.policies.map((r) => (
+                      <option key={r.policyCode} value={r.policyCode}>{r.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-neutral-700 mb-1">HSN code</label>
+                    <input aria-label="HSN code" value={hsn} onChange={(e) => setHsn(e.target.value)} className="h-10 w-full rounded-xl border border-neutral-200 px-3 text-xs font-medium text-neutral-900 focus:border-emerald-700 focus:outline-none font-mono" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-neutral-700 mb-1">GST %</label>
+                    <input aria-label="GST rate" type="number" min={0} max={28} value={gst} onChange={(e) => setGst(Number(e.target.value))} className="h-10 w-full rounded-xl border border-neutral-200 px-3 text-xs font-medium text-neutral-900 focus:border-emerald-700 focus:outline-none" />
+                  </div>
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-bold text-neutral-700 mb-1">Product image (existing image path)</label>
+                  <input aria-label="Image path" value={imageSrc} onChange={(e) => setImageSrc(e.target.value)} placeholder="/products/example.png" className="h-10 w-full rounded-xl border border-neutral-200 px-3 text-xs font-medium text-neutral-900 focus:border-emerald-700 focus:outline-none font-mono" />
+                </div>
+                {!isNew && (
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-bold text-neutral-700 mb-1">Reason for this change (audited)</label>
+                    <input aria-label="Reason for this change" value={reason} onChange={(e) => setReason(e.target.value)} className="h-10 w-full rounded-xl border border-neutral-200 px-3 text-xs font-medium text-neutral-900 focus:border-emerald-700 focus:outline-none" />
+                  </div>
+                )}
+              </div>
+              {!isNew && (
+                <div className="flex items-center justify-between border-t border-neutral-100 pt-3 text-xs">
+                  <span className="font-semibold text-neutral-500">Status on the storefront: <b className="text-neutral-800">{detail?.status}</b></span>
+                  <button type="button" disabled={busy} onClick={() => void discontinue()} className="rounded-lg border border-rose-200 px-3 py-1.5 font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-60">
+                    Discontinue product
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Product Core Attributes */}
           <div className="rounded-2xl border border-neutral-200/80 bg-white p-6 shadow-2xs space-y-4">
             <h2 className="text-sm font-bold text-neutral-900 uppercase tracking-wider">General information</h2>
@@ -188,6 +540,7 @@ export default function ProductEditorPage() {
                 <label className="block text-xs font-bold text-neutral-700 mb-1">Product name</label>
                 <input
                   type="text"
+                  aria-label="Product name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   className="h-10 w-full rounded-xl border border-neutral-200 px-3 text-xs font-medium text-neutral-900 focus:border-emerald-700 focus:outline-none"
@@ -197,19 +550,34 @@ export default function ProductEditorPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-neutral-700 mb-1">Brand</label>
-                  <input
-                    type="text"
-                    value={brand}
-                    onChange={(e) => setBrand(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-neutral-200 px-3 text-xs font-medium text-neutral-900 focus:border-emerald-700 focus:outline-none"
-                  />
+                  {backend ? (
+                    <select
+                      aria-label="Brand"
+                      value={brandCode}
+                      onChange={(e) => setBrandCode(e.target.value)}
+                      className="h-10 w-full rounded-xl border border-neutral-200 px-3 text-xs font-medium text-neutral-900 focus:border-emerald-700 focus:outline-none bg-white"
+                    >
+                      {backend.brands.map((b) => (
+                        <option key={b.brandCode} value={b.brandCode}>{b.name}</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      type="text"
+                      value={brand}
+                      onChange={(e) => setBrand(e.target.value)}
+                      className="h-10 w-full rounded-xl border border-neutral-200 px-3 text-xs font-medium text-neutral-900 focus:border-emerald-700 focus:outline-none"
+                    />
+                  )}
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-neutral-700 mb-1">SKU code</label>
                   <input
                     type="text"
-                    value={sku}
-                    onChange={(e) => setSku(e.target.value)}
+                    aria-label="SKU code (main)"
+                    value={backend ? (skuRows[0]?.skuCode ?? "") : sku}
+                    readOnly={Boolean(backend) && !isNew}
+                    onChange={(e) => (backend ? patchRow(0, { skuCode: e.target.value }) : setSku(e.target.value))}
                     className="h-10 w-full rounded-xl border border-neutral-200 px-3 text-xs font-mono font-medium text-neutral-900 focus:border-emerald-700 focus:outline-none"
                   />
                 </div>
@@ -217,12 +585,26 @@ export default function ProductEditorPage() {
 
               <div>
                 <label className="block text-xs font-bold text-neutral-700 mb-1">Category</label>
-                <input
-                  type="text"
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-neutral-200 px-3 text-xs font-medium text-neutral-900 focus:border-emerald-700 focus:outline-none"
-                />
+                {backend ? (
+                  <select
+                    aria-label="Category"
+                    value={categoryCode}
+                    onChange={(e) => setCategoryCode(e.target.value)}
+                    className="h-10 w-full rounded-xl border border-neutral-200 px-3 text-xs font-medium text-neutral-900 focus:border-emerald-700 focus:outline-none bg-white"
+                  >
+                    <option value="">Choose a category</option>
+                    {categoryChoices.map((c) => (
+                      <option key={c.categoryCode} value={c.categoryCode}>{c.name}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    type="text"
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    className="h-10 w-full rounded-xl border border-neutral-200 px-3 text-xs font-medium text-neutral-900 focus:border-emerald-700 focus:outline-none"
+                  />
+                )}
               </div>
 
               <div>
@@ -231,6 +613,7 @@ export default function ProductEditorPage() {
                   <span className="text-[10px] text-neutral-400">{description.length}/2000</span>
                 </div>
                 <textarea
+                  aria-label="Description"
                   rows={4}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
@@ -240,6 +623,69 @@ export default function ProductEditorPage() {
             </div>
           </div>
 
+          {backend ? (
+          <>
+          {/* Variants Matrix (backend SKUs) */}
+          <div className="rounded-2xl border border-neutral-200/80 bg-white p-6 shadow-2xs space-y-4" data-testid="sku-table">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold text-neutral-900 uppercase tracking-wider">Variants & options</h2>
+              <button type="button" onClick={addSkuRow} className="text-xs font-bold text-emerald-700 hover:underline flex items-center gap-1 cursor-pointer">
+                <Plus className="h-3.5 w-3.5" />
+                <span>Add variant</span>
+              </button>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-neutral-200 text-neutral-400 font-bold uppercase text-[10px]">
+                    <th className="py-2 px-2">Option</th>
+                    <th className="py-2 px-2">SKU</th>
+                    <th className="py-2 px-2">Barcode</th>
+                    <th className="py-2 px-2 text-right">Price (₹)</th>
+                    <th className="py-2 px-2 text-right">MRP (₹)</th>
+                    <th className="py-2 px-2 text-right">Member (₹)</th>
+                    <th className="py-2 px-2 text-right">Stock</th>
+                    <th className="py-2 px-2 text-center">History</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-neutral-100">
+                  {skuRows.map((r, i) => (
+                    <tr key={i} data-testid="sku-row">
+                      <td className="py-2.5 px-2"><input aria-label="Option name" value={r.skuName} onChange={(e) => patchRow(i, { skuName: e.target.value })} className="h-8 w-28 rounded-lg border border-neutral-200 px-2 text-xs font-medium" /></td>
+                      <td className="py-2.5 px-2">
+                        {i === 0 && isNew ? <span className="font-mono text-[11px]">{r.skuCode || "—"}</span> : (
+                          <input aria-label="SKU code" value={r.skuCode} readOnly={!r.isNew} onChange={(e) => patchRow(i, { skuCode: e.target.value })} className="h-8 w-32 rounded-lg border border-neutral-200 px-2 font-mono text-[11px]" />
+                        )}
+                      </td>
+                      <td className="py-2.5 px-2"><input aria-label="Barcode" value={r.barcode} readOnly={!r.isNew} onChange={(e) => patchRow(i, { barcode: e.target.value })} className="h-8 w-28 rounded-lg border border-neutral-200 px-2 font-mono text-[11px]" /></td>
+                      <td className="py-2.5 px-2 text-right"><input aria-label="Price" type="number" value={r.price} onChange={(e) => patchRow(i, { price: Number(e.target.value) })} className="h-8 w-20 rounded-lg border border-neutral-200 px-2 text-right text-xs font-bold" /></td>
+                      <td className="py-2.5 px-2 text-right"><input aria-label="MRP" type="number" value={r.mrp} onChange={(e) => patchRow(i, { mrp: Number(e.target.value) })} className="h-8 w-20 rounded-lg border border-neutral-200 px-2 text-right text-xs font-bold" /></td>
+                      <td className="py-2.5 px-2 text-right"><input aria-label="Member price" type="number" value={r.memberPrice} onChange={(e) => patchRow(i, { memberPrice: e.target.value === "" ? "" : Number(e.target.value) })} className="h-8 w-20 rounded-lg border border-neutral-200 px-2 text-right text-xs font-bold" /></td>
+                      <td className="py-2.5 px-2 text-right font-bold text-neutral-700" title="Stock is managed in the warehouse">{r.available}</td>
+                      <td className="py-2.5 px-2 text-center">
+                        {r.isNew ? <span className="text-neutral-300">—</span> : (
+                          <button type="button" onClick={() => void showHistory(r.skuCode)} className="text-[11px] font-bold text-emerald-700 hover:underline">View</button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {history && (
+              <div data-testid="price-history" className="rounded-xl border border-neutral-200 bg-neutral-50 p-3 text-[11px]">
+                <p className="mb-1 font-bold text-neutral-700">Price history · {history.sku}</p>
+                {history.rows.map((h, i) => (
+                  <p key={i} className="font-mono text-neutral-600">
+                    ₹{h.price} (MRP ₹{h.mrp}{h.memberPrice ? `, member ₹${h.memberPrice}` : ""}) · from {new Date(h.effectiveFrom).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}{h.effectiveTo ? ` to ${new Date(h.effectiveTo).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}` : " · current"}
+                  </p>
+                ))}
+              </div>
+            )}
+          </div>
+          </>
+          ) : (
+          <>
           {/* Variants Matrix */}
           <div className="rounded-2xl border border-neutral-200/80 bg-white p-6 shadow-2xs space-y-4">
             <div className="flex items-center justify-between">
@@ -331,6 +777,8 @@ export default function ProductEditorPage() {
               </table>
             </div>
           </div>
+          </>
+          )}
         </div>
 
         {/* Right Column: Pricing, Inventory, Fulfillment, Compliance */}
@@ -364,8 +812,8 @@ export default function ProductEditorPage() {
                 <label className="block text-xs font-semibold text-neutral-600 mb-1">Price (₹)</label>
                 <input
                   type="number"
-                  value={price}
-                  onChange={(e) => setPrice(Number(e.target.value))}
+                  value={backend ? (skuRows[0]?.price ?? 0) : price}
+                  onChange={(e) => (backend ? patchRow(0, { price: Number(e.target.value) }) : setPrice(Number(e.target.value)))}
                   className="h-10 w-full rounded-xl border border-neutral-200 px-3 text-xs font-bold text-neutral-900"
                 />
               </div>
@@ -373,8 +821,8 @@ export default function ProductEditorPage() {
                 <label className="block text-xs font-semibold text-neutral-600 mb-1">Compare at (₹)</label>
                 <input
                   type="number"
-                  value={comparePrice}
-                  onChange={(e) => setComparePrice(Number(e.target.value))}
+                  value={backend ? (skuRows[0]?.mrp ?? 0) : comparePrice}
+                  onChange={(e) => (backend ? patchRow(0, { mrp: Number(e.target.value) }) : setComparePrice(Number(e.target.value)))}
                   className="h-10 w-full rounded-xl border border-neutral-200 px-3 text-xs font-medium text-neutral-500"
                 />
               </div>

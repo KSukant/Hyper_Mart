@@ -11,14 +11,40 @@ import {
   AlertCircle,
   Copy,
 } from "lucide-react";
-import { offers } from "@/data/offers";
+import { offers as staticOffers } from "@/data/offers";
 import { getProductById } from "@/lib/catalog";
 import { useHm } from "@/store/hm";
+import { isApiDataSource } from "@/lib/api/http";
+import { useAdminResource } from "@/lib/api/adminSync";
+import { updateOfferAdminApi } from "@/lib/api/adminCatalogue";
+import { AdminLoadState } from "@/components/admin/AdminLoadState";
+import { OfferForm } from "@/components/admin/OfferForm";
+import type { AdminOfferRow } from "@/lib/api/adminSync";
+import type { Offer } from "@/types";
 import { toast } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 
 export default function PromotionsPage() {
   const hmOrders = useHm((s) => s.orders);
+  const api = isApiDataSource();
+  const offerRes = useAdminResource("offers");
+  const productRes = useAdminResource("products");
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<AdminOfferRow | null>(null);
+  const backendOffers: Array<Offer & { active: boolean }> = (offerRes.data ?? []).map((o) => ({
+    id: o.offerCode,
+    productId: o.productCode,
+    cityIds: o.cityCodes,
+    type: o.offerType as Offer["type"],
+    label: o.label,
+    discountPct: o.discountPct,
+    startsAt: o.startsAt,
+    endsAt: o.endsAt,
+    active: o.active,
+  }));
+  const offers = api ? backendOffers.filter((o) => o.active) : staticOffers;
+  const nameOf = (id: string) =>
+    api ? (productRes.data?.find((p) => p.productCode === id)?.name ?? id) : (getProductById(id)?.name ?? id);
   const now = Date.now();
   const activeOffers = offers.filter((o) => Date.parse(o.startsAt) <= now && now < Date.parse(o.endsAt));
   const upcomingOffers = offers.filter((o) => Date.parse(o.startsAt) > now);
@@ -51,13 +77,32 @@ export default function PromotionsPage() {
         </div>
 
         <button
-          onClick={() => toast("Promotion builder opened.")}
+          onClick={() => {
+            if (api) {
+              setEditing(null);
+              setFormOpen(true);
+            } else toast("Promotion builder opened.");
+          }}
           className="flex h-11 items-center gap-2 rounded-xl bg-[#0E5E3A] px-4 text-xs font-bold text-white shadow-sm hover:bg-[#0b4d2f] transition cursor-pointer self-start sm:self-auto"
         >
           <Plus className="h-4 w-4" />
           <span>Create offer</span>
         </button>
       </div>
+
+      <AdminLoadState resources={[offerRes, productRes]} what="offers" />
+      {api && formOpen && productRes.data && (
+        <OfferForm
+          key={editing?.offerCode ?? "new"}
+          products={productRes.data}
+          editing={editing}
+          onCancel={() => setFormOpen(false)}
+          onDone={() => {
+            setFormOpen(false);
+            void offerRes.reload();
+          }}
+        />
+      )}
 
       {/* ── 2. Top Metric Cards ── */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 lg:gap-4">
@@ -99,11 +144,11 @@ export default function PromotionsPage() {
           </div>
           <div className="divide-y divide-neutral-100">
             {activeOffers.slice(0, 6).map((c) => {
-              const prod = getProductById(c.productId);
+              
               return (
                 <div key={c.id} className="py-2.5 flex items-center justify-between text-xs">
                   <div>
-                    <p className="font-bold text-neutral-900">{prod?.name ?? c.productId}</p>
+                    <p className="font-bold text-neutral-900">{nameOf(c.productId)}</p>
                     <p className="text-[11px] text-neutral-500">{c.label} · {c.discountPct}% off</p>
                   </div>
                   <div className="text-right">
@@ -111,6 +156,12 @@ export default function PromotionsPage() {
                       Active
                     </span>
                     <p className="text-[10px] text-neutral-400 font-semibold mt-0.5">{c.type}</p>
+                    {api && (
+                      <span className="mt-1 flex justify-end gap-2 text-[10px] font-bold">
+                        <button type="button" onClick={() => { setEditing((offerRes.data ?? []).find((o) => o.offerCode === c.id) ?? null); setFormOpen(true); }} className="text-emerald-700 hover:underline">Edit</button>
+                        <button type="button" onClick={() => void updateOfferAdminApi(c.id, { active: false }, "Deactivated from the offers page").then((r) => { toast(r.ok ? `${c.id} deactivated.` : r.error.message); void offerRes.reload(); })} className="text-rose-700 hover:underline">Deactivate</button>
+                      </span>
+                    )}
                   </div>
                 </div>
               );
@@ -133,7 +184,7 @@ export default function PromotionsPage() {
             ) : upcomingOffers.slice(0, 6).map((c) => (
               <div key={c.id} className="py-2.5 flex items-center justify-between text-xs">
                 <div>
-                  <p className="font-bold text-neutral-900">{getProductById(c.productId)?.name ?? c.productId}</p>
+                  <p className="font-bold text-neutral-900">{nameOf(c.productId)}</p>
                   <p className="text-[11px] text-neutral-500">{c.discountPct}% off</p>
                 </div>
                 <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-800 border border-blue-200">

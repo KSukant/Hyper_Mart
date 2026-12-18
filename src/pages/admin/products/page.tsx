@@ -12,16 +12,26 @@ import {
   ExternalLink,
   Trash2,
 } from "lucide-react";
-import { buildAdminProducts } from "@/data/catalog";
 import { useHm } from "@/store/hm";
+import { isApiDataSource } from "@/lib/api/http";
+import { useAdminProducts } from "@/lib/api/useAdminProducts";
+import { updateProductAdminApi } from "@/lib/api/adminCatalogue";
+import { AdminLoadState } from "@/components/admin/AdminLoadState";
 import { toast } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 
 export default function ProductsListPage() {
-  const catalogOverrides = useHm((s) => s.catalogOverrides);
-  const hmStock = useHm((s) => s.stock);
   const setCatalogOverride = useHm((s) => s.setCatalogOverride);
-  const products = buildAdminProducts(catalogOverrides, hmStock);
+  const { products, resources } = useAdminProducts();
+  const setActive = async (id: string, name: string, nextActive: boolean) => {
+    if (!isApiDataSource()) {
+      setCatalogOverride(id, { active: nextActive });
+      toast(`${name} marked ${nextActive ? "Active" : "Draft"}.`);
+      return;
+    }
+    const res = await updateProductAdminApi(id, { status: nextActive ? "active" : "draft" }, "Status changed from the product list");
+    toast(res.ok ? `${name} marked ${nextActive ? "Active" : "Draft"}.` : res.error.message);
+  };
   const [search, setSearch] = useState("");
   const [domainFilter, setDomainFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -79,6 +89,7 @@ export default function ProductsListPage() {
 
   return (
     <div className="space-y-6">
+      <AdminLoadState resources={resources} what="products" />
       {/* ── 1. Page Header ── */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -250,11 +261,7 @@ export default function ProductsListPage() {
                     <td className="py-3.5 px-3">
                       <button
                         type="button"
-                        onClick={() => {
-                          const nextActive = p.status !== "Active";
-                          setCatalogOverride(p.id, { active: nextActive });
-                          toast(`${p.name} marked ${nextActive ? "Active" : "Draft"}.`);
-                        }}
+                        onClick={() => void setActive(p.id, p.name, p.status !== "Active")}
                         className={cn(
                           "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold cursor-pointer",
                           p.status === "Active" ? "bg-emerald-50 text-emerald-800" : "bg-neutral-100 text-neutral-600"

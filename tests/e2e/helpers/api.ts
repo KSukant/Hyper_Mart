@@ -68,6 +68,15 @@ export async function loginStaffUi(page: Page, portal: StaffPortalId, employeeId
   await expect(chip).toBeVisible({ timeout: 20_000 });
 }
 
+/** Open a page; a lazy chunk that fails to load once under load is fixed by one reload. */
+export async function gotoStable(page: Page, url: string) {
+  await page.goto(url);
+  for (let i = 0; i < 2; i += 1) {
+    if (!(await page.getByText("Unable to open this page").isVisible({ timeout: 1500 }).catch(() => false))) return;
+    await page.reload();
+  }
+}
+
 /** A fresh browser context signed in as one staff member (each has its own cookie jar). */
 export async function staffPage(
   browser: Browser,
@@ -127,6 +136,21 @@ export async function staffApi(
     async post(url: string, data: Record<string, unknown> = {}) {
       const r = await ctx.post(v1(url), { headers: { "X-CSRF-Token": await csrfOf(ctx) }, data });
       expect(r.ok(), `POST ${url} -> ${r.status()} ${await r.text()}`).toBeTruthy();
+      return (await r.json()).data;
+    },
+    async put(url: string, data: Record<string, unknown> = {}) {
+      const r = await ctx.put(v1(url), { headers: { "X-CSRF-Token": await csrfOf(ctx) }, data });
+      expect(r.ok(), `PUT ${url} -> ${r.status()} ${await r.text()}`).toBeTruthy();
+      return (await r.json()).data;
+    },
+    async patch(url: string, data: Record<string, unknown> = {}) {
+      const r = await ctx.patch(v1(url), { headers: { "X-CSRF-Token": await csrfOf(ctx) }, data });
+      expect(r.ok(), `PATCH ${url} -> ${r.status()} ${await r.text()}`).toBeTruthy();
+      return (await r.json()).data;
+    },
+    async del(url: string) {
+      const r = await ctx.delete(v1(url), { headers: { "X-CSRF-Token": await csrfOf(ctx) } });
+      expect(r.ok(), `DELETE ${url} -> ${r.status()}`).toBeTruthy();
       return (await r.json()).data;
     },
     async postRaw(url: string, data: Record<string, unknown> = {}) {

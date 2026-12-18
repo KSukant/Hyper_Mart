@@ -1,5 +1,6 @@
-import { expect, test } from "@playwright/test";
-import { IS_API_MODE, seedCustomerOrder, staffApi, staffPage } from "./helpers/api";
+import { expect, test, type Page } from "@playwright/test";
+import { IS_API_MODE, gotoStable, nextPhone, seedCustomerOrder, staffApi, staffPage } from "./helpers/api";
+import { addProductAndFillCheckoutToPayment, loginCustomerUi, placeCheckoutExpectingOrder } from "./helpers/customer";
 
 test.skip(!IS_API_MODE, "Runs only when VITE_DATA_SOURCE=api against hypermart_e2e");
 
@@ -11,7 +12,7 @@ test.describe("admin portal on the backend", () => {
     const admin = await staffPage(browser, "admin", "ADM-001");
     const { page } = admin;
     await expect(page.getByTestId("staff-id").first()).toHaveText("ADM-001");
-    await page.goto("/admin");
+    await gotoStable(page, "/admin");
     const totalCard = page.getByRole("link", { name: /Total Orders/ });
     const api = await staffApi(playwright, "ADM-001", "admin");
     const kpi = await api.get("/reports/dashboard");
@@ -29,7 +30,7 @@ test.describe("admin portal on the backend", () => {
     // "Sign out all sessions" ends it everywhere.
     await page.getByTestId("sign-out-all").first().click();
     await expect(page).toHaveURL(/\/login\/admin/);
-    await page.goto("/admin");
+    await gotoStable(page, "/admin");
     await expect(page).toHaveURL(/\/login\//);
     await admin.context.close();
   });
@@ -45,5 +46,146 @@ test.describe("admin portal on the backend", () => {
     await picker.page.goto("/admin/users");
     await expect(picker.page).not.toHaveURL(/\/admin\/users/);
     await picker.context.close();
+  });
+});
+
+/** The catalogue story: one new product, used by the next three tests (so this block runs in order). */
+test.describe.serial("admin catalogue on the backend", () => {
+  const suffix = String(Date.now()).slice(-6);
+  const productCode = `PADM${suffix}`;
+  const slug = `e2e-admin-honey-${suffix}`;
+  const skuCode = `HM-${productCode}-DEF`;
+  const name = `Admin Honey ${suffix}`;
+  const barcode = `891${String(Number(suffix) + 100000000).slice(0, 9)}2`;
+
+  test.setTimeout(150_000);
+
+  const gotoPriceBox = async (page: Page) => {
+    await gotoStable(page, `/admin/products/${productCode}`);
+    await expect(page.getByTestId("sku-table")).toBeVisible({ timeout: 20_000 });
+  };
+
+  test("2. Admin creates a product + SKU + price; it shows on the customer site and a customer can buy it", async ({
+    browser,
+    page,
+    request,
+    playwright,
+  }) => {
+    const admin = await staffPage(browser, "admin", "ADM-002");
+    const a = admin.page;
+    await gotoStable(a, "/admin/products/new");
+    await expect(a.getByTestId("catalogue-details")).toBeVisible({ timeout: 20_000 });
+    await a.getByLabel("Product name").fill(name);
+    await a.getByLabel("Product code").fill(productCode);
+    await a.getByLabel("URL slug").fill(slug);
+    await a.getByLabel("Category").selectOption({ index: 1 });
+    await a.getByLabel("Unit").fill("500 g");
+    await a.getByLabel("HSN code").fill("1101");
+    await a.getByLabel("GST rate").fill("5");
+    await a.getByLabel("Description").fill("Pure forest honey created from the Admin portal");
+    await a.getByLabel("SKU code (main)").fill(skuCode);
+    const row = a.getByTestId("sku-row").first();
+    await row.getByLabel("Barcode").fill(barcode);
+    await row.getByLabel("Price", { exact: true }).fill("249");
+    await row.getByLabel("MRP").fill("299");
+    await a.getByRole("button", { name: /Publish product/ }).click();
+    await expect(a).toHaveURL(/\/admin\/products$/, { timeout: 20_000 });
+    await expect(a.getByText(name).first()).toBeVisible();
+
+    // Stock comes from the warehouse, not from the Admin form.
+    const officer = await staffApi(playwright, "WH-441", "warehouse");
+    await officer.post("/inventory/receive", {
+      warehouseCode: "wh-cbe-01",
+      referenceCode: `RCV-ADM-${suffix}`,
+      lines: [{ skuCode, qty: 20 }],
+    });
+
+    // The customer sees it and buys it.
+    const phone = nextPhone();
+    await loginCustomerUi(page, request, phone);
+    await gotoStable(page, `/product/${slug}`);
+    await expect(page.locator("body")).toContainText(name);
+    await expect(page.locator("body")).toContainText("249");
+    await addProductAndFillCheckoutToPayment(page, phone, slug);
+    await page.getByText(/Cash on delivery/i).first().click();
+    expect(await placeCheckoutExpectingOrder(page)).toMatch(/^HM-\d{6}-\d{4}$/);
+    await admin.context.close();
+  });
+
+  test("3. a price change above the threshold with approval ON says 'approval required'; a small one applies", async ({
+    browser,
+    playwright,
+  }) => {
+    const root = await staffApi(playwright, "ADM-001", "admin");
+    const set = await root.put("/admin/settings/pricingRules", {
+      value: { priceApprovalEnabled: true, priceChangeApprovalThresholdPct: 30 },
+      reason: "E2E: switch approval on",
+    });
+    expect(set.key).toBe("pricingRules");
+    try {
+      const admin = await staffPage(browser, "admin", "ADM-002");
+      const a = admin.page;
+      await gotoPriceBox(a);
+      const row = a.getByTestId("sku-row").first();
+      await a.getByLabel("Reason for this change").fill("E2E big price change");
+      await row.getByLabel("Price", { exact: true }).fill("400");
+      await row.getByLabel("MRP").fill("450");
+      await a.getByRole("button", { name: /Publish product/ }).click();
+      await expect(a.getByTestId("product-save-notice")).toContainText(/approval/i, { timeout: 15_000 });
+      await expect(a).toHaveURL(new RegExp(`/admin/products/${productCode}`));
+
+      // Nothing changed: the history still has one current price of 249.
+      await a.reload();
+      await expect(a.getByTestId("sku-table")).toBeVisible({ timeout: 20_000 });
+      await a.getByTestId("sku-table").getByRole("button", { name: "View" }).first().click();
+      await expect(a.getByTestId("price-history")).toContainText("₹249");
+      await expect(a.getByTestId("price-history")).not.toContainText("₹400");
+
+      // A change inside the threshold applies, and the history shows both.
+      const row2 = a.getByTestId("sku-row").first();
+      await a.getByLabel("Reason for this change").fill("E2E small price change");
+      await row2.getByLabel("Price", { exact: true }).fill("259");
+      await a.getByRole("button", { name: /Publish product/ }).click();
+      await expect(a).toHaveURL(/\/admin\/products$/, { timeout: 20_000 });
+      await gotoPriceBox(a);
+      await a.getByTestId("sku-table").getByRole("button", { name: "View" }).first().click();
+      await expect(a.getByTestId("price-history")).toContainText("₹259");
+      await expect(a.getByTestId("price-history")).toContainText("₹249");
+      await admin.context.close();
+    } finally {
+      await root.put("/admin/settings/pricingRules", {
+        value: { priceApprovalEnabled: false, priceChangeApprovalThresholdPct: 30 },
+        reason: "E2E: switch approval off again",
+      });
+    }
+  });
+
+  test("4. an offer shows the discounted price to the customer; a clashing offer names the winner", async ({
+    browser,
+    page,
+  }) => {
+    const admin = await staffPage(browser, "admin", "ADM-002");
+    const a = admin.page;
+    const create = async (code: string, label: string, pct: number) => {
+      await gotoStable(a, "/admin/promotions");
+      await a.getByRole("button", { name: /Create offer/ }).click();
+      const form = a.getByTestId("offer-form");
+      await expect(form).toBeVisible({ timeout: 20_000 });
+      await form.getByLabel("Offer code").fill(code);
+      await form.getByLabel("Offer product").selectOption({ label: name });
+      await form.getByLabel("Offer label").fill(label);
+      await form.getByLabel("Discount percent").fill(String(pct));
+      await form.getByLabel("Offer reason").fill("E2E offer");
+      await form.getByRole("button", { name: "Create offer" }).click();
+    };
+    await create(`OADM${suffix}A`, "E2E twenty off", 20);
+    await expect(a.getByText(`E2E twenty off`).first()).toBeVisible({ timeout: 20_000 });
+
+    await gotoStable(page, `/product/${slug}`);
+    await expect(page.locator("body")).toContainText(/20%\s*off|₹207/i, { timeout: 20_000 });
+
+    await create(`OADM${suffix}B`, "E2E ten off", 10);
+    await expect(a.getByTestId("offer-conflict")).toContainText(`winner is OADM${suffix}A`, { timeout: 20_000 });
+    await admin.context.close();
   });
 });

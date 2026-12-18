@@ -122,6 +122,34 @@ async def test_admin_catalogue_lifecycle_price_approval_and_offer_conflicts(
 
         assert (await client.get("/api/v1/catalogue/products/test-5a-product")).status_code == 404
 
+        # The Admin list shows the draft (SKU and price too) though the public API hides it
+        admin_cookies = {STAFF_COOKIE_NAME: cat_sid}
+        draft_list = await client.get(
+            "/api/v1/admin/catalogue/products?status=draft&q=TEST-5A", cookies=admin_cookies
+        )
+        assert draft_list.status_code == 200
+        draft_item = next(
+            i for i in draft_list.json()["data"]["items"] if i["productCode"] == "TEST-5A-PROD"
+        )
+        assert draft_item["status"] == "draft"
+        assert draft_item["skus"][0]["pricePaise"] == 10000
+        assert draft_item["skus"][0]["memberPricePaise"] == 9500
+        detail = await client.get(
+            "/api/v1/admin/catalogue/products/TEST-5A-PROD", cookies=admin_cookies
+        )
+        assert detail.status_code == 200
+        assert detail.json()["data"]["hsnCode"] == sample_prod.hsn_code
+        history = await client.get(
+            "/api/v1/admin/catalogue/skus/TEST-5A-SKU-1/price-history", cookies=admin_cookies
+        )
+        assert history.status_code == 200
+        assert [r["pricePaise"] for r in history.json()["data"]["items"]] == [10000]
+        policies = await client.get(
+            "/api/v1/admin/catalogue/return-policies", cookies=admin_cookies
+        )
+        assert policies.status_code == 200 and policies.json()["data"]["items"]
+        assert (await client.get("/api/v1/admin/catalogue/products")).status_code in (401, 403)
+
         # Duplicate barcode rejected with 409
         dup_sku = await client.post(
             "/api/v1/admin/catalogue/products/TEST-5A-PROD/skus",

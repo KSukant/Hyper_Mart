@@ -1,5 +1,3 @@
-import { OpsReleasePanel } from "@/components/hub/HubPanels";
-
 import { Link } from "react-router";
 import {
   ShoppingCart,
@@ -94,7 +92,6 @@ export default function OperationsDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <OpsReleasePanel />
       {/* ── 1. Page Header: Greeting & Context ── */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>

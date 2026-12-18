@@ -123,8 +123,6 @@ const OPERATIONS_NAV_GROUPS: NavGroup[] = [
   {
     title: 'DISPATCH & LOGISTICS',
     items: [
-      { id: 'dispatch-verification', label: 'Dispatch Verification', href: '/portal/fulfilment', icon: ClipboardList, permission: 'operations.dispatch.read' },
-      { id: 'delivery-operations', label: 'Delivery Operations', href: '/portal/orders', icon: Truck, permission: 'operations.delivery.read' },
       { id: 'returns-movement', label: 'Returns Movement', href: '/portal/returns', icon: RotateCcw, badge: '14', permission: 'operations.return_movement.read' },
       { id: 'staff-shifts', label: 'Staff and Shifts', href: '/portal/team-performance', icon: Users, badge: '14 active', permission: 'operations.staff.read' },
       { id: 'operations-reports', label: 'Operations Reports', href: '/portal/audit-history', icon: ShieldCheck, permission: 'operations.report.read' },

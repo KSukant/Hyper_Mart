@@ -27,6 +27,7 @@ import { useAdminStore } from '@/store/adminStore';
 import { useHm } from '@/store/hm';
 import { useGateStaff } from '@/components/hub/StaffGate';
 import { holdOrder, releaseOrder } from '@/lib/api/orders';
+import { OpsReleasePanel } from '@/components/hub/HubPanels';
 import { ORDER_STATUS_META, formatIst } from '@/lib/orderFlow';
 import { staffActor } from '@/lib/api/types';
 
@@ -205,6 +206,9 @@ export default function AdminOrdersPage() {
           </Link>
         </div>
       </div>
+
+      {/* Live Operations Release & Dispatch Queue */}
+      <OpsReleasePanel />
 
       {/* KPI Cards Row */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">

@@ -75,7 +75,6 @@ export default function InventoryOverviewPage() {
   });
 
   const filteredRows = stockRows.filter((r) => {
-    if (activeFacility !== "All Facilities" && r.warehouse !== activeFacility) return false;
     if (domainFilter !== "all" && r.domain !== domainFilter) return false;
     if (search && !r.name.toLowerCase().includes(search.toLowerCase()) && !r.sku.toLowerCase().includes(search.toLowerCase())) return false;
     return true;
@@ -93,20 +92,14 @@ export default function InventoryOverviewPage() {
             Inventory overview
           </h1>
           <p className="mt-0.5 text-xs sm:text-sm text-neutral-500 font-medium">
-            Live view of stock across warehouses, domains and brands.
+            Live view of stock at Coimbatore DC across domains and brands.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
-          <select
-            value={activeFacility}
-            onChange={(e) => setActiveFacility(e.target.value as any)}
-            className="h-10 rounded-xl border border-neutral-200 bg-white px-3 text-xs font-bold text-neutral-700 shadow-2xs"
-          >
-            <option>Coimbatore DC</option>
-            <option>Chennai FC</option>
-            <option>All Facilities</option>
-          </select>
+          <span className="inline-flex h-10 items-center rounded-xl border border-neutral-200 bg-neutral-50 px-3 text-xs font-bold text-neutral-700">
+            Coimbatore DC
+          </span>
 
           <Link
             to="/portal/inventory/ledger"

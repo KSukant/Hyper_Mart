@@ -280,7 +280,7 @@ test.describe.serial("admin staff, governance and sample tools on the backend", 
       await a.getByLabel("Employee ID").fill(NEW_ID);
       await a.getByLabel("Staff name").fill("E2E Picker");
       await a.getByLabel("Staff role").selectOption("picker");
-      await a.getByLabel("Staff warehouse").fill("wh-cbe-01");
+      await a.getByLabel("Staff warehouse").selectOption("wh-cbe-01");
       await a.getByLabel("Temporary secret").fill(NEW_PIN);
       await a.getByRole("button", { name: "Create account" }).click();
       await expect(a.getByTestId("staff-ok")).toContainText(NEW_ID, { timeout: 15_000 });

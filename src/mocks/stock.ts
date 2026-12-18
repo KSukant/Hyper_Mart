@@ -42,23 +42,16 @@ function batchFor(p: Product, wh: string): Stock["batch"] | undefined {
   return undefined;
 }
 
-// Products deliberately NOT stocked in inactive cities (Coimbatore has starting stock for every catalogue SKU)
-const notStocked: Record<string, string[]> = {
-  "wh-kochi-01": ["p-fash-002"], // silk saree not stocked in Kochi
-};
+// Coimbatore DC holds starting stock for every catalogue SKU.
+const notStocked: Record<string, string[]> = {};
 
 // Explicit overrides: [productId, warehouseId, variantKey, available, restockInDays?]
 const overrides: [string, string, string, number, number?][] = [
   ["p-food-007", "wh-cbe-01", "default", 4], // low stock → "Only 4 left in your city"
-  ["p-food-005", "wh-che-01", "default", 0, 2], // out of stock, restock in 2 days
   ["p-fash-001", "wh-cbe-01", "M|Maroon", 2],
   ["p-fash-001", "wh-cbe-01", "XL|Navy", 0, 5],
-  ["p-fash-005", "wh-blr-01", "4XL|Indigo", 0, 10], // drives "Notify me when this size is available"
   ["p-fash-008", "wh-cbe-01", "M|Olive", 1], // clearance — only 1 left
   ["p-beau-001", "wh-cbe-01", "shade:MR4", 0, 7],
-  ["p-beau-002", "wh-blr-01", "shade:355", 3],
-  ["p-elec-002", "wh-kochi-01", "default", 2],
-  ["p-elec-003", "wh-che-01", "default", 0, 4],
   ["p-elec-008", "wh-cbe-01", "default", 4],
 ];
 

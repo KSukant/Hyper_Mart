@@ -25,36 +25,6 @@ export const WAREHOUSE_FACILITIES: (WarehouseFacility & { active: boolean })[] =
     totalAisles: 24,
     active: true,
   },
-  {
-    id: "wh-kochi-01",
-    name: "HyperMart Kochi Central Fulfillment Center",
-    code: "KCH-DC-01",
-    city: "Kochi, Kerala",
-    timezone: "IST (UTC+5:30)",
-    docks: 8,
-    totalAisles: 24,
-    active: false,
-  },
-  {
-    id: "wh-blr-01",
-    name: "HyperMart Bengaluru East Mega Hub",
-    code: "BLR-DC-04",
-    city: "Whitefield, Bengaluru",
-    timezone: "IST (UTC+5:30)",
-    docks: 12,
-    totalAisles: 36,
-    active: false,
-  },
-  {
-    id: "wh-che-01",
-    name: "HyperMart Chennai Ambattur Hub",
-    code: "CHE-DC-01",
-    city: "Chennai, Tamil Nadu",
-    timezone: "IST (UTC+5:30)",
-    docks: 10,
-    totalAisles: 28,
-    active: false,
-  },
 ];
 
 export const MASTER_COURIER_PARTNERS: CourierPartner[] = [

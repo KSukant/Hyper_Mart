@@ -67,21 +67,10 @@ export default function WarehouseDashboardPage() {
               Warehouse Dashboard
             </h1>
 
-            {/* Facility Selector Pill */}
-            <div className="relative">
-              <select
-                value={activeFacility.id}
-                onChange={(e) => switchFacility(e.target.value)}
-                className="appearance-none text-xs font-bold text-gray-800 bg-white border border-[#E1E8E3] rounded-xl pl-8 pr-8 py-2 cursor-pointer shadow-2xs hover:border-[#CBD8D0] focus:outline-none focus:ring-2 focus:ring-[#087A4A]"
-              >
-                {availableFacilities.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.code} {f.name}
-                  </option>
-                ))}
-              </select>
-              <Building2 className="w-4 h-4 text-gray-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            {/* Fixed Single Warehouse */}
+            <div className="flex items-center gap-2 text-xs font-bold text-gray-800 bg-white border border-[#E1E8E3] rounded-xl px-3 py-2 shadow-2xs">
+              <Building2 className="w-4 h-4 text-gray-500" />
+              <span>{activeFacility.code} {activeFacility.name}</span>
             </div>
           </div>
 

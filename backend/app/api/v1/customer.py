@@ -22,6 +22,7 @@ from app.services.customer_service import (
     set_default_address,
     update_address,
 )
+from app.services.serviceability import require_single_warehouse
 
 router = APIRouter(prefix="/customer", tags=["customer"])
 
@@ -91,7 +92,7 @@ async def get_my_wishlist(
         customer_id=actor.customer.id,
         is_member=actor.customer.is_member,
         city_code=city,
-        warehouse_code=warehouse,
+        warehouse_code=require_single_warehouse(warehouse),
     )
     return ok_response({"items": items})
 

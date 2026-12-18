@@ -167,7 +167,10 @@ export function AdminStaffPanel() {
             </label>
             <label>
               <span className="block font-bold mb-1">Warehouse (if any)</span>
-              <input aria-label="Staff warehouse" placeholder="wh-cbe-01" value={draft.warehouseCode} onChange={(e) => setDraft({ ...draft, warehouseCode: e.target.value })} className={`${INPUT} w-full`} />
+              <select aria-label="Staff warehouse" value={draft.warehouseCode} onChange={(e) => setDraft({ ...draft, warehouseCode: e.target.value })} className={`${INPUT} w-full`}>
+                <option value="">None (HQ / All)</option>
+                <option value="wh-cbe-01">Coimbatore DC (wh-cbe-01)</option>
+              </select>
             </label>
             <label>
               <span className="block font-bold mb-1">Temporary PIN / password</span>

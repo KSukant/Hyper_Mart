@@ -20,6 +20,7 @@ from app.services.admin_tools_service import (
     list_staff,
     update_staff_member,
 )
+from app.services.serviceability import require_single_warehouse
 
 router = APIRouter(tags=["admin"])
 
@@ -86,7 +87,7 @@ async def create_staff_route(
         name=body.name,
         role_code=body.roleCode,
         portal=body.portal,
-        warehouse_code=body.warehouseCode,
+        warehouse_code=require_single_warehouse(body.warehouseCode, allow_none=True),
         initial_secret=body.initialSecret,
         actor=actor,
     )
@@ -106,7 +107,7 @@ async def update_staff_route(
         redis,
         employee_id=employee_id,
         role_code=body.roleCode,
-        warehouse_code=body.warehouseCode,
+        warehouse_code=require_single_warehouse(body.warehouseCode, allow_none=True),
         active=body.active,
         actor=actor,
     )

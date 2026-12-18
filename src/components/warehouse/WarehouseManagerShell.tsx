@@ -417,19 +417,9 @@ export function WarehouseManagerShell({
               />
             </div>
 
-            {/* Facility Selector */}
-            <div className="hidden sm:block">
-              <select
-                value={activeFacility.id}
-                onChange={(e) => switchFacility(e.target.value)}
-                className="text-xs font-bold text-[#033129] bg-[#EAF7EF] border border-[#C5F0DA] rounded-xl px-2.5 py-1.5 cursor-pointer focus:outline-none"
-              >
-                {availableFacilities.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.code} • {f.name}
-                  </option>
-                ))}
-              </select>
+            {/* Fixed Single Warehouse */}
+            <div className="hidden sm:block text-xs font-bold text-[#033129] bg-[#EAF7EF] border border-[#C5F0DA] rounded-xl px-2.5 py-1.5">
+              {activeFacility.code} • {activeFacility.name}
             </div>
 
             {/* Notification Bell with Badge 3 */}

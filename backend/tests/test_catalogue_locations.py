@@ -412,3 +412,69 @@ async def test_settings_for_quiet_hours_and_cancel_stages() -> None:
             await db.commit()
         await invalidate_settings_cache(redis)
         await close_connections()
+
+
+async def test_single_warehouse_coimbatore_defaults_and_rejects_other(
+    client: AsyncClient,
+) -> None:
+    adm_sid, adm_sess = await _staff_cookie("ADM-001")
+    factory = get_session_factory()
+    try:
+        await client.get("/api/v1/auth/csrf")
+        csrf = client.cookies["hm_csrf"]
+
+        # 1. Admin warehouse list has only Coimbatore DC; no POST endpoint exists.
+        whs = await client.get(
+            "/api/v1/admin/locations/warehouses", cookies={STAFF_COOKIE_NAME: adm_sid}
+        )
+        assert whs.status_code == 200
+        rows = whs.json()["data"]["warehouses"]
+        assert len(rows) == 1
+        assert rows[0]["code"] == "wh-cbe-01"
+
+        create_wh = await client.post(
+            "/api/v1/admin/locations/warehouses",
+            json={"code": "wh-che-01", "name": "Chennai FC"},
+            cookies={STAFF_COOKIE_NAME: adm_sid},
+            headers={"X-CSRF-Token": csrf},
+        )
+        assert create_wh.status_code == 405
+
+        # 2. Omitting warehouse defaults to wh-cbe-01; any other warehouse code returns 422.
+        prod_ok = await client.get("/api/v1/catalogue/products")
+        assert prod_ok.status_code == 200
+        prod_bad = await client.get("/api/v1/catalogue/products?warehouse=wh-che-01")
+        assert prod_bad.status_code == 422
+
+        inv_bad = await client.get(
+            "/api/v1/inventory?warehouse=wh-blr-01", cookies={STAFF_COOKIE_NAME: adm_sid}
+        )
+        assert inv_bad.status_code == 422
+
+        hol_bad = await client.post(
+            "/api/v1/admin/locations/holidays",
+            json={"holidayDate": "2027-01-15", "warehouseCode": "wh-kochi-01", "reason": "Test"},
+            cookies={STAFF_COOKIE_NAME: adm_sid},
+            headers={"X-CSRF-Token": csrf},
+        )
+        assert hol_bad.status_code == 422
+
+        staff_bad = await client.post(
+            "/api/v1/admin/staff",
+            json={
+                "employeeId": "WH-999",
+                "name": "Test Other WH",
+                "roleCode": "picker",
+                "portal": "warehouse",
+                "warehouseCode": "wh-che-01",
+                "initialSecret": "1234",
+            },
+            cookies={STAFF_COOKIE_NAME: adm_sid},
+            headers={"X-CSRF-Token": csrf},
+        )
+        assert staff_bad.status_code == 422
+    finally:
+        async with factory() as db:
+            await db.execute(delete(Session).where(Session.id == adm_sess.id))
+            await db.commit()
+        await close_connections()

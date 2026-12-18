@@ -36,21 +36,11 @@ export const PortalTopbar: React.FC = () => {
 
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
-  const [isFacilityOpen, setIsFacilityOpen] = useState(false);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
 
   const notificationsRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
-  const facilityRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLDivElement>(null);
-
-  const facilities = [
-    'Coimbatore DC (Regional Hub)',
-    'Chennai Central FC',
-    'Bengaluru South DC',
-    'Hyderabad Outer FC',
-    'Mumbai Bhiwandi Hub',
-  ];
 
   // Portal-scoped notification data
   const scopedNotifications = {
@@ -104,9 +94,6 @@ export const PortalTopbar: React.FC = () => {
       if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
         setIsProfileOpen(false);
       }
-      if (facilityRef.current && !facilityRef.current.contains(e.target as Node)) {
-        setIsFacilityOpen(false);
-      }
       if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
         setIsSearchFocused(false);
       }
@@ -135,39 +122,10 @@ export const PortalTopbar: React.FC = () => {
           </span>
         </div>
 
-        {/* Facility Selector */}
-        <div className="relative" ref={facilityRef}>
-          <button
-            onClick={() => setIsFacilityOpen(!isFacilityOpen)}
-            className="flex items-center gap-2 text-xs font-semibold text-gray-700 hover:text-gray-950 px-3 py-1.5 rounded-lg border border-gray-200 hover:border-gray-300 transition-all bg-gray-50/50"
-          >
-            <Building2 className="w-3.5 h-3.5 text-emerald-700" />
-            <span className="truncate max-w-[190px]">{activeFacility}</span>
-            <ChevronDown className="w-3.5 h-3.5 text-gray-400" />
-          </button>
-
-          {isFacilityOpen && (
-            <div className="absolute left-0 mt-2 w-72 bg-white rounded-xl shadow-xl border border-gray-200 py-1.5 z-50 animate-in fade-in zoom-in-95 duration-100">
-              <div className="px-3 py-1.5 text-[10px] font-bold text-gray-400 uppercase tracking-wider border-b border-gray-100">
-                Select Operating Facility
-              </div>
-              {facilities.map((fac) => (
-                <button
-                  key={fac}
-                  onClick={() => {
-                    setActiveFacility(fac);
-                    setIsFacilityOpen(false);
-                  }}
-                  className={`w-full text-left px-3.5 py-2 text-xs font-medium flex items-center justify-between hover:bg-emerald-50 transition ${
-                    activeFacility === fac ? 'text-emerald-800 font-bold bg-emerald-50/60' : 'text-gray-700'
-                  }`}
-                >
-                  <span>{fac}</span>
-                  {activeFacility === fac && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
-                </button>
-              ))}
-            </div>
-          )}
+        {/* Fixed Single Warehouse Context */}
+        <div className="flex items-center gap-2 text-xs font-semibold text-gray-700 px-3 py-1.5 rounded-lg border border-gray-200 bg-gray-50/50">
+          <Building2 className="w-3.5 h-3.5 text-emerald-700" />
+          <span className="truncate max-w-[210px]">Coimbatore DC (Regional Hub)</span>
         </div>
       </div>
 

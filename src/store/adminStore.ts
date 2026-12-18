@@ -77,8 +77,8 @@ export const INITIAL_NOTIFICATIONS: AdminNotification[] = [];
 
 interface AdminState {
   currentUser: AdminUser;
-  activeFacility: "Coimbatore DC" | "Chennai FC" | "All Facilities";
-  currentFacility: "Coimbatore DC" | "Chennai FC" | "All Facilities";
+  activeFacility: "Coimbatore DC";
+  currentFacility: "Coimbatore DC";
   currentRole: string;
   sidebarCollapsed: boolean;
   notifications: AdminNotification[];
@@ -88,8 +88,8 @@ interface AdminState {
 
   // Actions
   setCurrentUser: (user: AdminUser) => void;
-  setActiveFacility: (facility: "Coimbatore DC" | "Chennai FC" | "All Facilities") => void;
-  setFacility: (facility: "Coimbatore DC" | "Chennai FC" | "All Facilities") => void;
+  setActiveFacility: (facility: "Coimbatore DC") => void;
+  setFacility: (facility: "Coimbatore DC") => void;
   setSidebarCollapsed: (collapsed: boolean) => void;
   toggleSidebar: () => void;
   markNotificationAsRead: (id: string) => void;

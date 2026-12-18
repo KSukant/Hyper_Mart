@@ -34,6 +34,7 @@ from app.services.inventory_service import (
     request_adjustment,
     update_reorder_level,
 )
+from app.services.serviceability import require_single_warehouse
 
 router = APIRouter(prefix="/inventory", tags=["inventory"])
 
@@ -54,7 +55,9 @@ async def public_availability(
     _: None = public(),
 ) -> dict[str, Any]:
     codes = [c.strip() for c in skuCodes.split(",") if c.strip()]
-    items = await get_public_availability(db, sku_codes=codes, warehouse_code=warehouse)
+    items = await get_public_availability(
+        db, sku_codes=codes, warehouse_code=require_single_warehouse(warehouse)
+    )
     return ok_response({"items": items})
 
 
@@ -73,7 +76,7 @@ async def get_inventory_list(
         await list_stock_overview(
             db,
             actor=actor,
-            warehouse_code=warehouse,
+            warehouse_code=require_single_warehouse(warehouse, allow_none=True),
             department=department,
             low_stock=lowStock,
             out_of_stock=outOfStock,
@@ -90,7 +93,12 @@ async def get_low_stock(
     db: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     return ok_response(
-        await list_stock_overview(db, actor=actor, warehouse_code=warehouse, low_stock=True)
+        await list_stock_overview(
+            db,
+            actor=actor,
+            warehouse_code=require_single_warehouse(warehouse, allow_none=True),
+            low_stock=True,
+        )
     )
 
 
@@ -109,7 +117,7 @@ async def get_movements(
             db,
             actor=actor,
             sku_code=sku,
-            warehouse_code=warehouse,
+            warehouse_code=require_single_warehouse(warehouse, allow_none=True),
             reason=reason,
             limit=limit,
             offset=cursor,
@@ -126,7 +134,11 @@ async def get_expiring_batches(
     redis: Redis = Depends(get_redis),
 ) -> dict[str, Any]:
     items = await list_expiring_batches(
-        db, redis, actor=actor, warehouse_code=warehouse, expiring_soon=expiringSoon
+        db,
+        redis,
+        actor=actor,
+        warehouse_code=require_single_warehouse(warehouse, allow_none=True),
+        expiring_soon=expiringSoon,
     )
     return ok_response({"batches": items})
 
@@ -139,7 +151,12 @@ async def get_sku_detail(
     db: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     return ok_response(
-        await get_sku_inventory_detail(db, actor=actor, sku_code=sku_code, warehouse_code=warehouse)
+        await get_sku_inventory_detail(
+            db,
+            actor=actor,
+            sku_code=sku_code,
+            warehouse_code=require_single_warehouse(warehouse),
+        )
     )
 
 
@@ -161,7 +178,12 @@ async def get_adjustments(
     ),
     db: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
-    items = await list_adjustments(db, actor=actor, warehouse_code=warehouse, status=status)
+    items = await list_adjustments(
+        db,
+        actor=actor,
+        warehouse_code=require_single_warehouse(warehouse, allow_none=True),
+        status=status,
+    )
     return ok_response({"adjustments": items})
 
 

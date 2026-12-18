@@ -83,7 +83,6 @@ export default function AdminOrdersPage() {
   );
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedStage, setSelectedStage] = useState<string>('all');
-  const [selectedFacility, setSelectedFacility] = useState<string>(currentFacility === 'All Facilities' ? 'all' : 'all');
   const [selectedPayment, setSelectedPayment] = useState<string>('all');
   const [selectedSlot, setSelectedSlot] = useState<string>('all');
   const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([]);
@@ -94,11 +93,6 @@ export default function AdminOrdersPage() {
       // Stage filter
       if (selectedStage !== 'all' && order.stage.toLowerCase() !== selectedStage.toLowerCase()) {
         return false;
-      }
-      // Facility filter
-      if (selectedFacility !== 'all') {
-        const matchesFacility = order.warehouse.toLowerCase().includes(selectedFacility.toLowerCase().split(' ')[0]);
-        if (!matchesFacility) return false;
       }
       // Payment filter
       if (selectedPayment !== 'all' && order.paymentMethod.toLowerCase() !== selectedPayment.toLowerCase()) {
@@ -118,7 +112,7 @@ export default function AdminOrdersPage() {
       }
       return true;
     });
-  }, [orders, selectedStage, selectedFacility, selectedPayment, selectedSlot, searchQuery]);
+  }, [orders, selectedStage, selectedPayment, selectedSlot, searchQuery]);
 
   // Bulk selection
   const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -293,18 +287,6 @@ export default function AdminOrdersPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
-          {/* Facility Filter */}
-          <select
-            value={selectedFacility}
-            onChange={(e) => setSelectedFacility(e.target.value)}
-            className="px-3 py-2 rounded-xl bg-[#F7F7F0] border border-[#E1E8E1] text-xs font-medium text-[#202A25] focus:outline-none"
-          >
-            <option value="all">All Warehouses</option>
-            <option value="Coimbatore DC">Coimbatore DC</option>
-            <option value="Chennai FC">Chennai FC</option>
-            <option value="Bengaluru Hub">Bengaluru Hub</option>
-          </select>
-
           {/* Payment Method Filter */}
           <select
             value={selectedPayment}
@@ -330,12 +312,11 @@ export default function AdminOrdersPage() {
             <option value="4:00 PM – 6:00 PM">16:00 – 18:00</option>
           </select>
 
-          {(searchQuery || selectedStage !== 'all' || selectedFacility !== 'all' || selectedPayment !== 'all' || selectedSlot !== 'all') && (
+          {(searchQuery || selectedStage !== 'all' || selectedPayment !== 'all' || selectedSlot !== 'all') && (
             <button
               onClick={() => {
                 setSearchQuery('');
                 setSelectedStage('all');
-                setSelectedFacility('all');
                 setSelectedPayment('all');
                 setSelectedSlot('all');
               }}

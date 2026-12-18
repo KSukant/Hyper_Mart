@@ -35,7 +35,9 @@ export default function LocationsPage() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
-  const [holiday, setHoliday] = useState({ date: "", warehouse: "", reason: "" });
+  const [holiday, setHoliday] = useState({ date: "", reason: "" });
+  const wh = (warehouses.data ?? [])[0];
+  const [whForm, setWhForm] = useState<{ cutoff?: string; docks?: string; aisles?: string }>({});
 
   const shown = useMemo(
     () => (pincodes.data ?? []).filter((p) => !q.trim() || p.pincode.includes(q.trim()) || p.area.toLowerCase().includes(q.trim().toLowerCase())),
@@ -90,26 +92,77 @@ export default function LocationsPage() {
       </div>
 
       <div className={CARD} data-testid="warehouses">
-        <h3 className="text-base font-bold text-[#202A25]">Warehouses</h3>
-        <table className="w-full text-left">
-          <thead className="text-[#6B756F]"><tr><th className="py-1">Code</th><th>Name</th><th>Same-day cutoff</th><th>Docks</th><th>Status</th><th /></tr></thead>
-          <tbody className="divide-y divide-[#E1E8E1]">
-            {(warehouses.data ?? []).map((w) => (
-              <tr key={w.code}>
-                <td className="py-2 font-mono">{w.code}</td>
-                <td>{w.name}</td>
-                <td>{w.sameDayCutoff}</td>
-                <td>{w.docks}</td>
-                <td className={w.active ? "font-bold text-emerald-800" : "font-bold text-neutral-500"}>{w.active ? "Active" : "Paused"}</td>
-                <td className="text-right">
-                  <button type="button" className={BTN} onClick={() => void run(`Warehouse ${w.code}`, (r) => updateWarehouseApi(w.code, { active: !w.active }, r))}>
-                    {w.active ? "Pause" : "Activate"}
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-base font-bold text-[#202A25]">Warehouse settings — Coimbatore DC</h3>
+            <p className="text-[11px] text-[#6B756F]">Single active fulfilment centre ({wh?.code ?? "wh-cbe-01"} · {wh?.name ?? "Coimbatore DC"})</p>
+          </div>
+          {wh && (
+            <div className="flex items-center gap-3">
+              <span className={wh.active ? "font-bold text-emerald-800" : "font-bold text-neutral-500"}>
+                Status: {wh.active ? "Active" : "Paused"}
+              </span>
+              <button type="button" className={BTN} onClick={() => void run(`Warehouse ${wh.code}`, (r) => updateWarehouseApi(wh.code, { active: !wh.active }, r))}>
+                {wh.active ? "Pause warehouse" : "Activate warehouse"}
+              </button>
+            </div>
+          )}
+        </div>
+        {wh && (
+          <div className="grid gap-3 sm:grid-cols-4 items-end pt-2">
+            <label>
+              <span className="block font-bold mb-1">Same-day cutoff (hours)</span>
+              <input
+                aria-label="Same-day cutoff"
+                type="time"
+                value={whForm.cutoff ?? wh.sameDayCutoff}
+                onChange={(e) => setWhForm((f) => ({ ...f, cutoff: e.target.value }))}
+                className={`${INPUT} w-full`}
+              />
+            </label>
+            <label>
+              <span className="block font-bold mb-1">Docks (capacity)</span>
+              <input
+                aria-label="Warehouse docks"
+                type="number"
+                min={1}
+                value={whForm.docks ?? String(wh.docks)}
+                onChange={(e) => setWhForm((f) => ({ ...f, docks: e.target.value }))}
+                className={`${INPUT} w-full`}
+              />
+            </label>
+            <label>
+              <span className="block font-bold mb-1">Total aisles</span>
+              <input
+                aria-label="Warehouse aisles"
+                type="number"
+                min={1}
+                value={whForm.aisles ?? String(wh.totalAisles)}
+                onChange={(e) => setWhForm((f) => ({ ...f, aisles: e.target.value }))}
+                className={`${INPUT} w-full`}
+              />
+            </label>
+            <button
+              type="button"
+              className={BTN}
+              onClick={() =>
+                void run(`Warehouse ${wh.code}`, (r) =>
+                  updateWarehouseApi(
+                    wh.code,
+                    {
+                      sameDayCutoff: whForm.cutoff ?? wh.sameDayCutoff,
+                      docks: Number(whForm.docks ?? wh.docks),
+                      totalAisles: Number(whForm.aisles ?? wh.totalAisles),
+                    },
+                    r,
+                  ),
+                )
+              }
+            >
+              Save warehouse settings
+            </button>
+          </div>
+        )}
       </div>
 
       <div className={CARD} data-testid="pincodes">
@@ -188,19 +241,13 @@ export default function LocationsPage() {
         <h3 className="text-base font-bold text-[#202A25]">Holidays (no deliveries)</h3>
         <div className="flex flex-wrap items-end gap-2">
           <label><span className="block font-bold mb-1">Date</span><input aria-label="Holiday date" type="date" value={holiday.date} onChange={(e) => setHoliday((h) => ({ ...h, date: e.target.value }))} className={INPUT} /></label>
-          <label><span className="block font-bold mb-1">Warehouse (empty = all)</span>
-            <select aria-label="Holiday warehouse" value={holiday.warehouse} onChange={(e) => setHoliday((h) => ({ ...h, warehouse: e.target.value }))} className={INPUT}>
-              <option value="">All warehouses</option>
-              {(warehouses.data ?? []).map((w) => <option key={w.code} value={w.code}>{w.code}</option>)}
-            </select>
-          </label>
           <label><span className="block font-bold mb-1">Name</span><input aria-label="Holiday name" value={holiday.reason} onChange={(e) => setHoliday((h) => ({ ...h, reason: e.target.value }))} className={INPUT} /></label>
-          <button type="button" className={BTN} onClick={() => void run("Holiday", () => addHolidayApi(holiday.date, holiday.warehouse || null, holiday.reason || "Holiday"))}>Add holiday</button>
+          <button type="button" className={BTN} onClick={() => void run("Holiday", () => addHolidayApi(holiday.date, null, holiday.reason || "Holiday"))}>Add holiday</button>
         </div>
         <ul className="divide-y divide-[#E1E8E1]">
           {(holidays.data ?? []).map((h) => (
             <li key={`${h.holidayDate}-${h.warehouseCode}`} className="flex items-center justify-between py-2">
-              <span><b className="font-mono">{h.holidayDate}</b> · {h.reason} · {h.warehouseCode ?? "all warehouses"}</span>
+              <span><b className="font-mono">{h.holidayDate}</b> · {h.reason} · Coimbatore DC</span>
               <button type="button" className={BTN} onClick={() => void run("Holiday removed", () => removeHolidayApi(h.holidayDate, h.warehouseCode))}>Remove</button>
             </li>
           ))}

@@ -15,6 +15,7 @@ from app.services.catalogue_service import (
     list_categories_tree,
     list_public_products,
 )
+from app.services.serviceability import require_single_warehouse
 
 router = APIRouter(prefix="/catalogue", tags=["catalogue"])
 
@@ -47,7 +48,7 @@ async def get_products(
         in_stock=inStock,
         q=q,
         city_code=city,
-        warehouse_code=warehouse,
+        warehouse_code=require_single_warehouse(warehouse),
         is_member=isMember,
         sort=sort,
         limit=limit,
@@ -69,7 +70,7 @@ async def get_product_detail(
         db,
         slug=slug,
         city_code=city,
-        warehouse_code=warehouse,
+        warehouse_code=require_single_warehouse(warehouse),
         is_member=isMember,
     )
     return ok_response(data)

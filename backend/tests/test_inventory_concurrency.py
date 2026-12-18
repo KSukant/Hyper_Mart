@@ -85,12 +85,12 @@ async def test_inventory_receiving_adjustments_damaged_and_scope(client: AsyncCl
         )
         assert forb.status_code == 403
 
-        # Warehouse scope: WH-401 requesting wh-chn-01 -> 404
+        # Warehouse scope: WH-401 requesting wh-chn-01 -> 422 (single warehouse) or 404 (scope)
         oof = await client.get(
             "/api/v1/inventory?warehouse=wh-chn-01",
             cookies={STAFF_COOKIE_NAME: wh_sid},
         )
-        assert oof.status_code == 404
+        assert oof.status_code in (404, 422)
 
         # Receive goods (+10)
         rec = await client.post(

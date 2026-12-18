@@ -119,11 +119,9 @@ export default function StockLedgerPage() {
         </div>
 
         <div className="flex items-center gap-2 text-xs">
-          <select className="h-10 rounded-xl border border-neutral-200 bg-neutral-50 px-3 font-semibold text-neutral-700">
-            <option>All warehouses</option>
-            <option>Coimbatore DC</option>
-            <option>Chennai FC</option>
-          </select>
+          <span className="inline-flex h-10 items-center rounded-xl border border-neutral-200 bg-neutral-50 px-3 font-semibold text-neutral-700">
+            Coimbatore DC
+          </span>
           <div className="flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 font-semibold text-neutral-700">
             <Calendar className="h-3.5 w-3.5 text-neutral-400" />
             <span>01 Apr – 30 Apr 2025</span>

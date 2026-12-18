@@ -17,6 +17,7 @@ from app.services.order_service import (
     list_customer_orders,
     search_staff_orders,
 )
+from app.services.serviceability import require_single_warehouse
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 
@@ -44,7 +45,7 @@ async def staff_search_orders(
         scoped_warehouse=scoped_wh,
         order_code=orderCode,
         status_filter=status,
-        warehouse_code=warehouseCode,
+        warehouse_code=require_single_warehouse(warehouseCode, allow_none=True),
         page=page,
         size=size,
     )

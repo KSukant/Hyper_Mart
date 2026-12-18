@@ -31,7 +31,7 @@ import { useAdminStore } from '@/store/adminStore';
 interface WaveRow {
   id: string;
   destination: string;
-  hub: 'Coimbatore DC' | 'Chennai FC';
+  hub: 'Coimbatore DC';
   totalOrders: number;
   packedOrders: number;
   dockGate: string;
@@ -46,24 +46,14 @@ interface WaveRow {
 const INITIAL_WAVES: WaveRow[] = [];
 
 export default function WarehouseReadinessPage() {
-  const { currentFacility, setFacility, addToast } = useAdminStore(useShallow((s) => ({ currentFacility: s.currentFacility, setFacility: s.setFacility, addToast: s.addToast })));
-  const [selectedHub, setSelectedHub] = useState<string>('all');
+  const { addToast } = useAdminStore(useShallow((s) => ({ addToast: s.addToast })));
   const [waves, setWaves] = useState<WaveRow[]>(INITIAL_WAVES);
   const [selectedWave, setSelectedWave] = useState<WaveRow | null>(null);
   const [isLiveStream, setIsLiveStream] = useState(true);
   const [lastHeartbeat] = useState(() => new Date().toLocaleTimeString('en-IN', { hour12: false }));
   const [gateHoldModal, setGateHoldModal] = useState<string | null>(null);
 
-  // Sync facility if selected
-  useEffect(() => {
-    if (currentFacility === 'Coimbatore DC') setSelectedHub('Coimbatore DC');
-    else if (currentFacility === 'Chennai FC') setSelectedHub('Chennai FC');
-  }, [currentFacility]);
-
-  const filteredWaves = waves.filter((w) => {
-    if (selectedHub === 'all') return true;
-    return w.hub === selectedHub;
-  });
+  const filteredWaves = waves;
 
   const handleHoldGate = (waveId: string) => {
     setWaves((prev) =>
@@ -115,47 +105,8 @@ export default function WarehouseReadinessPage() {
 
         {/* Live Controls */}
         <div className="flex flex-wrap items-center gap-3">
-          {/* Hub filter tabs */}
-          <div className="flex items-center p-1 rounded-xl bg-[#02140A] border border-[#0D4428]">
-            <button
-              onClick={() => {
-                setSelectedHub('all');
-                setFacility('All Facilities');
-              }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
- selectedHub === 'all'
- ? 'bg-[#C6F04A] text-[#062615] shadow-sm'
- : 'text-[#8FA998] hover:text-white'
- }`}
-            >
-              All Hubs (2)
-            </button>
-            <button
-              onClick={() => {
-                setSelectedHub('Coimbatore DC');
-                setFacility('Coimbatore DC');
-              }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
- selectedHub === 'Coimbatore DC'
- ? 'bg-[#C6F04A] text-[#062615] shadow-sm'
- : 'text-[#8FA998] hover:text-white'
- }`}
-            >
-              Coimbatore DC
-            </button>
-            <button
-              onClick={() => {
-                setSelectedHub('Chennai FC');
-                setFacility('Chennai FC');
-              }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
- selectedHub === 'Chennai FC'
- ? 'bg-[#C6F04A] text-[#062615] shadow-sm'
- : 'text-[#8FA998] hover:text-white'
- }`}
-            >
-              Chennai FC
-            </button>
+          <div className="px-3 py-1.5 rounded-xl bg-[#02140A] border border-[#0D4428] text-xs font-semibold text-[#C6F04A]">
+            Coimbatore DC (Single Hub)
           </div>
 
           {/* Live toggle */}
@@ -187,7 +138,7 @@ export default function WarehouseReadinessPage() {
               Handoff Delay Warning • Dock Gate 4
             </span>
             <p className="mt-0.5 text-amber-100">
-              Linehaul truck <strong className="text-white">TN-09-CQ-8941</strong> delayed at Gate 4 by 18 mins due to outbound barcode verification. Chennai FC dispatch buffer reduced to 24 mins.
+              Linehaul truck <strong className="text-white">TN-38-CQ-8941</strong> delayed at Gate 4 by 18 mins due to outbound barcode verification. Coimbatore DC dispatch buffer reduced to 24 mins.
             </p>
           </div>
         </div>
@@ -260,80 +211,7 @@ export default function WarehouseReadinessPage() {
 
           <div className="mt-5 flex items-center justify-between text-xs">
             <span className="text-[#8FA998]">Daily Wave Throughput: <strong>14 Waves scheduled</strong> (11 finished)</span>
-            <button
-              onClick={() => {
-                setSelectedHub('Coimbatore DC');
-                setFacility('Coimbatore DC');
-              }}
-              className="text-[#C6F04A] hover:underline flex items-center gap-1 font-semibold"
-            >
-              View DC Board <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-
-        {/* Chennai FC Card */}
-        <div className="p-6 rounded-2xl bg-[#062615] border border-[#0D4428] shadow-lg relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-36 h-36 bg-[#C6F04A]/5 rounded-full blur-2xl pointer-events-none" />
-          <div className="flex items-start justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-[#02140A] border border-[#0D4428] text-[#C6F04A]">
-                <Warehouse className="w-6 h-6" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-bold text-white">Chennai FC</h2>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-[#0E3A22] text-[#8FA998] border border-[#0D4428]">
-                    Regional Fulfilment
-                  </span>
-                </div>
-                <p className="text-xs text-[#8FA998]">Sriperumbudur Hub • Zone A to L</p>
-              </div>
-            </div>
-
-            <div className="text-right">
-              <span className="text-2xl font-black text-[#F2B544]">89.2%</span>
-              <p className="text-[11px] uppercase tracking-wider text-[#8FA998]">Readiness Index</p>
-            </div>
-          </div>
-
-          {/* Quick Metrics Bar */}
-          <div className="grid grid-cols-4 gap-3 mt-6 pt-5 border-t border-[#0D4428]">
-            <div className="p-3 rounded-xl bg-[#02140A]/60 border border-[#0D4428]/60">
-              <span className="text-[11px] text-[#8FA998] block">Picking Zones</span>
-              <span className="text-base font-bold text-white mt-0.5 block">11 / 12</span>
-              <span className="text-[10px] text-[#F2B544] flex items-center gap-1 mt-0.5">
-                <AlertTriangle className="w-3 h-3" /> Zone C Maint.
-              </span>
-            </div>
-            <div className="p-3 rounded-xl bg-[#02140A]/60 border border-[#0D4428]/60">
-              <span className="text-[11px] text-[#8FA998] block">Scanner Fleet</span>
-              <span className="text-base font-bold text-white mt-0.5 block">44 / 46</span>
-              <span className="text-[10px] text-[#8FA998] mt-0.5 block">2 Offline</span>
-            </div>
-            <div className="p-3 rounded-xl bg-[#02140A]/60 border border-[#0D4428]/60">
-              <span className="text-[11px] text-[#8FA998] block">Dock Gates</span>
-              <span className="text-base font-bold text-white mt-0.5 block">4 / 6</span>
-              <span className="text-[10px] text-[#F2B544] mt-0.5 block">1 Delay (Gate 4)</span>
-            </div>
-            <div className="p-3 rounded-xl bg-[#02140A]/60 border border-[#0D4428]/60">
-              <span className="text-[11px] text-[#8FA998] block">Intra-city Cut-off</span>
-              <span className="text-base font-bold text-[#E86B62] mt-0.5 block">1h 12m</span>
-              <span className="text-[10px] text-[#8FA998] mt-0.5 block">15:30 OMR Wave</span>
-            </div>
-          </div>
-
-          <div className="mt-5 flex items-center justify-between text-xs">
-            <span className="text-[#8FA998]">Daily Wave Throughput: <strong>10 Waves scheduled</strong> (6 finished)</span>
-            <button
-              onClick={() => {
-                setSelectedHub('Chennai FC');
-                setFacility('Chennai FC');
-              }}
-              className="text-[#C6F04A] hover:underline flex items-center gap-1 font-semibold"
-            >
-              View FC Board <ChevronRight className="w-3.5 h-3.5" />
-            </button>
+            <span className="text-[#C6F04A] font-semibold">Primary Hub</span>
           </div>
         </div>
       </div>

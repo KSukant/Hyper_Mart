@@ -22,7 +22,6 @@ import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerSh
 import { useHm } from "@/store/hm";
 
 export default function CapacityAndDeadlinesPage() {
-  const [selectedWarehouse, setSelectedWarehouse] = useState("All Warehouses");
   const [selectedZone, setSelectedZone] = useState("All Zones");
   const [selectedStage, setSelectedStage] = useState("All Stages");
   const [selectedStatus, setSelectedStatus] = useState("All Statuses");

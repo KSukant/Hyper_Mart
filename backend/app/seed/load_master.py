@@ -254,6 +254,14 @@ async def load_master_data(
             ],
         )
 
+    # Single-warehouse setup: prune any non-Coimbatore pincodes/warehouses left from older seeds.
+    await session.execute(
+        delete(Pincode).where(
+            Pincode.warehouse_code.is_not(None), Pincode.warehouse_code != "wh-cbe-01"
+        )
+    )
+    await session.execute(delete(Warehouse).where(Warehouse.code != "wh-cbe-01"))
+
     for slot in loc_block["deliverySlots"]:
         await _upsert_returning_id(
             session,

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, date, datetime, timedelta, timezone
-from typing import Any
+from typing import Any, Literal, overload
 
 from redis.asyncio import Redis
 from sqlalchemy import delete, or_, select
@@ -25,6 +25,35 @@ from app.services.pricing_engine import get_effective_settings
 
 _IST = timezone(timedelta(hours=5, minutes=30))
 _DEFAULT_LEAD_DAYS = {"food": 1, "fashion": 2, "beauty": 2, "electronics": 2}
+SINGLE_WAREHOUSE_CODE = "wh-cbe-01"
+
+
+@overload
+def require_single_warehouse(
+    warehouse_code: str | None, *, allow_none: Literal[False] = False
+) -> str: ...
+
+
+@overload
+def require_single_warehouse(
+    warehouse_code: str | None, *, allow_none: Literal[True]
+) -> str | None: ...
+
+
+def require_single_warehouse(warehouse_code: str | None, *, allow_none: bool = False) -> str | None:
+    """Enforce the single Coimbatore DC warehouse; default when omitted, 422 on any other code."""
+    if warehouse_code is None or warehouse_code.strip() == "":
+        return None if allow_none else SINGLE_WAREHOUSE_CODE
+    if warehouse_code.strip() != SINGLE_WAREHOUSE_CODE:
+        raise AppError(
+            code="VALIDATION_ERROR",
+            message=(
+                f"Only single warehouse '{SINGLE_WAREHOUSE_CODE}' (Coimbatore DC) is supported; "
+                f"got '{warehouse_code}'."
+            ),
+            http_status=422,
+        )
+    return SINGLE_WAREHOUSE_CODE
 
 
 def _ist_now(at: datetime | None) -> datetime:

@@ -26,17 +26,15 @@ import { ORDER_STATUS_META } from '@/lib/orderFlow';
 export default function FulfilmentControlTowerPage() {
   const { currentFacility, setFacility, addToast } = useAdminStore(useShallow((s) => ({ currentFacility: s.currentFacility, setFacility: s.setFacility, addToast: s.addToast })));
   const hmOrders = useHm((s) => s.orders);
-  const [selectedHub, setSelectedHub] = useState<string>('all');
   const [isRefreshing] = useState(false);
 
-  const visibleOrders = selectedHub === 'all' ? hmOrders : hmOrders.filter((o) => o.warehouseId === selectedHub);
+  const visibleOrders = hmOrders;
   const intakeCount = visibleOrders.filter((o) => o.status === 'confirmed' || o.status === 'placed' || o.status === 'released').length;
   const pickingCount = visibleOrders.filter((o) => o.status === 'picking' || o.status === 'picked').length;
   const packedCount = visibleOrders.filter((o) => o.status === 'packing' || o.status === 'packed' || o.status === 'qc_pending' || o.status === 'qc_passed' || o.status === 'ready_for_dispatch').length;
   const outCount = visibleOrders.filter((o) => o.status === 'assigned_to_partner' || o.status === 'handed_over' || o.status === 'out_for_delivery').length;
   const deliveredCount = visibleOrders.filter((o) => o.status === 'delivered').length;
-  const cbeOrders = hmOrders.filter((o) => o.warehouseId === 'wh-cbe-01').length;
-  const chnOrders = hmOrders.filter((o) => o.warehouseId === 'wh-chn-01').length;
+  const cbeOrders = hmOrders.length;
 
   const handleRefresh = () => {
     addToast({
@@ -191,17 +189,7 @@ export default function FulfilmentControlTowerPage() {
                 <span className="text-xs font-black text-[#07563B]">{cbeOrders} orders</span>
               </div>
               <div className="flex justify-between text-[11px] text-[#6B756F] mt-1.5">
-                <span>{cbeOrders} orders handled</span>
-              </div>
-            </div>
-
-            <div className="p-3 rounded-xl bg-[#F7F7F0] border border-[#E1E8E1]">
-              <div className="flex justify-between items-center mb-1">
-                <span className="font-bold text-xs text-[#202A25]">Chennai FC</span>
-                <span className="text-xs font-black text-[#07563B]">{chnOrders} orders</span>
-              </div>
-              <div className="flex justify-between text-[11px] text-[#6B756F] mt-1.5">
-                <span>{chnOrders} orders handled</span>
+                <span>{cbeOrders} orders handled (single active hub)</span>
               </div>
             </div>
           </div>

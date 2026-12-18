@@ -49,6 +49,6 @@ export const offers: Offer[] = [
 export const heroSlides: HeroSlide[] = [
   { id: "hs-1", eyebrow: "Deal of the day", title: "boAt Airdopes 141 at ₹1,169", subtitle: "Members pay even less. Ends tonight.", ctaLabel: "See deals", ctaHref: "/offers", image: "/hero/earbuds.jpg", background: "primary", cityIds: "all" },
   { id: "hs-2", eyebrow: "Fresh every morning", title: "Vegetables graded A, B or C — you choose", subtitle: "Pick your ripeness. Pay for the actual weight.", ctaLabel: "Shop fresh", ctaHref: "/category/food", image: "/hero/fresh-veg.jpg", background: "primary", cityIds: "all" },
-  { id: "hs-3", eyebrow: "Wedding season", title: "Kanchipuram silk — buy or rent", subtitle: "Rent from ₹1,200 a day in Coimbatore, Chennai and Bengaluru.", ctaLabel: "Explore sarees", ctaHref: "/category/fashion", image: "/hero/silk-saree.jpg", background: "accent-tint", cityIds: ["cbe", "che", "blr"] },
+  { id: "hs-3", eyebrow: "Wedding season", title: "Kanchipuram silk — buy or rent", subtitle: "Rent from ₹1,200 a day in Coimbatore.", ctaLabel: "Explore sarees", ctaHref: "/category/fashion", image: "/hero/silk-saree.jpg", background: "accent-tint", cityIds: ["cbe"] },
   { id: "hs-4", eyebrow: "HyperMart Rewards", title: "Member prices on 2,000+ products", subtitle: "Free delivery above ₹199 for members.", ctaLabel: "Join Rewards", ctaHref: "/account/rewards", image: "/hero/rewards.jpg", background: "primary-tint", cityIds: "all" },
 ];

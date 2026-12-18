@@ -18,6 +18,7 @@ from app.services.serviceability import (
     admin_remove_holiday,
     admin_update_warehouse,
     admin_upsert_slot,
+    require_single_warehouse,
 )
 
 router = APIRouter(prefix="/admin/locations", tags=["admin-locations"])
@@ -257,7 +258,7 @@ async def add_admin_holiday(
             db,
             actor=actor,
             holiday_date=body.holidayDate,
-            warehouse_code=body.warehouseCode,
+            warehouse_code=require_single_warehouse(body.warehouseCode, allow_none=True),
             reason=body.reason,
         )
     )
@@ -272,6 +273,9 @@ async def delete_admin_holiday(
 ) -> dict[str, Any]:
     return ok_response(
         await admin_remove_holiday(
-            db, actor=actor, holiday_date=holiday_date, warehouse_code=warehouseCode
+            db,
+            actor=actor,
+            holiday_date=holiday_date,
+            warehouse_code=require_single_warehouse(warehouseCode, allow_none=True),
         )
     )

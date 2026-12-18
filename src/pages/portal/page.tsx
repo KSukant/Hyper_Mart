@@ -99,7 +99,7 @@ export default function OperationsDashboardPage() {
             Operations Command Dashboard
           </h1>
           <p className="mt-0.5 text-xs sm:text-sm text-neutral-500 font-medium">
-            Live operational monitoring and execution across {activeFacility || "Coimbatore DC & Chennai FC"}.
+            Live operational monitoring and execution at Coimbatore DC.
           </p>
         </div>
 
@@ -199,8 +199,8 @@ export default function OperationsDashboardPage() {
                   <Building className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-neutral-900">Chennai FC</p>
-                  <p className="text-[11px] text-neutral-500">Receiving hub stock today</p>
+                  <p className="text-xs font-bold text-neutral-900">Coimbatore City Zone</p>
+                  <p className="text-[11px] text-neutral-500">Same-day &amp; scheduled delivery</p>
                 </div>
               </div>
             </div>
@@ -363,7 +363,7 @@ export default function OperationsDashboardPage() {
               Keep customers happy.
             </h3>
             <p className="text-xs text-emerald-100/80 leading-relaxed pt-1">
-              Real-time dispatch telemetry enables Coimbatore DC and Chennai FC to resolve bottlenecks before they impact SLA.
+              Real-time dispatch telemetry enables Coimbatore DC to resolve bottlenecks before they impact SLA.
             </p>
           </div>
 

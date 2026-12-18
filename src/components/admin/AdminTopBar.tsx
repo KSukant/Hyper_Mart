@@ -197,42 +197,10 @@ export function AdminTopBar() {
 
       {/* 2. Right: Operational Context & User Controls */}
       <div className="flex items-center gap-3">
-        {/* Facility Selector */}
-        <div ref={facilityRef} className="relative">
-          <button
-            type="button"
-            onClick={() => setFacilityOpen(!facilityOpen)}
-            className="flex items-center gap-2 rounded-xl border border-neutral-200/90 bg-neutral-50/80 px-3 py-1.5 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-100 cursor-pointer"
-          >
-            <MapPin className="h-3.5 w-3.5 text-emerald-700" />
-            <span>{activeFacility}</span>
-            <ChevronDown className="h-3.5 w-3.5 text-neutral-400" />
-          </button>
-
-          {facilityOpen && (
-            <div className="absolute right-0 top-10 z-50 w-48 rounded-xl border border-neutral-200 bg-white p-1.5 shadow-xl animate-fade-up">
-              {(["Coimbatore DC", "Chennai FC", "All Facilities"] as const).map((fac) => (
-                <button
-                  key={fac}
-                  onClick={() => {
-                    setActiveFacility(fac);
-                    setFacilityOpen(false);
-                  }}
-                  className={cn(
-                    "flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-medium transition cursor-pointer",
-                    activeFacility === fac
-                      ? "bg-emerald-50 font-bold text-emerald-800"
-                      : "text-neutral-700 hover:bg-neutral-50"
-                  )}
-                >
-                  <span>{fac}</span>
-                  {activeFacility === fac && (
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-                  )}
-                </button>
-              ))}
-            </div>
-          )}
+        {/* Fixed Single Warehouse Context */}
+        <div className="flex items-center gap-2 rounded-xl border border-neutral-200/90 bg-neutral-50/80 px-3 py-1.5 text-xs font-semibold text-neutral-700">
+          <MapPin className="h-3.5 w-3.5 text-emerald-700" />
+          <span>Coimbatore DC</span>
         </div>
 
         {/* Notifications Panel */}

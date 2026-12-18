@@ -3,19 +3,17 @@ import { Link } from "react-router";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";
 import { availableOf, useHm } from "@/store/hm";
 import { EmptyNote, Panel, fmtTime } from "@/components/hub/ui";
-import { warehouses } from "@/data/locations";
 
 export default function InventoryDashboardPage() {
   const stock = useHm((s) => s.stock);
   const movements = useHm((s) => s.stockMovements);
-  const [whFilter, setWhFilter] = useState("wh-cbe-01");
   const [search, setSearch] = useState("");
   const [lowOnly, setLowOnly] = useState(false);
 
   const filtered = useMemo(
     () =>
       stock.filter((r) => {
-        if (whFilter !== "all" && r.warehouseId !== whFilter) return false;
+        if (r.warehouseId !== "wh-cbe-01") return false;
         const avail = availableOf(r);
         if (lowOnly && avail > r.reorderLevel) return false;
         if (search.trim()) {
@@ -29,7 +27,7 @@ export default function InventoryDashboardPage() {
         }
         return true;
       }),
-    [stock, whFilter, lowOnly, search]
+    [stock, lowOnly, search]
   );
 
   return (
@@ -40,7 +38,7 @@ export default function InventoryDashboardPage() {
             Inventory Dashboard
           </h1>
           <p className="text-xs sm:text-sm text-gray-500 font-medium mt-0.5">
-            Live SKU inventory per warehouse (Available = On-hand − Reserved − Picked − Packed − Damaged).
+            Live SKU inventory for Coimbatore DC (Available = On-hand − Reserved − Picked − Packed − Damaged).
           </p>
         </div>
 
@@ -54,12 +52,7 @@ export default function InventoryDashboardPage() {
           title={`Live Stock Ledger (${filtered.length} SKUs)`}
           right={
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <select value={whFilter} onChange={(e) => setWhFilter(e.target.value)} className="h-9 rounded-lg border border-gray-300 px-2">
-                {warehouses.map((w) => (
-                  <option key={w.id} value={w.id}>{w.name}</option>
-                ))}
-                <option value="all">All warehouses</option>
-              </select>
+              <span className="inline-flex h-9 items-center rounded-lg border border-gray-200 bg-gray-50 px-2.5 font-semibold text-gray-700">Coimbatore DC</span>
               <label className="inline-flex items-center gap-1 font-semibold">
                 <input type="checkbox" checked={lowOnly} onChange={(e) => setLowOnly(e.target.checked)} />
                 Low stock only

@@ -249,9 +249,9 @@ export default function StockMovementsPage() {
           <div className="lg:col-span-5 bg-white rounded-2xl border border-[#E1E8E3] p-5 shadow-2xs space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="font-display font-bold text-sm text-gray-900">Warehouse Bin Map</h3>
-              <select className="text-xs font-semibold bg-[#F5F7F6] border border-[#E1E8E3] rounded-lg px-2.5 py-1 text-gray-700">
-                <option>WH-01 Chennai FC</option>
-              </select>
+              <span className="text-xs font-semibold bg-[#F5F7F6] border border-[#E1E8E3] rounded-lg px-2.5 py-1 text-gray-700">
+                CBE-DC-01 · Coimbatore DC
+              </span>
             </div>
 
             {/* Map Legend */}

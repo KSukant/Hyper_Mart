@@ -146,7 +146,7 @@ export const copy = {
 };
 
 export const faqs: Faq[] = [
-  { id: "faq-1", topic: "delivery", question: "Which cities do you deliver to?", answer: "Coimbatore, Chennai, Bengaluru and Kochi. Enter your pincode at the top of the page to check." },
+  { id: "faq-1", topic: "delivery", question: "Which cities do you deliver to?", answer: "Coimbatore. Enter your pincode at the top of the page to check." },
   { id: "faq-2", topic: "delivery", question: "When will my order arrive?", answer: "Fresh food ordered before the cut-off (usually 2 PM) arrives the same day; otherwise the next day. Beauty takes about 1 day, fashion and electronics 2–4 days. Each product shows its date before you buy." },
   { id: "faq-3", topic: "delivery", question: "How much is delivery?", answer: "₹30–₹60 depending on your area. Free above ₹499, or above ₹199 for Rewards members. Chilled items add ₹15 per order. All charges are shown in the cart before you pay." },
   { id: "faq-4", topic: "payment", question: "Can I pay cash on delivery?", answer: "Yes, for orders up to ₹10,000 with a ₹25 fee. Some high-value items are prepaid only; this is shown on the product page." },

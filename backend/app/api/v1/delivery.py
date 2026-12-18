@@ -24,6 +24,7 @@ from app.services.delivery_service import (
     start_partner_delivery,
     unlock_delivery_code,
 )
+from app.services.serviceability import require_single_warehouse
 
 router = APIRouter(prefix="/delivery", tags=["delivery"])
 
@@ -100,7 +101,7 @@ async def get_dispatch_queue(
         slot_code=slotCode,
         area=area,
         pincode=pincode,
-        warehouse_code=warehouseCode,
+        warehouse_code=require_single_warehouse(warehouseCode, allow_none=True),
     )
     return ok_response(data)
 

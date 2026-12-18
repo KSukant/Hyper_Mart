@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import date
+from typing import Literal
 
 from pydantic import Field
 
@@ -18,13 +19,13 @@ class ReceiveLineInput(StrictRequestModel):
 
 
 class ReceiveGoodsRequest(StrictRequestModel):
-    warehouseCode: str = "wh-cbe-01"
+    warehouseCode: Literal["wh-cbe-01"] = "wh-cbe-01"
     referenceCode: str = Field(..., min_length=2, max_length=64)
     lines: list[ReceiveLineInput] = Field(..., min_length=1)
 
 
 class AdjustmentRequestCreate(StrictRequestModel):
-    warehouseCode: str = "wh-cbe-01"
+    warehouseCode: Literal["wh-cbe-01"] = "wh-cbe-01"
     skuCode: str = Field(..., min_length=2, max_length=64)
     delta: int
     reason: str = Field(..., min_length=3, max_length=255)
@@ -36,13 +37,13 @@ class AdjustmentDecideRequest(StrictRequestModel):
 
 
 class MarkDamagedRequest(StrictRequestModel):
-    warehouseCode: str = "wh-cbe-01"
+    warehouseCode: Literal["wh-cbe-01"] = "wh-cbe-01"
     skuCode: str = Field(..., min_length=2, max_length=64)
     qty: int = Field(..., gt=0)
     reason: str = Field(..., min_length=3, max_length=255)
 
 
 class ReorderLevelUpdateRequest(StrictRequestModel):
-    warehouseCode: str = "wh-cbe-01"
+    warehouseCode: Literal["wh-cbe-01"] = "wh-cbe-01"
     reorderLevel: int = Field(..., ge=0)
     reason: str = Field(..., min_length=3, max_length=255)

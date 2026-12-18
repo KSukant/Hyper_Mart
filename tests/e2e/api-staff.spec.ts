@@ -183,8 +183,9 @@ test.describe("warehouse and delivery on the backend", () => {
     const queueCard = qc.page.getByTestId("qc-card").filter({ hasText: code });
     await expect(queueCard).toBeVisible({ timeout: 15_000 });
     await queueCard.getByRole("button", { name: /Start check/i }).click();
+    await expect(qc.page).toHaveURL(/\/warehouse\/worker\/quality-checker\/active/, { timeout: 15_000 });
     const qcCard = qc.page.getByTestId("qc-card").filter({ hasText: code });
-    await expect(qcCard).toBeVisible({ timeout: 15_000 });
+    await expect(qcCard.getByRole("checkbox").first()).toBeVisible({ timeout: 15_000 });
     for (const box of await qcCard.getByRole("checkbox").all()) await box.check();
     await qcCard.getByRole("button", { name: "Pass", exact: true }).click();
     await expect(qc.page).toHaveURL(/\/warehouse\/worker\/quality-checker\/passed/, { timeout: 15_000 });

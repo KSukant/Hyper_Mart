@@ -20,6 +20,30 @@ import { useStaffSession, type ApiSignInResult } from "@/store/staffSession";
 import { useHub } from "@/store/hub";
 import { useStaffReady } from "@/store/staffBoot";
 
+function PortalBackground({ name }: { name: string }) {
+  const [loaded, setLoaded] = useState(false);
+  return (
+    <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#03251B]" aria-hidden="true">
+      <picture>
+        <source media="(max-width: 767px)" srcSet={`/images/login/${name}-sm.webp`} />
+        <img
+          src={`/images/login/${name}.webp`}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          fetchPriority="low"
+          onLoad={() => setLoaded(true)}
+          data-testid="login-bg-image"
+          className={`h-full w-full object-cover object-center transition-opacity duration-500 motion-reduce:transition-none ${
+            loaded ? "opacity-100" : "opacity-0"
+          }`}
+        />
+      </picture>
+      <div className="absolute inset-0 bg-gradient-to-br from-[#03251B]/90 via-[#043628]/75 to-[#064E3B]/60" />
+    </div>
+  );
+}
+
 export function StaffLoginView({ portal }: { portal: StaffPortal }) {
   const info = PORTALS[portal];
   const navigate = useNavigate();
@@ -51,7 +75,9 @@ export function StaffLoginView({ portal }: { portal: StaffPortal }) {
     }
   }, [ready, existing, overrides, portal, next, navigate, busy]);
 
-  const accounts = staffList(overrides).filter((s) => ROLES[s.role].portal === portal);
+  const accounts = import.meta.env.DEV
+    ? staffList(overrides).filter((s) => ROLES[s.role].portal === portal)
+    : [];
 
   const finish = (res: ApiSignInResult) => {
     if (!res.ok) {
@@ -90,23 +116,35 @@ export function StaffLoginView({ portal }: { portal: StaffPortal }) {
   };
 
   // api mode: Tier 3 staff type a PIN, everyone else a password (the backend decides what is right).
-  const typed = apiMode ? findStaff(employeeId, overrides) : undefined;
-  const usesPin = !apiMode || !typed || PIN_ROLES.includes(typed.role);
+  const isPinEmployee = (id: string) => {
+    if (import.meta.env.DEV) {
+      const typed = findStaff(id, overrides);
+      if (typed) return PIN_ROLES.includes(typed.role);
+    }
+    return /^(WH-4[1-4]|DL-5)/i.test(id.trim());
+  };
+  const usesPin = !apiMode || !employeeId.trim() || isPinEmployee(employeeId);
   const askTotp = apiMode && pendingTotp?.portal === portal;
 
   const shownNotice = notice && notice.portal === portal ? notice.message : null;
+  const showTeamPanel = import.meta.env.DEV;
 
   return (
-    <div className="min-h-screen bg-[#F5F7F6] px-4 py-8 sm:py-12" style={{ ["--portal" as string]: info.color }}>
-      <div className="mx-auto w-full max-w-4xl">
+    <div className="relative min-h-screen overflow-x-hidden px-4 py-8 sm:py-12" style={{ ["--portal" as string]: info.color }}>
+      <PortalBackground name={portal} />
+      <div className={`relative z-10 mx-auto w-full ${showTeamPanel ? "max-w-4xl" : "max-w-md"}`}>
         <div className="mb-6 flex items-center justify-between">
-          <Logo size="sm" variant="compact" href="/" />
-          <Link to="/login" className="text-xs font-semibold text-gray-600 hover:text-gray-900">
+          <Logo light size="sm" variant="compact" href="/" />
+          <Link to="/login" className="text-xs font-semibold text-white/90 hover:text-white underline-offset-2 hover:underline">
             Choose another portal
           </Link>
         </div>
 
-        <div className="grid overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm md:grid-cols-[1fr_1.1fr]">
+        <div
+          className={`grid overflow-hidden rounded-3xl border border-white/20 bg-white/95 shadow-2xl backdrop-blur-md ${
+            showTeamPanel ? "md:grid-cols-[1fr_1.1fr]" : ""
+          }`}
+        >
           <div className="p-6 sm:p-8">
             <span
               className="inline-flex items-center rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-wider text-white"
@@ -209,38 +247,40 @@ export function StaffLoginView({ portal }: { portal: StaffPortal }) {
             </form>
           </div>
 
-          <div className="border-t border-gray-200 p-6 sm:p-8 md:border-l md:border-t-0" style={{ backgroundColor: info.tint }}>
-            <h2 className="text-sm font-black text-gray-900">{apiMode ? "Team accounts" : "Demo accounts"}</h2>
-            <p className="mt-0.5 text-xs text-gray-600">
-              {apiMode ? "Click one to fill in the employee ID." : `Click one to fill the form. Every PIN is ${STAFF_PIN}.`}
-              {portal === "warehouse" && ` All staff work at ${DEMO_WAREHOUSE.name} (${DEMO_WAREHOUSE.id}).`}
-            </p>
-            <ul className="mt-4 space-y-2" data-testid="demo-accounts">
-              {accounts.map((a) => (
-                <li key={a.employeeId}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEmployeeId(a.employeeId);
-                      setPin(apiMode ? "" : STAFF_PIN);
-                      setError(null);
-                      clearNotice();
-                    }}
-                    className="flex w-full items-center justify-between gap-3 rounded-xl border border-black/5 bg-white px-3 py-2.5 text-left transition hover:border-[var(--portal)]"
-                  >
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-bold text-gray-900">{a.name}</span>
-                      <span className="block truncate text-xs text-gray-600">{ROLES[a.role].label}</span>
-                    </span>
-                    <span className="flex flex-shrink-0 flex-col items-end">
-                      <span className="font-mono text-xs font-bold text-gray-700">{a.employeeId}</span>
-                      {!a.active && <span className="text-[10px] font-bold uppercase text-rose-600">Switched off</span>}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
+          {showTeamPanel && (
+            <div className="border-t border-gray-200 p-6 sm:p-8 md:border-l md:border-t-0" style={{ backgroundColor: info.tint }}>
+              <h2 className="text-sm font-black text-gray-900">{apiMode ? "Team accounts" : "Demo accounts"}</h2>
+              <p className="mt-0.5 text-xs text-gray-600">
+                {apiMode ? "Click one to fill in the employee ID." : `Click one to fill the form. Every PIN is ${STAFF_PIN}.`}
+                {portal === "warehouse" && ` All staff work at ${DEMO_WAREHOUSE.name} (${DEMO_WAREHOUSE.id}).`}
+              </p>
+              <ul className="mt-4 space-y-2" data-testid="demo-accounts">
+                {accounts.map((a) => (
+                  <li key={a.employeeId}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEmployeeId(a.employeeId);
+                        setPin(apiMode ? "" : STAFF_PIN);
+                        setError(null);
+                        clearNotice();
+                      }}
+                      className="flex w-full items-center justify-between gap-3 rounded-xl border border-black/5 bg-white px-3 py-2.5 text-left transition hover:border-[var(--portal)]"
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-bold text-gray-900">{a.name}</span>
+                        <span className="block truncate text-xs text-gray-600">{ROLES[a.role].label}</span>
+                      </span>
+                      <span className="flex flex-shrink-0 flex-col items-end">
+                        <span className="font-mono text-xs font-bold text-gray-700">{a.employeeId}</span>
+                        {!a.active && <span className="text-[10px] font-bold uppercase text-rose-600">Switched off</span>}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -249,12 +289,13 @@ export function StaffLoginView({ portal }: { portal: StaffPortal }) {
 
 export function PortalChooser({ unknown }: { unknown?: string }) {
   return (
-    <div className="min-h-screen bg-[#F5F7F6] px-4 py-10">
-      <div className="mx-auto max-w-3xl">
-        <Logo size="sm" variant="compact" href="/" />
-        <h1 className="mt-6 text-2xl font-black text-gray-900">Choose your portal</h1>
-        {unknown && <p className="mt-1 text-sm text-rose-700">There is no portal called “{unknown}”.</p>}
-        <p className="mt-1 text-sm text-gray-600">Each portal has its own sign-in. Shoppers don&apos;t need one.</p>
+    <div className="relative min-h-screen overflow-x-hidden px-4 py-10">
+      <PortalBackground name="chooser" />
+      <div className="relative z-10 mx-auto max-w-3xl">
+        <Logo light size="sm" variant="compact" href="/" />
+        <h1 className="mt-6 text-2xl font-black text-white">Choose your portal</h1>
+        {unknown && <p className="mt-1 text-sm font-semibold text-rose-200">There is no portal called “{unknown}”.</p>}
+        <p className="mt-1 text-sm text-white/85">Each portal has its own sign-in. Shoppers don&apos;t need one.</p>
         <ul className="mt-6 grid gap-3 sm:grid-cols-2">
           {PORTAL_IDS.map((id) => {
             const p = PORTALS[id];
@@ -262,7 +303,7 @@ export function PortalChooser({ unknown }: { unknown?: string }) {
               <li key={id}>
                 <Link
                   to={`/login/${id}`}
-                  className="flex h-full items-start gap-3 rounded-2xl border border-gray-200 bg-white p-4 transition hover:border-gray-400"
+                  className="flex h-full items-start gap-3 rounded-2xl border border-white/25 bg-white/95 p-4 shadow-lg backdrop-blur-md transition hover:border-white hover:bg-white"
                 >
                   <span className="mt-1 h-3 w-3 flex-shrink-0 rounded-full" style={{ backgroundColor: p.color }} aria-hidden />
                   <span>

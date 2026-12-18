@@ -419,6 +419,7 @@ async def list_customers_masked(db: AsyncSession, *, q: str | None = None) -> di
         ocnt, spend = ord_map.get(c.id, (0, 0))
         items.append(
             {
+                "id": str(c.id),
                 "customerCode": c.customer_code,
                 "name": mask_name(c.full_name),
                 "phone": mask_phone(c.phone_e164),
@@ -456,6 +457,7 @@ async def get_customer_detail_masked(db: AsyncSession, *, customer_code: str) ->
         or 0
     )
     return {
+        "id": str(c.id),
         "customerCode": c.customer_code,
         "name": mask_name(c.full_name),
         "phone": mask_phone(c.phone_e164),

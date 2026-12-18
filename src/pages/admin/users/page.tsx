@@ -1,6 +1,10 @@
 import { StaffDirectoryPanel } from "@/components/hub/HubPanels";
 
 import React, { useState } from 'react';
+import { isApiDataSource } from '@/lib/api/http';
+import { AdminStaffPanel } from '@/components/admin/AdminStaffPanel';
+import { AdminRolesPanel } from '@/components/admin/AdminRolesPanel';
+import { AdminAuditPanel } from '@/components/admin/AdminAuditPanel';
 import { Link } from "react-router";
 import {
   Users,
@@ -75,7 +79,7 @@ const INITIAL_PERMISSIONS: PermissionRow[] = [
   { permission: 'Settings: Modify System Thresholds', category: 'Governance', superAdmin: true, catalogue: false, warehouse: false, support: false },
 ];
 
-export default function AccessGovernancePage() {
+function LocalAccessGovernancePage() {
   const addToast = useAdminStore((s) => s.addToast);
   const [activeTab, setActiveTab] = useState<'users' | 'matrix' | 'audit' | 'settings'>('users');
   const [users, setUsers] = useState<SystemUser[]>(INITIAL_USERS);
@@ -538,4 +542,54 @@ export default function AccessGovernancePage() {
       )}
     </div>
   );
+}
+
+/** Api mode: the same header and tab bar, with the staff, roles and audit log read from the backend. */
+function ApiAccessGovernancePage() {
+  const [tab, setTab] = useState<'users' | 'matrix' | 'audit'>('users');
+  const tabs = [
+    { id: 'users', label: 'Staff Accounts', icon: Users },
+    { id: 'matrix', label: 'Roles & Permissions', icon: Key },
+    { id: 'audit', label: 'Immutable Audit Trail', icon: FileText },
+  ] as const;
+  return (
+    <div className="space-y-6">
+      <div>
+        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#07563B]">
+          <span>Security & Governance</span>
+          <span>•</span>
+          <span>Role-Based Access Control (RBAC)</span>
+        </div>
+        <h1 className="text-2xl font-bold text-[#202A25] tracking-tight mt-1">Access, Accountability & Control</h1>
+        <p className="text-xs text-[#6B756F] mt-0.5">
+          Manage staff accounts, role permissions and locked rules, and inspect the immutable audit log.
+        </p>
+      </div>
+      <div className="flex items-center gap-2 border-b border-[#E1E8E1] pb-1">
+        {tabs.map((t) => {
+          const Icon = t.icon;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+                tab === t.id ? 'bg-[#07563B] text-white shadow-xs' : 'text-[#6B756F] hover:bg-white hover:text-[#202A25]'
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
+      {tab === 'users' && <AdminStaffPanel />}
+      {tab === 'matrix' && <AdminRolesPanel />}
+      {tab === 'audit' && <AdminAuditPanel title="Immutable Audit Trail" />}
+    </div>
+  );
+}
+
+export default function AccessGovernancePage() {
+  return isApiDataSource() ? <ApiAccessGovernancePage /> : <LocalAccessGovernancePage />;
 }

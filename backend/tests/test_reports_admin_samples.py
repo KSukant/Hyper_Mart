@@ -279,6 +279,10 @@ async def test_samples_guards_admin_staff_and_audit_viewer(client: AsyncClient) 
         custs = await client.get("/api/v1/admin/customers", headers=adm_h)
         assert custs.status_code == 200
         assert custs.json()["data"]["items"][0]["masked"] is True
+        # The id is what the audited reveal endpoint takes; the list never carries a raw number.
+        first = custs.json()["data"]["items"][0]
+        assert len(first["id"]) == 36
+        assert first["phone"] != "" and "9876543210" not in json.dumps(first)
         cdet = await client.get("/api/v1/admin/customers/cu-001", headers=adm_h)
         assert cdet.status_code == 200
         assert cdet.json()["data"]["masked"] is True

@@ -42,6 +42,45 @@ export interface AdminStaffRow {
   createdAt: string;
 }
 
+export interface AdminRole {
+  code: string;
+  label: string;
+  portal: string;
+  tier: number;
+  description: string | null;
+  grantsCount: number;
+}
+
+export interface AdminCustomerRow {
+  id: string;
+  customerCode: string;
+  name: string;
+  phone: string;
+  email: string | null;
+  masked: boolean;
+  isMember: boolean;
+  orderCount: number;
+  totalSpendPaise: number;
+  openCasesCount: number;
+}
+
+export interface AdminOutbox {
+  counts: Record<string, number>;
+  recentIssues: Array<{
+    id: string;
+    eventType: string;
+    channel: string;
+    recipientType: string;
+    targetRole: string | null;
+    warehouseCode: string | null;
+    status: string;
+    attempts: number;
+    lastError: string | null;
+    nextAttemptAt: string;
+  }>;
+  jobs: Array<{ jobName: string; status: string; lastStartedAt: string | null; lastFinishedAt: string | null; lastError: string | null }>;
+}
+
 export interface AdminAuditRow {
   auditCode: string;
   actorId: string;
@@ -235,6 +274,9 @@ export interface AdminApiState {
   dashboard: DashboardKpis | null;
   staff: AdminStaffRow[] | null;
   audit: AdminAuditRow[] | null;
+  roles: AdminRole[] | null;
+  customers: AdminCustomerRow[] | null;
+  outbox: AdminOutbox | null;
   products: AdminProductRow[] | null;
   brands: AdminBrand[] | null;
   categories: AdminCategory[] | null;
@@ -254,6 +296,9 @@ const EMPTY: Omit<AdminApiState, "errors"> = {
   dashboard: null,
   staff: null,
   audit: null,
+  roles: null,
+  customers: null,
+  outbox: null,
   products: null,
   brands: null,
   categories: null,
@@ -299,6 +344,10 @@ const LOADERS: Record<AdminKey, () => Loader> = {
     for (const [k, v] of Object.entries(auditFilters)) if (v) qs.set(k, v);
     return get<{ items: AdminAuditRow[] }>(`/admin/audit-logs?${qs.toString()}`, (d) => useAdminApi.setState({ audit: d.items }));
   },
+  roles: () => get<{ roles: AdminRole[] }>("/admin/rbac/roles", (d) => useAdminApi.setState({ roles: d.roles })),
+  customers: () =>
+    get<{ items: AdminCustomerRow[] }>("/admin/customers", (d) => useAdminApi.setState({ customers: d.items })),
+  outbox: () => get<AdminOutbox>("/admin/notifications/outbox", (d) => useAdminApi.setState({ outbox: d })),
   products: () =>
     get<{ items: Raw[] }>("/admin/catalogue/products", (d) => useAdminApi.setState({ products: d.items.map(mapProductRow) })),
   brands: () =>

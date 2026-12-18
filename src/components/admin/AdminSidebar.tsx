@@ -18,6 +18,7 @@ import {
   ExternalLink,
   Layers,
   MapPin,
+  Bell,
 } from "lucide-react";
 import { useGateStaff } from "@/components/hub/StaffGate";
 import { StaffUserChip } from "@/components/hub/StaffUserChip";
@@ -75,6 +76,8 @@ const NAV_GROUPS: NavGroup[] = [
     groupTitle: "Governance",
     items: [
       { label: "Users & Permissions", href: "/admin/users", icon: Users },
+      { label: "Customers", href: "/admin/customers", icon: Users, apiOnly: true },
+      { label: "Notification Outbox", href: "/admin/outbox", icon: Bell, apiOnly: true },
       { label: "System Audit Log", href: "/admin/audit", icon: ShieldCheck },
       { label: "System Settings", href: "/admin/settings", icon: Settings },
     ],

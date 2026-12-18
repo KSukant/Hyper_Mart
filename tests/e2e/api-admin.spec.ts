@@ -263,3 +263,172 @@ test.describe("admin locations and settings on the backend", () => {
     }
   });
 });
+
+test.describe.serial("admin staff, governance and sample tools on the backend", () => {
+  test.setTimeout(150_000);
+  const NEW_ID = "WH-991";
+  const NEW_PIN = "482916";
+
+  test("7. Admin creates a staff member who can sign in; deactivating ends their session", async ({ browser, playwright }) => {
+    const admin = await staffPage(browser, "admin", "ADM-001");
+    const a = admin.page;
+    const staffCtx = await playwright.request.newContext({ baseURL: "http://127.0.0.1:8000", extraHTTPHeaders: { Origin: "http://localhost:3000" } });
+    try {
+      await gotoStable(a, "/admin/users");
+      await expect(a.getByTestId("staff-panel")).toBeVisible({ timeout: 20_000 });
+      await a.getByRole("button", { name: "Add staff member" }).click();
+      await a.getByLabel("Employee ID").fill(NEW_ID);
+      await a.getByLabel("Staff name").fill("E2E Picker");
+      await a.getByLabel("Staff role").selectOption("picker");
+      await a.getByLabel("Staff warehouse").fill("wh-cbe-01");
+      await a.getByLabel("Temporary secret").fill(NEW_PIN);
+      await a.getByRole("button", { name: "Create account" }).click();
+      await expect(a.getByTestId("staff-ok")).toContainText(NEW_ID, { timeout: 15_000 });
+      await a.getByLabel("Search staff").fill(NEW_ID);
+      await expect(a.getByTestId("staff-row")).toHaveCount(1);
+
+      // The new member signs in with the temporary PIN.
+      await staffCtx.get("/api/v1/auth/csrf");
+      const csrf = (await staffCtx.storageState()).cookies.find((c) => c.name === "hm_csrf")?.value ?? "";
+      const login = await staffCtx.post("/api/v1/auth/staff/login", {
+        headers: { "X-CSRF-Token": csrf },
+        data: { employeeId: NEW_ID, credential: NEW_PIN, portal: "warehouse" },
+      });
+      expect(login.ok(), "new staff login").toBeTruthy();
+      expect((await staffCtx.get("/api/v1/auth/me")).ok()).toBeTruthy();
+
+      // Admin deactivates them: the session ends at once.
+      await a.getByLabel(`Manage ${NEW_ID}`).click();
+      await a.getByRole("button", { name: "Deactivate" }).click();
+      await expect(a.getByTestId("staff-row")).toContainText("Deactivated", { timeout: 15_000 });
+      await expect.poll(async () => (await staffCtx.get("/api/v1/auth/me")).status(), { timeout: 15_000 }).toBe(401);
+    } finally {
+      await staffCtx.dispose();
+      await admin.context.close();
+    }
+  });
+
+  test("8. locked rules: shown as locked, and the backend refuses to break them", async ({ browser, playwright }) => {
+    const admin = await staffPage(browser, "admin", "ADM-001");
+    const a = admin.page;
+    const root = await staffApi(playwright, "ADM-001", "admin");
+    try {
+      await gotoStable(a, "/admin/users");
+      await a.getByRole("button", { name: "Roles & Permissions" }).click();
+      await a.getByLabel("Role", { exact: true }).selectOption("super_admin");
+      await expect(a.getByTestId("locked-staff.manage")).toBeVisible({ timeout: 15_000 });
+      await expect(a.getByTestId("locked-rbac.manage")).toBeVisible();
+      await expect(a.getByRole("checkbox", { name: "staff.manage", exact: true })).toBeDisabled();
+
+      // Even straight at the API, Super Admin cannot lose staff.manage.
+      const grants = (await root.get("/admin/rbac/roles/super_admin")).grants as Array<{ permission: string; scope: string }>;
+      const without = grants.filter((g) => g.permission !== "staff.manage").map(({ permission, scope }) => ({ permission, scope }));
+      const put = await root.putRaw("/admin/rbac/roles/super_admin/grants", {
+        grants: without,
+        reason: "E2E: try to remove staff.manage",
+      });
+      expect(put.status()).toBe(409);
+      expect(JSON.stringify(await put.json())).toContain("LOCKED_RULE");
+
+      // refund.release stays Finance Manager only: the UI shows the backend's refusal.
+      await a.getByLabel("Role", { exact: true }).selectOption("support_lead");
+      await expect(a.getByTestId("role-grants")).toBeVisible();
+      await a.getByRole("checkbox", { name: "refund.release", exact: true }).check();
+      await a.getByLabel("Reason for permission change").fill("E2E: should be refused");
+      await a.getByRole("button", { name: "Save permissions" }).click();
+      await expect(a.getByTestId("roles-error")).toContainText(/FINANCE_MANAGER_ONLY|refund\.release/, { timeout: 15_000 });
+    } finally {
+      await admin.context.close();
+    }
+  });
+
+  test("9. the audit log shows the actions above and filters by action", async ({ browser, playwright }) => {
+    const root = await staffApi(playwright, "ADM-001", "admin");
+    await root.put("/admin/settings/finance.require_different_approver", { value: false, reason: "E2E: audit trail check" });
+    const admin = await staffPage(browser, "admin", "ADM-001");
+    const a = admin.page;
+    try {
+      await gotoStable(a, "/admin/audit");
+      await expect(a.getByTestId("audit-row").first()).toBeVisible({ timeout: 20_000 });
+      await a.getByLabel("Filter by action").fill("staff");
+      await a.getByRole("button", { name: "Apply filters" }).click();
+      await expect(a.getByTestId("audit-log")).toContainText(NEW_ID, { timeout: 15_000 });
+      await expect(a.getByTestId("audit-log")).toContainText("staff.create");
+      await a.getByLabel("Filter by action").fill("settings");
+      await a.getByRole("button", { name: "Apply filters" }).click();
+      await expect(a.getByTestId("audit-log")).toContainText("finance.require_different_approver", { timeout: 15_000 });
+      await expect(a.getByTestId("audit-log")).toContainText("audit trail check");
+    } finally {
+      await admin.context.close();
+    }
+  });
+
+  test("10. customer contact: masked in Admin; revealing needs a reason and lands in the audit log", async ({ browser, playwright }) => {
+    const { phone } = await seedCustomerOrder(playwright);
+    const root = await staffApi(playwright, "ADM-001", "admin");
+    const sup = await staffApi(playwright, "SUP-101", "support");
+    const list = (await root.get("/admin/customers")).items as Array<{ id: string; phone: string }>;
+    // The list only has masked numbers: shortlist by their visible ends, then confirm with the audited reveal.
+    const candidates = list.filter((c) => c.phone.startsWith(phone.slice(0, 2)) && c.phone.endsWith(phone.slice(-2)));
+    expect(candidates.length, "seeded customer is in the admin list").toBeGreaterThan(0);
+    expect(candidates.every((c) => !c.phone.includes(phone))).toBeTruthy();
+    let mine: { id: string } | null = null;
+    for (const c of candidates) {
+      const r = await sup.post(`/support/customers/${c.id}/reveal-contact`, { reason: "E2E: customer asked for a callback" });
+      if (String(r.phone).includes(phone)) {
+        mine = c;
+        break;
+      }
+    }
+    expect(mine, "revealed number matches").toBeTruthy();
+
+    const admin = await staffPage(browser, "admin", "ADM-001");
+    const a = admin.page;
+    try {
+      await gotoStable(a, "/admin/customers");
+      await expect(a.getByTestId("customer-row").first()).toBeVisible({ timeout: 20_000 });
+      await expect(a.getByTestId("customers-panel")).not.toContainText(phone);
+      // Super Admin has no customer.view_contact: no reveal control at all.
+      await expect(a.getByRole("button", { name: "Reveal contact" })).toHaveCount(0);
+    } finally {
+      await admin.context.close();
+    }
+
+    // Without a reason the backend refuses.
+    const noReason = await sup.postRaw(`/support/customers/${mine!.id}/reveal-contact`, { reason: "" });
+    expect(noReason.ok()).toBeFalsy();
+
+    const rows = (await root.get("/admin/audit-logs?action=customer.contact_revealed")).items as Array<{ actorId: string; reason: string }>;
+    expect(rows.some((r) => r.actorId === "SUP-101" && /callback/.test(r.reason))).toBeTruthy();
+
+    // And the Admin audit page shows it.
+    const admin2 = await staffPage(browser, "admin", "ADM-001");
+    try {
+      await gotoStable(admin2.page, "/admin/audit");
+      await admin2.page.getByLabel("Filter by action").fill("contact_revealed");
+      await admin2.page.getByRole("button", { name: "Apply filters" }).click();
+      await expect(admin2.page.getByTestId("audit-log")).toContainText("SUP-101", { timeout: 15_000 });
+      await expect(admin2.page.getByTestId("audit-log")).not.toContainText(phone);
+    } finally {
+      await admin2.context.close();
+    }
+  });
+
+  test("11. sample tools: reset and load shows 37/37 and net revenue; remove clears them (e2e database only)", async ({ browser }) => {
+    const admin = await staffPage(browser, "admin", "ADM-001");
+    const a = admin.page;
+    try {
+      await gotoStable(a, "/admin/settings");
+      await a.getByRole("button", { name: "Reset and load samples" }).click({ timeout: 20_000 });
+      await a.getByRole("button", { name: "Yes, reset and load samples" }).click();
+      await expect(a.getByTestId("sample-status")).toContainText(/37\/37/, { timeout: 90_000 });
+      await expect(a.getByTestId("sample-status")).toContainText(/net revenue ₹/i);
+
+      await a.getByRole("button", { name: "Remove sample orders" }).click();
+      await a.getByRole("button", { name: "Yes, remove sample orders" }).click();
+      await expect(a.getByTestId("sample-status")).toContainText(/removed/i, { timeout: 60_000 });
+    } finally {
+      await admin.context.close();
+    }
+  });
+});

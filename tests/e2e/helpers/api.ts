@@ -143,6 +143,9 @@ export async function staffApi(
       expect(r.ok(), `PUT ${url} -> ${r.status()} ${await r.text()}`).toBeTruthy();
       return (await r.json()).data;
     },
+    async putRaw(url: string, data: Record<string, unknown> = {}) {
+      return ctx.put(v1(url), { headers: { "X-CSRF-Token": await csrfOf(ctx) }, data });
+    },
     async patch(url: string, data: Record<string, unknown> = {}) {
       const r = await ctx.patch(v1(url), { headers: { "X-CSRF-Token": await csrfOf(ctx) }, data });
       expect(r.ok(), `PATCH ${url} -> ${r.status()} ${await r.text()}`).toBeTruthy();

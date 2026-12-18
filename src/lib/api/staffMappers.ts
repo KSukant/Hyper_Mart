@@ -4,6 +4,7 @@
  */
 import { SKU_CATALOG } from "@/data/catalog";
 import { getProductById } from "@/lib/catalog";
+import { deliverySlots } from "@/mocks";
 import type { SavedAddress } from "@/types";
 import type {
   HmCodCollection,
@@ -307,10 +308,8 @@ export function skuInfo(skuCode: string, fallbackName = ""): SkuInfo {
 
 /* ── Orders ── */
 
-const SLOT_LABELS: Record<string, string> = {};
-
 export function slotLabelFor(code: string): string {
-  return SLOT_LABELS[code] ?? code;
+  return deliverySlots.find((s) => s.id === code)?.label ?? code;
 }
 
 function mapPaymentMethod(m: string): HmPaymentMethod {

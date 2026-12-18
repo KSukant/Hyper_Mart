@@ -22,3 +22,4 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+DEV_LOGINS.md

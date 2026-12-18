@@ -348,3 +348,67 @@ async def test_admin_pincodes_slots_and_holidays(client: AsyncClient) -> None:
             await db.execute(delete(Session).where(Session.id == adm_sess.id))
             await db.commit()
         await close_connections()
+
+
+async def test_admin_warehouses_and_public_pricing_rules(client: AsyncClient) -> None:
+    adm_sid, adm_sess = await _staff_cookie("ADM-001")
+    factory = get_session_factory()
+    try:
+        whs = await client.get(
+            "/api/v1/admin/locations/warehouses", cookies={STAFF_COOKIE_NAME: adm_sid}
+        )
+        assert whs.status_code == 200
+        rows = whs.json()["data"]["warehouses"]
+        assert any(w["code"] == "wh-cbe-01" for w in rows)
+
+        # Anyone without settings.manage is refused.
+        anon = await client.get("/api/v1/admin/locations/warehouses")
+        assert anon.status_code in (401, 403)
+
+        # The customer-visible rules are public and carry no staff-only settings.
+        rules = await client.get("/api/v1/pricing/rules")
+        assert rules.status_code == 200
+        data = rules.json()["data"]
+        assert data["deliveryRules"]["freeDeliveryThresholdPaise"] > 0
+        assert set(data["codRules"]) == {"enabled", "feePaise", "maxOrderValuePaise"}
+        assert "notificationRules" not in data and "pricingRules" not in data
+    finally:
+        async with factory() as db:
+            await db.execute(delete(Session).where(Session.id == adm_sess.id))
+            await db.commit()
+        await close_connections()
+
+
+async def test_settings_for_quiet_hours_and_cancel_stages() -> None:
+    from app.services.notification_service import _is_quiet_hours_ist
+    from app.services.order_service import PRE_RELEASE_CANCEL_STATUSES, customer_cancel_statuses
+
+    # 17:30 UTC is 23:00 IST: inside the default 22-07 window, outside a 23-24 style narrower one.
+    at = datetime(2026, 12, 17, 17, 30, tzinfo=UTC)
+    assert _is_quiet_hours_ist(at)
+    assert not _is_quiet_hours_ist(at, 0, 6)
+    assert _is_quiet_hours_ist(at, 23, 5)
+
+    factory = get_session_factory()
+    redis = get_redis()
+    try:
+        async with factory() as db:
+            assert await customer_cancel_statuses(db) == PRE_RELEASE_CANCEL_STATUSES
+            db.add(
+                Setting(
+                    key="cancellationRules",
+                    value_json={"customerCancelStatuses": ["placed", "picking"]},
+                )
+            )
+            await db.commit()
+            await invalidate_settings_cache(redis)
+            async with factory() as db2:
+                got = await customer_cancel_statuses(db2)
+            # Only pre-release stages survive: "picking" is never offered to a customer.
+            assert got == ("placed",)
+    finally:
+        async with factory() as db:
+            await db.execute(delete(Setting).where(Setting.key == "cancellationRules"))
+            await db.commit()
+        await invalidate_settings_cache(redis)
+        await close_connections()

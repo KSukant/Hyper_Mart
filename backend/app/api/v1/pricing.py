@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth.permissions import public
 from app.db.session import get_redis, get_session
 from app.schemas.common import StrictRequestModel, ok_response
-from app.services.pricing_engine import quote_cart
+from app.services.pricing_engine import get_effective_settings, quote_cart
 
 router = APIRouter(prefix="/pricing", tags=["pricing"])
 
@@ -50,3 +50,33 @@ async def post_pricing_quote(
         installation=body.installation,
     )
     return ok_response(data)
+
+
+@router.get("/rules")
+async def get_public_pricing_rules(
+    db: AsyncSession = Depends(get_session),
+    redis: Redis = Depends(get_redis),
+    _: None = public(),
+) -> dict[str, Any]:
+    """Rules a customer can see (fees, thresholds, COD, return windows); no staff-only settings."""
+    cfg = await get_effective_settings(db, redis)
+    delivery = cfg["deliveryRules"]
+    cod = cfg["codRules"]
+    return ok_response(
+        {
+            "deliveryRules": {
+                "freeDeliveryThresholdPaise": delivery["freeDeliveryThresholdPaise"],
+                "memberFreeDeliveryThresholdPaise": delivery["memberFreeDeliveryThresholdPaise"],
+                "smallOrderMinimumPaise": delivery["smallOrderMinimumPaise"],
+                "baseFeeByBandPaise": delivery["baseFeeByBandPaise"],
+                "coldChainFeePaise": delivery["coldChainFeePaise"],
+                "heavyItemFeePaise": delivery["heavyItemFeePaise"],
+            },
+            "codRules": {
+                "enabled": cod["enabled"],
+                "feePaise": cod["feePaise"],
+                "maxOrderValuePaise": cod.get("maxOrderValuePaise"),
+            },
+            "returnWindowsDays": cfg["returnWindowsDays"],
+        }
+    )

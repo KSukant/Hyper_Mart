@@ -189,3 +189,77 @@ test.describe.serial("admin catalogue on the backend", () => {
     await admin.context.close();
   });
 });
+
+test.describe("admin locations and settings on the backend", () => {
+  test.setTimeout(150_000);
+
+  test("5. pincode COD switched off in Admin: customer checkout says COD is not available there", async ({
+    browser,
+    page,
+    request,
+    playwright,
+  }) => {
+    const pin = "641035";
+    const root = await staffApi(playwright, "ADM-001", "admin");
+    const admin = await staffPage(browser, "admin", "ADM-001");
+    const a = admin.page;
+    try {
+      await gotoStable(a, "/admin/locations");
+      await expect(a.getByTestId("pincodes")).toBeVisible({ timeout: 20_000 });
+      await a.getByLabel("Reason for location change").fill("E2E: no COD in this area");
+      await a.getByLabel("Search pincodes").fill(pin);
+      await a.getByLabel(`COD ${pin}`).click();
+      await expect(a.getByTestId("location-ok")).toBeVisible({ timeout: 15_000 });
+      await expect(a.getByLabel(`COD ${pin}`)).toHaveText("Off");
+
+      const phone = nextPhone();
+      await loginCustomerUi(page, request, phone);
+      await addProductAndFillCheckoutToPayment(page, phone, "minimalist-niacinamide-serum-30ml", pin);
+      await expect(page.locator("body")).toContainText(/Blocked by Admin|not available/i, { timeout: 20_000 });
+      await expect(page.getByRole("button", { name: /Pay ₹/ }).first()).toBeVisible();
+    } finally {
+      await root.post("/admin/locations/pincodes/bulk-update", {
+        updates: [{ pincode: pin, codEligible: true, codBlockedReason: null }],
+        reason: "E2E: restore COD",
+      });
+      await admin.context.close();
+    }
+  });
+
+  test("6. free-delivery threshold changed in Settings: the customer's cart delivery fee changes", async ({
+    browser,
+    page,
+    request,
+    playwright,
+  }) => {
+    const root = await staffApi(playwright, "ADM-001", "admin");
+    const before = (await root.get("/admin/settings")).settings.deliveryRules as Record<string, number>;
+    const admin = await staffPage(browser, "admin", "ADM-001");
+    const a = admin.page;
+    try {
+      await gotoStable(a, "/admin/settings");
+      const box = a.getByTestId("setting-deliveryRules");
+      await expect(box).toBeVisible({ timeout: 20_000 });
+      await box.getByLabel("Free delivery threshold", { exact: true }).fill("5000");
+      await box.getByLabel("Reason for Delivery fees").fill("E2E: raise free-delivery threshold");
+      await box.getByRole("button", { name: /Save Delivery fees/ }).click();
+      await expect(a.getByTestId("setting-msg-deliveryRules")).toContainText("Saved", { timeout: 15_000 });
+
+      // The audit log has it.
+      const logs = (await root.get("/admin/audit-logs?action=settings.updated")).items as Array<{ entityCode: string; reason: string }>;
+      expect(logs.some((l) => l.entityCode === "deliveryRules" && /free-delivery/.test(l.reason))).toBeTruthy();
+
+      const phone = nextPhone();
+      await loginCustomerUi(page, request, phone);
+      await gotoStable(page, "/product/minimalist-niacinamide-serum-30ml");
+      await addProductAndFillCheckoutToPayment(page, phone);
+      await gotoStable(page, "/cart");
+      // 641004 is a band-B area: with the threshold above the basket the customer now pays ₹40 delivery.
+      await expect(page.locator("body")).toContainText(/Delivery\s*₹\s*40/, { timeout: 20_000 });
+      await expect(page.locator("body")).not.toContainText(/Delivery\s*Free/);
+    } finally {
+      await root.put("/admin/settings/deliveryRules", { value: before, reason: "E2E: restore delivery rules" });
+      await admin.context.close();
+    }
+  });
+});

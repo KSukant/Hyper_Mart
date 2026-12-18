@@ -41,6 +41,9 @@ export interface PincodeArea {
   serviceable: boolean;
   distanceBand: "A" | "B" | "C"; // A = within 8 km of warehouse, B = 8–15 km, C = 15–25 km
   sameDayFresh: boolean; // whether fresh same-day delivery is offered here
+  /** Api mode: the backend's answer on cash on delivery for this pincode (undefined = not asked). */
+  codAvailable?: boolean;
+  codReason?: string | null;
 }
 
 export interface Address {

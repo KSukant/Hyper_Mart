@@ -51,9 +51,14 @@ export async function fillCheckoutToPayment(page: Page, phone: string, pincode =
   await page.getByRole("button", { name: /Continue to payment/i }).first().click();
 }
 
-export async function addProductAndFillCheckoutToPayment(page: Page, phone: string, slug = "minimalist-niacinamide-serum-30ml") {
+export async function addProductAndFillCheckoutToPayment(
+  page: Page,
+  phone: string,
+  slug = "minimalist-niacinamide-serum-30ml",
+  pincode = "641004",
+) {
   await addProductToCart(page, slug);
-  await fillCheckoutToPayment(page, phone);
+  await fillCheckoutToPayment(page, phone, pincode);
 }
 
 export async function placeCheckoutExpectingOrder(page: Page): Promise<string> {

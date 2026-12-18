@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { ArrowLeft, Save, ShieldCheck, RotateCcw, Database, Trash2, RefreshCw } from "lucide-react";
 import { useAdminStore } from "@/store/adminStore";
@@ -12,6 +12,12 @@ import {
 import { verifySampleConsistency } from "@/lib/seed/verifySampleConsistency";
 import { useGateStaff } from "@/components/hub/StaffGate";
 import type { HmActor } from "@/store/hmTypes";
+import { isApiDataSource } from "@/lib/api/http";
+import { useCan } from "@/store/staffSession";
+import { AdminSettingsForm } from "@/components/admin/AdminSettingsForm";
+import { useAdminResource } from "@/lib/api/adminSync";
+import { fetchEnvironmentApi, runSampleActionApi, verifySamplesApi, type SampleAction } from "@/lib/api/adminSettings";
+import { formatINR } from "@/lib/format";
 
 type ConfirmKind = "reset" | "load_samples" | "remove_samples" | "reset_and_load" | null;
 
@@ -22,6 +28,7 @@ export default function OperationalSettingsDirectPage() {
   const sampleCount = hmOrders.filter((o) => o.source === "sample").length;
   const realCount = hmOrders.filter((o) => o.source !== "sample").length;
 
+
   const [deliveryThreshold, setDeliveryThreshold] = useState("499");
   const [autoRefundDays, setAutoRefundDays] = useState("5");
   const [require2FA, setRequire2FA] = useState(true);
@@ -29,16 +36,59 @@ export default function OperationalSettingsDirectPage() {
   const [busy, setBusy] = useState(false);
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
 
-  const isSuperAdmin = gate?.staff.role === "super_admin";
+  const api = isApiDataSource();
+  const canSamples = useCan("admin", "samples.manage");
+  const dashboard = useAdminResource("dashboard");
+  const [env, setEnv] = useState<string | null>(null);
+  useEffect(() => {
+    if (!api) return;
+    void fetchEnvironmentApi().then(setEnv);
+  }, [api]);
+  // Api mode: the backend decides. Nothing is offered in production or to members without the permission.
+  const sampleToolsVisible = !api || (env !== null && env !== "production" && canSamples);
+  const isSuperAdmin = api ? canSamples : gate?.staff.role === "super_admin";
   const actor: HmActor = gate
     ? { id: gate.staff.employeeId, name: gate.staff.name, role: gate.staff.role }
     : { id: "ADM-001", name: "Dev Kumar", role: "super_admin" };
+
+  const API_ACTIONS: Record<Exclude<ConfirmKind, null>, SampleAction> = {
+    reset: "reset-activity",
+    load_samples: "load",
+    remove_samples: "remove",
+    reset_and_load: "reset-and-load",
+  };
+
+  /** Api mode: the backend does the work; the check result below is its own verification. */
+  const runBackendAction = async (action: Exclude<ConfirmKind, null>) => {
+    const res = await runSampleActionApi(API_ACTIONS[action]);
+    if (!res.ok) {
+      setStatusBanner(res.error.message);
+      addToast({ title: "Action failed", description: res.error.message, type: "error" });
+      return;
+    }
+    if (action === "reset" || action === "remove_samples") {
+      const msg = action === "reset" ? "All activity data cleared and starting stock restored." : "Sample orders removed and their stock restored.";
+      setStatusBanner(msg);
+      addToast({ title: action === "reset" ? "Activity data cleared" : "Sample orders removed", description: msg, type: "success" });
+      return;
+    }
+    const check = await verifySamplesApi();
+    const msg = check.ok
+      ? `Sample orders loaded (${check.data.total - check.data.failedCount}/${check.data.total} consistency checks passed, net revenue ${formatINR(check.data.netRevenue)})`
+      : "Sample orders loaded.";
+    setStatusBanner(msg);
+    addToast({ title: "Sample orders loaded", description: msg, type: check.ok && check.data.passed ? "success" : "warning" });
+  };
 
   const handleConfirmAction = async () => {
     const action = confirmKind;
     if (!action) return;
     setBusy(true);
     try {
+      if (api) {
+        await runBackendAction(action);
+        return;
+      }
       if (action === "reset") {
         const res = await resetAllActivityData(actor.role, actor);
         setStatusBanner(res.ok ? res.message ?? "Activity data cleared." : res.error.message);
@@ -150,6 +200,15 @@ export default function OperationalSettingsDirectPage() {
         </Link>
       </div>
 
+      {api ? (
+        <div className="p-6 rounded-2xl bg-white border border-[#E1E8E1] shadow-xs space-y-6 max-w-2xl text-xs">
+          <div>
+            <h3 className="text-base font-bold text-[#202A25]">Operational Safeguards & Thresholds</h3>
+            <p className="text-[#6B756F] mt-0.5">Live rules for checkout, returns, cancellation and notifications. Every change is audited with its reason.</p>
+          </div>
+          <AdminSettingsForm />
+        </div>
+      ) : (
       <div className="p-6 rounded-2xl bg-white border border-[#E1E8E1] shadow-xs space-y-6 max-w-2xl text-xs">
         <div>
           <h3 className="text-base font-bold text-[#202A25]">Operational Safeguards & Thresholds</h3>
@@ -207,14 +266,22 @@ export default function OperationalSettingsDirectPage() {
           </div>
         </form>
       </div>
+      )}
 
       {/* Admin-only Activity Data Reset & Sample Orders Controls */}
+      {sampleToolsVisible && (
       <div className="p-6 rounded-2xl bg-white border border-rose-200 shadow-xs space-y-4 max-w-2xl text-xs">
         <div>
           <h3 className="text-base font-bold text-[#202A25]">Activity Data &amp; Sample Orders</h3>
           <p className="text-[#6B756F] mt-0.5">
             Clears transactional data, restores master starting stock, or replays 5 realistic delivered orders (S1–S5) through the real fulfilment pipeline. Active store currently holds{" "}
-            <strong>{sampleCount} sample</strong> and <strong>{realCount} real</strong> order(s).
+            {api ? (
+              <strong>{dashboard.data?.totalOrders ?? 0} order(s)</strong>
+            ) : (
+              <>
+                <strong>{sampleCount} sample</strong> and <strong>{realCount} real</strong> order(s)
+              </>
+            )}.
           </p>
         </div>
 
@@ -267,6 +334,7 @@ export default function OperationalSettingsDirectPage() {
           </button>
         </div>
       </div>
+      )}
 
       {confirmKind && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">

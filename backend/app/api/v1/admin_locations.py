@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.permissions import PermissionActor, require_permission
 from app.db.session import get_session
-from app.models.locations import DeliveryHoliday, DeliverySlot, Pincode
+from app.models.locations import DeliveryHoliday, DeliverySlot, Pincode, Warehouse
 from app.schemas.common import StrictRequestModel, ok_response
 from app.services.serviceability import (
     admin_add_holiday,
@@ -89,6 +89,31 @@ async def list_admin_pincodes(
                     "codBlockedReason": p.cod_blocked_reason,
                 }
                 for p in rows
+            ]
+        }
+    )
+
+
+@router.get("/warehouses")
+async def list_admin_warehouses(
+    _actor: PermissionActor = require_permission("settings.manage"),
+    db: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    rows = (await db.scalars(select(Warehouse).order_by(Warehouse.code))).all()
+    return ok_response(
+        {
+            "warehouses": [
+                {
+                    "code": w.code,
+                    "name": w.name,
+                    "cityCode": w.city_code,
+                    "cityLabel": w.city_label,
+                    "sameDayCutoff": w.same_day_cutoff.strftime("%H:%M"),
+                    "docks": w.docks,
+                    "totalAisles": w.total_aisles,
+                    "active": w.active,
+                }
+                for w in rows
             ]
         }
     )

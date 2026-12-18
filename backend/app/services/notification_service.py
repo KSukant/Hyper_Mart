@@ -24,6 +24,7 @@ from app.integrations.email_resend import send_email
 from app.integrations.msg91 import send_transactional_sms
 from app.models.governance import JobRun, Notification, NotificationOutbox, NotificationPreference
 from app.models.identity import Customer, Staff
+from app.services.pricing_engine import get_effective_settings
 from app.services.realtime_bus import publish_realtime_event
 
 logger = logging.getLogger("hypermart.notifications")
@@ -448,9 +449,11 @@ def render_template(event_type: str, data: dict[str, Any]) -> tuple[Notification
     return tpl, subject, body
 
 
-def _is_quiet_hours_ist(now: datetime) -> bool:
-    ist_now = now.astimezone(UTC) + IST
-    return ist_now.hour >= 22 or ist_now.hour < 7
+def _is_quiet_hours_ist(now: datetime, start_hour: int = 22, end_hour: int = 7) -> bool:
+    hour = (now.astimezone(UTC) + IST).hour
+    if start_hour > end_hour:  # the window wraps midnight
+        return hour >= start_hour or hour < end_hour
+    return start_hour <= hour < end_hour
 
 
 async def get_customer_preferences(db: AsyncSession, customer_id: UUID) -> NotificationPreference:
@@ -757,6 +760,9 @@ async def dispatch_outbox_in_session(
     """Process queued/failed outbox rows across in_app, sms, and email with retries & backoff."""
     cfg = settings or get_settings()
     now = at or datetime.now(UTC)
+    quiet_rules = (await get_effective_settings(db, redis)).get("notificationRules", {})
+    quiet_start = int(quiet_rules.get("quietHoursStartHour", 22))
+    quiet_end = int(quiet_rules.get("quietHoursEndHour", 7))
     rows = list(
         (
             await db.execute(
@@ -783,11 +789,11 @@ async def dispatch_outbox_in_session(
             row.recipient_type == "customer"
             and row.channel in ("sms", "email")
             and not tpl.urgent
-            and _is_quiet_hours_ist(now)
+            and _is_quiet_hours_ist(now, quiet_start, quiet_end)
         ):
             ist_now = now.astimezone(UTC) + IST
-            next_morning_ist = ist_now.replace(hour=7, minute=0, second=0, microsecond=0)
-            if ist_now.hour >= 22:
+            next_morning_ist = ist_now.replace(hour=quiet_end, minute=0, second=0, microsecond=0)
+            if next_morning_ist <= ist_now:
                 next_morning_ist += timedelta(days=1)
             row.next_attempt_at = (next_morning_ist - IST).replace(tzinfo=UTC)
             stats["deferred"] += 1

@@ -53,6 +53,17 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "priceApprovalEnabled": False,
         "priceChangeApprovalThresholdPct": 30,
     },
+    # Flat key read by the refund release step: approver and releaser must be different people.
+    "finance.require_different_approver": False,
+    "cancellationRules": {
+        # Order stages in which the customer may still cancel (a subset of these three).
+        "customerCancelStatuses": ["placed", "confirmed", "on_hold"],
+    },
+    "notificationRules": {
+        # Non-urgent customer SMS/email wait while IST hour is in [start, end) (wraps midnight).
+        "quietHoursStartHour": 22,
+        "quietHoursEndHour": 7,
+    },
     "returnWindowsDays": {
         "food": 1,
         "fashion": 7,

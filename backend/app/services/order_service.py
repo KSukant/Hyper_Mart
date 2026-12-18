@@ -21,11 +21,21 @@ from app.models.orders import DeliveryCode, Order, OrderItem, OrderStatusHistory
 from app.models.payments import Payment
 from app.models.refunds import Refund
 from app.services.inventory_service import release_reservation
+from app.services.pricing_engine import get_effective_settings
 from app.services.refund_service import create_refund
 from app.services.serviceability import release_slot_capacity
 
 _IST = timezone(timedelta(hours=5, minutes=30))
 PRE_RELEASE_CANCEL_STATUSES = ("placed", "confirmed", "on_hold")
+
+
+async def customer_cancel_statuses(db: AsyncSession) -> tuple[str, ...]:
+    """Stages where the customer may cancel: the Admin setting, within pre-release stages."""
+    rules = (await get_effective_settings(db, None)).get("cancellationRules", {})
+    configured = rules.get("customerCancelStatuses")
+    if isinstance(configured, list):
+        return tuple(x for x in configured if x in PRE_RELEASE_CANCEL_STATUSES)
+    return PRE_RELEASE_CANCEL_STATUSES
 
 
 def _format_ist(dt: datetime | None) -> str | None:
@@ -263,7 +273,7 @@ async def _build_order_detail(db: AsyncSession, order: Order, *, mask_pii: bool)
         "deliveryCodeLocked": delivery_code_locked,
         "deliveryPartner": partner_info,
         "cancellation": order.cancellation_json,
-        "canCancel": order.status in PRE_RELEASE_CANCEL_STATUSES,
+        "canCancel": order.status in await customer_cancel_statuses(db),
         "placedAt": order.created_at.isoformat(),
         "placedAtIst": _format_ist(order.created_at),
         "reservationExpiresAt": (
@@ -362,7 +372,7 @@ async def cancel_customer_order(
     if order.status == "cancelled":
         raise AppError("ORDER_ALREADY_CANCELLED", "Order is already cancelled", http_status=409)
 
-    if order.status not in PRE_RELEASE_CANCEL_STATUSES:
+    if order.status not in await customer_cancel_statuses(db):
         raise AppError(
             "CANCEL_NOT_ALLOWED",
             f"Order cannot be cancelled once it is in '{order.status}' stage",

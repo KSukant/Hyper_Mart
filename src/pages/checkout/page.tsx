@@ -1,5 +1,5 @@
 import { useHub } from "@/store/hub";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import {
   MapPin,
@@ -49,6 +49,7 @@ import {
 } from "@/lib/api/checkout";
 import { useCustomerAccountApi } from "@/lib/api/customer";
 import { isApiDataSource } from "@/lib/api/http";
+import { checkPincodeApi, useCatalogApiCache } from "@/lib/api/catalogue";
 import { getProducePieceCount } from "@/lib/groceryDescriptions";
 
 const STEPS = [
@@ -103,6 +104,14 @@ export default function Checkout() {
   const [mockSession, setMockSession] = useState<OnlinePaymentSession | null>(null);
   const [confirmedTotal, setConfirmedTotal] = useState<number | null>(null);
 
+  // Api mode: ask the backend whether cash on delivery is allowed at the pincode this order goes to.
+  const payPin = addr?.pincode ?? v.area.pincode;
+  const askedArea = useCatalogApiCache((c) => c.pincodeCache[payPin]);
+  useEffect(() => {
+    if (!isApiDataSource() || !/^\d{6}$/.test(payPin)) return;
+    if (askedArea?.codAvailable === undefined) void checkPincodeApi(payPin);
+  }, [payPin, askedArea?.codAvailable]);
+
   if (v.valid.length === 0 && state === "idle" && !mockSession) {
     return (
       <TaskPage crumbs={[{ label: "Cart", href: "/cart" }, { label: "Checkout" }]}>
@@ -142,7 +151,11 @@ export default function Checkout() {
     (l) => l.p.attrs.department === "electronics" && l.p.attrs.installation
   );
   const base = getCartCharges(items, v.area, v.cityId, v.isMember, v.now, { giftWrap: gift.on });
-  const codReason = codBlockReason(items, base.total, v.cityId, v.now);
+  const pinCodReason =
+    isApiDataSource() && askedArea?.codAvailable === false
+      ? askedArea.codReason || "Cash on delivery is not available for this pincode."
+      : null;
+  const codReason = codBlockReason(items, base.total, v.cityId, v.now) ?? pinCodReason;
   const charges = getCartCharges(items, v.area, v.cityId, v.isMember, v.now, {
     cod: pay === "cod",
     giftWrap: gift.on,

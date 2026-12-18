@@ -4,6 +4,7 @@ import { stock as staticStock } from "@/data/inventory";
 import { offers as staticOffers } from "@/data/offers";
 import { pincodes as staticPincodes } from "@/data/locations";
 import type { DeliverySlot, Offer, PincodeArea, Product } from "@/types";
+import { codRules, deliveryRules } from "@/mocks/rules";
 import { apiRequest, isApiDataSource } from "./http";
 import { paiseToRupees, rupeesToPaise } from "./mappers";
 import type { ApiResult } from "./types";
@@ -149,6 +150,9 @@ export async function checkPincodeApi(pincode: string): Promise<ApiResult<Pincod
     cityCode?: string;
     warehouseCode?: string;
     codAllowed?: boolean;
+    codEligible?: boolean;
+    codReason?: string | null;
+    distanceBand?: "A" | "B" | "C";
     sameDayFresh?: boolean;
     reason?: string;
   }>("GET", `/locations/check?pincode=${encodeURIComponent(pincode)}`);
@@ -161,7 +165,9 @@ export async function checkPincodeApi(pincode: string): Promise<ApiResult<Pincod
     warehouseId: d.warehouseCode ?? (d.serviceable ? "wh-cbe-01" : null),
     serviceable: Boolean(d.serviceable),
     sameDayFresh: Boolean(d.sameDayFresh ?? d.serviceable),
-    distanceBand: d.codAllowed ? "A" : "C",
+    distanceBand: d.distanceBand ?? (d.codAllowed ? "A" : "C"),
+    codAvailable: d.codEligible ?? d.codAllowed,
+    codReason: d.codReason ?? null,
   };
   useCatalogApiCache.setState((s) => ({
     pincodeCache: { ...s.pincodeCache, [d.pincode]: mapped },
@@ -353,12 +359,45 @@ export async function fetchProductDetailApi(slug: string): Promise<ApiResult<Bac
   return res;
 }
 
+/** The customer-visible rules the Admin controls (fees, thresholds, COD). Applied onto the storefront's rule objects. */
+export async function syncPricingRulesFromApi(): Promise<void> {
+  if (!isApiDataSource()) return;
+  const res = await apiRequest<{
+    deliveryRules: {
+      freeDeliveryThresholdPaise: number;
+      memberFreeDeliveryThresholdPaise: number;
+      smallOrderMinimumPaise: number;
+      baseFeeByBandPaise: Record<"A" | "B" | "C", number>;
+      coldChainFeePaise: number;
+      heavyItemFeePaise: number;
+    };
+    codRules: { enabled: boolean; feePaise: number; maxOrderValuePaise: number | null };
+  }>("GET", "/pricing/rules");
+  if (!res.ok) return;
+  const d = res.data.deliveryRules;
+  deliveryRules.freeDeliveryThreshold = paiseToRupees(d.freeDeliveryThresholdPaise);
+  deliveryRules.memberFreeDeliveryThreshold = paiseToRupees(d.memberFreeDeliveryThresholdPaise);
+  deliveryRules.smallOrderMinimum = paiseToRupees(d.smallOrderMinimumPaise);
+  deliveryRules.baseFeeByBand = {
+    A: paiseToRupees(d.baseFeeByBandPaise.A),
+    B: paiseToRupees(d.baseFeeByBandPaise.B),
+    C: paiseToRupees(d.baseFeeByBandPaise.C),
+  };
+  deliveryRules.coldChainFee = paiseToRupees(d.coldChainFeePaise);
+  deliveryRules.heavyItemFee = paiseToRupees(d.heavyItemFeePaise);
+  const c = res.data.codRules;
+  codRules.enabled = c.enabled;
+  codRules.fee = paiseToRupees(c.feePaise);
+  codRules.maxOrderValue = c.maxOrderValuePaise == null ? Number.POSITIVE_INFINITY : paiseToRupees(c.maxOrderValuePaise);
+}
+
 export async function hydrateCatalogFromApi(warehouseCode = "wh-cbe-01"): Promise<void> {
   if (!isApiDataSource()) return;
 
   const [prodRes, offerRes] = await Promise.all([
     fetchProductsApi({ limit: 100 }),
     fetchOffersApi(),
+    syncPricingRulesFromApi(),
   ]);
 
   const bySlug = new Map<string, BackendProductSummary>();

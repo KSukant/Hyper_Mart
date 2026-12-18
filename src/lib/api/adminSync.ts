@@ -177,6 +177,58 @@ export function mapProductRow(raw: Raw): AdminProductRow {
   };
 }
 
+/* ── settings and locations shapes ── */
+
+/** The backend's effective settings (money in paise exactly as stored; the form converts). */
+export type AdminSettings = Record<string, unknown> & {
+  deliveryRules: Record<string, unknown>;
+  codRules: Record<string, unknown>;
+  inventoryRules: Record<string, unknown>;
+  pricingRules: Record<string, unknown>;
+  returnWindowsDays: Record<string, number>;
+  cancellationRules: { customerCancelStatuses: string[] };
+  notificationRules: { quietHoursStartHour: number; quietHoursEndHour: number };
+  "finance.require_different_approver": boolean;
+};
+
+export interface AdminWarehouse {
+  code: string;
+  name: string;
+  cityLabel: string;
+  sameDayCutoff: string;
+  docks: number;
+  totalAisles: number;
+  active: boolean;
+}
+
+export interface AdminPincode {
+  pincode: string;
+  area: string;
+  cityCode: string;
+  warehouseCode: string | null;
+  serviceable: boolean;
+  distanceBand: string;
+  codEligible: boolean;
+  codBlockedReason: string | null;
+}
+
+export interface AdminSlot {
+  slotCode: string;
+  label: string;
+  from: string;
+  to: string;
+  sameDayAllowed: boolean;
+  allowedHandling: string[];
+  capacityPerWarehouse: number;
+  active: boolean;
+}
+
+export interface AdminHoliday {
+  holidayDate: string;
+  warehouseCode: string | null;
+  reason: string;
+}
+
 /* ── the cache ── */
 
 export interface AdminApiState {
@@ -188,6 +240,11 @@ export interface AdminApiState {
   categories: AdminCategory[] | null;
   returnPolicies: AdminReturnPolicy[] | null;
   offers: AdminOfferRow[] | null;
+  settings: AdminSettings | null;
+  warehouses: AdminWarehouse[] | null;
+  pincodes: AdminPincode[] | null;
+  slots: AdminSlot[] | null;
+  holidays: AdminHoliday[] | null;
   errors: Partial<Record<AdminKey, string>>;
 }
 
@@ -202,6 +259,11 @@ const EMPTY: Omit<AdminApiState, "errors"> = {
   categories: null,
   returnPolicies: null,
   offers: null,
+  settings: null,
+  warehouses: null,
+  pincodes: null,
+  slots: null,
+  holidays: null,
 };
 
 export const useAdminApi = create<AdminApiState>(() => ({ ...EMPTY, errors: {} }));
@@ -253,6 +315,15 @@ const LOADERS: Record<AdminKey, () => Loader> = {
     get<{ items: AdminReturnPolicy[] }>("/admin/catalogue/return-policies", (d) => useAdminApi.setState({ returnPolicies: d.items })),
   offers: () =>
     get<{ offers: AdminOfferRow[] }>("/admin/catalogue/offers", (d) => useAdminApi.setState({ offers: d.offers })),
+  settings: () =>
+    get<{ settings: AdminSettings }>("/admin/settings", (d) => useAdminApi.setState({ settings: d.settings })),
+  warehouses: () =>
+    get<{ warehouses: AdminWarehouse[] }>("/admin/locations/warehouses", (d) => useAdminApi.setState({ warehouses: d.warehouses })),
+  pincodes: () =>
+    get<{ pincodes: AdminPincode[] }>("/admin/locations/pincodes", (d) => useAdminApi.setState({ pincodes: d.pincodes })),
+  slots: () => get<{ slots: AdminSlot[] }>("/admin/locations/slots", (d) => useAdminApi.setState({ slots: d.slots })),
+  holidays: () =>
+    get<{ holidays: AdminHoliday[] }>("/admin/locations/holidays", (d) => useAdminApi.setState({ holidays: d.holidays })),
 };
 
 async function fetchKey(key: AdminKey): Promise<void> {

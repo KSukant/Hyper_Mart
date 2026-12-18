@@ -1,6 +1,7 @@
+import * as A from "./staffActions";
 import { performAction } from "@/lib/orderFlow";
 import type { HmActor, HmException, HmOrder, HmPackage, HmPackingTask, HmPickingTask } from "@/store/hmTypes";
-import { apiRequest, withDataSource } from "./http";
+import { apiRequest, isApiDataSource, withDataSource } from "./http";
 import type { ApiResult } from "./types";
 
 export async function assignWarehouseStaff(
@@ -8,6 +9,7 @@ export async function assignWarehouseStaff(
   orderId: string,
   assignments: { pickerId?: string; packerId?: string; qcId?: string }
 ): Promise<ApiResult<HmOrder>> {
+  if (isApiDataSource()) return A.assignWarehouseStaffApi(orderId, assignments);
   return withDataSource(
     () =>
       performAction({
@@ -27,6 +29,7 @@ export async function confirmHandover(
   packageIds: string[],
   note?: string
 ): Promise<ApiResult<HmOrder>> {
+  if (isApiDataSource()) return A.confirmHandoverApi(orderId, packageIds, note);
   return performAction({
     actor,
     action: "confirm_handover",
@@ -37,6 +40,7 @@ export async function confirmHandover(
 }
 
 export async function startPicking(actor: HmActor, taskIdOrOrderId: string): Promise<ApiResult<HmPickingTask>> {
+  if (isApiDataSource()) return A.startPickingApi(taskIdOrOrderId);
   return performAction({ actor, action: "start", entity: "picking_task", id: taskIdOrOrderId }) as ApiResult<HmPickingTask>;
 }
 
@@ -48,6 +52,7 @@ export async function scanPickLine(
   qty?: number,
   serialNo?: string
 ): Promise<ApiResult<HmOrder>> {
+  if (isApiDataSource()) return A.scanPickLineApi(taskIdOrOrderId, barcode, qty);
   return performAction({
     actor,
     action: "scan_line",
@@ -64,6 +69,7 @@ export async function recordPickWeight(
   actualWeightGrams: number,
   managerOverride = false
 ): Promise<ApiResult<HmOrder>> {
+  if (isApiDataSource()) return A.recordPickWeightApi(taskIdOrOrderId, lineId, actualWeightGrams);
   return performAction({
     actor,
     action: "record_weight",
@@ -80,6 +86,7 @@ export async function reportPickShortage(
   foundQty: number,
   reason: string
 ): Promise<ApiResult<HmException>> {
+  if (isApiDataSource()) return A.reportPickShortageApi(taskIdOrOrderId, lineId, foundQty, reason);
   return performAction({
     actor,
     action: "report_shortage",
@@ -91,14 +98,17 @@ export async function reportPickShortage(
 }
 
 export async function completePicking(actor: HmActor, taskIdOrOrderId: string): Promise<ApiResult<HmOrder>> {
+  if (isApiDataSource()) return A.completePickingApi(taskIdOrOrderId);
   return performAction({ actor, action: "complete", entity: "picking_task", id: taskIdOrOrderId }) as ApiResult<HmOrder>;
 }
 
 export async function startPacking(actor: HmActor, taskIdOrOrderId: string): Promise<ApiResult<HmPackingTask>> {
+  if (isApiDataSource()) return A.startPackingApi(taskIdOrOrderId);
   return performAction({ actor, action: "start", entity: "packing_task", id: taskIdOrOrderId }) as ApiResult<HmPackingTask>;
 }
 
 export async function scanPackItem(actor: HmActor, taskIdOrOrderId: string, barcode: string): Promise<ApiResult<HmOrder>> {
+  if (isApiDataSource()) return A.scanPackItemApi(taskIdOrOrderId, barcode);
   return performAction({
     actor,
     action: "scan_item",
@@ -114,6 +124,7 @@ export async function createPackage(
   packagingType: HmPackage["packagingType"],
   weightKg: number
 ): Promise<ApiResult<HmPackage>> {
+  if (isApiDataSource()) return A.createPackageApi(taskIdOrOrderId, packagingType, weightKg);
   return performAction({
     actor,
     action: "create_package",
@@ -129,6 +140,7 @@ export async function assignItemToPackage(
   packageId: string,
   lineId: string
 ): Promise<ApiResult<{ packageId: string; lineId: string }>> {
+  if (isApiDataSource()) return A.assignItemToPackageApi(taskIdOrOrderId, packageId, lineId);
   return performAction({
     actor,
     action: "assign_item",
@@ -144,6 +156,7 @@ export async function togglePackageChecklist(
   packageId: string,
   checkId: string
 ): Promise<ApiResult<{ packageId: string; checkId: string }>> {
+  if (isApiDataSource()) return A.togglePackageChecklistApi(taskIdOrOrderId, packageId, checkId);
   return performAction({
     actor,
     action: "toggle_checklist",
@@ -158,6 +171,7 @@ export async function printPackageLabel(
   taskIdOrOrderId: string,
   packageId: string
 ): Promise<ApiResult<{ packageId: string }>> {
+  if (isApiDataSource()) return A.printPackageLabelApi(taskIdOrOrderId, packageId);
   return performAction({
     actor,
     action: "print_label",
@@ -172,6 +186,7 @@ export async function sendBackPacking(
   taskIdOrOrderId: string,
   reason: string
 ): Promise<ApiResult<HmException>> {
+  if (isApiDataSource()) return A.sendBackPackingApi();
   return performAction({
     actor,
     action: "send_back",
@@ -182,6 +197,7 @@ export async function sendBackPacking(
 }
 
 export async function completePacking(actor: HmActor, taskIdOrOrderId: string): Promise<ApiResult<HmOrder>> {
+  if (isApiDataSource()) return A.completePackingApi(taskIdOrOrderId);
   return performAction({ actor, action: "complete", entity: "packing_task", id: taskIdOrOrderId }) as ApiResult<HmOrder>;
 }
 
@@ -190,6 +206,7 @@ export async function toggleQcChecklist(
   qcTaskOrOrderId: string,
   checkId: string
 ): Promise<ApiResult<{ id: string; checkId: string }>> {
+  if (isApiDataSource()) return A.toggleQcChecklistApi(qcTaskOrOrderId, checkId);
   return performAction({
     actor,
     action: "toggle_checklist",
@@ -204,6 +221,7 @@ export async function passQc(
   qcTaskOrOrderId: string,
   serialNumbers?: Record<string, string[]>
 ): Promise<ApiResult<HmOrder>> {
+  if (isApiDataSource()) return A.passQcApi(qcTaskOrOrderId);
   return performAction({
     actor,
     action: "pass",
@@ -214,6 +232,7 @@ export async function passQc(
 }
 
 export async function failQc(actor: HmActor, qcTaskOrOrderId: string, reason: string, photo?: string): Promise<ApiResult<HmException>> {
+  if (isApiDataSource()) return A.failQcApi(qcTaskOrOrderId, reason);
   return performAction({
     actor,
     action: "fail",
@@ -225,6 +244,7 @@ export async function failQc(actor: HmActor, qcTaskOrOrderId: string, reason: st
 }
 
 export async function holdQc(actor: HmActor, qcTaskOrOrderId: string, reason: string): Promise<ApiResult<HmException>> {
+  if (isApiDataSource()) return A.holdQcApi();
   return performAction({
     actor,
     action: "hold",
@@ -240,6 +260,9 @@ export async function resolveWarehouseException(
   resolutionType: "repick" | "partial_cancel" | "requeue_qc",
   note?: string
 ): Promise<ApiResult<HmOrder>> {
+  if (isApiDataSource()) {
+    return { ok: false, error: { code: "VALIDATION_ERROR", message: "Exceptions are resolved from the order itself in this release." } };
+  }
   return performAction({
     actor,
     action: "resolve",

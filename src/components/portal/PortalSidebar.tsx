@@ -79,7 +79,6 @@ const FINANCE_NAV_GROUPS: NavGroup[] = [
   {
     title: 'TRANSACTIONS & LEDGER',
     items: [
-      { id: 'finance-dashboard', label: 'Finance Dashboard', href: '/portal/payment-ledger', icon: LayoutDashboard, permission: 'finance.dashboard.read' },
       { id: 'payment-ledger', label: 'Payment Ledger', href: '/portal/payment-ledger', icon: ReceiptText, permission: 'finance.payment.read' },
       { id: 'refund-processing', label: 'Refund Processing', href: '/portal/refund-processing', icon: ArrowDownLeft, badge: '12', permission: 'finance.refund.read' },
     ],
@@ -90,7 +89,6 @@ const FINANCE_NAV_GROUPS: NavGroup[] = [
       { id: 'cod-settlement', label: 'COD Settlement', href: '/portal/cod-settlement', icon: DollarSign, badge: '2 holds', badgeColor: 'bg-rose-500 text-white', permission: 'finance.cod.read' },
       { id: 'payment-exceptions', label: 'Payment Exceptions', href: '/portal/payment-exceptions', icon: AlertOctagon, badge: '9', permission: 'finance.payment_exception.read' },
       { id: 'reconciliation', label: 'Gateway Reconciliation', href: '/portal/reconciliation-reports', icon: FileSpreadsheet, permission: 'finance.reconciliation.read' },
-      { id: 'settlement-reports', label: 'Settlement Reports', href: '/portal/reconciliation-reports', icon: ClipboardList, permission: 'finance.report.read' },
     ],
   },
   {

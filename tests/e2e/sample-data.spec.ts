@@ -114,7 +114,7 @@ test.describe("HyperMart live catalogue, 5 sample orders & cross-tab sync", () =
     expect(zeroStats.audit).toBeLessThanOrEqual(1);
 
     await loginPortal(tab2, "operations", "OPS-301");
-    await tab2.goto("/portal");
+    await tab2.goto("/portal/orders");
     await expect(tab2.getByTestId("ops-release")).toContainText(/no confirmed orders/i);
 
     await loginPortal(page, "finance", "FIN-201");
@@ -126,7 +126,7 @@ test.describe("HyperMart live catalogue, 5 sample orders & cross-tab sync", () =
     await expect(page.getByTestId("support-desk")).not.toContainText("HM-");
 
     await loginPortal(page, "warehouse", "WH-401");
-    await page.goto("/warehouse/dashboard");
+    await page.goto("/warehouse/assignments");
     await expect(page.getByTestId("manager-pipeline")).not.toContainText("HM-");
 
     await loginPortal(page, "delivery", "DL-501");
@@ -230,7 +230,7 @@ test.describe("HyperMart live catalogue, 5 sample orders & cross-tab sync", () =
 
     // ── 5. Step 5 Two-Tab Sync: Open /portal on Tab 2 -> Place 6th real order on Tab 1 -> Deliver -> Remove Samples ──
     await loginPortal(tab2, "operations", "OPS-301");
-    await tab2.goto("/portal");
+    await tab2.goto("/portal/orders");
     await expect(tab2.getByTestId("ops-release")).toContainText(/no confirmed orders/i);
 
     const sixthOrderId = await placeRealUpiOrder(page, [{ productId: "p-food-004", qty: 1 }]);
@@ -288,7 +288,7 @@ test.describe("HyperMart live catalogue, 5 sample orders & cross-tab sync", () =
     await expect(tab2.getByTestId("action-ok")).toContainText(/assigned/i);
 
     await loginPortal(page, "warehouse", "WH-401");
-    await page.goto("/warehouse/dashboard");
+    await page.goto("/warehouse/assignments");
     const hChecks = page.locator('input[type="checkbox"]');
     await expect(hChecks.first()).toBeVisible();
     for (let i = 0; i < (await hChecks.count()); i++) await hChecks.nth(i).check();

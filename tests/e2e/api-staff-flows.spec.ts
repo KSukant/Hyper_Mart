@@ -114,7 +114,7 @@ test.describe("delivery", () => {
     }
 
     const ops = await staffPage(browser, "operations", "OPS-301");
-    await ops.page.goto("/portal");
+    await ops.page.goto("/portal/orders");
     const locked = ops.page.getByTestId("locked-codes").locator("li").filter({ hasText: order.orderCode });
     await expect(locked).toBeVisible({ timeout: 20_000 });
     await locked.getByLabel(/Unlock reason/).fill("Customer verified by phone");
@@ -145,7 +145,7 @@ test.describe("delivery", () => {
     await task.getByRole("button", { name: "Confirm Fail" }).click();
     await expect(ok(partner.page)).toBeVisible({ timeout: 10_000 });
 
-    await ops.page.goto("/portal");
+    await ops.page.goto("/portal/orders");
     await ops.page.getByTestId("ops-release").locator("li").filter({ hasText: a.orderCode }).getByRole("button", { name: "Schedule Reattempt" }).click();
     await expect(ok(ops.page)).toBeVisible({ timeout: 10_000 });
 
@@ -172,7 +172,7 @@ test.describe("delivery", () => {
     await expect(ok(ops.page)).toBeVisible({ timeout: 10_000 });
 
     const mgr = await staffPage(browser, "warehouse", "WH-401");
-    await mgr.page.goto("/warehouse/dashboard");
+    await mgr.page.goto("/warehouse/assignments");
     const rcv = mgr.page.getByTestId("rto-receive").locator("li").filter({ hasText: b.orderCode });
     await expect(rcv).toBeVisible({ timeout: 20_000 });
     await rcv.getByRole("button", { name: "Receive Returned Parcel" }).click();
@@ -208,10 +208,9 @@ test.describe("stock", () => {
     const before = await stockAvailable(c, probe);
 
     const off = await staffPage(browser, "warehouse", "WH-441");
-    await off.page.goto("/warehouse/worker");
-    const desk = off.page.getByTestId("stock-desk");
-    await expect(desk).toBeVisible({ timeout: 20_000 });
+    await off.page.goto("/warehouse/worker/inventory-officer/tasks");
     const select = off.page.getByLabel("Choose SKU");
+    await expect(select).toBeVisible({ timeout: 20_000 });
     const options = await select.locator("option").allTextContents();
     const idx = options.findIndex((t) => /serum/i.test(t));
     expect(idx).toBeGreaterThan(0);
@@ -233,7 +232,7 @@ test.describe("stock", () => {
     expect(self.status()).toBe(403);
 
     const mgr = await staffPage(browser, "warehouse", "WH-401");
-    await mgr.page.goto("/warehouse/dashboard");
+    await mgr.page.goto("/warehouse/inventory/adjustments");
     const pend = mgr.page.getByTestId("adjustment-approvals").locator("li").filter({ hasText: mine.adjustmentCode });
     await expect(pend).toBeVisible({ timeout: 20_000 });
     await pend.getByRole("button", { name: "Approve" }).click();

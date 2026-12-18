@@ -1,4 +1,37 @@
-# HyperMart Portal & Data Inventory (Part C Baseline)
+# HyperMart Portal & Data Inventory
+
+## Current Staff Portal Sidebar & Role Landing Inventory (`portal-layout-complete`)
+
+### Role Home Landings (`src/lib/staff.ts`)
+| Role | Landing URL |
+|---|---|
+| Super Admin (`ADM-001`), Catalogue Manager (`ADM-002`) | `/admin` |
+| Operations Manager (`OPS-301`) | `/portal` |
+| Finance Manager (`FIN-201`), Finance Executive (`FIN-202`) | `/portal/payment-ledger` |
+| Support Lead (`SUP-101`), Support Agent (`SUP-102`) | `/portal/support` |
+| Warehouse Manager (`WH-401`) | `/warehouse/dashboard` |
+| Picker (`WH-411`, `WH-412`) | `/warehouse/worker/picker/tasks` |
+| Packer (`WH-421`) | `/warehouse/worker/packer/tasks` |
+| Quality Checker (`WH-431`) | `/warehouse/worker/quality-checker/tasks` |
+| Inventory Officer (`WH-441`) | `/warehouse/worker/inventory-officer/tasks` |
+| Delivery Partner (`DL-501`) | `/delivery-partner/tasks` |
+
+### Final Sidebar Pages per Portal (One Feature per Sidebar Page)
+- **Admin (`/admin/*`):** `/admin` (Dashboard KPIs), `/admin/catalogue`, `/admin/products`, `/admin/approvals`, `/admin/brands`, `/admin/promotions`, `/admin/locations` (API mode), `/admin/users` (Super Admin only), `/admin/customers` (API mode), `/admin/outbox` (API mode), `/admin/audit`, `/admin/settings` (System Settings, no duplicate Return & Delivery Rules), `/admin/reports`.
+- **Operations (`/portal/*`):** `/portal` (KPIs & summary links), `/portal/orders` (Live `OpsReleasePanel`: release, hold/unhold, RTO/reattempt, unlock delivery, shortage decision), `/portal/fulfilment`, `/portal/warehouse-readiness`, `/portal/inventory`, `/portal/inventory/alerts`, `/portal/exceptions`, `/portal/returns`, `/portal/team-performance`, `/portal/audit-history`.
+- **Finance (`/portal/*`):** `/portal/payment-ledger`, `/portal/payment-exceptions`, `/portal/refund-processing`, `/portal/cod-settlement`, `/portal/reconciliation-reports`, `/portal/team-performance`, `/portal/audit-history`.
+- **Support (`/portal/*`):** `/portal/support` (Case & Complaint Desk with link to Returns & Refunds), `/portal/complaints`, `/portal/returns-refunds` (Live `LiveReturnsDeskView`), `/portal/warranty-repair`, `/portal/customer-care`, `/portal/escalations` (Lead only), `/portal/team-performance`, `/portal/audit-history`.
+- **Delivery Partner (`/delivery-partner/*`):** `/delivery-partner/tasks` (Today's deliveries / `DeliveryHubPanel`), `/delivery-partner/dashboard` (Summary & links), `/delivery-partner/route-planning`, `/delivery-partner/proof-of-delivery`, `/delivery-partner/cod-collection`, `/delivery-partner/returns`, `/delivery-partner/exceptions`, `/delivery-partner/profile`.
+- **Warehouse Manager (`/warehouse/*`):** `/warehouse/dashboard` (KPIs + summary links), `/warehouse/assignments` (`ManagerPipelinePanel`: picker/packer/QC/dispatch/handover + RTO receive), `/warehouse/picking/queue`, `/warehouse/picking/lists`, `/warehouse/packing/queue`, `/warehouse/packing/lists`, `/warehouse/picking-packing`, `/warehouse/quality`, `/warehouse/quality/rejected`, `/warehouse/quality/reports`, `/warehouse/inventory`, `/warehouse/inventory/adjustments` (`AdjustmentApprovalsPanel`), `/warehouse/inventory/movements`, `/warehouse/inventory/stock-take`, `/warehouse/courier`, `/warehouse/courier/queue`, `/warehouse/courier/dispatched`, `/warehouse/courier/partners`, `/warehouse/courier/performance`, `/warehouse/exceptions`, `/warehouse/exceptions/open`, `/warehouse/exceptions/reports`, `/warehouse/capacity`, `/warehouse/capacity/workload-forecast`, `/warehouse/capacity/resource-planning`, `/warehouse/capacity/deadline-alerts`, `/warehouse/directory`, `/warehouse/reports`, `/warehouse/reports/operational`, `/warehouse/reports/performance`, `/warehouse/reports/audit-logs`.
+- **Warehouse Floor Workers (`/warehouse/worker/*`):**
+  - Picker: `/warehouse/worker/picker/tasks` (`PickerDesk`)
+  - Packer: `/warehouse/worker/packer/tasks` (`PackerDesk`)
+  - Quality Checker: `/warehouse/worker/quality-checker/tasks` (`QcDesk`), `/warehouse/quality`, `/warehouse/quality/rejected`, `/warehouse/quality/reports`
+  - Inventory Officer: `/warehouse/worker/inventory-officer/tasks` (`InventoryReceivingAndAdjustmentsPanel`), `/warehouse/inventory`, `/warehouse/inventory/adjustments`, `/warehouse/inventory/stock-take`
+
+---
+
+## Historical Baseline (Part C Snapshot)
 
 > Baseline snapshot generated before wiring unified real business data and removing fake datasets (`tag: before-portal-wiring`).
 

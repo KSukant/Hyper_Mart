@@ -219,6 +219,8 @@ export default function AuditHistoryPage() {
 
         {/* Selected Record Detail (4 Cols) */}
         <div className="lg:col-span-4 bg-white rounded-2xl border border-[#E1E8E1] p-5 shadow-xs space-y-5">
+          {selectedEvent ? (
+            <>
           <div className="flex items-center justify-between pb-3 border-b border-gray-100">
             <div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
@@ -304,6 +306,12 @@ export default function AuditHistoryPage() {
               Inspect Linked Record ({selectedEvent.linkedRecord})
             </button>
           </div>
+            </>
+          ) : (
+            <div className="py-12 text-center text-xs text-gray-500">
+              No security events recorded yet.
+            </div>
+          )}
         </div>
       </div>
 

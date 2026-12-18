@@ -107,7 +107,7 @@ test.describe("HyperMart full synchronized order flow (Parts G–L)", () => {
 
     // Prepare Tab 2 already open on /portal to verify live cross-tab sync WITHOUT reload (Check 10j)
     await loginPortal(tab2, "operations", "OPS-301");
-    await tab2.goto("/portal");
+    await tab2.goto("/portal/orders");
     await expect(tab2.getByTestId("ops-release")).toContainText("No confirmed orders");
 
     // ── FLOW 1: Place multi-SKU prepaid order on Tab 1 -> Tab 2 updates instantly WITHOUT reload ──
@@ -203,7 +203,7 @@ test.describe("HyperMart full synchronized order flow (Parts G–L)", () => {
     await expect(tab2.getByTestId("action-ok")).toContainText(/assigned/i);
 
     await loginPortal(page, "warehouse", "WH-401");
-    await page.goto("/warehouse/dashboard");
+    await page.goto("/warehouse/assignments");
     const hChecks = page.locator('input[type="checkbox"]');
     await expect(hChecks.first()).toBeVisible();
     for (let i = 0; i < (await hChecks.count()); i++) await hChecks.nth(i).check();
@@ -272,7 +272,7 @@ test.describe("HyperMart full synchronized order flow (Parts G–L)", () => {
       paymentMethod: "cod",
     });
     await loginPortal(tab2, "operations", "OPS-301");
-    await tab2.goto("/portal");
+    await tab2.goto("/portal/orders");
     await tab2.getByTestId("ops-release").getByRole("button", { name: /^Release$/i }).first().click();
 
     await loginPortal(page, "warehouse", "WH-401");
@@ -303,11 +303,11 @@ test.describe("HyperMart full synchronized order flow (Parts G–L)", () => {
     for (let i = 0; i < (await qChecks.count()); i++) await qChecks.nth(i).check();
     await page.getByRole("button", { name: /^Pass$/i }).click();
 
-    await tab2.goto("/portal");
+    await tab2.goto("/portal/orders");
     await tab2.getByRole("button", { name: /assign partner/i }).click();
 
     await loginPortal(page, "warehouse", "WH-401");
-    await page.goto("/warehouse/dashboard");
+    await page.goto("/warehouse/assignments");
     await page.locator('input[type="checkbox"]').first().check();
     await page.getByRole("button", { name: /confirm handover/i }).click();
 
@@ -383,7 +383,7 @@ test.describe("HyperMart full synchronized order flow (Parts G–L)", () => {
 
     // Ops release
     await loginPortal(page1, "operations", "OPS-301");
-    await page1.goto("/portal");
+    await page1.goto("/portal/orders");
     await page1.getByTestId("ops-release").getByRole("button", { name: /^Release$/i }).first().click();
 
     // WH Manager assigns WH-411

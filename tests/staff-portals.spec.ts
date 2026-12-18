@@ -111,8 +111,8 @@ test.describe("login page", () => {
     await expect(page.locator('input[name="employeeId"]')).toHaveValue("WH-421");
     await expect(page.locator('input[name="pin"]')).toHaveValue(STAFF_PIN);
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect.poll(() => pathOf(page)).toBe("/warehouse/worker");
-    await expect(page.getByTestId("desk-packer")).toBeVisible();
+    await expect.poll(() => pathOf(page)).toBe("/warehouse/worker/packer/tasks");
+    await expect(page.getByRole("heading", { name: "Packing Tasks" })).toBeVisible({ timeout: 10000 });
   });
 
   test("?next= is used only when the role may open it", async ({ page }) => {
@@ -124,7 +124,7 @@ test.describe("login page", () => {
 
     await page.goto("/login/warehouse?next=/warehouse/dashboard");
     // Already signed in as QC: goes to QC home, not the manager dashboard.
-    await expect.poll(() => pathOf(page)).toBe("/warehouse/worker");
+    await expect.poll(() => pathOf(page)).toBe("/warehouse/worker/quality-checker/tasks");
   });
 
   test("unknown portal shows the chooser", async ({ page }) => {
@@ -160,17 +160,17 @@ async function callHub(page: Page, action: string, ...args: unknown[]) {
 test.describe("permissions in the store", () => {
   test("picker can't pack, packer can't pass QC, inventory officer can't assign", async ({ page }) => {
     await login(page, "warehouse", "WH-411");
-    await expect.poll(() => pathOf(page)).toBe("/warehouse/worker");
+    await expect.poll(() => pathOf(page)).toBe("/warehouse/worker/picker/tasks");
     expect(await callHub(page, "finishPacking", "X", "Box M")).toEqual({ ok: false, error: "A Picker can't pack orders." });
 
     await page.getByTestId("staff-chip").first().getByRole("button", { name: "Sign out" }).click();
     await login(page, "warehouse", "WH-421");
-    await expect.poll(() => pathOf(page)).toBe("/warehouse/worker");
+    await expect.poll(() => pathOf(page)).toBe("/warehouse/worker/packer/tasks");
     expect(await callHub(page, "qcDecision", "X", "pass", "")).toEqual({ ok: false, error: "A Packer can't pass, fail or hold orders." });
 
     await page.getByTestId("staff-chip").first().getByRole("button", { name: "Sign out" }).click();
     await login(page, "warehouse", "WH-441");
-    await expect.poll(() => pathOf(page)).toBe("/warehouse/worker");
+    await expect.poll(() => pathOf(page)).toBe("/warehouse/worker/inventory-officer/tasks");
     expect(await callHub(page, "assignStaff", "X", { picker: "WH-411", packer: "WH-421", qc: "WH-431" })).toEqual({
       ok: false,
       error: "An Inventory Officer can't assign warehouse staff.",
@@ -185,7 +185,7 @@ test("switched-off account is signed out and can't sign in", async ({ browser })
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
   await login(page, "warehouse", "WH-411");
-  await expect.poll(() => pathOf(page)).toBe("/warehouse/worker");
+  await expect.poll(() => pathOf(page)).toBe("/warehouse/worker/picker/tasks");
 
   const admin = await ctx.newPage();
   await login(admin, "admin", "ADM-001");
@@ -232,6 +232,7 @@ test("full order flow: shop → ops → warehouse → delivery → customer", as
   // 2. Operations releases it.
   await login(page, "operations", "OPS-301");
   await expect.poll(() => pathOf(page)).toBe("/portal");
+  await page.goto("/portal/orders");
   const ops = page.getByTestId("ops-release");
   await ops.locator("li", { hasText: orderId }).getByRole("button", { name: /^Release$/ }).click();
   await expect(ops.getByTestId("action-ok")).toContainText("released");
@@ -240,6 +241,7 @@ test("full order flow: shop → ops → warehouse → delivery → customer", as
   // 3. Warehouse manager assigns picker, packer, QC.
   await login(page, "warehouse", "WH-401");
   await expect.poll(() => pathOf(page)).toBe("/warehouse/dashboard");
+  await page.goto("/warehouse/assignments");
   const row = page.getByTestId("assign-row").filter({ hasText: orderId });
   await row.getByRole("button", { name: "Assign" }).click();
   await expect(page.getByTestId("manager-pipeline").getByTestId("action-ok")).toContainText("Warehouse team assigned");
@@ -285,10 +287,12 @@ test("full order flow: shop → ops → warehouse → delivery → customer", as
 
   // 7. Operations assigns delivery partner; Manager confirms handover.
   await login(page, "operations", "OPS-301");
+  await page.goto("/portal/orders");
   await page.getByTestId("ops-release").locator("li", { hasText: orderId }).getByRole("button", { name: /Assign partner/i }).click();
   await expect(page.getByTestId("ops-release").getByTestId("action-ok")).toContainText(/assigned/i);
 
   await login(page, "warehouse", "WH-401");
+  await page.goto("/warehouse/assignments");
   const handoverItem = page.getByTestId("manager-pipeline").locator("li", { hasText: orderId });
   const hChecks = handoverItem.locator('input[type="checkbox"]');
   await expect(hChecks.first()).toBeVisible();
@@ -298,7 +302,7 @@ test("full order flow: shop → ops → warehouse → delivery → customer", as
 
   // 8. Delivery partner accepts, starts delivery, verifies 4-digit customer code & delivers.
   await login(page, "delivery", "DL-501");
-  await expect.poll(() => pathOf(page)).toBe("/delivery-partner/dashboard");
+  await expect.poll(() => pathOf(page)).toBe("/delivery-partner/tasks");
   const delivItem = page.getByTestId("delivery-hub").locator("li", { hasText: orderId });
   const acceptBtn = delivItem.getByRole("button", { name: /^Accept$/i });
   if (await acceptBtn.isVisible().catch(() => false)) await acceptBtn.click();

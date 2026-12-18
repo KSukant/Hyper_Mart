@@ -80,7 +80,7 @@ test.describe("operations portal on the backend", () => {
     const unpaid = await seedCustomerOrder(playwright, { payment: "upi" });
     const cod = await seedCustomerOrder(playwright, { payment: "cod" });
     const ops = await staffPage(browser, "operations", "OPS-301");
-    await ops.page.goto("/portal");
+    await ops.page.goto("/portal/orders");
 
     const unpaidRow = row(ops.page, "ops-release", unpaid.orderCode);
     await expect(unpaidRow).toBeVisible({ timeout: 20_000 });
@@ -125,7 +125,7 @@ test.describe("warehouse and delivery on the backend", () => {
 
     // Operations releases it.
     const ops = await staffPage(browser, "operations", "OPS-301");
-    await ops.page.goto("/portal");
+    await ops.page.goto("/portal/orders");
     await row(ops.page, "ops-release", code).getByRole("button", { name: "Release", exact: true }).click();
     await expect(ok(ops.page)).toContainText("released");
 

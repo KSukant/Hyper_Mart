@@ -494,6 +494,9 @@ async def _publish_sse_batch(events: list[dict[str, Any]]) -> None:
         await publish_realtime_event(redis, **ev)
 
 
+_PENDING_SSE_TASKS: set[asyncio.Task[None]] = set()
+
+
 def _queue_post_commit_sse(db: AsyncSession, payload: dict[str, Any]) -> None:
     pending: list[dict[str, Any]] = db.info.setdefault("_pending_sse_events", [])
     pending.append(payload)
@@ -507,15 +510,46 @@ def _queue_post_commit_sse(db: AsyncSession, payload: dict[str, Any]) -> None:
             return
         try:
             loop = asyncio.get_running_loop()
-            loop.create_task(_publish_sse_batch(events))
         except RuntimeError:
-            pass
+            return
+        # The event loop only keeps weak references to tasks; hold one until the
+        # task finishes so a pending publish cannot be garbage-collected (and the
+        # realtime event silently lost).
+        task = loop.create_task(_publish_sse_batch(events))
+        _PENDING_SSE_TASKS.add(task)
+        task.add_done_callback(_PENDING_SSE_TASKS.discard)
 
     def _on_rollback(session: Any) -> None:
         session.info.pop("_pending_sse_events", None)
 
     event.listen(db.sync_session, "after_commit", _on_commit)
     event.listen(db.sync_session, "after_rollback", _on_rollback)
+
+
+async def queue_customer_order_status_event(
+    db: AsyncSession,
+    *,
+    customer_id: UUID,
+    order_code: str,
+    status: str,
+) -> None:
+    """Publish a PII-free ``order.status_changed`` event to the order's customer after commit.
+
+    Used for status changes that should refresh the customer's live tracking view
+    without creating an in-app notification (e.g. release to warehouse).
+    """
+    customer_code = await resolve_customer_notification_target(db, customer_id)
+    if not customer_code:
+        return
+    _queue_post_commit_sse(
+        db,
+        {
+            "event": "order.status_changed",
+            "customer_code": customer_code,
+            "order_code": order_code,
+            "extra": {"status": status},
+        },
+    )
 
 
 async def enqueue_event(

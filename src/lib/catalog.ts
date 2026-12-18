@@ -23,9 +23,7 @@ export { departments, cities, LOW_STOCK_THRESHOLD, skuCodeForProduct, barcodeFor
 export function liveMasterProducts(includeInactive = false): Product[] {
   if (typeof isApiDataSource === "function" && isApiDataSource()) {
     const apiState = useCatalogApiCache.getState();
-    const list = (apiState.loaded ? apiState.products : masterProducts).map((p) =>
-      applyCatalogOverride(p, {})
-    );
+    const list = apiState.products.map((p) => applyCatalogOverride(p, {}));
     return includeInactive ? list : list.filter((p) => p.active);
   }
   const ov = useHm.getState().catalogOverrides;
@@ -42,8 +40,7 @@ export function useCatalog(warehouseId?: string) {
   const apiStock = useCatalogApiCache((s) => s.stockBySku);
   return useMemo(() => {
     if (typeof isApiDataSource === "function" && isApiDataSource()) {
-      const base = apiLoaded ? apiProducts : masterProducts;
-      const activeProducts = base.map((p) => applyCatalogOverride(p, {})).filter((p) => p.active);
+      const activeProducts = apiProducts.map((p) => applyCatalogOverride(p, {})).filter((p) => p.active);
       return {
         products: activeProducts,
         cityProducts: activeProducts,
@@ -168,7 +165,10 @@ export function getStock(productId: string, warehouseId: string, variantKey?: st
       .map((k) => apiState.stockBySku[k])
       .filter((x): x is NonNullable<typeof x> => Boolean(x));
     if (availRows.length > 0) {
-      const available = availRows.reduce((sum, r) => sum + r.available, 0);
+      const available = availRows.reduce((sum, r) => {
+        const n = typeof r.available === "number" ? r.available : r.status === "out" || r.status === "out_of_stock" ? 0 : 10;
+        return sum + n;
+      }, 0);
       if (available === 0) return { status: "out", available: 0 };
       if (!variantKey && availRows.length > 1) return { status: "in_stock", available };
       return { status: available <= LOW_STOCK_THRESHOLD ? "low" : "in_stock", available };

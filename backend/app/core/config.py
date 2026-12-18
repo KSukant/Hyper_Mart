@@ -69,9 +69,11 @@ class Settings(BaseSettings):
     OTP_PHONE_WINDOW_SECONDS: int = 600
     OTP_PHONE_MAX_SENDS: int = 3
     OTP_IP_WINDOW_SECONDS: int = 3600
-    OTP_IP_MAX_SENDS: int = 200
+    # Per-IP OTP caps are deliberately high: carrier-grade NAT puts many shoppers
+    # behind one address. The per-phone caps above/below are the strict control.
+    OTP_IP_MAX_SENDS: int = 500
     OTP_PHONE_MAX_PER_DAY: int = 10
-    OTP_IP_MAX_PER_DAY: int = 200
+    OTP_IP_MAX_PER_DAY: int = 2000
     STAFF_LOCKOUT_THRESHOLD: int = 5
     STAFF_LOCKOUT_WINDOW_SECONDS: int = 900
     STAFF_LOCKOUT_DURATION_SECONDS: int = 900
@@ -135,8 +137,8 @@ class Settings(BaseSettings):
         if self.APP_ENV == "development" and self.DEV_RELAXED_RATE_LIMITS:
             dev_defaults = {
                 "OTP_PHONE_MAX_SENDS": 20,
-                "OTP_IP_MAX_SENDS": 500,
-                "OTP_IP_MAX_PER_DAY": 500,
+                "OTP_IP_MAX_SENDS": 2000,
+                "OTP_IP_MAX_PER_DAY": 5000,
                 "STAFF_IP_MAX_ATTEMPTS": 500,
                 "RATE_LIMIT_AUTH_PER_MIN": 300,
                 "RATE_LIMIT_CHECKOUT_PER_MIN": 120,

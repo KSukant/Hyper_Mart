@@ -23,6 +23,10 @@ export interface BackendOfferItem {
   productCode: string;
   discountType?: string;
   discountValue?: number;
+  offerType?: string;
+  discountPct?: number;
+  memberExtraPct?: number;
+  stackable?: boolean;
   startsAt: string;
   endsAt: string;
   cityCodes?: string[];
@@ -88,7 +92,7 @@ interface CatalogApiCacheState {
 export const useCatalogApiCache = create<CatalogApiCacheState>(() => ({
   loaded: false,
   products: masterProducts,
-  offers: staticOffers,
+  offers: isApiDataSource() ? [] : staticOffers,
   stockBySku: {},
   skuByCode: {},
   skuByProductVariant: {},
@@ -119,9 +123,12 @@ export async function fetchProductsApi(params?: {
 }
 
 export async function fetchOffersApi(): Promise<
-  ApiResult<{ items: BackendOfferItem[]; serverNow?: string }>
+  ApiResult<{ items?: BackendOfferItem[]; offers?: BackendOfferItem[]; serverNow?: string }>
 > {
-  return apiRequest<{ items: BackendOfferItem[]; serverNow?: string }>("GET", "/catalogue/offers");
+  return apiRequest<{ items?: BackendOfferItem[]; offers?: BackendOfferItem[]; serverNow?: string }>(
+    "GET",
+    "/catalogue/offers"
+  );
 }
 
 export async function fetchAvailabilityApi(
@@ -162,6 +169,22 @@ export async function checkPincodeApi(pincode: string): Promise<ApiResult<Pincod
   return { ok: true, data: mapped };
 }
 
+interface BackendSlot {
+  slotCode: string;
+  label: string;
+  from?: string;
+  to?: string;
+  window?: string;
+  startHour?: number;
+  endHour?: number;
+  cutoffMinutesBefore?: number;
+  sameDayAllowed?: boolean;
+  allowedHandling?: string[];
+  capacityPerWarehouse?: number;
+  feePaise?: number;
+  active?: boolean;
+}
+
 export async function fetchDeliverySlotsApi(
   pincode: string,
   date?: string
@@ -169,38 +192,28 @@ export async function fetchDeliverySlotsApi(
   const qs = new URLSearchParams({ pincode });
   if (date) qs.set("date", date);
   const res = await apiRequest<{
-    items?: Array<{
-      slotCode: string;
-      label: string;
-      window?: string;
-      startHour?: number;
-      endHour?: number;
-      cutoffMinutesBefore?: number;
-      feePaise?: number;
-      active?: boolean;
-    }>;
-    slots?: Array<{
-      slotCode: string;
-      label: string;
-      window?: string;
-      startHour?: number;
-      endHour?: number;
-      cutoffMinutesBefore?: number;
-      feePaise?: number;
-      active?: boolean;
-    }>;
+    items?: BackendSlot[];
+    slots?: BackendSlot[];
   }>("GET", `/locations/slots?${qs.toString()}`);
   if (!res.ok) return res;
   const rawList = res.data.items ?? res.data.slots ?? [];
+  const hour = (h: number | undefined, fallback: number) => `${String(h ?? fallback).padStart(2, "0")}:00`;
   const mapped: DeliverySlot[] = rawList.map((sl) => ({
     id: sl.slotCode,
     label: sl.label,
-    from: `${String(sl.startHour ?? 9).padStart(2, "0")}:00`,
-    to: `${String(sl.endHour ?? 12).padStart(2, "0")}:00`,
+    // Backend slot rules are authoritative: checkout rejects a slot whose
+    // allowedHandling does not cover every item in the cart.
+    from: sl.from ?? hour(sl.startHour, 9),
+    to: sl.to ?? hour(sl.endHour, 12),
     cutoffMinutesBefore: sl.cutoffMinutesBefore ?? 60,
-    sameDayAllowed: true,
-    allowedHandling: ["standard", "chilled", "heavy", "heat_sensitive"],
-    capacityPerWarehouse: 100,
+    sameDayAllowed: sl.sameDayAllowed ?? true,
+    allowedHandling: (sl.allowedHandling as DeliverySlot["allowedHandling"] | undefined) ?? [
+      "standard",
+      "chilled",
+      "heavy",
+      "heat_sensitive",
+    ],
+    capacityPerWarehouse: sl.capacityPerWarehouse ?? 100,
   }));
   useCatalogApiCache.setState((s) => ({
     slotsByPincode: { ...s.slotsByPincode, [pincode]: mapped },
@@ -235,11 +248,16 @@ export async function quotePricingApi(input: {
   });
 }
 
-function toFrontendProduct(bp: BackendProductSummary, existing?: Product): Product {
-  const basePrice = paiseToRupees(bp.priceInfo.pricePaise);
-  const baseMrp = paiseToRupees(bp.priceInfo.mrpPaise);
+function toFrontendProduct(
+  bp: BackendProductSummary | BackendProductDetail,
+  existing?: Product
+): Product {
+  const detail = bp as BackendProductDetail;
+  const pi = bp.priceInfo ?? detail.skus?.[0]?.priceInfo;
+  const basePrice = paiseToRupees(pi?.pricePaise ?? 0);
+  const baseMrp = paiseToRupees(pi?.mrpPaise ?? pi?.pricePaise ?? 0);
   const baseMember =
-    bp.priceInfo.memberPricePaise != null ? paiseToRupees(bp.priceInfo.memberPricePaise) : undefined;
+    pi?.memberPricePaise != null ? paiseToRupees(pi.memberPricePaise) : undefined;
   if (existing) {
     return {
       ...existing,
@@ -253,7 +271,7 @@ function toFrontendProduct(bp: BackendProductSummary, existing?: Product): Produ
   const dept = (bp.department === "food" || bp.department === "fashion" || bp.department === "beauty" || bp.department === "electronics"
     ? bp.department
     : "food") as Product["department"];
-  const imgSrc = bp.primaryImage || "/images/placeholder.jpg";
+  const imgSrc = detail.images?.[0]?.src || bp.primaryImage || "/images/placeholder.jpg";
   return {
     id: bp.productCode,
     slug: bp.slug,
@@ -262,18 +280,18 @@ function toFrontendProduct(bp: BackendProductSummary, existing?: Product): Produ
     soldBy: "HyperMart",
     department: dept,
     categoryId: bp.categoryCode,
-    description: bp.name,
+    description: detail.description ?? bp.name,
     highlights: [],
     images: [{ src: imgSrc, alt: bp.name, kind: "main" }],
     unit: bp.unit ?? "1 unit",
     mrp: baseMrp || basePrice,
     price: basePrice,
     memberPrice: baseMember,
-    gstRatePct: 12,
+    gstRatePct: (detail.gstRatePct as Product["gstRatePct"]) ?? 12,
     hsn: "0000",
     rating: 4.5,
     ratingCount: 0,
-    returnPolicyId: "rp-packed-food",
+    returnPolicyId: detail.returnPolicyId ?? "rp-packaged-food",
     manufacturer: { name: "HyperMart", address: "Coimbatore, TN", countryOfOrigin: "India" },
     weightKg: 0.5,
     packedDimensionsCm: { l: 15, w: 10, h: 10 },
@@ -281,7 +299,7 @@ function toFrontendProduct(bp: BackendProductSummary, existing?: Product): Produ
     codAllowed: bp.codAllowed,
     maxQtyPerOrder: 10,
     tags: bp.tags ?? [],
-    attrs: { kind: dept } as unknown as Product["attrs"],
+    attrs: { department: dept } as unknown as Product["attrs"],
   };
 }
 
@@ -392,13 +410,35 @@ export async function hydrateCatalogFromApi(warehouseCode = "wh-cbe-01"): Promis
   const availRes = await fetchAvailabilityApi(allSkuCodes, warehouseCode);
 
   const stockMap: Record<string, BackendStockAvail> = {};
+  if (prodRes.ok) {
+    for (const bp of prodRes.data.items) {
+      if (bp.defaultSkuCode && bp.availability) {
+        stockMap[bp.defaultSkuCode] = {
+          skuCode: bp.defaultSkuCode,
+          warehouseCode,
+          available: bp.availability.inStock ? 10 : 0,
+          status: bp.availability.status,
+          lowStockLabel: bp.availability.lowStockLabel,
+        };
+      }
+    }
+  }
   if (availRes.ok) {
     for (const row of availRes.data.items) {
-      stockMap[row.skuCode] = row;
+      const r = row as BackendStockAvail & { inStock?: boolean };
+      stockMap[r.skuCode] = {
+        ...r,
+        available:
+          typeof r.available === "number"
+            ? r.available
+            : r.inStock || r.status === "in_stock" || r.status === "low"
+              ? 10
+              : 0,
+      };
     }
   }
 
-  let nextOffers = staticOffers;
+  let nextOffers: Offer[] = [];
   let serverOffsetMs = 0;
   if (offerRes.ok) {
     if (offerRes.data.serverNow) {
@@ -407,17 +447,19 @@ export async function hydrateCatalogFromApi(warehouseCode = "wh-cbe-01"): Promis
         serverOffsetMs = parsed - Date.now();
       }
     }
-    if (offerRes.data.items.length > 0) {
-      const mappedOffers: Offer[] = offerRes.data.items.map((o) => {
+    const offerItems = offerRes.data.items ?? offerRes.data.offers ?? [];
+    if (offerItems.length > 0) {
+      const mappedOffers: Offer[] = offerItems.map((o) => {
         const localProd = mergedProducts.find((mp) => mp.id === o.productCode);
         return {
           id: o.offerCode,
           productId: localProd ? localProd.id : o.productCode,
           cityIds: o.cityCodes ?? ["cbe"],
-          type: "deal",
+          type: (o.offerType === "member" ? "member" : "deal") as Offer["type"],
           label: o.label ?? o.title ?? o.offerCode,
           discountPct:
-            o.discountType === "flat" ? 0 : (o.discountValue ?? 0),
+            o.discountPct ?? (o.discountType === "flat" ? 0 : (o.discountValue ?? 0)),
+          memberExtraPct: o.memberExtraPct || undefined,
           startsAt: o.startsAt,
           endsAt: o.endsAt,
         };

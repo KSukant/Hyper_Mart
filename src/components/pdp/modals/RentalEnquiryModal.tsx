@@ -72,7 +72,6 @@ export function RentalEnquiryModal({
   const total = rentalFee + refundableDeposit;
 
   const handleBookRental = () => {
-    console.log("--> handleBookRental CALLED");
     cart.add({
       productId: p.id,
       variantKey: `${selectedSize}|${selectedColour}|rental`,

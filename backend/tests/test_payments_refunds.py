@@ -591,6 +591,9 @@ async def test_dev_mock_payment_endpoint_and_prod_404(
         assert ok_res.status_code == 200
         assert ok_res.json()["data"]["outcome"] == "success"
         assert ok_res.json()["data"]["orderStatus"] == "confirmed"
+        # The confirmation must be committed, not only visible inside the request
+        saved = await client.get(f"/api/v1/orders/{oc}", headers=headers)
+        assert saved.json()["data"]["status"] == "confirmed"
 
         # 404 in production
         monkeypatch.setenv("APP_ENV", "production")
@@ -628,3 +631,27 @@ async def test_dev_mock_payment_endpoint_and_prod_404(
     finally:
         get_settings.cache_clear()
         await close_connections()
+
+
+async def test_dev_mock_success_concurrent_with_retry_confirms_order(client: AsyncClient) -> None:
+    """A simulated success sent while a retry is in flight must not read the old gateway order."""
+    import asyncio
+
+    headers, co = await _online_checkout_setup(client)
+    oc = str(co["orderCode"])
+    fail_res = await client.post(
+        f"/api/v1/dev/mock-payment/{oc}", headers=headers, json={"outcome": "failure"}
+    )
+    assert fail_res.status_code == 200
+
+    retry_res, sim_res = await asyncio.gather(
+        client.post(f"/api/v1/payments/{oc}/retry", headers=headers, json={}),
+        client.post(f"/api/v1/dev/mock-payment/{oc}", headers=headers, json={"outcome": "success"}),
+    )
+    # Either order of the two is valid, but the payment must not be lost: the
+    # simulation either confirms the order, or the retry finds it already paid.
+    assert sim_res.status_code == 200, sim_res.text
+    assert sim_res.json()["data"]["orderStatus"] == "confirmed"
+    assert retry_res.status_code in (200, 409), retry_res.text
+    detail = await client.get(f"/api/v1/orders/{oc}", headers=headers)
+    assert detail.json()["data"]["status"] == "confirmed"

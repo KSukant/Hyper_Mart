@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import time
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
@@ -913,6 +914,7 @@ async def test_sse_connection_counter_self_heals_after_ttl(
     client: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     import asyncio
+
     from app.api.v1 import events as events_api
     from app.db.session import get_redis
 
@@ -923,12 +925,63 @@ async def test_sse_connection_counter_self_heals_after_ttl(
     c1_h = await _cust_login(client, "cu-001")
     with monkeypatch.context() as m:
         m.setattr(events_api, "_STREAM_TTL_SECONDS", 1)
-        # Simulate an abrupt server crash leaving the IP stream counter at the max limit with TTL=1s
-        await redis.set("hm:sse:ip:127.0.0.1", events_api._MAX_STREAMS_PER_IP, ex=1)
+        # Simulate an abrupt server crash leaving the IP at the max number of stream
+        # leases, none of which will ever be released explicitly.
+        expires_at = time.time() + 1
+        await redis.zadd(
+            "hm:sse:ip:127.0.0.1",
+            {f"leaked-{i}": expires_at for i in range(events_api._MAX_STREAMS_PER_IP)},
+        )
         blocked = await client.get("/api/v1/events/customer?once=true", headers=c1_h)
         assert blocked.status_code == 429
 
-        # After the short TTL expires, a new connection is allowed without manual cleanup
+        # After the leases expire, a new connection is allowed without manual cleanup
         await asyncio.sleep(1.2)
         allowed = await client.get("/api/v1/events/customer?once=true", headers=c1_h)
         assert allowed.status_code == 200
+
+
+async def test_sse_rejected_retries_do_not_extend_leaked_leases(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import asyncio
+
+    from app.api.v1 import events as events_api
+    from app.db.session import get_redis
+
+    redis = get_redis()
+    for k in await redis.keys("hm:sse:*"):
+        await redis.delete(k)
+
+    c1_h = await _cust_login(client, "cu-001")
+    with monkeypatch.context() as m:
+        m.setattr(events_api, "_STREAM_TTL_SECONDS", 1)
+        expires_at = time.time() + 1
+        await redis.zadd(
+            "hm:sse:ip:127.0.0.1",
+            {f"leaked-{i}": expires_at for i in range(events_api._MAX_STREAMS_PER_IP)},
+        )
+        # An EventSource keeps retrying while blocked; the retries must not keep
+        # the leaked leases alive.
+        for _ in range(3):
+            blocked = await client.get("/api/v1/events/customer?once=true", headers=c1_h)
+            assert blocked.status_code == 429
+            await asyncio.sleep(0.2)
+        # Past the original lease expiry, despite the retries in between
+        await asyncio.sleep(max(0.0, expires_at - time.time()) + 0.2)
+        allowed = await client.get("/api/v1/events/customer?once=true", headers=c1_h)
+        assert allowed.status_code == 200
+
+
+async def test_sse_discards_legacy_counter_keys(client: AsyncClient) -> None:
+    from app.db.session import get_redis
+
+    redis = get_redis()
+    for k in await redis.keys("hm:sse:*"):
+        await redis.delete(k)
+    # A counter stuck at a high value by the old INCR/DECR scheme
+    await redis.set("hm:sse:ip:127.0.0.1", 999, ex=45)
+
+    c1_h = await _cust_login(client, "cu-001")
+    res = await client.get("/api/v1/events/customer?once=true", headers=c1_h)
+    assert res.status_code == 200

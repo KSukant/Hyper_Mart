@@ -1,14 +1,17 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import time
 from collections.abc import AsyncIterator, Callable
 from typing import Any
+from uuid import uuid4
 
 from fastapi import APIRouter, Depends, Header, Query, Request
 from fastapi.responses import StreamingResponse
 from redis.asyncio import Redis
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.csrf import is_allowed_origin
 from app.auth.deps import CustomerActor
@@ -16,7 +19,7 @@ from app.auth.permissions import PermissionActor, require_customer, require_staf
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.rate_limit import get_client_ip
-from app.db.session import get_redis
+from app.db.session import get_redis, get_session
 from app.services.realtime_bus import (
     EVENTS_CHANNEL,
     event_visible_to_customer,
@@ -25,13 +28,22 @@ from app.services.realtime_bus import (
 
 router = APIRouter(prefix="/events", tags=["realtime"])
 
-_MAX_STREAMS_PER_SESSION = 3
-_MAX_STREAMS_PER_IP = 10
+_MAX_STREAMS_PER_SESSION = 10
+_MAX_STREAMS_PER_IP = 50
 _HEARTBEAT_SECONDS = 25
 _STREAM_TTL_SECONDS = 45
 
 
-async def _acquire_stream_slot(request: Request, redis: Redis, session_id: str) -> tuple[str, str]:
+async def _acquire_stream_slot(
+    request: Request, redis: Redis, session_id: str
+) -> tuple[tuple[str, str], str]:
+    """Lease one stream slot per IP and per session.
+
+    Each open stream is a member of a sorted set scored by its lease expiry. Stale
+    members (a stream whose release never ran) are pruned on every acquire, so a
+    missed release heals itself after ``_STREAM_TTL_SECONDS``. A rejected attempt
+    adds nothing and extends nothing.
+    """
     settings = get_settings()
     if not is_allowed_origin(request, settings):
         raise AppError(
@@ -41,46 +53,54 @@ async def _acquire_stream_slot(request: Request, redis: Redis, session_id: str) 
         )
     ip = get_client_ip(request, settings)
     ip_key = f"hm:sse:ip:{ip}"
-    ip_cnt = int(await redis.incr(ip_key))
-    await redis.expire(ip_key, _STREAM_TTL_SECONDS)
-    if ip_cnt > _MAX_STREAMS_PER_IP:
-        await redis.decr(ip_key)
-        raise AppError(
-            code="TOO_MANY_STREAMS",
-            message="Maximum concurrent event streams exceeded for this IP",
-            http_status=429,
-        )
-
-    key = f"hm:sse:conn:{session_id}"
-    cnt = int(await redis.incr(key))
-    await redis.expire(key, _STREAM_TTL_SECONDS)
-    if cnt > _MAX_STREAMS_PER_SESSION:
-        await redis.decr(key)
-        await redis.decr(ip_key)
-        raise AppError(
-            code="TOO_MANY_STREAMS",
-            message="Maximum concurrent event streams exceeded for this session",
-            http_status=429,
-        )
-    return key, ip_key
+    session_key = f"hm:sse:conn:{session_id}"
+    now = time.time()
+    for key, limit, scope in (
+        (ip_key, _MAX_STREAMS_PER_IP, "IP"),
+        (session_key, _MAX_STREAMS_PER_SESSION, "session"),
+    ):
+        if await redis.type(key) not in (b"zset", "zset", b"none", "none"):
+            # Counter left by the previous INCR/DECR scheme: discard it.
+            await redis.delete(key)
+        await redis.zremrangebyscore(key, "-inf", now)
+        if int(await redis.zcard(key)) >= limit:
+            raise AppError(
+                code="TOO_MANY_STREAMS",
+                message=f"Maximum concurrent event streams exceeded for this {scope}",
+                http_status=429,
+            )
+    conn_id = uuid4().hex
+    keys = (ip_key, session_key)
+    await _refresh_stream_slot(redis, keys, conn_id)
+    return keys, conn_id
 
 
-async def _refresh_stream_slot(redis: Redis, keys: tuple[str, str]) -> None:
+async def _refresh_stream_slot(redis: Redis, keys: tuple[str, str], conn_id: str) -> None:
+    expires_at = time.time() + _STREAM_TTL_SECONDS
     for key in keys:
         try:
+            await redis.zadd(key, {conn_id: expires_at})
             await redis.expire(key, _STREAM_TTL_SECONDS)
         except Exception:
             pass
 
 
-async def _release_stream_slot(redis: Redis, keys: tuple[str, str]) -> None:
+async def _release_stream_slot(redis: Redis, keys: tuple[str, str], conn_id: str) -> None:
     for key in keys:
-        try:
-            val = int(await redis.decr(key))
-            if val <= 0:
-                await redis.delete(key)
-        except Exception:
-            pass
+        with contextlib.suppress(Exception):
+            await redis.zrem(key, conn_id)
+
+
+async def _end_auth_transaction(db: AsyncSession) -> None:
+    """Commit the auth lookup before streaming.
+
+    Authentication may refresh the session row (sliding expiry). A stream keeps its
+    request-scoped DB session open for its whole life, so without this commit that
+    transaction would sit idle holding the session row's lock and block the same
+    user's other requests until the stream closed. Committing also returns the
+    connection to the pool for the stream's duration.
+    """
+    await db.commit()
 
 
 def _sse_headers() -> dict[str, str]:
@@ -95,7 +115,7 @@ def _stream_events(
     *,
     request: Request,
     redis: Redis,
-    slot_key: tuple[str, str],
+    slot_key: tuple[tuple[str, str], str],
     once: bool,
     last_event_id: str | None,
     is_visible: Callable[[dict[str, Any]], bool],
@@ -127,12 +147,12 @@ def _stream_events(
                 now_mono = time.monotonic()
                 if now_mono - last_hb >= _HEARTBEAT_SECONDS:
                     last_hb = now_mono
-                    await _refresh_stream_slot(redis, slot_key)
+                    await _refresh_stream_slot(redis, *slot_key)
                     yield "event: heartbeat\ndata: {}\n\n"
         finally:
             await pubsub.unsubscribe(EVENTS_CHANNEL)
             await pubsub.aclose()  # type: ignore[no-untyped-call]
-            await _release_stream_slot(redis, slot_key)
+            await _release_stream_slot(redis, *slot_key)
 
     return StreamingResponse(event_gen(), media_type="text/event-stream", headers=_sse_headers())
 
@@ -144,7 +164,9 @@ async def customer_events_stream(
     last_event_id: str | None = Header(default=None, alias="Last-Event-ID"),
     actor: CustomerActor = require_customer(),
     redis: Redis = Depends(get_redis),
+    db: AsyncSession = Depends(get_session),
 ) -> StreamingResponse:
+    await _end_auth_transaction(db)
     slot_key = await _acquire_stream_slot(request, redis, str(actor.session.id))
     customer_code = actor.customer.customer_code
     return _stream_events(
@@ -164,7 +186,9 @@ async def staff_events_stream(
     last_event_id: str | None = Header(default=None, alias="Last-Event-ID"),
     actor: PermissionActor = require_staff(),
     redis: Redis = Depends(get_redis),
+    db: AsyncSession = Depends(get_session),
 ) -> StreamingResponse:
+    await _end_auth_transaction(db)
     slot_key = await _acquire_stream_slot(request, redis, str(actor.session.id))
     return _stream_events(
         request=request,

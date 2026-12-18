@@ -5,6 +5,7 @@ from alembic.script import ScriptDirectory
 from fastapi import APIRouter, Request, status
 from fastapi.responses import JSONResponse
 from sqlalchemy import func, select, text
+from sqlalchemy.engine import make_url
 
 from app.auth.permissions import public
 from app.core.config import get_settings
@@ -32,13 +33,15 @@ def _head_revision() -> str | None:
 async def health_live(_: None = public()) -> dict[str, object]:
     """Lightweight liveness check for load balancers (no DB or Redis calls)."""
     settings = get_settings()
-    return ok_response(
-        {
-            "status": "ok",
-            "version": settings.APP_VERSION,
-            "env": settings.APP_ENV,
-        }
-    )
+    data: dict[str, object] = {
+        "status": "ok",
+        "version": settings.APP_VERSION,
+        "env": settings.APP_ENV,
+    }
+    if settings.APP_ENV == "development":
+        # Lets the e2e harness refuse to run against anything but hypermart_e2e.
+        data["database"] = make_url(settings.DATABASE_URL).database
+    return ok_response(data)
 
 
 @router.get("/health/ready")

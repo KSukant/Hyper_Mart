@@ -15,6 +15,17 @@ import type {
 import type { OrderStatus, SavedAddress } from "@/types";
 import type { PlacedOrder } from "@/store/index";
 import { getProductById } from "@/lib/catalog";
+import { useCatalogApiCache } from "./catalogue";
+
+/** Order lines carry a SKU code only; map it to the storefront's variant key, never show the SKU. */
+function orderLineVariantKey(it: { variantKey?: string; skuCode?: string }): string {
+  if (it.variantKey) return it.variantKey;
+  if (it.skuCode) {
+    const cached = useCatalogApiCache.getState().skuByCode[it.skuCode];
+    if (cached?.variantKey) return cached.variantKey;
+  }
+  return "default";
+}
 
 /* ── Money conversions (paise <-> whole rupees at the API boundary) ── */
 
@@ -181,6 +192,17 @@ export interface BackendOrderPayload {
   gstTotalPaise?: number;
   cgstPaise?: number;
   sgstPaise?: number;
+  pricing?: {
+    itemsTotalPaise?: number;
+    discountPaise?: number;
+    deliveryFeePaise?: number;
+    codFeePaise?: number;
+    coldChainFeePaise?: number;
+    heavyFeePaise?: number;
+    payablePaise?: number;
+    finalPayablePaise?: number;
+    gstIncludedPaise?: number;
+  };
   slotCode?: string;
   slotLabel?: string;
   slotDate?: string;
@@ -207,11 +229,14 @@ export interface BackendOrderPayload {
     skuCode: string;
     productId?: string;
     productCode?: string;
+    productSlug?: string;
+    name?: string;
     productTitle?: string;
     variantKey?: string;
     variantLabel?: string;
     department?: string;
-    qty: number;
+    qty?: number;
+    qtyOrdered?: number;
     pickedQty?: number;
     unitPricePaise?: number;
     lineTotalPaise?: number;
@@ -230,6 +255,13 @@ export interface BackendOrderPayload {
     actorName?: string;
     actorRole?: string;
     note?: string;
+  }>;
+  timeline?: Array<{
+    fromStatus?: string;
+    toStatus: string;
+    actorRole?: string;
+    note?: string;
+    at: string;
   }>;
   refunds?: Array<{
     refundCode: string;
@@ -261,12 +293,12 @@ export function mapBackendOrderToLegacy(raw: BackendOrderPayload, customerId = "
   const status = mapOrderStatusToLegacy(raw.status);
   const lines = raw.items ?? [];
   const mappedLines: PlacedOrder["lines"] = lines.map((it) => {
-    const prodId = it.productId ?? it.productCode ?? it.skuCode;
+    const prodId = it.productId ?? it.productCode ?? it.productSlug ?? it.skuCode;
     const localProd = getProductById(prodId);
     return {
-      productId: prodId,
-      variantKey: it.variantKey ?? it.skuCode,
-      qty: it.qty,
+      productId: localProd?.id ?? prodId,
+      variantKey: orderLineVariantKey(it),
+      qty: it.qtyOrdered ?? it.qty ?? 1,
       unitPrice: paiseToRupees(it.unitPricePaise ?? 0),
       returnPolicyId: localProd?.returnPolicyId ?? "rp-packed-food",
       returnPolicyVersion: 1,
@@ -275,9 +307,10 @@ export function mapBackendOrderToLegacy(raw: BackendOrderPayload, customerId = "
     };
   });
 
+  const pr = raw.pricing;
   const addr = mapBackendAddressToSaved(raw.address ?? {});
-  const finalRs = paiseToRupees(raw.finalPayablePaise ?? raw.payablePaise ?? 0);
-  const payableRs = paiseToRupees(raw.payablePaise ?? raw.finalPayablePaise ?? 0);
+  const finalRs = paiseToRupees(pr?.finalPayablePaise ?? raw.finalPayablePaise ?? pr?.payablePaise ?? raw.payablePaise ?? 0);
+  const payableRs = paiseToRupees(pr?.payablePaise ?? raw.payablePaise ?? pr?.finalPayablePaise ?? raw.finalPayablePaise ?? 0);
   const method: HmPaymentMethod =
     raw.paymentMethod === "cod" ||
     raw.paymentMethod === "card" ||
@@ -303,12 +336,12 @@ export function mapBackendOrderToLegacy(raw: BackendOrderPayload, customerId = "
     status,
     lines: mappedLines,
     charges: {
-      itemsTotal: paiseToRupees(raw.itemsTotalPaise ?? 0),
-      delivery: paiseToRupees(raw.deliveryFeePaise ?? 0),
-      coldChain: paiseToRupees(raw.coldChainFeePaise ?? 0),
-      heavy: paiseToRupees(raw.heavyFeePaise ?? 0),
-      cod: paiseToRupees(raw.codFeePaise ?? 0),
-      discount: paiseToRupees(raw.discountPaise ?? 0),
+      itemsTotal: paiseToRupees(pr?.itemsTotalPaise ?? raw.itemsTotalPaise ?? 0),
+      delivery: paiseToRupees(pr?.deliveryFeePaise ?? raw.deliveryFeePaise ?? 0),
+      coldChain: paiseToRupees(pr?.coldChainFeePaise ?? raw.coldChainFeePaise ?? 0),
+      heavy: paiseToRupees(pr?.heavyFeePaise ?? raw.heavyFeePaise ?? 0),
+      cod: paiseToRupees(pr?.codFeePaise ?? raw.codFeePaise ?? 0),
+      discount: paiseToRupees(pr?.discountPaise ?? raw.discountPaise ?? 0),
       total: finalRs || payableRs,
     },
     payment: {
@@ -326,11 +359,18 @@ export function mapBackendOrderToLegacy(raw: BackendOrderPayload, customerId = "
       date: slotDate,
       slotId: slotCode,
     },
-    timeline: (raw.history ?? []).map((h) => ({
-      status: mapOrderStatusToLegacy(h.status),
-      at: h.at,
-      note: h.note,
-    })),
+    timeline: (
+      raw.timeline?.map((t) => ({
+        status: mapOrderStatusToLegacy(t.toStatus),
+        at: t.at,
+        note: t.note,
+      })) ??
+      (raw.history ?? []).map((h) => ({
+        status: mapOrderStatusToLegacy(h.status),
+        at: h.at,
+        note: h.note,
+      }))
+    ),
     shipments: [
       {
         label: "Shipment 1",
@@ -353,31 +393,32 @@ export function mapBackendOrderToLegacy(raw: BackendOrderPayload, customerId = "
 export function mapBackendOrderToHm(raw: BackendOrderPayload, customerId = ""): HmOrder {
   const addr = mapBackendAddressToSaved(raw.address ?? {});
   const lines: HmOrderLine[] = (raw.items ?? []).map((it, idx) => {
-    const prodId = it.productId ?? it.productCode ?? it.skuCode;
+    const prodId = it.productId ?? it.productCode ?? it.productSlug ?? it.skuCode;
     const localProd = getProductById(prodId);
     const unitRs = paiseToRupees(it.unitPricePaise ?? 0);
+    const qty = it.qtyOrdered ?? it.qty ?? 1;
     return {
       lineId: it.lineCode ?? `${raw.orderCode}-L${idx + 1}`,
-      productId: prodId,
+      productId: localProd?.id ?? prodId,
       sku: it.skuCode,
       barcode: "",
-      variantKey: it.variantKey ?? it.skuCode,
+      variantKey: orderLineVariantKey(it),
       department: localProd?.department ?? "food",
-      name: it.productTitle ?? localProd?.name ?? it.skuCode,
+      name: it.productTitle ?? it.name ?? localProd?.name ?? it.skuCode,
       image: it.image ?? localProd?.images?.[0]?.src ?? "",
       bin: "",
       serialNo: it.serialNumber ?? undefined,
       handling: localProd?.handling ?? [],
       returnPolicyId: localProd?.returnPolicyId ?? "rp-packed-food",
       returnPolicyVersion: 1,
-      qtyOrdered: it.qty,
+      qtyOrdered: qty,
       unitPrice: unitRs,
-      lineTotal: paiseToRupees(it.lineTotalPaise ?? (it.unitPricePaise ?? 0) * it.qty),
+      lineTotal: paiseToRupees(it.lineTotalPaise ?? (it.unitPricePaise ?? 0) * qty),
       soldByWeight: Boolean(it.isWeighted),
       estimatedWeightGrams: it.orderedWeightGrams ?? undefined,
       actualWeightGrams: it.actualWeightGrams ?? undefined,
-      pickedQty: it.pickedQty ?? it.qty,
-      shortQty: Math.max(0, it.qty - (it.pickedQty ?? it.qty)),
+      pickedQty: it.pickedQty ?? qty,
+      shortQty: Math.max(0, qty - (it.pickedQty ?? qty)),
       scannedAtPick: false,
       scannedAtPackQty: 0,
       itemStatus: "normal",
@@ -525,6 +566,7 @@ export function mapBackendSupportCase(raw: {
   messages?: Array<{
     messageCode?: string;
     senderType?: string;
+    authorRole?: string;
     senderName?: string;
     body: string;
     internal?: boolean;
@@ -543,14 +585,17 @@ export function mapBackendSupportCase(raw: {
     status: BACKEND_TO_SUPPORT_STATUS[raw.status] ?? "open",
     createdAt: raw.createdAt,
     slaDueAt: raw.createdAt,
-    messages: (raw.messages ?? []).map((m, idx) => ({
-      id: m.messageCode ?? `${raw.caseCode}-M${idx + 1}`,
-      senderId: m.senderType ?? "customer",
-      senderName: m.senderName ?? (m.senderType === "customer" ? "You" : "Support"),
-      senderRole: m.senderType === "customer" ? "customer" : "support_agent",
-      visibility: m.internal ? "internal" : "customer",
-      body: m.body,
-      at: m.at,
-    })),
+    messages: (raw.messages ?? []).map((m, idx) => {
+      const sender = m.senderType ?? m.authorRole ?? "customer";
+      return {
+        id: m.messageCode ?? `${raw.caseCode}-M${idx + 1}`,
+        senderId: sender,
+        senderName: m.senderName ?? (sender === "customer" ? "You" : "Support"),
+        senderRole: sender === "customer" ? "customer" : "support_agent",
+        visibility: m.internal ? "internal" : "customer",
+        body: m.body,
+        at: m.at,
+      };
+    }),
   };
 }

@@ -13,6 +13,10 @@ import { cn } from "@/lib/cn";
 import { logoutAllCustomerDevices, logoutCustomer, sendCustomerOtp, verifyCustomerOtp } from "@/lib/api/auth";
 import { isApiDataSource } from "@/lib/api/http";
 import { useCustomerAccountApi } from "@/lib/api/customer";
+import {
+  markAllCustomerNotificationsReadApi,
+  useCustomerNotificationsApi,
+} from "@/lib/api/notifications";
 
 function SignIn() {
   const signIn = useAuth((s) => s.signIn); const setMember = useMember((s) => s.setMember);
@@ -88,6 +92,8 @@ export default function Account() {
   const wishCount = useWish((s) => s.ids.length);
   const orders = useAllOrders();
   const apiAddresses = useCustomerAccountApi((s) => s.addresses);
+  const apiNotifs = useCustomerNotificationsApi((s) => s.items);
+  const apiUnread = useCustomerNotificationsApi((s) => s.unreadCount);
   const demoMatch = demoCustomers.find((x) => x.id === customerId);
   const c = authCustomer
     ? {
@@ -147,8 +153,37 @@ export default function Account() {
             <button className={btn(isMember ? "secondary" : "primary", "md", "w-full")} onClick={() => { setMember(!isMember); toast(isMember ? "Membership turned off (demo)" : "Welcome to Rewards!"); }}>{isMember ? "Turn off membership (demo)" : "Start free trial"}</button>
           </div>
           <div className="rounded-3xl bg-white p-5 shadow-card">
-            <h2 className="mb-2 flex items-center gap-2 font-extrabold"><Bell className="h-4 w-4 text-primary" />Notifications</h2>
-            <ul className="space-y-1.5 text-sm">{([["Order updates", true], ["Offers", c.consents.offers], ["Restock alerts", c.consents.restock], ["WhatsApp", c.consents.whatsapp]] as const).map(([l, v]) => <li key={l} className="flex justify-between"><span>{l}</span><span className={v ? "font-semibold text-primary" : "text-muted"}>{v ? "On" : "Off"}</span></li>)}</ul>
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 font-extrabold">
+                <Bell className="h-4 w-4 text-primary" />
+                Notifications
+                {isApiDataSource() && apiUnread > 0 && (
+                  <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-white" data-testid="notif-unread-count">
+                    {apiUnread}
+                  </span>
+                )}
+              </h2>
+              {isApiDataSource() && apiUnread > 0 && (
+                <button
+                  type="button"
+                  onClick={() => void markAllCustomerNotificationsReadApi()}
+                  className="text-xs font-bold text-primary hover:underline"
+                >
+                  Mark all read
+                </button>
+              )}
+            </div>
+            {isApiDataSource() && apiNotifs.length > 0 ? (
+              <ul className="space-y-2 text-xs">
+                {apiNotifs.slice(0, 5).map((n) => (
+                  <li key={n.id} className={cn("rounded-xl p-2", n.read ? "bg-bg text-muted" : "bg-primary-tint font-semibold text-ink")}>
+                    {n.message}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <ul className="space-y-1.5 text-sm">{([["Order updates", true], ["Offers", c.consents.offers], ["Restock alerts", c.consents.restock], ["WhatsApp", c.consents.whatsapp]] as const).map(([l, v]) => <li key={l} className="flex justify-between"><span>{l}</span><span className={v ? "font-semibold text-primary" : "text-muted"}>{v ? "On" : "Off"}</span></li>)}</ul>
+            )}
           </div>
         </aside>
       </div>

@@ -19,7 +19,8 @@ from app.models.identity import Session
 CUSTOMER_COOKIE_NAME = "hm_cust_sid"
 STAFF_COOKIE_NAME = "hm_staff_sid"
 CSRF_COOKIE_NAME = "hm_csrf"
-_SESSION_CACHE_PREFIX = "hm:sess:"
+SESSION_CACHE_PREFIX = "hm:sess:"
+_SESSION_CACHE_PREFIX = SESSION_CACHE_PREFIX
 
 SubjectType = Literal["customer", "staff"]
 

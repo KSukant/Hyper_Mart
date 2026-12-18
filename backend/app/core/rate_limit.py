@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import hashlib
 import time
 from collections.abc import Awaitable, Callable
 from typing import Any, cast
@@ -9,10 +8,11 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from redis.asyncio import Redis
 
-from app.auth.sessions import CUSTOMER_COOKIE_NAME, STAFF_COOKIE_NAME
+from app.auth.sessions import CUSTOMER_COOKIE_NAME, SESSION_CACHE_PREFIX, STAFF_COOKIE_NAME
 from app.core.config import Settings, get_settings
 from app.core.errors import error_payload
 from app.core.logging import get_request_id
+from app.core.security import hmac_sha256
 from app.db.session import get_redis
 
 
@@ -84,6 +84,22 @@ async def check_abuse_cap(
     return True, 0
 
 
+async def _live_session_hash(request: Request, redis: Redis, settings: Settings) -> str | None:
+    """Return the session token hash if a request cookie names a live session.
+
+    Checks only the Redis session cache (no DB query on every request). A forged
+    or expired cookie returns None, so it cannot buy a fresh rate-limit bucket.
+    """
+    for cookie_name in (STAFF_COOKIE_NAME, CUSTOMER_COOKIE_NAME):
+        raw = request.cookies.get(cookie_name)
+        if not raw:
+            continue
+        token_hash = hmac_sha256(raw, settings.SESSION_SECRET)
+        if await cast(Awaitable[int], redis.exists(f"{SESSION_CACHE_PREFIX}{token_hash}")):
+            return token_hash
+    return None
+
+
 def register_rate_limit_middleware(application: FastAPI) -> None:
     """Register global Redis-backed rate limiting middleware."""
 
@@ -108,19 +124,15 @@ def register_rate_limit_middleware(application: FastAPI) -> None:
         limit = _limit_for_class(route_class, settings)
         ip = get_client_ip(request, settings)
 
-        # Include hashed session cookie if present so authenticated users get isolated buckets
-        raw_cookie = request.cookies.get(STAFF_COOKIE_NAME) or request.cookies.get(
-            CUSTOMER_COOKIE_NAME
-        )
-        if raw_cookie:
-            ident = "s:" + hashlib.sha256(raw_cookie.encode("utf-8")).hexdigest()[:16]
-        else:
-            ident = "ip:" + ip
-
         bucket = int(time.time() // 60)
-        rkey = f"hm:rl:{route_class}:{ident}:{bucket}"
         try:
             redis = get_redis()
+            # Signed-in traffic gets its own bucket so many users behind one NAT
+            # don't throttle each other. Anything else, including a cookie that
+            # isn't a live session, counts against the client IP.
+            session_hash = await _live_session_hash(request, redis, settings)
+            ident = f"s:{session_hash[:16]}" if session_hash else f"ip:{ip}"
+            rkey = f"hm:rl:{route_class}:{ident}:{bucket}"
             cnt = int(await cast(Awaitable[int], redis.incr(rkey)))
             if cnt == 1:
                 await cast(Awaitable[Any], redis.expire(rkey, 90))

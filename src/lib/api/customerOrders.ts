@@ -8,6 +8,7 @@ import {
   type BackendOrderPayload,
 } from "./mappers";
 import type { ApiResult } from "./types";
+import { useHm } from "@/store/hm";
 import type { PlacedOrder } from "@/store/index";
 
 export async function fetchMyOrdersApi(
@@ -79,6 +80,34 @@ export async function fetchMySupportCasesApi(): Promise<ApiResult<HmSupportCase[
   );
   if (!res.ok) return res;
   return { ok: true, data: (res.data.items ?? []).map(mapBackendSupportCase) };
+}
+
+/**
+ * Load the signed-in customer's backend support cases, with their customer-visible
+ * messages, into the hub store the order page reads. Pass an order code to load
+ * only that order's cases.
+ */
+export async function syncMySupportCasesApi(orderCode?: string): Promise<void> {
+  if (!isApiDataSource()) return;
+  const list = await fetchMySupportCasesApi();
+  if (!list.ok) return;
+  const wanted = orderCode ? list.data.filter((c) => c.orderId === orderCode) : list.data;
+  const detailed = await Promise.all(
+    wanted.map(async (c) => {
+      const res = await apiRequest<Parameters<typeof mapBackendSupportCase>[0]>(
+        "GET",
+        `/support/cases/my/${encodeURIComponent(c.id)}`
+      );
+      return res.ok ? mapBackendSupportCase(res.data) : c;
+    })
+  );
+  const byId = new Map(detailed.map((c) => [c.id, c]));
+  useHm.setState((s) => ({
+    supportCases: [
+      ...detailed,
+      ...s.supportCases.filter((c) => !byId.has(c.id)),
+    ],
+  }));
 }
 
 export async function createSupportCaseApi(input: {

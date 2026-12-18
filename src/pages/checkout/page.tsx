@@ -1164,7 +1164,7 @@ export default function Checkout() {
                   {state === "processing" ? "Verifying payment with bank..." : `Pay ₹ ${charges.total.toLocaleString("en-IN")}`}
                 </button>
               </div>
-              {import.meta.env.DEV && isApiDataSource() && mockSession?.paymentMode === "mock" && (
+              {(import.meta.env.DEV || import.meta.env.VITE_DEV_PAYMENT_SIM === "true") && isApiDataSource() && mockSession?.paymentMode === "mock" && (
                 <div className="mt-3 flex flex-wrap gap-2 rounded-2xl border border-line bg-bg p-3">
                   <button
                     type="button"

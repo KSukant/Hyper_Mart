@@ -163,7 +163,7 @@ import {
   removeWishlistApi,
   useCustomerAccountApi,
 } from "@/lib/api/customer";
-import { fetchMyOrdersApi } from "@/lib/api/customerOrders";
+import { fetchMyOrderDetailApi, fetchMyOrdersApi, syncMySupportCasesApi } from "@/lib/api/customerOrders";
 import { connectCustomerSse, fetchCustomerNotificationsApi } from "@/lib/api/notifications";
 import { isApiDataSource, setUnauthorizedHandler } from "@/lib/api/http";
 
@@ -173,13 +173,37 @@ function startCustomerLiveSync(customerCode: string): void {
   stopCustomerSse?.();
   const refresh = () => {
     void fetchMyOrdersApi(customerCode).then((r) => {
-      if (r.ok) useOrders.setState({ orders: r.data.legacy });
+      if (!r.ok) return;
+      // GET /orders returns summaries without lines or address. Keep detail already
+      // loaded for an order, and re-fetch it when the order's status has moved on.
+      const prevById = new Map(useOrders.getState().orders.map((o) => [o.id, o]));
+      const stale: string[] = [];
+      const merged = r.data.legacy.map((next) => {
+        const prev = prevById.get(next.id);
+        if (!prev || prev.lines.length === 0 || next.lines.length > 0) return next;
+        if (prev.status !== next.status) stale.push(next.id);
+        return {
+          ...prev,
+          status: next.status,
+          timeline: next.timeline.length > 0 ? next.timeline : prev.timeline,
+        };
+      });
+      useOrders.setState({ orders: merged });
+      for (const id of stale) {
+        void fetchMyOrderDetailApi(id, customerCode).then((d) => {
+          if (!d.ok) return;
+          useOrders.setState((st) => ({
+            orders: st.orders.map((o) => (o.id === d.data.legacy.id ? d.data.legacy : o)),
+          }));
+        });
+      }
     });
     void fetchCustomerNotificationsApi();
   };
   refresh();
-  stopCustomerSse = connectCustomerSse(() => {
+  stopCustomerSse = connectCustomerSse((eventName) => {
     refresh();
+    if (eventName === "support") void syncMySupportCasesApi();
   });
 }
 

@@ -9,7 +9,8 @@ import { barcodeForProduct, binCodeForProduct } from "@/data/inventory";
 import { isoDay } from "@/lib/format";
 import { useOrders, type PlacedOrder } from "@/store";
 import type { CartItem, SavedAddress } from "@/types";
-import { apiRequest, withDataSource } from "./http";
+import { apiRequest, isApiDataSource, withDataSource } from "./http";
+import { cancelMyOrderApi, fetchMyOrderDetailApi } from "./customerOrders";
 import type { ApiResult } from "./types";
 
 export interface PlaceOrderInput {
@@ -408,5 +409,15 @@ export async function holdOrder(actor: HmActor, orderId: string, reason: string)
 }
 
 export async function cancelOrder(actor: HmActor, orderId: string, reason: string): Promise<ApiResult<HmOrder>> {
+  if (isApiDataSource() && actor.portal === "customer") {
+    const res = await cancelMyOrderApi(orderId, reason);
+    if (!res.ok) return res;
+    const detail = await fetchMyOrderDetailApi(orderId, actor.id);
+    if (!detail.ok) return detail;
+    useOrders.setState((s) => ({
+      orders: [detail.data.legacy, ...s.orders.filter((o) => o.id !== detail.data.legacy.id)],
+    }));
+    return { ok: true, data: detail.data.hm };
+  }
   return performAction({ actor, action: "cancel", entity: "order", id: orderId, reason }) as ApiResult<HmOrder>;
 }

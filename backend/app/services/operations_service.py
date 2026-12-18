@@ -368,8 +368,17 @@ async def release_order_to_warehouse(
         )
     )
 
-    from app.services.notification_service import enqueue_event
+    from app.services.notification_service import (
+        enqueue_event,
+        queue_customer_order_status_event,
+    )
 
+    await queue_customer_order_status_event(
+        db,
+        customer_id=order.customer_id,
+        order_code=order.order_code,
+        status=order.status,
+    )
     await enqueue_event(
         db,
         event_type="order.released",

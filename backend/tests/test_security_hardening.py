@@ -365,7 +365,7 @@ def test_uvicorn_access_log_scrubs_phone_query_and_prod_rate_limits_enforced() -
     )
     assert dev_cfg.RATE_LIMIT_AUTH_PER_MIN == 300
     assert dev_cfg.RATE_LIMIT_PUBLIC_PER_MIN == 1000
-    assert dev_cfg.OTP_IP_MAX_SENDS == 500
+    assert dev_cfg.OTP_IP_MAX_SENDS == 2000
 
     prod_cfg = Settings(
         APP_ENV="production",
@@ -386,8 +386,8 @@ def test_uvicorn_access_log_scrubs_phone_query_and_prod_rate_limits_enforced() -
     )
     assert prod_cfg.RATE_LIMIT_AUTH_PER_MIN == 120
     assert prod_cfg.RATE_LIMIT_PUBLIC_PER_MIN == 600
-    assert prod_cfg.OTP_IP_MAX_SENDS == 200
-    assert prod_cfg.OTP_IP_MAX_PER_DAY == 200
+    assert prod_cfg.OTP_IP_MAX_SENDS == 500
+    assert prod_cfg.OTP_IP_MAX_PER_DAY == 2000
     assert prod_cfg.OTP_PHONE_MAX_SENDS == 3
     assert prod_cfg.STAFF_IP_MAX_ATTEMPTS == 200
 
@@ -411,4 +411,128 @@ async def test_logged_in_sessions_share_ip_without_blocking_each_other(
         assert (await client.get("/api/v1/catalogue/brands")).status_code == 200
     for k in await redis.keys("hm:rl:public:*"):
         await redis.delete(k)
+    get_settings.cache_clear()
+
+
+_STRICT_BASE = {
+    "DATABASE_URL": "postgresql+asyncpg://hm_app:StrongPass99@localhost:5432/db",
+    "MIGRATION_DATABASE_URL": "postgresql+asyncpg://hm_mig:StrongMigPass99@localhost:5432/db",
+    "REDIS_URL": "redis://localhost:6379/0",
+    "SESSION_SECRET": "x" * 40,
+    "OTP_HMAC_SECRET": "y" * 40,
+    "OTP_DELIVERY_MODE": "msg91",
+    "PAYMENT_MODE": "razorpay",
+    "RAZORPAY_KEY_ID": "rzp_live_x",
+    "RAZORPAY_KEY_SECRET": "rzp_secret_x",
+    "RAZORPAY_WEBHOOK_SECRET": "rzp_wh_x",
+    "EMAIL_DELIVERY_MODE": "resend",
+    "RESEND_API_KEY": "re_live_x",
+    "ENABLE_SAMPLE_ENDPOINTS": False,
+}
+
+
+@pytest.mark.parametrize("env", ["staging", "production"])
+def test_shared_ip_limit_defaults_in_staging_and_production(env: str) -> None:
+    cfg = Settings(
+        _env_file=None,  # type: ignore[call-arg]
+        APP_ENV=env,
+        TOTP_ENCRYPTION_KEY=Fernet.generate_key().decode("ascii"),
+        **_STRICT_BASE,  # type: ignore[arg-type]
+    )
+    # Anonymous traffic is limited per IP; the budgets are generous enough for many
+    # shoppers browsing from one NAT address.
+    assert cfg.RATE_LIMIT_PUBLIC_PER_MIN >= 600
+    assert cfg.RATE_LIMIT_DEFAULT_PER_MIN >= 300
+    assert cfg.RATE_LIMIT_AUTH_PER_MIN >= 120
+    # OTP: the per-IP daily cap is a setting with a high default ...
+    assert cfg.OTP_IP_MAX_PER_DAY == 2000
+    assert cfg.OTP_IP_MAX_SENDS == 500
+    # ... while the per-phone caps stay strict.
+    assert cfg.OTP_RESEND_COOLDOWN_SECONDS == 30
+    assert cfg.OTP_PHONE_MAX_SENDS == 3
+    assert cfg.OTP_PHONE_WINDOW_SECONDS == 600
+    assert cfg.OTP_PHONE_MAX_PER_DAY == 10
+    # And the per-IP cap can be tuned per deployment.
+    tuned = Settings(
+        _env_file=None,  # type: ignore[call-arg]
+        APP_ENV=env,
+        TOTP_ENCRYPTION_KEY=Fernet.generate_key().decode("ascii"),
+        OTP_IP_MAX_PER_DAY=10_000,
+        **_STRICT_BASE,  # type: ignore[arg-type]
+    )
+    assert tuned.OTP_IP_MAX_PER_DAY == 10_000
+
+
+async def test_forged_session_cookie_falls_back_to_ip_bucket(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A random cookie per request must not buy a fresh bucket (per-IP bypass)."""
+    redis = get_redis()
+    for k in await redis.keys("hm:rl:public:*"):
+        await redis.delete(k)
+    with monkeypatch.context() as m:
+        m.setenv("RATE_LIMIT_PUBLIC_PER_MIN", "2")
+        get_settings.cache_clear()
+        statuses = []
+        for _ in range(3):
+            client.cookies.set(CUSTOMER_COOKIE_NAME, uuid4().hex)
+            statuses.append((await client.get("/api/v1/catalogue/brands")).status_code)
+        assert statuses == [200, 200, 429]
+    client.cookies.delete(CUSTOMER_COOKIE_NAME)
+    for k in await redis.keys("hm:rl:public:*"):
+        await redis.delete(k)
+    get_settings.cache_clear()
+
+
+async def test_anonymous_traffic_is_limited_per_ip(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    redis = get_redis()
+    for k in await redis.keys("hm:rl:public:*"):
+        await redis.delete(k)
+    with monkeypatch.context() as m:
+        m.setenv("RATE_LIMIT_PUBLIC_PER_MIN", "2")
+        get_settings.cache_clear()
+        codes = [(await client.get("/api/v1/catalogue/brands")).status_code for _ in range(3)]
+        assert codes == [200, 200, 429]
+        assert await redis.keys("hm:rl:public:ip:*")
+    for k in await redis.keys("hm:rl:public:*"):
+        await redis.delete(k)
+    get_settings.cache_clear()
+
+
+async def test_otp_caps_many_phones_per_ip_but_strict_per_phone(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Production-strength OTP limits: one IP serves many phones; one phone is capped."""
+    redis = get_redis()
+    for pattern in ("hm:otp:*", "hm:rl:auth:*"):
+        for k in await redis.keys(pattern):
+            await redis.delete(k)
+    with monkeypatch.context() as m:
+        m.setenv("DEV_RELAXED_RATE_LIMITS", "false")
+        get_settings.cache_clear()
+        cfg = get_settings()
+        assert cfg.OTP_PHONE_MAX_SENDS == 3 and cfg.OTP_IP_MAX_PER_DAY == 2000
+
+        await client.get("/api/v1/auth/csrf")
+        csrf = client.cookies["hm_csrf"]
+
+        async def send(phone: str) -> int:
+            # Skip the 30s resend cooldown so the per-window cap is what's tested
+            await redis.delete(f"hm:otp:cooldown:+91{phone}")
+            res = await client.post(
+                "/api/v1/auth/customer/otp/send",
+                json={"phone": phone},
+                headers={"X-CSRF-Token": csrf},
+            )
+            return res.status_code
+
+        # 25 different shoppers behind the same IP all get a code.
+        assert [await send(f"98765{n:05d}") for n in range(25)] == [200] * 25
+        # One phone: 3 sends per window, then blocked.
+        assert [await send("9812300001") for _ in range(4)] == [200, 200, 200, 429]
+    for pattern in ("hm:otp:*", "hm:rl:auth:*"):
+        for k in await redis.keys(pattern):
+            await redis.delete(k)
     get_settings.cache_clear()

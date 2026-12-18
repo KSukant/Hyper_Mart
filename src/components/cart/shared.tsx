@@ -6,6 +6,7 @@ import { ProductArt } from "@/components/product/ProductArt";
 import { btn } from "@/components/ui/primitives";
 import { useCart, lineKey, useMember } from "@/store";
 import { getProductById, getStock } from "@/lib/catalog";
+import { useCatalogApiCache } from "@/lib/api/catalogue";
 import { getPrice } from "@/lib/pricing";
 import { getCartCharges, getDeliveryPromise } from "@/lib/delivery";
 import { formatINR, formatDay } from "@/lib/format";
@@ -14,6 +15,8 @@ import { cn } from "@/lib/cn";
 
 export function useCartView() {
   const items = useCart((s) => s.items);
+  useCatalogApiCache((s) => s.products);
+  useCatalogApiCache((s) => s.stockBySku);
   const { warehouseId, cityId, isMember, area, city } = useShopper();
   const now = useNow();
   const lines = items.map((it) => {

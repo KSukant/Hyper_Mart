@@ -99,6 +99,7 @@ export function connectCustomerSse(onEvent: (eventName: string, data: unknown) =
   let es: EventSource | null = null;
   let retryTimer: number | null = null;
   let backoffMs = 1500;
+  let opened = false;
 
   const open = () => {
     if (closed) return;
@@ -106,6 +107,9 @@ export function connectCustomerSse(onEvent: (eventName: string, data: unknown) =
       es = new EventSource("/api/v1/events/customer", { withCredentials: true });
       es.onopen = () => {
         backoffMs = 1500;
+        // The server does not replay events missed while disconnected: re-sync.
+        if (opened) onEvent("reconnect", null);
+        opened = true;
       };
       es.onmessage = (ev) => {
         try {
@@ -114,6 +118,7 @@ export function connectCustomerSse(onEvent: (eventName: string, data: unknown) =
           onEvent("message", ev.data);
         }
       };
+      es.addEventListener("order.status_changed", (ev) => onEvent("order", ev));
       es.addEventListener("notification.order.confirmed", (ev) => onEvent("order", ev));
       es.addEventListener("notification.delivery.update", (ev) => onEvent("delivery", ev));
       es.addEventListener("notification.support.update", (ev) => onEvent("support", ev));

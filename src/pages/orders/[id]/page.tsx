@@ -65,7 +65,7 @@ import { ORDER_STATUS_META, CUSTOMER_TIMELINE_STEPS } from "@/lib/orderFlow";
 import { cancelOrder } from "@/lib/api/orders";
 import { requestReturn } from "@/lib/api/returns";
 import { createSupportCase } from "@/lib/api/support";
-import { fetchMyOrderDetailApi } from "@/lib/api/customerOrders";
+import { fetchMyOrderDetailApi, syncMySupportCasesApi } from "@/lib/api/customerOrders";
 import { isApiDataSource } from "@/lib/api/http";
 import { useAuth } from "@/store";
 import { customerActor } from "@/lib/api/types";
@@ -87,9 +87,15 @@ const FLOW: OrderStatus[] = [
 function OrderView() {
   const { id } = useParams<{ id: string }>();
   const orders = useAllOrders();
-  const found = orders.some((o) => o.id === id);
+  const current = orders.find((o) => o.id === id);
   useEffect(() => {
-    if (!isApiDataSource() || !id || found) return;
+    if (isApiDataSource() && id) void syncMySupportCasesApi(id);
+  }, [id]);
+  const found = Boolean(current);
+  // The orders list endpoint returns summaries without lines; load the detail too.
+  const needsDetail = !current || current.lines.length === 0;
+  useEffect(() => {
+    if (!isApiDataSource() || !id || !needsDetail) return;
     const cid = useAuth.getState().customerId ?? "";
     void fetchMyOrderDetailApi(id, cid).then((res) => {
       if (res.ok) {
@@ -98,7 +104,7 @@ function OrderView() {
         }));
       }
     });
-  }, [id, found]);
+  }, [id, needsDetail]);
   if (!found) {
     return (
       <TaskPage>

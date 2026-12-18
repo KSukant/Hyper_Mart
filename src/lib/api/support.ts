@@ -3,7 +3,8 @@ import { useHm } from "@/store/hm";
 import { demoCustomers } from "@/data/customers";
 import type { HmActor, HmOrder, HmSupportCase } from "@/store/hmTypes";
 import type { Customer } from "@/types";
-import { apiRequest, withDataSource } from "./http";
+import { apiRequest, isApiDataSource, withDataSource } from "./http";
+import { createSupportCaseApi, syncMySupportCasesApi } from "./customerOrders";
 import type { ApiResult } from "./types";
 
 export async function listSupportCases(orderId?: string): Promise<ApiResult<HmSupportCase[]>> {
@@ -60,6 +61,14 @@ export async function createSupportCase(
   message: string,
   opts?: { category?: HmSupportCase["category"]; priority?: HmSupportCase["priority"]; customerId?: string; customerName?: string; customerPhone?: string }
 ): Promise<ApiResult<HmSupportCase>> {
+  if (isApiDataSource() && actor.portal === "customer") {
+    const res = await createSupportCaseApi({ orderCode: orderId || undefined, category: "other", message });
+    if (!res.ok) return res;
+    await syncMySupportCasesApi(orderId || undefined);
+    const created = useHm.getState().supportCases.find((c) => c.id === res.data.caseCode);
+    if (created) return { ok: true, data: created };
+    return { ok: true, data: { id: res.data.caseCode, orderId, messages: [] } as unknown as HmSupportCase };
+  }
   return performAction({
     actor,
     action: "create",

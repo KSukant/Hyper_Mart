@@ -89,13 +89,23 @@ async def simulate_dev_mock_payment(
     if settings.PAYMENT_MODE != "mock":
         raise AppError(code="NOT_FOUND", message="Not found", http_status=404)
 
+    # Lock Order then Payment, the same order as retry and mark_payment_successful,
+    # so a simulation sent while a retry is in flight waits for the retry's new
+    # gateway order instead of reading the superseded one.
     order = await db.scalar(
-        select(Order).where(Order.order_code == order_code, Order.customer_id == actor.customer.id)
+        select(Order)
+        .where(Order.order_code == order_code, Order.customer_id == actor.customer.id)
+        .with_for_update()
     )
     if order is None:
         raise AppError(code="NOT_FOUND", message="Order not found", http_status=404)
 
-    payment = await db.scalar(select(Payment).where(Payment.order_id == order.id))
+    payment = await db.scalar(
+        select(Payment)
+        .where(Payment.order_id == order.id)
+        .order_by(Payment.created_at.desc())
+        .with_for_update()
+    )
     if payment is None or not payment.gateway_order_id:
         raise AppError(code="NOT_FOUND", message="Online payment not found", http_status=404)
 
@@ -139,5 +149,6 @@ async def simulate_dev_mock_payment(
         signature=sig,
         settings=settings,
     )
+    await db.commit()
     await db.refresh(order)
     return ok_response({**res, "orderStatus": order.status, "outcome": "success"})

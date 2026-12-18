@@ -153,17 +153,14 @@ export async function submitCheckout(body: CheckoutPayload): Promise<CheckoutRes
   }
 
   const cid = useAuth.getState().customerId ?? "";
-  const order = mapBackendOrderToLegacy(res.data, cid);
+  let order = mapBackendOrderToLegacy(res.data, cid);
+  const detail = await fetchMyOrderDetailApi(res.data.orderCode, cid);
+  if (detail.ok) {
+    order = detail.data.legacy;
+  }
   useOrders.setState((s) => ({
     orders: [order, ...s.orders.filter((o) => o.id !== order.id)],
   }));
-  void fetchMyOrderDetailApi(res.data.orderCode, cid).then((d) => {
-    if (d.ok) {
-      useOrders.setState((s) => ({
-        orders: [d.data.legacy, ...s.orders.filter((o) => o.id !== d.data.legacy.id)],
-      }));
-    }
-  });
   if (body.paymentMethod === "cod") {
     return {
       ok: true,

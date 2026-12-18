@@ -438,6 +438,32 @@ async def execute_checkout(
     # 15. Clear customer cart
     await db.execute(delete(CartItem).where(CartItem.cart_id == cart.id))
 
+    # 16. COD orders are confirmed now (online orders notify after payment capture)
+    if not is_online:
+        from app.services.notification_service import (
+            enqueue_event,
+            notification_target_for_customer,
+        )
+
+        first_name = (customer.full_name or "").strip().split(" ")[0] or "there"
+        await enqueue_event(
+            db,
+            event_type="order.confirmed",
+            recipient_type="customer",
+            recipient_id=notification_target_for_customer(customer),
+            entity_code=order_code,
+            link=f"/orders/{order_code}",
+            data={
+                "orderCode": order_code,
+                "amountRupees": round(order.payable_paise / 100),
+                "firstName": first_name,
+            },
+            channels=("in_app", "email"),
+            dedupe_key=f"order-confirmed:{order_code}",
+            source="real",
+            at=now,
+        )
+
     response_payload: dict[str, Any] = {
         "orderCode": order_code,
         "status": order_status,

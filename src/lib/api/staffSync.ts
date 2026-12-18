@@ -56,6 +56,7 @@ import {
   type BStockRow,
   type BTaskLine,
 } from "./staffMappers";
+import { refreshAdminMounted, resetAdminCache } from "./adminSync";
 
 /* ── who is asking ── */
 
@@ -318,6 +319,7 @@ export function refreshStaffData(): Promise<void> {
 async function runRefresh(): Promise<void> {
   const who = me();
   if (!who) return;
+  void refreshAdminMounted();
   const { perms, employeeId } = who;
   const patch: Patch = {};
 
@@ -578,6 +580,7 @@ export function ensureStaffData(): Promise<void> {
 }
 
 onStaffSignOut(() => {
+  resetAdminCache();
   stopLive?.();
   started = null;
   resetStaffDrafts();

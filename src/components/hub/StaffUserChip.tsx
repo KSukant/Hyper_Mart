@@ -4,6 +4,8 @@ import { PORTALS, ROLES, loginPath } from "@/lib/staff";
 import { useStaffSession } from "@/store/staffSession";
 import { useHub } from "@/store/hub";
 import { cn } from "@/lib/cn";
+import { isApiDataSource } from "@/lib/api/http";
+import { logoutAllStaffApi } from "@/lib/api/staffAuth";
 import { useGateStaff } from "./StaffGate";
 
 /** Name, role, employee ID and a Sign out button for the signed-in staff member of this page. */
@@ -19,6 +21,11 @@ export function StaffUserChip({ dark = false, compact = false }: { dark?: boolea
     useHub.getState().logSignIn(staff, "Signed out");
     signOut(portal);
     navigate(loginPath(portal), { replace: true });
+  };
+
+  const onSignOutEverywhere = async () => {
+    await logoutAllStaffApi();
+    onSignOut();
   };
 
   return (
@@ -49,6 +56,20 @@ export function StaffUserChip({ dark = false, compact = false }: { dark?: boolea
         <LogOut className="h-3.5 w-3.5" aria-hidden />
         <span>Sign out</span>
       </button>
+      {isApiDataSource() && portal === "admin" && (
+        <button
+          type="button"
+          onClick={() => void onSignOutEverywhere()}
+          data-testid="sign-out-all"
+          title="End every session of this account on all devices"
+          className={cn(
+            "hidden h-8 items-center rounded-xl px-2.5 text-[11px] font-bold transition lg:inline-flex",
+            dark ? "bg-white/10 text-white hover:bg-white/20" : "bg-neutral-100 text-neutral-700 hover:bg-neutral-200",
+          )}
+        >
+          Sign out all sessions
+        </button>
+      )}
     </div>
   );
 }

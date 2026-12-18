@@ -23,10 +23,56 @@ import { products, brands } from "@/data/catalog";
 import { STAFF } from "@/data/staff";
 import { computeDashboardMetrics, useHm } from "@/store/hm";
 import { formatINR } from "@/lib/format";
+import { isApiDataSource } from "@/lib/api/http";
+import { useAdminResource, type AdminAuditRow, type DashboardKpis } from "@/lib/api/adminSync";
+import { useCatalogApiCache } from "@/lib/api/catalogue";
+import { AdminLoadState } from "@/components/admin/AdminLoadState";
+
+/** The dashboard cards read the same fields in both modes; in api mode the backend supplies them. */
+function metricsFromBackend(k: DashboardKpis | null): ReturnType<typeof computeDashboardMetrics> & { slaBreachCount: number } {
+  return {
+    totalOrders: k?.totalOrders ?? 0,
+    activeOrderCount: k?.activeOrderCount ?? 0,
+    deliveredCount: k?.deliveredCount ?? 0,
+    cancelledCount: k?.cancelledCount ?? 0,
+    netRevenue: k?.netRevenue ?? 0,
+    averageOrderValue: k?.averageOrderValue ?? 0,
+    ordersByStatus: k?.ordersByStatus ?? {},
+    ordersByDomain: k?.ordersByDomain ?? {},
+    lowStockCount: k?.lowStockCount ?? 0,
+    outOfStockCount: k?.outOfStockCount ?? 0,
+    pendingRefundsCount: k?.pendingRefundsCount ?? 0,
+    openExceptionsCount: 0,
+    pendingAdjustmentsCount: k?.pendingAdjustmentsCount ?? 0,
+    slaBreachCount: (k?.slaBreaches.slotMissed ?? 0) + (k?.slaBreaches.supportSla ?? 0),
+  };
+}
+
+const STAGE_LABELS: Record<string, string> = {
+  release: "release",
+  picking: "picking",
+  packing: "packing",
+  qc: "QC",
+  dispatch: "dispatch",
+  delivery: "delivery",
+};
 
 export default function AdminBusinessDashboardPage() {
   const hmState = useHm();
-  const metrics = computeDashboardMetrics(hmState);
+  const api = isApiDataSource();
+  const kpiRes = useAdminResource("dashboard");
+  const staffRes = useAdminResource("staff");
+  const auditRes = useAdminResource("audit");
+  const catalogProducts = useCatalogApiCache((c) => c.products);
+  const backendMetrics = metricsFromBackend(kpiRes.data);
+  const metrics = api ? backendMetrics : computeDashboardMetrics(hmState);
+  const slaBreachCount = api ? backendMetrics.slaBreachCount : 0;
+  const staffCount = api ? (staffRes.data?.length ?? 0) : STAFF.length;
+  const auditRows: Array<Pick<AdminAuditRow, "action" | "actorId" | "actorRole" | "entityCode" | "at">> = api
+    ? (auditRes.data ?? [])
+    : hmState.auditLog.map((a) => ({ action: a.action, actorId: a.actor, actorRole: a.role, entityCode: a.entityId, at: a.at }));
+  const auditTotal = api ? (auditRes.data?.length ?? 0) : hmState.auditLog.length;
+  const skuCount = api ? catalogProducts.length : products.length;
   const businessKpis = [
     {
       title: "Total Orders",
@@ -48,7 +94,7 @@ export default function AdminBusinessDashboardPage() {
     },
     {
       title: "Active Catalog SKUs",
-      value: String(products.length),
+      value: String(skuCount),
       delta: `${brands.length} authorised brands`,
       positive: true,
       icon: Building2,
@@ -58,7 +104,7 @@ export default function AdminBusinessDashboardPage() {
     {
       title: "Low / Out of Stock",
       value: `${metrics.lowStockCount} / ${metrics.outOfStockCount}`,
-      delta: `${metrics.openExceptionsCount} open exceptions`,
+      delta: api ? `${slaBreachCount} SLA breaches` : `${metrics.openExceptionsCount} open exceptions`,
       positive: metrics.lowStockCount === 0,
       icon: Percent,
       color: "text-purple-700 bg-purple-50",
@@ -66,7 +112,7 @@ export default function AdminBusinessDashboardPage() {
     },
     {
       title: "Authorized Operators",
-      value: String(STAFF.length),
+      value: String(staffCount),
       delta: "Live staff directory",
       positive: true,
       icon: Users,
@@ -75,7 +121,7 @@ export default function AdminBusinessDashboardPage() {
     },
     {
       title: "System Audit Events",
-      value: String(hmState.auditLog.length),
+      value: String(auditTotal),
       delta: "Live store events",
       positive: true,
       icon: ShieldCheck,
@@ -86,6 +132,7 @@ export default function AdminBusinessDashboardPage() {
 
   return (
     <div className="space-y-6">
+      <AdminLoadState resources={[kpiRes]} what="dashboard figures" />
       {/* ── 1. Page Header: Title & Quick Actions ── */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -301,14 +348,14 @@ export default function AdminBusinessDashboardPage() {
             </Link>
           </div>
           <div className="divide-y divide-neutral-100 text-xs space-y-2">
-            {hmState.auditLog.length === 0 ? (
+            {auditRows.length === 0 ? (
               <p className="text-neutral-500 py-2">No recent staff audit actions logged yet.</p>
             ) : (
-              hmState.auditLog.slice(0, 4).map((a) => (
-                <div key={a.id} className="pt-2 flex justify-between items-start">
+              auditRows.slice(0, 4).map((a, i) => (
+                <div key={`${a.at}-${i}`} className="pt-2 flex justify-between items-start">
                   <div>
-                    <p className="font-bold text-neutral-900 leading-snug">{a.action.replace(/_/g, " ")} ({a.entityId})</p>
-                    <p className="text-[10px] text-neutral-400">{a.actor} · {a.role}</p>
+                    <p className="font-bold text-neutral-900 leading-snug">{a.action.replace(/[_.]/g, " ")} ({a.entityCode})</p>
+                    <p className="text-[10px] text-neutral-400">{a.actorId} · {a.actorRole}</p>
                   </div>
                   <span className="text-[10px] text-neutral-400 font-mono whitespace-nowrap">
                     {new Date(a.at).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })}
@@ -331,7 +378,31 @@ export default function AdminBusinessDashboardPage() {
             {[
               { label: "Net Revenue", value: formatINR(metrics.netRevenue), delta: `${metrics.activeOrderCount} active orders` },
               { label: "Average Order Value", value: formatINR(metrics.averageOrderValue), delta: `${metrics.deliveredCount} delivered` },
-              { label: "Open Exceptions", value: String(metrics.openExceptionsCount), delta: `${metrics.pendingRefundsCount} refunds queued` },
+              api
+                ? { label: "SLA Breaches", value: String(slaBreachCount), delta: `${metrics.pendingRefundsCount} refunds queued` }
+                : { label: "Open Exceptions", value: String(metrics.openExceptionsCount), delta: `${metrics.pendingRefundsCount} refunds queued` },
+              ...(api && kpiRes.data
+                ? [
+                    {
+                      label: "Orders Today",
+                      value: String(kpiRes.data.ordersToday),
+                      delta: `${formatINR(kpiRes.data.revenueToday)} revenue`,
+                    },
+                    {
+                      label: "COD Cash Held",
+                      value: formatINR(kpiRes.data.codCashHeld),
+                      delta: "with delivery partners",
+                    },
+                    {
+                      label: "Pending By Stage",
+                      value: String(Object.values(kpiRes.data.pendingByStage).reduce((a, b) => a + b, 0)),
+                      delta: Object.entries(kpiRes.data.pendingByStage)
+                        .filter(([, n]) => n > 0)
+                        .map(([k, n]) => `${n} ${STAGE_LABELS[k] ?? k}`)
+                        .join(" · ") || "nothing waiting",
+                    },
+                  ]
+                : []),
             ].map((m) => (
               <div key={m.label} className="p-2.5 rounded-xl bg-neutral-50 border border-neutral-100 flex justify-between items-center text-xs">
                 <div>

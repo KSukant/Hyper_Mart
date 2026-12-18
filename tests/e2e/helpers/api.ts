@@ -4,6 +4,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { hasTotpSecret, nextTotpCode, rememberTotpSecret } from "./totp";
 import { expect, type APIRequestContext, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
 export const IS_API_MODE = process.env.VITE_DATA_SOURCE === "api";
@@ -30,6 +31,10 @@ export function nextPhone(): string {
 
 export type StaffPortalId = "operations" | "warehouse" | "delivery" | "admin" | "support" | "finance";
 
+/** Tier 1 accounts also type an authenticator code. */
+const TIER1 = new Set(["ADM-001"]);
+export const needsTotp = (employeeId: string) => TIER1.has(employeeId);
+
 const TIER3 = new Set(["WH-411", "WH-412", "WH-421", "WH-431", "WH-441", "DL-501"]);
 export const isPinAccount = (employeeId: string) => TIER3.has(employeeId);
 export const credentialFor = (employeeId: string) =>
@@ -41,8 +46,21 @@ export async function loginStaffUi(page: Page, portal: StaffPortalId, employeeId
   if (await page.getByText("Unable to open this page").isVisible().catch(() => false)) await page.reload();
   await page.locator('input[name="employeeId"]').fill(employeeId);
   await page.locator('input[name="pin"]').fill(credentialFor(employeeId));
+  const first = needsTotp(employeeId) && !hasTotpSecret(employeeId);
+  const setupResponse = first
+    ? page.waitForResponse((r) => r.url().includes("/auth/staff/totp/setup") && r.request().method() === "POST")
+    : null;
   await page.getByRole("button", { name: /^Sign in$/ }).click();
-  const chip = page.getByTestId("staff-chip");
+  if (needsTotp(employeeId)) {
+    if (setupResponse) {
+      const body = (await (await setupResponse).json()) as { data: { otpauthUri: string } };
+      rememberTotpSecret(employeeId, body.data.otpauthUri);
+    }
+    await page.getByTestId("totp-step").waitFor({ timeout: 15_000 });
+    await page.locator('input[name="totp"]').fill(await nextTotpCode(employeeId));
+    await page.getByRole("button", { name: /^Sign in$/ }).click();
+  }
+  const chip = page.getByTestId("staff-chip").first();
   // A lazy page chunk can fail to load once under load ("Unable to open this page"); one reload fixes it.
   if (!(await chip.isVisible({ timeout: 10_000 }).catch(() => false))) {
     if (await page.getByText("Unable to open this page").isVisible().catch(() => false)) await page.reload();
@@ -83,6 +101,21 @@ export async function staffApi(
     data: { employeeId, credential: credentialFor(employeeId), portal },
   });
   expect(login.ok(), `staff login ${employeeId}`).toBeTruthy();
+  if (needsTotp(employeeId)) {
+    const state = (await login.json()).data as { totpSetupRequired?: boolean };
+    const post = async (url: string, data: Record<string, unknown> = {}) =>
+      ctx.post(`/api/v1${url}`, { headers: { "X-CSRF-Token": await csrfOf(ctx) }, data });
+    if (state.totpSetupRequired || !hasTotpSecret(employeeId)) {
+      const setup = await post("/auth/staff/totp/setup");
+      expect(setup.ok(), "totp setup").toBeTruthy();
+      rememberTotpSecret(employeeId, (await setup.json()).data.otpauthUri);
+      const confirm = await post("/auth/staff/totp/confirm", { code: await nextTotpCode(employeeId) });
+      expect(confirm.ok(), "totp confirm").toBeTruthy();
+    } else {
+      const verify = await post("/auth/staff/totp/verify", { code: await nextTotpCode(employeeId) });
+      expect(verify.ok(), "totp verify").toBeTruthy();
+    }
+  }
   const v1 = (u: string) => (u.startsWith("/api/") ? u : `/api/v1${u}`);
   const api = {
     ctx,

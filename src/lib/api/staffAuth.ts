@@ -111,3 +111,8 @@ export async function confirmStaffTotpApi(code: string): Promise<ApiResult<{ sta
 export async function logoutStaffApi(): Promise<ApiResult<{ ok: boolean }>> {
   return apiRequest<{ ok: boolean }>("POST", "/auth/logout", {});
 }
+
+/** Ends this member's sessions on every device. */
+export async function logoutAllStaffApi(): Promise<ApiResult<{ revokedCount: number }>> {
+  return apiRequest<{ revokedCount: number }>("POST", "/auth/logout-all", {});
+}

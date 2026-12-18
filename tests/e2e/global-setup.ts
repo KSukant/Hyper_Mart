@@ -1,4 +1,6 @@
+import fs from "node:fs";
 import { chromium, type FullConfig } from "@playwright/test";
+import { TOTP_STATE_FILE } from "./helpers/totp";
 
 const IS_API_MODE = process.env.VITE_DATA_SOURCE === "api";
 
@@ -32,7 +34,11 @@ async function assertE2eBackend(): Promise<void> {
 }
 
 export default async function globalSetup(config: FullConfig): Promise<void> {
-  if (IS_API_MODE) await assertE2eBackend();
+  if (IS_API_MODE) {
+    await assertE2eBackend();
+    // The database was just reset, so any remembered authenticator secret is stale.
+    fs.rmSync(TOTP_STATE_FILE, { force: true });
+  }
 
   const baseURL = config.projects[0]?.use.baseURL ?? "http://localhost:3000";
   const browser = await chromium.launch();

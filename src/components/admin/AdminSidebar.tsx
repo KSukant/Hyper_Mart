@@ -68,7 +68,6 @@ const NAV_GROUPS: NavGroup[] = [
   {
     groupTitle: "Business Rules",
     items: [
-      { label: "Return & Delivery Rules", href: "/admin/settings", icon: BookOpen },
       { label: "Locations & Delivery", href: "/admin/locations", icon: MapPin, apiOnly: true },
     ],
   },

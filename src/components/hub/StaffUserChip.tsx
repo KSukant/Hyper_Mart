@@ -56,7 +56,7 @@ export function StaffUserChip({ dark = false, compact = false }: { dark?: boolea
         <LogOut className="h-3.5 w-3.5" aria-hidden />
         <span>Sign out</span>
       </button>
-      {isApiDataSource() && portal === "admin" && (
+      {isApiDataSource() && portal === "admin" && !dark && (
         <button
           type="button"
           onClick={() => void onSignOutEverywhere()}

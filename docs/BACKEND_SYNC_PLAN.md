@@ -90,3 +90,9 @@ When `VITE_DATA_SOURCE=api` rolls out:
 - **Staff session:** backend login per tier, session restore, portal guard by permission list, staff notifications and live stream.
 - **Tests:** API-mode Playwright `api-staff.spec.ts` and `api-staff-flows.spec.ts` against `hypermart_e2e`.
 - **Next (9B-2):** Admin, Finance and Support portals, plus the gaps listed in `docs/API_LAYER.md` section 9. Local mode stays the default until 9C.
+
+## 9. Phase 9B-2a Status (Admin Portal Connected)
+- **Admin (`VITE_DATA_SOURCE=api`):** Complete for Tier 1 login (password + TOTP) and dashboard KPIs, catalogue (products, SKUs, prices with approval-required result, brands, offers with conflict winner), settings (fees, free delivery, COD, return windows, cancellation stages, near-expiry, price-approval threshold, quiet hours, different-approver rule), locations (warehouses, pincodes with COD / serviceable and bulk update, slots, holidays), staff, roles and permissions with locked rules, audit log with filters, customers (masked, audited reveal), notification outbox, sample tools (Super Admin only, hidden in production).
+- **Still local in api mode:** the Approvals page (no backend approval queue yet), and any Admin page not listed above (Reports).
+- **Tests:** `tests/e2e/api-admin.spec.ts` (12 cases) against `hypermart_e2e`; local Playwright and backend suite unchanged and green.
+- **Next:** 9B-2b Finance (refunds, COD settlement, reconciliation) and 9B-2c Support (cases, returns decisions, contact reveal). Local mode stays the default until 9C.

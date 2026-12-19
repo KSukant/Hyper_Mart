@@ -27,10 +27,12 @@
 |---|---|---|---|
 | `GET /api/v1/auth/csrf` | Public | — | Sets non-HttpOnly `hm_csrf` cookie for `X-CSRF-Token` double-submit |
 | `POST /api/v1/auth/customer/otp/send` | Public | `{ phone: string }` | `{ sent: true, expiresInSec: 300, message }` (dev_inbox in dev, MSG91 in staging/prod) |
-| `POST /api/v1/auth/customer/otp/verify` | Public | `{ phone: string, code: string }` | Sets `hm_cust_sid` HttpOnly cookie + `hm_csrf`; returns `{ customer }` |
-| `GET /api/v1/dev/otp-inbox` | Dev only (`APP_ENV=development`) | `?phone=...` | Returns latest encrypted dev OTP for testing (not registered in staging/prod) |
+| `POST /api/v1/auth/customer/otp/verify` | Public | `{ phone: string, code: string }` | Sets `hm_cust_sid` HttpOnly cookie + `hm_csrf`; returns `{ customer }` (incl. `profileCompleted`) |
+| `GET /api/v1/customer/profile` | Customer (`own_records`) | — | Returns customer profile with masked phone & consent fields |
+| `PATCH /api/v1/customer/profile` | Customer (`own_records`) | `{ fullName, email?, acceptTerms }` | Completes/updates profile, stores Terms version + timestamp, sets `profileCompleted=true` |
+| `GET /api/v1/dev/otp-inbox` | Dev only (`APP_ENV=development`, local `Host` only) | `?phone=...` | Returns latest dev OTP for testing (`404` through non-local/tunnel Host) |
 | `POST /api/v1/auth/staff/login` | Public | `{ employeeId: string, credential: string, portal?: StaffPortal }` | Tier 1 checks password + requires TOTP; Tier 2 password; Tier 3 PIN. Sets `hm_staff_sid` + `hm_csrf`. |
-| `POST /api/v1/auth/staff/totp/setup` | Staff (pending TOTP) | `{}` | Returns `{ otpauthUri, qrSvg, secretMasked }` for `pyotp` enrollment |
+| `POST /api/v1/auth/staff/totp/setup` | Staff (pending TOTP) | `{}` | Returns `{ otpauthUri, qrSvg, secretKey, secretMasked }` for `pyotp` enrollment |
 | `POST /api/v1/auth/staff/totp/confirm` | Staff (pending TOTP) | `{ code: string }` | Confirms TOTP enrollment & rotates `hm_staff_sid` (`totpVerified: true`) |
 | `POST /api/v1/auth/staff/totp/verify` | Staff (pending TOTP) | `{ code: string }` | Completes Tier 1 login, rotates `hm_staff_sid`; revokes session after 5 bad attempts |
 | `POST /api/v1/auth/staff/password/change` | Staff (pending/active) | `{ currentCredential, newCredential }` | Enforces tier password/PIN policy, clears `mustChangeSecret`, revokes other sessions |
@@ -39,6 +41,7 @@
 | `GET /api/v1/admin/staff/{employeeId}/sessions` | Super Admin (`staff.manage`) | — | Lists active sessions for target staff (no token hashes) |
 | `POST /api/v1/admin/staff/{employeeId}/sessions/revoke-all` | Super Admin (`staff.manage`) | — | Revokes all active sessions for target staff |
 | `POST /api/v1/admin/staff/{employeeId}/reset-secret` | Super Admin (`staff.manage`) | `{ reason?, newSecret? }` | Sets temporary secret + `mustChangeSecret=true`, revokes sessions, unlocks |
+| `POST /api/v1/admin/staff/{employeeId}/reset-totp` | Super Admin (`staff.secret.reset`) | `{ reason? }` | Clears `totpEnabled` + encrypted secret, revokes sessions so Tier 1 re-enrolls QR on next login |
 | `POST /api/v1/admin/staff/{employeeId}/unlock` | `staff.unlock` | `{ reason? }` | Clears lockout counter and `locked_until` |
 | `GET /api/v1/admin/rbac/permissions` | `rbac.manage` | — | Catalogue grouped by module with `locked` flags |
 | `GET /api/v1/admin/rbac/roles` | `rbac.manage` | — | Lists all roles with tier and grant count |

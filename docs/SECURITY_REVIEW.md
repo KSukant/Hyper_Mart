@@ -23,3 +23,4 @@ Security hardening and review of the HyperMart FastAPI + PostgreSQL + Redis back
 | Medium | `TRUSTED_PROXY_IPS` defaults to `[]` | Set `TRUSTED_PROXY_IPS` to the exact load-balancer/reverse-proxy IPs in staging/production. |
 | Low | In-app SSE stream counter uses Redis TTL (`3600s`) | Monitor Redis memory/connections; ensure clean proxy keep-alive timeouts (`> 30s`). |
 | Info | Live external keys not yet provisioned | Set production `RAZORPAY_*`, `MSG91_*`, `RESEND_API_KEY`, `SENTRY_DSN`, and Neon PITR backups before go-live. |
+| Info | Local ngrok tunnel for Razorpay webhooks | `/api/v1/dev/*` and `/api/v1/admin/samples/*` enforce local-only `Host`/`X-Forwarded-Host` (`404` via tunnel); `DEV_STAFF_*` forbidden in production. |

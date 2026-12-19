@@ -136,3 +136,8 @@ Deferred post-launch: subscriptions, trade-in, beauty routines, WhatsApp bot, au
 - **Global Rate Limits (`RATE_LIMIT_*_PER_MIN`):** Auth/OTP `30/min`, Checkout/Payments `20/min`, Public Catalogue/Locations `120/min`, Staff APIs `240/min`, Default `120/min`.
 - **Abuse Caps:** OTP `10/phone/day` & `40/IP/day` (on top of `3/10m` phone & `10/h` IP), Checkout `6/customer/min`, Returns `10/customer/day`, SSE `3/session` & `10/IP`.
 - **Request & Upload Limits:** JSON body max `1 MB` (`413`), JSON depth max `20`, JSON array len max `500`, image upload max `5 MB` (`JPEG`/`PNG`/`WebP` magic bytes only).
+
+### Real-Mode Readiness (Make-It-Real)
+- **Customer Onboarding:** New OTP logins start with `profileCompleted = false`; full name and Terms/Privacy acceptance (`terms_accepted_version`, `terms_accepted_at`) are required via `PATCH /api/v1/customer/profile` before checkout.
+- **Staff Credentials & TOTP:** Production refuses `DEV_STAFF_PASSWORD` / `DEV_STAFF_PIN`. Each staff member uses their own password (Tier 1/2: >=10 chars with letters + digits; Tier 1: >=12 chars) or 6-digit PIN (Tier 3), forced change on first login, and Tier 1 in-browser Google Authenticator QR enrollment + Super Admin reset.
+- **Tunnel Safety:** `/api/v1/dev/*` and `/api/v1/admin/samples/*` respond only when `Host` and `X-Forwarded-Host` are local (`localhost`, `127.0.0.1`, `[::1]`, `testserver`), returning `404` through public tunnels while `/api/v1/payments/webhooks/razorpay` stays reachable.

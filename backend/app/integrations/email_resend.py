@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import html
 import json
 import logging
 from collections.abc import Awaitable
@@ -27,11 +28,75 @@ def mask_email(email: str) -> str:
     return f"{local[:2]}***@{domain}"
 
 
+def render_order_email(
+    template_key: str,
+    *,
+    customer_name: str,
+    order_code: str,
+    amount_inr: str | None = None,
+    refund_code: str | None = None,
+) -> tuple[str, str, str]:
+    """Render (subject, text_body, html_body) for order/refund transactional emails."""
+    safe_name = html.escape(customer_name or "Customer")
+    safe_order = html.escape(order_code)
+    if template_key == "order_confirmed":
+        subject = f"HyperMart order {order_code} confirmed"
+        amt = f" for {amount_inr}" if amount_inr else ""
+        text_body = (
+            f"Hi {customer_name or 'Customer'},\n\n"
+            f"Your HyperMart order {order_code}{amt} is confirmed and queued for packing.\n"
+            "Track live status anytime in My Orders.\n\n- HyperMart Coimbatore"
+        )
+        html_body = (
+            f"<div style='font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e1e8e1;border-radius:16px'>"
+            f"<h2 style='color:#0B5132;margin:0 0 12px'>Order {safe_order} Confirmed</h2>"
+            f"<p style='color:#202a25'>Hi {safe_name},</p>"
+            f"<p style='color:#202a25'>Your HyperMart order <strong>{safe_order}</strong>{html.escape(amt)} is confirmed and queued for warehouse packing.</p>"
+            f"<p style='color:#6b756f;font-size:13px'>Track your live order timeline anytime in My Orders.</p>"
+            f"</div>"
+        )
+        return subject, text_body, html_body
+
+    if template_key == "order_delivered":
+        subject = f"HyperMart order {order_code} delivered"
+        text_body = (
+            f"Hi {customer_name or 'Customer'},\n\n"
+            f"Your HyperMart order {order_code} has been delivered.\n"
+            "Thank you for shopping with HyperMart!\n\n- HyperMart Coimbatore"
+        )
+        html_body = (
+            f"<div style='font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e1e8e1;border-radius:16px'>"
+            f"<h2 style='color:#0B5132;margin:0 0 12px'>Order {safe_order} Delivered</h2>"
+            f"<p style='color:#202a25'>Hi {safe_name},</p>"
+            f"<p style='color:#202a25'>Your HyperMart order <strong>{safe_order}</strong> has been delivered.</p>"
+            f"<p style='color:#6b756f;font-size:13px'>Need help or want to download your GST invoice? Visit My Orders or the Help Center.</p>"
+            f"</div>"
+        )
+        return subject, text_body, html_body
+
+    subject = f"HyperMart refund {refund_code or ''} processed for {order_code}".strip()
+    amt = f" of {amount_inr}" if amount_inr else ""
+    rf = f" ({refund_code})" if refund_code else ""
+    text_body = (
+        f"Hi {customer_name or 'Customer'},\n\n"
+        f"Your refund{rf}{amt} for order {order_code} has been processed.\n\n- HyperMart Coimbatore"
+    )
+    html_body = (
+        f"<div style='font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e1e8e1;border-radius:16px'>"
+        f"<h2 style='color:#0B5132;margin:0 0 12px'>Refund Processed</h2>"
+        f"<p style='color:#202a25'>Hi {safe_name},</p>"
+        f"<p style='color:#202a25'>Your refund{html.escape(rf)}{html.escape(amt)} for order <strong>{safe_order}</strong> has been processed.</p>"
+        f"</div>"
+    )
+    return subject, text_body, html_body
+
+
 async def send_email(
     to_email: str,
     *,
     subject: str,
     text_body: str,
+    html_body: str | None = None,
     template_key: str,
     settings: Settings,
     redis: Redis | None = None,
@@ -48,6 +113,7 @@ async def send_email(
                 "templateKey": template_key,
                 "subject": subject,
                 "text": text_body,
+                "html": html_body,
                 "at": datetime.now(UTC).isoformat(),
             }
             await cast(Awaitable[Any], redis.lpush(DEV_EMAIL_OUTBOX_KEY, json.dumps(entry)))
@@ -62,12 +128,14 @@ async def send_email(
             http_status=503,
         )
 
-    payload = {
+    payload: dict[str, Any] = {
         "from": settings.RESEND_FROM_EMAIL,
         "to": [to_email],
         "subject": subject,
         "text": text_body,
     }
+    if html_body:
+        payload["html"] = html_body
     headers = {
         "Authorization": f"Bearer {settings.RESEND_API_KEY.get_secret_value()}",
         "Content-Type": "application/json",

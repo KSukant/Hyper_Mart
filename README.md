@@ -116,3 +116,19 @@ on `/admin/users`.
    # In a second terminal:
    $env:VITE_DATA_SOURCE="api"; npx.cmd playwright test tests/e2e/api-customer.spec.ts
    ```
+
+## Demo mode vs Real mode
+
+- **Demo mode (with sample orders):** keep seeded customers (`cu-001`..`cu-005`) and load the 5 sample orders from Admin Settings or `npm.cmd run backend:seed`.
+- **Real mode (clean database, per-staff credentials):**
+  ```powershell
+  npm.cmd run backend:db:reset-real -- --yes
+  ```
+  This clears all sample/activity rows and dev customers (preserving master catalogue, pincodes, slots, roles, and staff), issues a random temporary password/PIN for every staff member with `mustChangeSecret=true`, and writes them to the git-ignored `DEV_LOGINS.md`. Tier 1 staff (`ADM-001`, `FIN-201`, `FIN-202`) set up Google Authenticator via the in-browser QR code on first login.
+- **Re-issue staff credentials only:** `npm.cmd run backend:staff:issue-credentials`
+
+## Switching on live SMS, Email, and Razorpay Test Mode
+
+- **Razorpay Test Mode:** set `PAYMENT_MODE=razorpay`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET` in `backend/.env`, then restart `backend:dev` and `backend:worker`. Expose webhooks locally with `ngrok http 8000` (dev-only `/api/v1/dev/*` and `/api/v1/admin/samples/*` routes automatically return `404` for non-local `Host` / `X-Forwarded-Host` headers).
+- **SMS (MSG91):** fill `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID`, `MSG91_SENDER_ID` (and optional `MSG91_DLT_TE_ID` / `MSG91_DLT_PE_ID`) in `backend/.env`, then switch `OTP_DELIVERY_MODE=msg91`.
+- **Email (Resend):** fill `RESEND_API_KEY` and `RESEND_FROM_EMAIL` in `backend/.env`, then switch `EMAIL_DELIVERY_MODE=resend`.

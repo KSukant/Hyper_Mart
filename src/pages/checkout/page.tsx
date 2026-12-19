@@ -51,6 +51,9 @@ import {
   type OnlinePaymentSession,
 } from "@/lib/api/checkout";
 import { useCustomerAccountApi } from "@/lib/api/customer";
+import { fetchServerCartApi } from "@/lib/api/cart";
+import { fetchMyOrderDetailApi } from "@/lib/api/customerOrders";
+import { connectCustomerSse } from "@/lib/api/notifications";
 import { isApiDataSource } from "@/lib/api/http";
 import { checkPincodeApi, useCatalogApiCache } from "@/lib/api/catalogue";
 import { getProducePieceCount } from "@/lib/groceryDescriptions";
@@ -119,7 +122,100 @@ export default function Checkout() {
   // All hooks above the early returns below (the cart can fill in after the first render).
   const [errorMessage, setErrorMessage] = useState("");
   const [mockSession, setMockSession] = useState<OnlinePaymentSession | null>(null);
+  const [pendingOrderCode, setPendingOrderCode] = useState<string | null>(null);
+  const [pendingDeadlineMs, setPendingDeadlineMs] = useState<number | null>(null);
+  const [paymentTimedOut, setPaymentTimedOut] = useState(false);
+  const [cartSyncDone, setCartSyncDone] = useState(!isApiDataSource());
   const [confirmedTotal, setConfirmedTotal] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!isApiDataSource()) {
+      setCartSyncDone(true);
+      return;
+    }
+    if (!sessionRestored) return;
+    if (!customerId || v.valid.length > 0) {
+      setCartSyncDone(true);
+      return;
+    }
+    let active = true;
+    void fetchServerCartApi(v.area.pincode).finally(() => {
+      if (active) setCartSyncDone(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, [sessionRestored, customerId, v.valid.length, v.area.pincode]);
+
+  useEffect(() => {
+    if (!cartSyncDone) return;
+    if (state !== "idle" || mockSession || pendingOrderCode) return;
+    if (v.valid.length === 0 || v.charges.total <= 0) {
+      toast("Your cart is empty. Add items before checking out.");
+      navigate("/cart", { replace: true });
+    }
+  }, [cartSyncDone, v.valid.length, v.charges.total, state, mockSession, pendingOrderCode, navigate]);
+
+  useEffect(() => {
+    if (state !== "pending" || !pendingOrderCode || !isApiDataSource()) return;
+    let active = true;
+
+    const checkOrderResult = async () => {
+      if (!active) return;
+      const timedOutNow = pendingDeadlineMs != null && Date.now() >= pendingDeadlineMs;
+      const res = await fetchMyOrderDetailApi(pendingOrderCode, customerId ?? "");
+      if (!active) return;
+
+      if (res.ok) {
+        const o = res.data.hm;
+        if (o.paymentStatus === "successful" || (o.status !== "placed" && o.status !== "cancelled")) {
+          setState("idle");
+          setPaymentTimedOut(false);
+          clear();
+          toast("Order placed successfully!", `/orders/${pendingOrderCode}`, "View order");
+          navigate(`/checkout/confirmation/${pendingOrderCode}`);
+          return;
+        }
+        if (o.status === "cancelled") {
+          setState("failed");
+          setPaymentTimedOut(true);
+          setMockSession(null);
+          setErrorMessage("Payment timed out, order cancelled, stock released.");
+          return;
+        }
+        if (o.paymentStatus === "failed") {
+          setState("failed");
+          setErrorMessage("Payment failed. You can retry within the 15-minute window.");
+          return;
+        }
+      }
+
+      if (timedOutNow) {
+        setState("failed");
+        setPaymentTimedOut(true);
+        setMockSession(null);
+        setErrorMessage("Payment timed out, order cancelled, stock released.");
+      }
+    };
+
+    const disconnectSse = connectCustomerSse(() => {
+      void checkOrderResult();
+    });
+    const pollTimer = window.setInterval(() => {
+      void checkOrderResult();
+    }, 3000);
+    const remainingMs = pendingDeadlineMs != null ? Math.max(0, pendingDeadlineMs - Date.now()) : 15 * 60 * 1000;
+    const timeoutTimer = window.setTimeout(() => {
+      void checkOrderResult();
+    }, remainingMs);
+
+    return () => {
+      active = false;
+      disconnectSse();
+      window.clearInterval(pollTimer);
+      window.clearTimeout(timeoutTimer);
+    };
+  }, [state, pendingOrderCode, pendingDeadlineMs, customerId, clear, navigate]);
 
   // Api mode: ask the backend whether cash on delivery is allowed at the pincode this order goes to.
   const payPin = addr?.pincode ?? v.area.pincode;
@@ -129,15 +225,17 @@ export default function Checkout() {
     if (askedArea?.codAvailable === undefined) void checkPincodeApi(payPin);
   }, [payPin, askedArea?.codAvailable]);
 
-  if (v.valid.length === 0 && state === "idle" && !mockSession) {
+  if ((v.valid.length === 0 || v.charges.total <= 0) && state === "idle" && !mockSession && !pendingOrderCode) {
     return (
       <TaskPage crumbs={[{ label: "Cart", href: "/cart" }, { label: "Checkout" }]}>
         <EmptyState
           icon={<Truck className="h-7 w-7" />}
-          title="Nothing to check out"
-          action={<LinkButton href="/">Start shopping</LinkButton>}
-        />
-    </TaskPage>
+          title="Your cart is empty"
+          action={<LinkButton href="/cart">Back to cart</LinkButton>}
+        >
+          <p className="text-sm text-muted">Add items to your cart before checking out.</p>
+        </EmptyState>
+      </TaskPage>
     );
   }
 
@@ -283,10 +381,15 @@ export default function Checkout() {
     }
   }, [step, addressValid, deliveryOk, reviewConfirmed]);
 
-  const payOk = pay === "upi" ? upi.trim().length >= 3 : pay === "cod" ? !codReason : true;
+  const payOk = pay === "cod" ? !codReason : isApiDataSource() ? true : pay === "upi" ? upi.trim().length >= 3 : true;
 
   const place = async () => {
     if (state === "processing") return;
+    if (v.valid.length === 0 || charges.total <= 0) {
+      toast("Your cart is empty. Add items before checking out.");
+      navigate("/cart", { replace: true });
+      return;
+    }
     if (!addr || !addressValid) {
       setStepBanner("Select or add a valid, serviceable delivery address to continue.");
       setStep(0);
@@ -365,20 +468,31 @@ export default function Checkout() {
               },
             });
             rzp.open();
+            setPendingOrderCode(data.paymentSession.orderCode);
+            setPendingDeadlineMs(Date.now() + 15 * 60 * 1000);
+            setPaymentTimedOut(false);
             setState("pending");
             return;
           }
         }
         setMockSession(data.paymentSession);
+        setPendingOrderCode(data.paymentSession.orderCode);
+        setPendingDeadlineMs(Date.now() + 15 * 60 * 1000);
+        setPaymentTimedOut(false);
         setState("pending");
         return;
       }
 
       if (data.paymentStatus === "pending") {
+        setPendingOrderCode(data.order.id);
+        setPendingDeadlineMs(Date.now() + 15 * 60 * 1000);
+        setPaymentTimedOut(false);
         setState("pending");
-        clear();
-        toast("Payment pending bank confirmation", `/orders/${data.order.id}`, "View order");
-        navigate(`/orders/${data.order.id}`);
+        if (!isApiDataSource()) {
+          clear();
+          toast("Payment pending bank confirmation", `/orders/${data.order.id}`, "View order");
+          navigate(`/orders/${data.order.id}`);
+        }
         return;
       }
 
@@ -1229,9 +1343,40 @@ export default function Checkout() {
               {errorMessage && (
                 <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-xs text-red-800 flex items-start gap-2.5">
                   <AlertTriangle className="h-4 w-4 shrink-0 text-red-600 mt-0.5" />
-                  <div>
+                  <div className="flex-1">
                     <strong className="block font-bold">Payment Error</strong>
                     <p className="mt-0.5">{errorMessage}</p>
+                    <div className="mt-2 flex flex-wrap items-center gap-3">
+                      {pendingOrderCode && (
+                        <Link
+                          to={`/orders/${pendingOrderCode}`}
+                          className="font-bold underline hover:text-red-950"
+                        >
+                          View order {pendingOrderCode}
+                        </Link>
+                      )}
+                      {isApiDataSource() && state === "failed" && pendingOrderCode && !paymentTimedOut && (
+                        <button
+                          type="button"
+                          className={btn("secondary", "sm")}
+                          onClick={async () => {
+                            const ret = await retryOnlinePaymentApi(pendingOrderCode);
+                            if (ret.ok) {
+                              if (mockSession) {
+                                setMockSession({ ...mockSession, gatewayOrderId: ret.data.gatewayOrderId });
+                              }
+                              setState("pending");
+                              setErrorMessage("");
+                              toast("Payment attempt reset. Ready to pay.");
+                            } else {
+                              toast(ret.error.message);
+                            }
+                          }}
+                        >
+                          Retry Payment
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               )}
@@ -1241,7 +1386,17 @@ export default function Checkout() {
                   <Clock className="h-4 w-4 shrink-0 text-amber-700 mt-0.5" />
                   <div>
                     <strong className="block font-bold">Payment is pending confirmation</strong>
-                    <p className="mt-0.5">Your bank is processing the transaction. Please wait while we verify with the bank...</p>
+                    <p className="mt-0.5">
+                      Your bank is processing the transaction. We are listening for confirmation automatically...
+                    </p>
+                    {pendingOrderCode && (
+                      <Link
+                        to={`/orders/${pendingOrderCode}`}
+                        className="mt-1.5 inline-block font-bold underline hover:text-amber-950"
+                      >
+                        View order {pendingOrderCode}
+                      </Link>
+                    )}
                   </div>
                 </div>
               )}
@@ -1277,12 +1432,20 @@ export default function Checkout() {
                         <div className="mt-3.5 space-y-3">
                           <span className="block text-xs font-bold text-ink">Choose UPI App:</span>
                           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                            {[
-                              { name: "Google Pay", handle: "user@okhdfcbank" },
-                              { name: "PhonePe", handle: "user@ybl" },
-                              { name: "Paytm", handle: "user@paytm" },
-                              { name: "BHIM UPI", handle: "user@upi" },
-                            ].map((app) => (
+                            {(isApiDataSource()
+                              ? [
+                                  { name: "Google Pay", handle: "gpay" },
+                                  { name: "PhonePe", handle: "phonepe" },
+                                  { name: "Paytm", handle: "paytm" },
+                                  { name: "BHIM UPI", handle: "bhim" },
+                                ]
+                              : [
+                                  { name: "Google Pay", handle: "user@okhdfcbank" },
+                                  { name: "PhonePe", handle: "user@ybl" },
+                                  { name: "Paytm", handle: "user@paytm" },
+                                  { name: "BHIM UPI", handle: "user@upi" },
+                                ]
+                            ).map((app) => (
                               <button
                                 key={app.name}
                                 type="button"
@@ -1303,19 +1466,23 @@ export default function Checkout() {
                             ))}
                           </div>
                           <div className="max-w-sm pt-1">
-                            <span className="block text-[11px] text-muted mb-1">Or enter UPI ID:</span>
+                            <span className="block text-[11px] text-muted mb-1">
+                              {isApiDataSource() ? "Or enter UPI ID (optional):" : "Or enter UPI ID:"}
+                            </span>
                             <input
                               className={inputCls}
-                              placeholder="yourname@bank (e.g. user@upi)"
+                              placeholder={isApiDataSource() ? "yourname@bank" : "yourname@bank (e.g. user@upi)"}
                               value={upi}
                               onChange={(e) => {
                                 setUpi(e.target.value.trim());
                                 setErrorMessage("");
                               }}
                             />
-                            <span className="mt-1 block text-[11px] text-muted">
-                              Demo handles: <code className="text-primary font-bold">user@upi</code> (success), <code className="text-red-600 font-bold">fail@upi</code> (bank decline)
-                            </span>
+                            {!isApiDataSource() && (
+                              <span className="mt-1 block text-[11px] text-muted">
+                                Demo handles: <code className="text-primary font-bold">user@upi</code> (success), <code className="text-red-600 font-bold">fail@upi</code> (bank decline)
+                              </span>
+                            )}
                           </div>
                         </div>
                       )}
@@ -1332,7 +1499,7 @@ export default function Checkout() {
                 </button>
                 <button
                   className="flex-1 rounded-2xl bg-primary hover:bg-primary-dark py-3 text-xs font-bold text-white shadow transition disabled:opacity-50"
-                  disabled={!payOk || state === "processing"}
+                  disabled={!payOk || state === "processing" || state === "pending" || !!pendingOrderCode}
                   onClick={place}
                 >
                   {state === "processing" ? "Verifying payment with bank..." : `Pay ₹ ${charges.total.toLocaleString("en-IN")}`}

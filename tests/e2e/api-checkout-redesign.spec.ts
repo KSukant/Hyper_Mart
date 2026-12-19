@@ -26,6 +26,54 @@ async function signInViaModal(page: Page, request: APIRequestContext, phone: str
   await expect(page.getByRole("dialog")).toBeHidden({ timeout: 15_000 });
 }
 
+async function addItemAndReachPayment(
+  page: Page,
+  request: APIRequestContext,
+  phone: string,
+  name: string
+) {
+  await page.goto("/category/electronics", { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: /Add to Cart/i }).first().click();
+  await signInViaModal(page, request, phone);
+
+  await expect.poll(async () => {
+    const r = await page.request.get("/api/v1/cart");
+    if (!r.ok()) return 0;
+    const body = (await r.json()) as { data?: { summary?: { itemsTotalPaise?: number } } };
+    return body.data?.summary?.itemsTotalPaise ?? 0;
+  }, { timeout: 15_000 }).toBeGreaterThanOrEqual(9900);
+
+  await page.goto("/checkout", { waitUntil: "domcontentloaded" });
+  await expect(page.getByRole("heading", { name: /Where should we deliver\?/i })).toBeVisible({
+    timeout: 15_000,
+  });
+
+  await page.locator('input[name="name"]').fill(name);
+  await page.locator('input[name="tel"]').fill(phone);
+  await page.locator('input[name="address-line1"]').fill("45 Avinashi Road");
+  await page.locator('input[name="address-level2"]').fill("Peelamedu");
+  await page.locator('input[name="postal-code"]').fill("641004");
+  await page.getByRole("button", { name: /Continue to delivery/i }).click();
+
+  await expect(page.getByRole("heading", { name: /Choose delivery slots/i })).toBeVisible({
+    timeout: 15_000,
+  });
+  await page.locator("button:has(svg)").filter({ hasText: /AM|PM/i }).first().click();
+  const installBtn = page.getByRole("button", { name: /Next day 9 AM/i });
+  if (await installBtn.isVisible().catch(() => false)) {
+    await installBtn.click();
+  }
+  await page.getByRole("button", { name: /Continue to review/i }).click();
+
+  await expect(page.getByRole("heading", { name: /Review your order/i })).toBeVisible({
+    timeout: 15_000,
+  });
+  await page.getByRole("button", { name: /Continue to payment/i }).first().click();
+  await expect(page.getByRole("heading", { name: /How would you like to pay\?/i })).toBeVisible({
+    timeout: 15_000,
+  });
+}
+
 test.describe.serial("Checkout redesign & sign-in popup (API mode)", () => {
   test("1. Guest clicks Add to cart -> sign-in popup -> OTP -> signed in, name in header, item in server cart", async ({
     page,
@@ -106,45 +154,7 @@ test.describe.serial("Checkout redesign & sign-in popup (API mode)", () => {
   }) => {
     test.setTimeout(90_000);
     const phone = nextPhone();
-
-    await page.goto("/category/electronics", { waitUntil: "domcontentloaded" });
-    await page.getByRole("button", { name: /Add to Cart/i }).first().click();
-    await signInViaModal(page, request, phone);
-
-    await expect.poll(async () => {
-      const r = await page.request.get("/api/v1/cart");
-      if (!r.ok()) return 0;
-      const body = (await r.json()) as { data?: { summary?: { itemsTotalPaise?: number } } };
-      return body.data?.summary?.itemsTotalPaise ?? 0;
-    }, { timeout: 15_000 }).toBeGreaterThanOrEqual(9900);
-
-    await page.goto("/checkout", { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("heading", { name: /Where should we deliver\?/i })).toBeVisible({
-      timeout: 15_000,
-    });
-
-    await page.locator('input[name="name"]').fill("Karthik COD");
-    await page.locator('input[name="tel"]').fill(phone);
-    await page.locator('input[name="address-line1"]').fill("45 Avinashi Road");
-    await page.locator('input[name="address-level2"]').fill("Peelamedu");
-    await page.locator('input[name="postal-code"]').fill("641004");
-    await page.getByRole("button", { name: /Continue to delivery/i }).click();
-
-    await expect(page.getByRole("heading", { name: /Choose delivery slots/i })).toBeVisible({
-      timeout: 15_000,
-    });
-    // Select first available slot & installation slot if shown
-    await page.locator("button:has(svg)").filter({ hasText: /AM|PM/i }).first().click();
-    const installBtn = page.getByRole("button", { name: /Next day 9 AM/i });
-    if (await installBtn.isVisible().catch(() => false)) {
-      await installBtn.click();
-    }
-    await page.getByRole("button", { name: /Continue to review/i }).click();
-
-    await expect(page.getByRole("heading", { name: /Review your order/i })).toBeVisible({
-      timeout: 15_000,
-    });
-    await page.getByRole("button", { name: /Continue to payment/i }).first().click();
+    await addItemAndReachPayment(page, request, phone, "Karthik COD");
 
     await page.getByRole("radio", { name: /Cash on delivery/i }).click();
     await page.getByRole("button", { name: /Place.*order|Pay ₹/i }).first().click();
@@ -153,5 +163,56 @@ test.describe.serial("Checkout redesign & sign-in popup (API mode)", () => {
     await expect(page.getByTestId("confirmation-order-code")).toContainText(/^HM-/);
     await expect(page.getByTestId("confirmation-slot")).toBeVisible();
     await expect(page.getByTestId("confirmation-delivery-code")).toBeVisible();
+  });
+
+  test("4. Empty cart (0 items) -> cannot open checkout; redirects to /cart with message", async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    await page.goto("/checkout", { waitUntil: "domcontentloaded" });
+    await expect(page).toHaveURL(/\/cart$/, { timeout: 15_000 });
+    await expect(page.getByText(/Your cart is empty/i).first()).toBeVisible({ timeout: 10_000 });
+  });
+
+  test("5. Online mock payment success -> no demo UPI handles, pending order link shown, confirmation page", async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(90_000);
+    const phone = nextPhone();
+    await addItemAndReachPayment(page, request, phone, "Priya UPI");
+
+    await expect(page.getByText(/Demo handles:/i)).toHaveCount(0);
+    await expect(page.getByText(/fail@upi/i)).toHaveCount(0);
+
+    await page.getByRole("button", { name: /Pay ₹/i }).first().click();
+    await expect(page.getByText(/Payment is pending confirmation/i)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("link", { name: /View order HM-/i })).toBeVisible();
+
+    await page.getByRole("button", { name: /Simulate Payment Success/i }).click();
+    await expect(page).toHaveURL(/\/checkout\/confirmation\/HM-/, { timeout: 20_000 });
+    await expect(page.getByTestId("confirmation-order-code")).toContainText(/^HM-/);
+  });
+
+  test("6. Online mock payment failure -> retry works -> confirmation page", async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(90_000);
+    const phone = nextPhone();
+    await addItemAndReachPayment(page, request, phone, "Rohan Retry");
+
+    await page.getByRole("button", { name: /Pay ₹/i }).first().click();
+    await expect(page.getByText(/Payment is pending confirmation/i)).toBeVisible({ timeout: 15_000 });
+
+    await page.getByRole("button", { name: /Simulate Payment Failure/i }).click();
+    await expect(page.getByText(/Payment Error/i)).toBeVisible({ timeout: 10_000 });
+
+    await page.getByRole("button", { name: /Retry Payment/i }).first().click();
+    await expect(page.getByText(/Payment is pending confirmation/i)).toBeVisible({ timeout: 10_000 });
+
+    await page.getByRole("button", { name: /Simulate Payment Success/i }).click();
+    await expect(page).toHaveURL(/\/checkout\/confirmation\/HM-/, { timeout: 20_000 });
+    await expect(page.getByTestId("confirmation-order-code")).toContainText(/^HM-/);
   });
 });

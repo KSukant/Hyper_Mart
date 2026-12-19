@@ -281,7 +281,7 @@ export function MiniCartDrawer({ open, onClose }: MiniCartDrawerProps) {
 }
 
 export function CartButton({ onClick, className }: { onClick: () => void; className?: string }) {
-  const count = useCart((s) => s.items.reduce((acc, it) => acc + (it.qty >= 1 ? Math.floor(it.qty) : 1), 0));
+  const count = useCart((s) => s.items.length);
 
   return (
     <button

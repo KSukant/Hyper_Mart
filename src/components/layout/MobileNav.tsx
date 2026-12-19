@@ -9,9 +9,7 @@ export function MobileNav({
   onOpenCategories?: () => void;
 }) {
   const pathname = useLocation().pathname;
-  const cartItemsCount = useCart((s) =>
-    s.items.reduce((sum, item) => sum + item.qty, 0)
-  );
+  const cartItemsCount = useCart((s) => s.items.length);
 
   // Hide bottom tab bar on product, cart and checkout pages, where sticky action bar is shown instead
   const isHidden =

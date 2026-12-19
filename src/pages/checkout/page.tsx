@@ -74,6 +74,7 @@ export default function Checkout() {
   const clear = useCart((s) => s.clear);
   const addOrder = useOrders((s) => s.addOrder);
   const customerId = useAuth((s) => s.customerId);
+  const authCustomer = useAuth((s) => s.customer);
   const sessionRestored = useAuth((s) => s.sessionRestored);
   const openSignInModal = useSignInModal((s) => s.openSignInModal);
   const [step, setStep] = useState(0);
@@ -83,6 +84,8 @@ export default function Checkout() {
       openSignInModal({ reason: "Sign in to continue to checkout" });
     }
   }, [sessionRestored, customerId, openSignInModal]);
+
+  const profileIncomplete = isApiDataSource() && Boolean(customerId) && authCustomer?.profileCompleted === false;
 
   const apiAddresses = useCustomerAccountApi((s) => s.addresses);
   const demo = isApiDataSource() ? apiAddresses : demoCustomers[0].addresses;
@@ -440,10 +443,24 @@ export default function Checkout() {
     return true;
   };
 
-  const payOk = pay === "cod" ? !codReason : isApiDataSource() ? true : pay === "upi" ? upi.trim().length >= 3 : true;
+  const payOk =
+    profileIncomplete
+      ? false
+      : pay === "cod"
+        ? !codReason
+        : isApiDataSource()
+          ? true
+          : pay === "upi"
+            ? upi.trim().length >= 3
+            : true;
 
   const place = async () => {
     if (state === "processing") return;
+    if (profileIncomplete) {
+      toast("Complete your account profile in My Account before checking out.", "/account", "Complete profile");
+      navigate("/account");
+      return;
+    }
     if (v.valid.length === 0 || charges.total <= 0) {
       toast("Your cart is empty. Add items before checking out.");
       navigate("/cart", { replace: true });

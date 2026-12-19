@@ -199,6 +199,11 @@ export async function seedCustomerOrder(
   const inbox = await ctx.get(`/api/v1/dev/otp-inbox?phone=${phone}`, { headers: { "X-CSRF-Token": "" } });
   const code = (await inbox.json()).data.code;
   await post("/api/v1/auth/customer/otp/verify", { phone, code });
+  const profRes = await ctx.patch("/api/v1/customer/profile", {
+    headers: { "X-CSRF-Token": await csrfOf(ctx) },
+    data: { fullName: "E2E Customer", acceptTerms: true },
+  });
+  expect(profRes.ok(), `PATCH /customer/profile -> ${profRes.status()}`).toBeTruthy();
 
   const listing = (await (await ctx.get("/api/v1/catalogue/products?limit=100")).json()).data.items as Array<{
     slug: string;

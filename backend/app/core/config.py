@@ -103,6 +103,8 @@ class Settings(BaseSettings):
     MSG91_AUTH_KEY: str | None = None
     MSG91_TEMPLATE_ID: str | None = None
     MSG91_SENDER_ID: str = "HYPMRT"
+    MSG91_DLT_TE_ID: str | None = None
+    MSG91_DLT_PE_ID: str | None = None
     MSG91_TEMPLATE_MAP_JSON: str = "{}"
     RAZORPAY_KEY_ID: SecretStr | None = None
     RAZORPAY_KEY_SECRET: SecretStr | None = None
@@ -209,6 +211,21 @@ class Settings(BaseSettings):
                 )
                 if db_field and any(w in db_field for w in weak_pw):
                     raise ValueError("Production database URL cannot use default/dev password")
+        if self.OTP_DELIVERY_MODE == "msg91":
+            missing_msg91 = [
+                name
+                for name, val in (
+                    ("MSG91_AUTH_KEY", self.MSG91_AUTH_KEY),
+                    ("MSG91_TEMPLATE_ID", self.MSG91_TEMPLATE_ID),
+                    ("MSG91_SENDER_ID", self.MSG91_SENDER_ID),
+                )
+                if not val or not val.strip()
+            ]
+            if missing_msg91:
+                raise ValueError(
+                    f"Missing required MSG91 settings for OTP_DELIVERY_MODE=msg91: {', '.join(missing_msg91)}"
+                )
+
         if self.EMAIL_DELIVERY_MODE == "resend" and (
             not self.RESEND_API_KEY or not self.RESEND_API_KEY.get_secret_value().strip()
         ):

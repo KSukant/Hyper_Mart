@@ -1,17 +1,27 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
+import json
+import re
 from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
+from pydantic import Field, field_validator
 from redis.asyncio import Redis
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.deps import CustomerActor
 from app.auth.permissions import require_customer
+from app.core.errors import AppError
+from app.core.ids import next_business_code
 from app.db.session import get_redis, get_session
-from app.schemas.common import ok_response
+from app.models.governance import AuditLog
+from app.models.identity import CustomerAddress
+from app.schemas.common import StrictRequestModel, ok_response
 from app.schemas.customer import AddressCreateRequest, AddressUpdateRequest
+from app.services.customer_auth import customer_profile_dict
 from app.services.customer_service import (
     add_to_wishlist,
     create_address,
@@ -25,6 +35,109 @@ from app.services.customer_service import (
 from app.services.serviceability import require_single_warehouse
 
 router = APIRouter(prefix="/customer", tags=["customer"])
+
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+class CustomerProfileUpdateRequest(StrictRequestModel):
+    fullName: str = Field(..., min_length=2, max_length=160)
+    email: str | None = Field(default=None, max_length=255)
+    acceptTerms: bool = False
+
+    @field_validator("fullName")
+    @classmethod
+    def _clean_name(cls, v: str) -> str:
+        cleaned = " ".join(v.strip().split())
+        if len(cleaned) < 2:
+            raise ValueError("Full name must be at least 2 characters")
+        return cleaned
+
+    @field_validator("email")
+    @classmethod
+    def _clean_email(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        cleaned = v.strip().lower()
+        if not cleaned:
+            return None
+        if not _EMAIL_RE.match(cleaned):
+            raise ValueError("Enter a valid email address")
+        return cleaned
+
+
+@router.get("/profile")
+async def get_my_profile(
+    actor: CustomerActor = require_customer(),
+    db: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    addr_count = int(
+        (
+            await db.scalar(
+                select(func.count())
+                .select_from(CustomerAddress)
+                .where(CustomerAddress.customer_id == actor.customer.id)
+            )
+        )
+        or 0
+    )
+    return ok_response(customer_profile_dict(actor.customer, addr_count))
+
+
+@router.patch("/profile")
+async def update_my_profile(
+    body: CustomerProfileUpdateRequest,
+    actor: CustomerActor = require_customer(),
+    db: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    cust = actor.customer
+    if cust.terms_accepted_at is None and not body.acceptTerms:
+        raise AppError(
+            "TERMS_REQUIRED",
+            "Please accept the Terms of Service and Privacy Policy.",
+            http_status=422,
+        )
+
+    now = datetime.now(UTC)
+    before = {"fullName": cust.full_name, "email": cust.email, "profileCompleted": cust.profile_completed}
+    cust.full_name = body.fullName
+    cust.email = body.email
+    cust.profile_completed = True
+    if body.acceptTerms and cust.terms_accepted_at is None:
+        cust.terms_accepted_version = "2026-12"
+        cust.terms_accepted_at = now
+
+    audit_code = await next_business_code(db, "AUD")
+    db.add(
+        AuditLog(
+            audit_code=audit_code,
+            actor_id=cust.customer_code,
+            actor_role="customer",
+            action="customer.profile.update",
+            entity="customer",
+            entity_code=cust.customer_code,
+            before_state=json.dumps(before),
+            after_state=json.dumps(
+                {
+                    "fullName": cust.full_name,
+                    "email": cust.email,
+                    "profileCompleted": cust.profile_completed,
+                    "termsAcceptedVersion": cust.terms_accepted_version,
+                }
+            ),
+        )
+    )
+    await db.commit()
+    addr_count = int(
+        (
+            await db.scalar(
+                select(func.count())
+                .select_from(CustomerAddress)
+                .where(CustomerAddress.customer_id == cust.id)
+            )
+        )
+        or 0
+    )
+    return ok_response(customer_profile_dict(cust, addr_count))
 
 
 @router.get("/addresses")

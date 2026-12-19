@@ -111,6 +111,12 @@ async def execute_checkout(
     ).scalar_one_or_none()
     if customer is None or customer.blocked:
         raise AppError("UNAUTHENTICATED", "Customer account unavailable", http_status=401)
+    if not customer.profile_completed:
+        raise AppError(
+            "PROFILE_INCOMPLETE",
+            "Please complete your account profile before checking out.",
+            http_status=400,
+        )
 
     # 3. Resolve delivery address (own_records)
     addr_q = select(CustomerAddress).where(CustomerAddress.customer_id == customer_id)

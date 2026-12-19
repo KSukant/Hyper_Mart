@@ -48,6 +48,9 @@ def customer_profile_dict(customer: Customer, addresses_count: int) -> dict[str,
         "email": customer.email,
         "language": customer.language,
         "otpVerified": customer.otp_verified,
+        "profileCompleted": customer.profile_completed,
+        "termsAcceptedVersion": customer.terms_accepted_version,
+        "termsAcceptedAt": customer.terms_accepted_at.isoformat() if customer.terms_accepted_at else None,
         "isMember": customer.is_member,
         "addressesCount": addresses_count,
     }
@@ -257,6 +260,7 @@ async def verify_customer_otp(
             full_name=f"Customer {phone_e164[-4:]}",
             phone_e164=phone_e164,
             otp_verified=True,
+            profile_completed=False,
         )
         db.add(customer)
         await db.flush()
@@ -278,6 +282,10 @@ async def verify_customer_otp(
                 http_status=403,
             )
         customer.otp_verified = True
+        if not customer.full_name.strip() or (
+            customer.full_name.startswith("Customer ") and customer.terms_accepted_at is None
+        ):
+            customer.profile_completed = False
 
     raw_sid, _ = await create_session(
         db,

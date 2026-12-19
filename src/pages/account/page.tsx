@@ -10,7 +10,7 @@ import { useAllOrders } from "@/lib/orders";
 import { formatINR, formatDay } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
-import { logoutAllCustomerDevices, logoutCustomer, sendCustomerOtp, verifyCustomerOtp } from "@/lib/api/auth";
+import { logoutAllCustomerDevices, logoutCustomer, sendCustomerOtp, updateCustomerProfileApi, verifyCustomerOtp } from "@/lib/api/auth";
 import { isApiDataSource } from "@/lib/api/http";
 import { useCustomerAccountApi } from "@/lib/api/customer";
 import {
@@ -88,7 +88,13 @@ function SignIn() {
 }
 
 export default function Account() {
-  const { customerId, customer: authCustomer, signOut } = useAuth(useShallow((s) => ({ customerId: s.customerId, customer: s.customer, signOut: s.signOut }))); const { isMember, setMember } = useMember(useShallow((s) => ({ isMember: s.isMember, setMember: s.setMember })));
+  const { customerId, customer: authCustomer, signOut } = useAuth(useShallow((s) => ({ customerId: s.customerId, customer: s.customer, signOut: s.signOut })));
+  const setAuthCustomer = useAuth((s) => s.setCustomer);
+  const [editProfile, setEditProfile] = useState(false);
+  const [profileName, setProfileName] = useState("");
+  const [profileEmail, setProfileEmail] = useState("");
+  const [profileBusy, setProfileBusy] = useState(false);
+  const { isMember, setMember } = useMember(useShallow((s) => ({ isMember: s.isMember, setMember: s.setMember })));
   const wishCount = useWish((s) => s.ids.length);
   const orders = useAllOrders();
   const apiAddresses = useCustomerAccountApi((s) => s.addresses);
@@ -146,6 +152,81 @@ export default function Account() {
             </Link>))}
         </div>
         <aside className="space-y-4 lg:col-span-4">
+          {isApiDataSource() && (
+            <div className="rounded-3xl bg-white p-5 shadow-card ring-1 ring-line/60 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-extrabold text-sm flex items-center gap-2">
+                  <User className="h-4 w-4 text-primary" />
+                  Profile details
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfileName(c.name);
+                    setProfileEmail(c.email ?? "");
+                    setEditProfile((v) => !v);
+                  }}
+                  className="text-xs font-bold text-primary hover:underline"
+                >
+                  {editProfile ? "Cancel" : "Edit"}
+                </button>
+              </div>
+              {!editProfile ? (
+                <div className="space-y-1 text-xs text-muted">
+                  <p><strong className="text-ink">Name:</strong> {c.name}</p>
+                  <p><strong className="text-ink">Phone:</strong> {c.phone}</p>
+                  <p><strong className="text-ink">Email:</strong> {c.email || "Not added"}</p>
+                </div>
+              ) : (
+                <form
+                  className="space-y-3"
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (profileName.trim().length < 2) {
+                      toast("Enter your full name (at least 2 characters)");
+                      return;
+                    }
+                    setProfileBusy(true);
+                    const res = await updateCustomerProfileApi({
+                      fullName: profileName.trim(),
+                      email: profileEmail.trim() || null,
+                      acceptTerms: true,
+                    });
+                    setProfileBusy(false);
+                    if (res.ok) {
+                      setAuthCustomer(res.data);
+                      setEditProfile(false);
+                      toast("Profile updated");
+                    } else {
+                      toast(res.error.message);
+                    }
+                  }}
+                >
+                  <Field label="Full name">
+                    <input
+                      className={inputCls}
+                      value={profileName}
+                      onChange={(e) => setProfileName(e.target.value)}
+                      required
+                      minLength={2}
+                    />
+                  </Field>
+                  <Field label="Email (optional)">
+                    <input
+                      type="email"
+                      className={inputCls}
+                      value={profileEmail}
+                      onChange={(e) => setProfileEmail(e.target.value)}
+                      placeholder="you@example.com"
+                    />
+                  </Field>
+                  <button type="submit" disabled={profileBusy} className={btn("primary", "sm", "w-full")}>
+                    {profileBusy ? "Saving..." : "Save profile"}
+                  </button>
+                </form>
+              )}
+            </div>
+          )}
           <div className="rounded-3xl bg-accent-tint p-5 ring-1 ring-accent">
             <div className="flex items-center gap-2"><Crown className="h-5 w-5 text-primary" /><h2 className="font-extrabold">HyperMart Rewards</h2></div>
             <p className="mt-1 text-sm text-muted">{isMember ? `Member${c.memberSince ? ` since ${formatDay(c.memberSince)}` : ""}` : `${formatINR(plan.priceYearly)} a year or ${formatINR(plan.priceMonthly)} a month · ${plan.trialDays}-day free trial`}</p>

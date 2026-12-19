@@ -23,6 +23,9 @@ async function signInViaModal(page: Page, request: APIRequestContext, phone: str
   const code = ((await inbox.json()) as { data: { code: string } }).data.code;
   await page.locator("#signin-otp").fill(code);
   await page.getByRole("button", { name: /Verify & Sign in/i }).click();
+  await page.locator("#signup-fullname").fill("Ananya Test");
+  await page.locator("#signup-terms").check();
+  await page.getByRole("button", { name: /Save & Continue/i }).click();
   await expect(page.getByRole("dialog")).toBeHidden({ timeout: 15_000 });
 }
 

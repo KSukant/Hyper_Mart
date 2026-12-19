@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { X, Phone, ShieldCheck, ArrowRight, Loader2, AlertCircle } from "lucide-react";
 import { useAuth, useMember } from "@/store";
 import { useSignInModal } from "@/store/signInModal";
-import { sendCustomerOtp, verifyCustomerOtp } from "@/lib/api/auth";
+import { sendCustomerOtp, updateCustomerProfileApi, verifyCustomerOtp } from "@/lib/api/auth";
 import { isApiDataSource } from "@/lib/api/http";
 import { demoCustomers } from "@/data/customers";
 import { toast } from "@/components/ui/primitives";
@@ -21,9 +21,12 @@ export function CustomerSignInModal() {
   const signIn = useAuth((s) => s.signIn);
   const apiMode = isApiDataSource();
 
-  const [step, setStep] = useState<"phone" | "otp">("phone");
+  const [step, setStep] = useState<"phone" | "otp" | "profile">("phone");
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [acceptTerms, setAcceptTerms] = useState(false);
   const [maskedPhone, setMaskedPhone] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -36,6 +39,9 @@ export function CustomerSignInModal() {
     if (!open) {
       setStep("phone");
       setOtp("");
+      setFullName("");
+      setEmail("");
+      setAcceptTerms(false);
       setError(null);
       setBusy(false);
       return;
@@ -136,9 +142,49 @@ export function CustomerSignInModal() {
       const profile = res.data;
       useMember.setState({ isMember: profile.isMember });
       signIn(profile.customerCode, profile);
+      if (profile.profileCompleted === false) {
+        setFullName(profile.name.startsWith("Customer ") ? "" : profile.name);
+        setEmail(profile.email ?? "");
+        setAcceptTerms(Boolean(profile.termsAcceptedAt));
+        setStep("profile");
+        return;
+      }
       const pending = consumePendingAction();
       closeSignInModal();
       toast(`Welcome, ${profile.name.split(" ")[0]}!`);
+      if (pending) await pending();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCompleteProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    const cleanedName = fullName.trim();
+    if (cleanedName.length < 2) {
+      setError("Please enter your full name (at least 2 characters).");
+      return;
+    }
+    if (!acceptTerms) {
+      setError("Please accept the Terms of Service and Privacy Policy to continue.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await updateCustomerProfileApi({
+        fullName: cleanedName,
+        email: email.trim() || null,
+        acceptTerms,
+      });
+      if (!res.ok) {
+        setError(res.error.message || "Could not save profile.");
+        return;
+      }
+      useAuth.getState().setCustomer(res.data);
+      const pending = consumePendingAction();
+      closeSignInModal();
+      toast(`Welcome, ${res.data.name.split(" ")[0]}!`);
       if (pending) await pending();
     } finally {
       setBusy(false);
@@ -170,7 +216,11 @@ export function CustomerSignInModal() {
             HyperMart Account
           </p>
           <h2 id="customer-signin-title" className="mt-1 font-display text-xl font-black">
-            {step === "phone" ? "Sign in or create account" : "Verify your mobile"}
+            {step === "phone"
+              ? "Sign in or create account"
+              : step === "otp"
+                ? "Verify your mobile"
+                : "Create your account"}
           </h2>
           <p className="mt-1 text-xs text-white/80">
             {reason || "Sign in with your mobile number to save your cart, addresses, and orders."}
@@ -238,7 +288,7 @@ export function CustomerSignInModal() {
                 </button>
               )}
             </form>
-          ) : (
+          ) : step === "otp" ? (
             <form onSubmit={handleVerifyOtp} className="space-y-4">
               <p className="text-xs text-muted">
                 Enter the 6-digit code sent to <strong className="text-ink">+91 {maskedPhone}</strong>.
@@ -295,6 +345,62 @@ export function CustomerSignInModal() {
                   {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : "Resend OTP"}
                 </button>
               </div>
+            </form>
+          ) : (
+            <form onSubmit={handleCompleteProfile} className="space-y-4">
+              <div>
+                <label htmlFor="signup-fullname" className="block text-xs font-bold text-ink">
+                  Full name <span className="text-red-600">*</span>
+                </label>
+                <input
+                  id="signup-fullname"
+                  type="text"
+                  required
+                  minLength={2}
+                  maxLength={160}
+                  placeholder="Enter your full name"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  className="mt-1.5 w-full rounded-xl border border-line bg-bg/40 px-3.5 py-2.5 text-sm font-semibold text-ink outline-none focus:border-primary focus:bg-white"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="signup-email" className="block text-xs font-bold text-ink">
+                  Email address <span className="text-muted font-normal">(optional)</span>
+                </label>
+                <input
+                  id="signup-email"
+                  type="email"
+                  maxLength={255}
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="mt-1.5 w-full rounded-xl border border-line bg-bg/40 px-3.5 py-2.5 text-sm font-semibold text-ink outline-none focus:border-primary focus:bg-white"
+                />
+              </div>
+
+              <label className="flex items-start gap-2.5 text-xs text-ink cursor-pointer">
+                <input
+                  id="signup-terms"
+                  type="checkbox"
+                  checked={acceptTerms}
+                  onChange={(e) => setAcceptTerms(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-primary"
+                />
+                <span>
+                  I accept HyperMart&apos;s Terms of Service and Privacy Policy.
+                </span>
+              </label>
+
+              <button
+                type="submit"
+                disabled={busy}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-primary-dark disabled:opacity-60"
+              >
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
+                <span>Save &amp; Continue</span>
+              </button>
             </form>
           )}
         </div>

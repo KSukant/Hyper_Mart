@@ -10,6 +10,9 @@ export interface CustomerProfile {
   isMember: boolean;
   memberSince?: string | null;
   otpVerified?: boolean;
+  profileCompleted?: boolean;
+  termsAcceptedVersion?: string | null;
+  termsAcceptedAt?: string | null;
 }
 
 interface BackendCustomerPayload {
@@ -22,6 +25,9 @@ interface BackendCustomerPayload {
   isMember?: boolean;
   memberSince?: string | null;
   otpVerified?: boolean;
+  profileCompleted?: boolean;
+  termsAcceptedVersion?: string | null;
+  termsAcceptedAt?: string | null;
 }
 
 function mapCustomer(raw: BackendCustomerPayload): CustomerProfile {
@@ -35,6 +41,9 @@ function mapCustomer(raw: BackendCustomerPayload): CustomerProfile {
     isMember: Boolean(raw.isMember),
     memberSince: raw.memberSince ?? null,
     otpVerified: raw.otpVerified,
+    profileCompleted: raw.profileCompleted ?? true,
+    termsAcceptedVersion: raw.termsAcceptedVersion ?? null,
+    termsAcceptedAt: raw.termsAcceptedAt ?? null,
   };
 }
 
@@ -86,4 +95,18 @@ export async function logoutCustomer(): Promise<ApiResult<{ ok: boolean }>> {
 
 export async function logoutAllCustomerDevices(): Promise<ApiResult<{ revokedCount: number }>> {
   return apiRequest<{ revokedCount: number }>("POST", "/auth/logout-all", {});
+}
+
+export async function updateCustomerProfileApi(input: {
+  fullName: string;
+  email?: string | null;
+  acceptTerms?: boolean;
+}): Promise<ApiResult<CustomerProfile>> {
+  const res = await apiRequest<BackendCustomerPayload>("PATCH", "/customer/profile", {
+    fullName: input.fullName,
+    email: input.email || null,
+    acceptTerms: Boolean(input.acceptTerms),
+  });
+  if (!res.ok) return res;
+  return { ok: true, data: mapCustomer(res.data) };
 }

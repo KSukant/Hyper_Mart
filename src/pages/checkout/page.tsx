@@ -24,6 +24,8 @@ import {
 } from "lucide-react";
 import type { SavedAddress } from "@/types";
 import { TaskPage } from "@/components/layout/TaskPage";
+import { CheckoutStepper } from "@/components/checkout/CheckoutStepper";
+import { AddressDrawer, type AddressFormState } from "@/components/checkout/AddressDrawer";
 import { ProductArt } from "@/components/product/ProductArt";
 import { Field, inputCls, btn, InfoBar, Pill, EmptyState, LinkButton, toast } from "@/components/ui/primitives";
 import { useCartView, variantLabel } from "@/components/cart/shared";
@@ -82,7 +84,9 @@ export default function Checkout() {
   const apiAddresses = useCustomerAccountApi((s) => s.addresses);
   const demo = isApiDataSource() ? apiAddresses : demoCustomers[0].addresses;
   const [addr, setAddr] = useState<SavedAddress | null>(demo[0] ?? null);
-  const [form, setForm] = useState({
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [form, setForm] = useState<AddressFormState>({
+    label: "Home",
     name: "",
     phone: "",
     line1: "",
@@ -133,7 +137,7 @@ export default function Checkout() {
           title="Nothing to check out"
           action={<LinkButton href="/">Start shopping</LinkButton>}
         />
-      </TaskPage>
+    </TaskPage>
     );
   }
 
@@ -147,7 +151,7 @@ export default function Checkout() {
         >
           <p className="text-sm text-muted">The minimum order is ₹99.</p>
         </EmptyState>
-      </TaskPage>
+    </TaskPage>
     );
   }
 
@@ -183,11 +187,7 @@ export default function Checkout() {
     return { label, ls, dates };
   });
 
-  const saveAddress = () => {
-    if (addr) {
-      setStep(1);
-      return;
-    }
+  const saveNewAddress = () => {
     const e: Record<string, string> = {};
     if (form.name.trim().length < 2) e.name = "Enter the recipient's name";
     if (!/^[6-9]\d{9}$/.test(form.phone)) e.phone = "Enter a 10-digit mobile number";
@@ -202,7 +202,7 @@ export default function Checkout() {
     if (Object.keys(e).length) return;
     setAddr({
       id: "new",
-      label: "Home",
+      label: form.label,
       name: form.name,
       phone: "+91 " + form.phone,
       line1: form.line1,
@@ -220,7 +220,18 @@ export default function Checkout() {
         accessibilityNote: form.note || undefined,
       },
     });
+    setDrawerOpen(false);
+    setStepBanner(null);
     setStep(1);
+  };
+
+  const saveAddress = () => {
+    if (addr && getPincodeArea(addr.pincode).serviceable) {
+      setStepBanner(null);
+      setStep(1);
+      return;
+    }
+    saveNewAddress();
   };
 
   const addressValid = Boolean(addr && getPincodeArea(addr.pincode).serviceable);
@@ -228,7 +239,7 @@ export default function Checkout() {
   const deliveryOk =
     deliverySlotsValid &&
     (!needsInstall || Boolean(install)) &&
-    (!gift.on || (gift.name.trim() && gift.msg.length <= 150));
+    (!gift.on || (Boolean(gift.name.trim()) && gift.msg.length <= 150));
 
   const canEnterStep = (target: number) => {
     if (target <= 0) return true;
@@ -345,7 +356,7 @@ export default function Checkout() {
                   setState("idle");
                   clear();
                   toast("Order placed successfully!", `/orders/${data.order.id}`, "View order");
-                  navigate(`/orders/${data.order.id}`);
+                  navigate(`/checkout/confirmation/${data.order.id}`);
                 } else {
                   setState("failed");
                   setErrorMessage(ver.error.message);
@@ -375,7 +386,7 @@ export default function Checkout() {
       setState("idle");
       clear();
       toast("Order placed successfully!", `/orders/${data.order.id}`, "View order");
-      navigate(`/orders/${data.order.id}`);
+      navigate(`/checkout/confirmation/${data.order.id}`);
     } catch (err: unknown) {
       setState("failed");
       const msg = err instanceof Error ? err.message : "Network error during checkout verification";
@@ -407,7 +418,17 @@ export default function Checkout() {
             Sign in with Mobile OTP
           </button>
         </div>
-      </TaskPage>
+        <AddressDrawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        form={form}
+        setForm={setForm}
+        errors={err}
+        cartCityId={v.cityId}
+        cartCityName={v.city.name}
+        onSave={saveNewAddress}
+      />
+    </TaskPage>
     );
   }
 
@@ -419,63 +440,24 @@ export default function Checkout() {
           <span>{stepBanner}</span>
         </div>
       )}
-      {/* ── Mobile Compact Stepper (< 640px) ── */}
-      <div className="sm:hidden mb-4 rounded-2xl bg-white p-3.5 border border-line shadow-2xs">
-        <div className="flex items-center justify-between text-xs mb-2">
-          <span className="font-extrabold text-ink">
-            Step {step + 1} of 5: {STEPS[step].l}
-          </span>
-          <span className="font-mono text-muted text-[11px]">
-            {Math.round(((step + 1) / 5) * 100)}%
-          </span>
-        </div>
-        <div className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-100">
-          <div
-            className="h-full bg-primary transition-all duration-300"
-            style={{ width: `${((step + 1) / 5) * 100}%` }}
-          />
-        </div>
-      </div>
-
-      {/* ── Screen 8: 5-Step Checkout Header Bar (>= 640px) ── */}
-      <div className="hidden sm:block mb-6">
-        <div className="flex items-center justify-center gap-2 sm:gap-6">
-          {STEPS.map((s, i) => (
-            <div key={s.k} className="flex items-center gap-2 sm:gap-4">
-              <button
-                type="button"
-                disabled={i > step && !canEnterStep(i)}
-                onClick={() => goToStep(i)}
-                className="flex items-center gap-2 text-xs font-bold transition"
-              >
-                <span
-                  className={cn(
-                    "grid h-6 w-6 place-items-center rounded-full text-xs font-black",
-                    i < step
-                      ? "bg-black text-white"
-                      : i === step
-                      ? "bg-black text-white"
-                      : "border border-line text-muted"
-                  )}
-                >
-                  {i < step ? <Check className="h-3.5 w-3.5" /> : s.stepNum}
-                </span>
-                <span
-                  className={cn(
-                    "hidden sm:inline",
-                    i === step ? "font-extrabold text-ink" : "text-muted"
-                  )}
-                >
-                  {s.l}
-                </span>
-              </button>
-              {i < STEPS.length - 1 && (
-                <div className="h-0.5 w-6 sm:w-12 bg-line" />
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
+      <CheckoutStepper
+        steps={STEPS}
+        currentStep={step}
+        canEnterStep={canEnterStep}
+        onSelectStep={goToStep}
+        completedSummaries={[
+          ...(step > 0 && addr
+            ? [{ step: 0, label: "Deliver to", text: `${addr.name} · ${addr.line1}, ${addr.pincode}` }]
+            : []),
+          ...(step > 1 && shipments[0] && slots[shipments[0].label]?.slot
+            ? [{
+                step: 1,
+                label: "Slot",
+                text: `${slots[shipments[0].label].date} · ${slots[shipments[0].label].slot}`,
+              }]
+            : []),
+        ]}
+      />
 
       {/* Main Title & Subtitle */}
       <div className="mb-6">
@@ -483,7 +465,7 @@ export default function Checkout() {
           {step === 2 ? "Review your order" : "Checkout"}
         </h1>
         <p className="mt-1 text-xs text-muted sm:text-sm">
-          One checkout for everything in your cart — groceries and more.
+          One checkout for everything in your cart — groceries, fashion, beauty, and electronics.
         </p>
       </div>
 
@@ -492,30 +474,55 @@ export default function Checkout() {
           {/* STEP 0: ADDRESS */}
           {step === 0 && (
             <div className="rounded-3xl border border-line/80 bg-white p-5 shadow-sm sm:p-6 space-y-5">
-              <h2 className="text-lg font-extrabold text-ink">Where should we deliver?</h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg font-extrabold text-ink">Where should we deliver?</h2>
+                <button
+                  type="button"
+                  onClick={() => setDrawerOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-primary/30 bg-primary-tint/50 px-3.5 py-2 text-xs font-extrabold text-primary hover:bg-primary-tint transition cursor-pointer"
+                >
+                  + Add new address
+                </button>
+              </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 {demo
                   .filter((d) => getPincodeArea(d.pincode).cityId === v.cityId)
-                  .map((d) => (
-                    <button
-                      key={d.id}
-                      onClick={() => setAddr(d)}
-                      className={cn(
-                        "rounded-2xl p-4 text-left text-sm ring-1 transition",
-                        addr?.id === d.id
-                          ? "bg-primary-tint ring-2 ring-primary"
-                          : "ring-line hover:ring-primary/50"
-                      )}
-                    >
-                      <Pill tone="white" className="mb-2">
-                        {d.label} · demo address
-                      </Pill>
-                      <p className="font-bold">{d.name}</p>
-                      <p className="text-muted text-xs mt-1">
-                        {d.line1}, {d.area}, {d.city} {d.pincode}
-                      </p>
-                    </button>
-                  ))}
+                  .map((d) => {
+                    const pinInfo = getPincodeArea(d.pincode);
+                    return (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() => {
+                          setAddr(d);
+                          setStepBanner(null);
+                        }}
+                        className={cn(
+                          "rounded-2xl p-4 text-left text-sm ring-1 transition cursor-pointer",
+                          addr?.id === d.id
+                            ? "bg-primary-tint ring-2 ring-primary"
+                            : "ring-line hover:ring-primary/50"
+                        )}
+                      >
+                        <div className="mb-2 flex flex-wrap items-center gap-1.5">
+                          <Pill tone="white">{d.label}</Pill>
+                          {pinInfo.serviceable ? (
+                            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                              {pinInfo.codAvailable ? "COD & Online" : "Online only"}
+                            </span>
+                          ) : (
+                            <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700">
+                              Not serviceable
+                            </span>
+                          )}
+                        </div>
+                        <p className="font-bold text-ink">{d.name}</p>
+                        <p className="text-muted text-xs mt-1">
+                          {d.line1}, {d.area}, {d.city} {d.pincode}
+                        </p>
+                      </button>
+                    );
+                  })}
               </div>
               <button
                 onClick={() => setAddr(null)}
@@ -1306,7 +1313,7 @@ export default function Checkout() {
                         setState("idle");
                         clear();
                         toast("Order placed successfully!", `/orders/${mockSession.orderCode}`, "View order");
-                        navigate(`/orders/${mockSession.orderCode}`);
+                        navigate(`/checkout/confirmation/${mockSession.orderCode}`);
                       } else {
                         setState("failed");
                         setErrorMessage(sim.error.message);
@@ -1535,6 +1542,16 @@ export default function Checkout() {
           )}
         </div>
       </div>
+      <AddressDrawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        form={form}
+        setForm={setForm}
+        errors={err}
+        cartCityId={v.cityId}
+        cartCityName={v.city.name}
+        onSave={saveNewAddress}
+      />
     </TaskPage>
   );
 }

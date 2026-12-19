@@ -107,6 +107,7 @@ export const router = createBrowserRouter([
       { path: "/product/:slug", element: lazyRoute(() => import("@/pages/product/[slug]/page")) },
       { path: "/cart", element: lazyRoute(() => import("@/pages/cart/page")) },
       { path: "/checkout", element: lazyRoute(() => import("@/pages/checkout/page")) },
+      { path: "/checkout/confirmation/:orderCode", element: lazyRoute(() => import("@/pages/checkout/confirmation/[orderCode]/page")) },
       { path: "/orders", element: lazyRoute(() => import("@/pages/orders/page")) },
       { path: "/orders/:id", element: lazyRoute(() => import("@/pages/orders/[id]/page")) },
       { path: "/account", element: lazyRoute(() => import("@/pages/account/page")) },

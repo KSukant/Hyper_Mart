@@ -30,16 +30,12 @@ async def get_help_facts(
     launched_cities = [
         c.name
         for c in (
-            await db.scalars(
-                select(City).where(City.launched.is_(True)).order_by(City.name.asc())
-            )
+            await db.scalars(select(City).where(City.launched.is_(True)).order_by(City.name.asc()))
         ).all()
     ]
     pincodes = (
         await db.scalars(
-            select(Pincode)
-            .where(Pincode.serviceable.is_(True))
-            .order_by(Pincode.pincode.asc())
+            select(Pincode).where(Pincode.serviceable.is_(True)).order_by(Pincode.pincode.asc())
         )
     ).all()
 

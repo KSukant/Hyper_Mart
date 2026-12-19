@@ -42,9 +42,7 @@ class CreateCaseRequest(StrictRequestModel):
     )
     message: str = Field(..., min_length=2, max_length=2000)
     photoObjectKey: str | None = Field(default=None, max_length=500)
-    preferredResolution: str | None = Field(
-        default=None, pattern=r"^(refund|replacement|call_me)$"
-    )
+    preferredResolution: str | None = Field(default=None, pattern=r"^(refund|replacement|call_me)$")
     contactPreference: str | None = Field(default=None, pattern=r"^(in_app|phone|email)$")
     itemCodes: list[str] | None = Field(default=None, max_length=50)
 

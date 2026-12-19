@@ -9,22 +9,22 @@ import {
   Sparkles,
   HelpCircle,
   LogOut,
-  LogIn,
   ChevronDown,
   ShieldCheck,
-  UserPlus,
+  Bell,
 } from "lucide-react";
 import { useAuth, useWish, useOrders } from "@/store";
+import { useSignInModal } from "@/store/signInModal";
 import { demoCustomers } from "@/data/customers";
 import { toast } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
-import { logoutCustomer } from "@/lib/api/auth";
+import { logoutAllCustomerDevices, logoutCustomer } from "@/lib/api/auth";
 import { isApiDataSource } from "@/lib/api/http";
 
 export function AccountMenu({ className }: { className?: string }) {
-  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const { customerId, authCustomer, signIn, signOut } = useAuth(useShallow((s) => ({ customerId: s.customerId, authCustomer: s.customer, signIn: s.signIn, signOut: s.signOut })));
+  const { customerId, authCustomer, signOut } = useAuth(useShallow((s) => ({ customerId: s.customerId, authCustomer: s.customer, signOut: s.signOut })));
+  const openSignInModal = useSignInModal((s) => s.openSignInModal);
   const wishCount = useWish((s) => s.ids.length);
   const localOrders = useOrders((s) => s.orders);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -55,9 +55,15 @@ export function AccountMenu({ className }: { className?: string }) {
     <div ref={menuRef} className={cn("relative", className)}>
       <button
         type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        aria-label={isSignedIn ? `Account menu for ${customer.name}` : "Sign in or Account"}
+        onClick={() => {
+          if (!isSignedIn) {
+            openSignInModal();
+            return;
+          }
+          setOpen((o) => !o);
+        }}
+        aria-expanded={isSignedIn ? open : false}
+        aria-label={isSignedIn ? `Account menu for ${customer.name}` : "Sign in"}
         className="flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-bold text-ink/90 transition hover:bg-primary-tint hover:text-primary"
       >
         <div className="grid h-8 w-8 place-items-center rounded-full bg-primary-tint text-primary ring-1 ring-primary/20">
@@ -74,10 +80,9 @@ export function AccountMenu({ className }: { className?: string }) {
         <ChevronDown className="hidden h-3 w-3 text-muted xl:block" />
       </button>
 
-      {open && (
+      {isSignedIn && open && (
         <div className="absolute right-0 top-full z-50 mt-1.5 w-64 overflow-hidden rounded-2xl border border-line bg-white shadow-pop animate-fade-down">
-          {isSignedIn ? (
-            /* Signed-In View */
+            {/* Signed-In View */}
             <div className="p-3">
               {/* User Identity Header */}
               <div className="rounded-xl bg-gradient-to-br from-primary-tint to-[#F8FAFC] p-3 border border-primary/20">
@@ -149,6 +154,15 @@ export function AccountMenu({ className }: { className?: string }) {
                 </Link>
 
                 <Link
+                  to="/account/notifications"
+                  onClick={() => setOpen(false)}
+                  className="flex items-center gap-2.5 rounded-lg px-3 py-2 font-semibold text-ink/80 transition hover:bg-bg hover:text-primary"
+                >
+                  <Bell className="h-4 w-4 text-primary" />
+                  <span>Notifications</span>
+                </Link>
+
+                <Link
                   to="/account/rewards"
                   onClick={() => setOpen(false)}
                   className="flex items-center gap-2.5 rounded-lg px-3 py-2 font-semibold text-ink/80 transition hover:bg-bg hover:text-primary"
@@ -183,8 +197,8 @@ export function AccountMenu({ className }: { className?: string }) {
                 </Link>
               </div>
 
-              {/* Sign Out Button */}
-              <div className="mt-2 border-t border-line pt-2">
+              {/* Sign Out Buttons */}
+              <div className="mt-2 border-t border-line pt-2 space-y-0.5">
                 <button
                   type="button"
                   onClick={async () => {
@@ -200,92 +214,23 @@ export function AccountMenu({ className }: { className?: string }) {
                   <LogOut className="h-4 w-4" />
                   <span>Sign out</span>
                 </button>
-              </div>
-            </div>
-          ) : (
-            /* Signed-Out View */
-            <div className="p-4 space-y-3">
-              <div className="space-y-1">
-                <h4 className="text-sm font-extrabold text-ink">Welcome to HyperMart</h4>
-                <p className="text-xs text-muted">
-                  Sign in to track orders, manage saved addresses & access exclusive member discounts.
-                </p>
-              </div>
-
-              <div className="grid gap-2">
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={async () => {
                     if (isApiDataSource()) {
-                      setOpen(false);
-                      navigate("/account");
-                      return;
+                      await logoutAllCustomerDevices();
                     }
-                    signIn("cu-001");
+                    signOut();
                     setOpen(false);
-                    toast("Signed in as Priya Raman (Demo)");
+                    toast("Signed out of all devices");
                   }}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-primary-dark"
+                  className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-red-600/80 transition hover:bg-red-50"
                 >
-                  <LogIn className="h-4 w-4" />
-                  <span>Sign in with Mobile / Email</span>
+                  <LogOut className="h-4 w-4" />
+                  <span>Sign out of all devices</span>
                 </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (isApiDataSource()) {
-                      setOpen(false);
-                      navigate("/account");
-                      return;
-                    }
-                    signIn("cu-001");
-                    setOpen(false);
-                    toast("Account created! Welcome to HyperMart.");
-                  }}
-                  className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-bg py-2 text-xs font-bold text-ink transition hover:bg-primary-tint hover:text-primary"
-                >
-                  <UserPlus className="h-3.5 w-3.5" />
-                  <span>Create new account</span>
-                </button>
-              </div>
-
-              <div className="border-t border-line pt-2 space-y-1 text-xs">
-                <Link
-                  to="/orders"
-                  onClick={() => setOpen(false)}
-                  className="flex items-center gap-2 rounded-lg px-2 py-1.5 font-medium text-ink/80 hover:bg-bg"
-                >
-                  <Package className="h-3.5 w-3.5 text-muted" />
-                  <span>Track recent shipment</span>
-                </Link>
-                <Link
-                  to="/help"
-                  onClick={() => setOpen(false)}
-                  className="flex items-center gap-2 rounded-lg px-2 py-1.5 font-medium text-ink/80 hover:bg-bg"
-                >
-                  <HelpCircle className="h-3.5 w-3.5 text-muted" />
-                  <span>24/7 Customer Care</span>
-                </Link>
-
-                <div className="my-1 border-t border-line/60" />
-
-                <Link
-                  to="/login"
-                  onClick={() => setOpen(false)}
-                  className="flex items-center justify-between rounded-lg px-2 py-1.5 font-bold text-[#07563B] bg-[#EAF5E9] hover:bg-[#C6F04A]/30 transition"
-                >
-                  <span className="flex items-center gap-1.5">
-                    <ShieldCheck className="h-3.5 w-3.5 text-[#07563B]" />
-                    <span>Staff Login (Operations)</span>
-                  </span>
-                  <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-[#07563B] text-white">
-                    Login
-                  </span>
-                </Link>
               </div>
             </div>
-          )}
         </div>
       )}
     </div>

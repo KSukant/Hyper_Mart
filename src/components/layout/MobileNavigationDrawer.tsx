@@ -20,7 +20,7 @@ import {
 import { Logo } from "./Logo";
 import { MAIN_DOMAINS } from "./CategoryMegaMenu";
 import { useAuth, useLocation } from "@/store";
-import { isApiDataSource } from "@/lib/api/http";
+import { useSignInModal } from "@/store/signInModal";
 import { useNavigate } from "react-router";
 import { getCity } from "@/lib/catalog";
 import { demoCustomers } from "@/data/customers";
@@ -123,13 +123,8 @@ export function MobileNavigationDrawer({ open, onClose, onOpenLocation }: Mobile
               <button
                 type="button"
                 onClick={() => {
-                  if (isApiDataSource()) {
-                    onClose();
-                    navigate("/account");
-                    return;
-                  }
-                  signIn("cu-001");
-                  toast("Signed in as Priya Raman (Demo)");
+                  onClose();
+                  useSignInModal.getState().openSignInModal();
                 }}
                 className="rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-primary-dark transition"
               >

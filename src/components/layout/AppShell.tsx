@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import { MotionConfig, motion } from "framer-motion";
-import { rehydrateAll, useOrders } from "@/store";
+import { rehydrateAll, useAuth, useOrders } from "@/store";
 import { hydrateCatalogFromApi } from "@/lib/api/catalogue";
 import { isApiDataSource } from "@/lib/api/http";
 import { onHmApiRefetch } from "@/store/hm";
@@ -9,6 +9,7 @@ import { syncAcrossTabs } from "@/store/persistStorage";
 import { scrollToSectionId } from "@/lib/scroll";
 import { Header } from "./Header";
 import { MobileNav } from "./MobileNav";
+import { CustomerSignInModal } from "@/components/auth/CustomerSignInModal";
 import { Toaster } from "@/components/ui/primitives";
 
 /** Restores saved cart/location/member state, then renders the page. Isolates /admin and /portal from customer storefront chrome. */
@@ -28,7 +29,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   // Restore client state
   useEffect(() => {
     rehydrateAll()
-      .then(() => (isApiDataSource() ? hydrateCatalogFromApi() : undefined))
+      .then(async () => {
+        if (isApiDataSource()) {
+          await Promise.all([
+            hydrateCatalogFromApi(),
+            useAuth.getState().restoreCustomerSession(),
+          ]);
+        }
+      })
       .finally(() => setReady(true));
     if (isApiDataSource()) {
       return onHmApiRefetch(() => {
@@ -114,6 +122,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </motion.div>
       </main>
       <MobileNav />
+      <CustomerSignInModal />
       <Toaster />
     </MotionConfig>
   );

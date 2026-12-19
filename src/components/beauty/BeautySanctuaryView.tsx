@@ -1,9 +1,4 @@
 import React, { useMemo, useState, useEffect } from "react";
-import {
-  SlidersHorizontal,
-  SearchX,
-  ChevronDown,
-} from "lucide-react";
 import type { Category, Product } from "@/types";
 import { useNow, useShopper } from "@/lib/hooks";
 import {
@@ -16,17 +11,14 @@ import {
 } from "@/lib/catalog";
 import { getPrice } from "@/lib/pricing";
 import { categories, departmentPages } from "@/mocks";
-import { DOMAIN_COLOR_SETS } from "@/lib/domainThemes";
 import { FilterSheet, SortSheet } from "@/components/product/FilterSheet";
-import { EmptyState, btn } from "@/components/ui/primitives";
 import { DomainActiveFilterPills } from "@/components/shared/DomainActiveFilterPills";
 import { DomainStoreLayout } from "@/components/shared/DomainStoreLayout";
-import { DomainAisleNavigator } from "@/components/shared/DomainAisleNavigator";
+import { DomainAisleStrip } from "@/components/shared/DomainAisleStrip";
+import { DomainFilterBar, type DomainQuickChip } from "@/components/shared/DomainFilterBar";
+import { DomainProductGrid } from "@/components/shared/DomainProductGrid";
 import { DomainToolkitSection } from "@/components/shared/DomainToolkitSection";
-import { DomainFacetPanel } from "@/components/shared/DomainFacetPanel";
-import type { FacetGroup } from "@/components/shared/DomainFacetSidebar";
-import { BeautyMasthead } from "@/components/shared/DomainMastheads";
-import { RevealGrid } from "@/components/shared/RevealGrid";
+import { DomainHeroMasthead } from "@/components/shared/DomainMastheads";
 import { scrollToSectionId } from "@/lib/scroll";
 import { useDomainParams } from "@/lib/useDomainParams";
 import { BeautyProductCard } from "./BeautyProductCard";
@@ -34,7 +26,6 @@ import { BeautyTrustModal } from "@/components/pdp/modals/lazy";
 import { IngredientsAndSafetyModal } from "@/components/pdp/modals/lazy";
 import { ShadeAndSuitabilityModal } from "@/components/pdp/modals/lazy";
 import { SampleOrFullSizeModal } from "@/components/pdp/modals/lazy";
-import { cn } from "@/lib/cn";
 
 type Opt = { value: string; label: string };
 type FilterDef = {
@@ -248,29 +239,18 @@ export function BeautySanctuaryView() {
     else if (title === "Try a mini first") setBeautyModal("sample");
   };
 
-  const beautyFacetGroups: FacetGroup[] = useMemo(() => {
-    const ps = contextualForOptions.length > 0 ? contextualForOptions : allBeauty;
-    return BEAUTY_FILTERS.map((f) => ({
-      key: f.key,
-      label: f.label,
-      options: f.options(ps),
-      activeValue: getParam(f.key) ?? undefined,
-      onSelect: (val) => setParam(f.key, val ?? null),
-    }));
-  }, [contextualForOptions, allBeauty, getParam, setParam]);
-
-  const palette = DOMAIN_COLOR_SETS.beauty;
-  const quickChips = [
-    { key: "shade", val: "y", label: "Has Shades" },
-    { key: "sample", val: "y", label: "Mini Trials" },
-    { key: "heat", val: "heat", label: "Cool Transport" },
+  const BEAUTY_QUICK_CHIPS: readonly DomainQuickChip[] = [
+    { key: "shade", value: "y", label: "Has Shades" },
+    { key: "sample", value: "y", label: "Mini Trials" },
+    { key: "heat", value: "heat", label: "Cool Transport" },
   ];
 
   return (
     <DomainStoreLayout
       domain="beauty"
       heroSlot={
-        <BeautyMasthead
+        <DomainHeroMasthead
+          domain="beauty"
           deliveryNote={`1–2 days · ${city.name}`}
           search={{
             value: q,
@@ -292,98 +272,34 @@ export function BeautySanctuaryView() {
               scrollToSectionId("catalog");
             },
           }}
-        >
-          <section id="aisles" aria-label="Beauty categories" className="scroll-mt-[var(--header-h)]">
-            <DomainAisleNavigator
-              domain="beauty"
-              variant="bubbles"
-              categories={beautyCategories}
-              products={allBeauty}
-              selectedCategoryId={selCat}
-              onSelectCategory={(id) => setParam("c", id)}
-              countsByCategory={countsByCategory}
-              scrollToCatalogOnSelect
-            />
-          </section>
-        </BeautyMasthead>
+        />
+      }
+      aislesSlot={
+        <DomainAisleStrip
+          domain="beauty"
+          categories={beautyCategories}
+          products={allBeauty}
+          selectedCategoryId={selCat}
+          onSelectCategory={(id) => setParam("c", id)}
+          countsByCategory={countsByCategory}
+        />
       }
       catalogSlot={
-        <div id="beauty-catalog" className="flex flex-col gap-4">
-          <DomainFacetPanel
+        <>
+          <DomainFilterBar
             domain="beauty"
-            groups={beautyFacetGroups}
-            activeCount={activePills.length}
-            onClearAll={clearAllParams}
-            className="hidden lg:block"
+            activeCount={activeDefs.length}
+            onOpenAllFilters={() => setIsFilterOpen(true)}
+            quickChips={BEAUTY_QUICK_CHIPS}
+            isChipActive={(chip) => getParam(chip.key) === chip.value}
+            onToggleChip={(chip) => setParam(chip.key, getParam(chip.key) === chip.value ? null : chip.value)}
+            filteredCount={filteredProducts.length}
+            totalCount={allBeauty.length}
+            itemLabel="formulas"
+            sort={sortParam}
+            sortOptions={SORT_OPTIONS}
+            onChangeSort={(val) => setParam("sort", val === "featured" ? null : val)}
           />
-
-          <div
-            className="sticky top-[calc(var(--header-h)+8px)] z-20 flex items-center gap-2 rounded-2xl lg:rounded-full border p-1.5 lg:px-2 shadow-2xs"
-            style={{ backgroundColor: `${palette.cardBg}F2`, borderColor: palette.cardBorder }}
-          >
-            <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
-              <button
-                type="button"
-                onClick={() => setIsFilterOpen(true)}
-                className={cn(
-                  "lg:hidden inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold border transition cursor-pointer",
-                  activeDefs.length > 0
-                    ? "bg-[#9C2F55] text-white border-[#9C2F55]"
-                    : "bg-white text-[#3D1221] border-[#ECB5C7]"
-                )}
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5" />
-                <span>All filters</span>
-                {activeDefs.length > 0 && (
-                  <span className="grid h-4 min-w-4 px-1 place-items-center rounded-full bg-[#F3B7A0] text-[10px] font-black text-[#4F182C]">
-                    {activeDefs.length}
-                  </span>
-                )}
-              </button>
-              {quickChips.map((chip) => {
-                const active = getParam(chip.key) === chip.val;
-                return (
-                  <button
-                    key={chip.key}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setParam(chip.key, active ? null : chip.val)}
-                    className={cn(
-                      "lg:hidden min-h-9 shrink-0 whitespace-nowrap rounded-full px-3.5 text-xs font-bold border transition cursor-pointer",
-                      active
-                        ? "bg-[#9C2F55] text-white border-[#9C2F55]"
-                        : "bg-white text-[#3D1221] border-[#ECB5C7]"
-                    )}
-                  >
-                    {chip.label}
-                  </button>
-                );
-              })}
-              <span className="hidden lg:inline px-2 text-sm font-bold text-[#3D1221]">
-                {filteredProducts.length} of {allBeauty.length} formulas
-              </span>
-            </div>
-
-            <span className="lg:hidden shrink-0 whitespace-nowrap text-xs font-bold text-[#9C2F55]">
-              {filteredProducts.length} of {allBeauty.length}
-              <span className="hidden sm:inline"> formulas</span>
-            </span>
-            <label className="relative shrink-0">
-              <span className="sr-only">Sort by</span>
-              <select
-                value={sortParam}
-                onChange={(e) => setParam("sort", e.target.value === "featured" ? null : e.target.value)}
-                className="min-h-9 max-w-[120px] sm:max-w-none appearance-none rounded-full border border-[#ECB5C7] bg-white pl-3 pr-7 text-xs font-bold text-[#3D1221] outline-none cursor-pointer"
-              >
-                {SORT_OPTIONS.map((s) => (
-                  <option key={s.value} value={s.value}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#9C2F55]" />
-            </label>
-          </div>
 
           <DomainActiveFilterPills
             domain="beauty"
@@ -392,24 +308,15 @@ export function BeautySanctuaryView() {
             onClearAll={clearAllParams}
           />
 
-          {filteredProducts.length === 0 ? (
-            <EmptyState
-              icon={<SearchX className="h-7 w-7" />}
-              title={`No beauty products match these filters in ${city.name}`}
-              action={
-                <button className={btn("secondary")} onClick={clearAllParams}>
-                  Clear filters
-                </button>
-              }
-            />
-          ) : (
-            <RevealGrid columns={5} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3 sm:gap-4">
-              {filteredProducts.map((p) => (
-                <BeautyProductCard key={p.id} product={p} />
-              ))}
-            </RevealGrid>
-          )}
-        </div>
+          <DomainProductGrid
+            domain="beauty"
+            products={filteredProducts}
+            emptyTitle={`No beauty products match these filters in ${city.name}`}
+            emptySubtitle="Try clearing a skin type, shade, or brand filter, or explore all beauty aisles."
+            onResetFilters={clearAllParams}
+            renderCard={(p) => <BeautyProductCard product={p} />}
+          />
+        </>
       }
       toolsSlot={
         <DomainToolkitSection

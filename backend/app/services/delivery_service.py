@@ -792,23 +792,34 @@ async def complete_partner_delivery(
     # Complete sale for every packed item on the order
     packed_rows = (
         await db.execute(
-            select(OrderItem.sku_id, func.coalesce(func.sum(PackageItem.qty), 0))
+            select(
+                OrderItem.sku_id,
+                OrderItem.sold_by_weight,
+                OrderItem.estimated_weight_grams,
+                func.coalesce(func.sum(PackageItem.qty), 0),
+            )
             .join(PackageItem, PackageItem.order_item_id == OrderItem.id)
             .join(Package, Package.id == PackageItem.package_id)
             .where(OrderItem.order_id == order.id, Package.order_id == order.id)
-            .group_by(OrderItem.sku_id)
+            .group_by(
+                OrderItem.id,
+                OrderItem.sku_id,
+                OrderItem.sold_by_weight,
+                OrderItem.estimated_weight_grams,
+            )
         )
     ).all()
     if packed_rows:
-        for sku_id, packed_qty in packed_rows:
+        for sku_id, by_weight, est_grams, packed_qty in packed_rows:
             qty_int = int(packed_qty)
             if qty_int > 0:
+                sale_qty = est_grams if (by_weight and est_grams) else qty_int
                 await complete_sale(
                     db,
                     order_code=order.order_code,
                     warehouse_code=order.warehouse_code,
                     sku_id=sku_id,
-                    qty=qty_int,
+                    qty=sale_qty,
                     actor_id=actor.employee_id,
                 )
 

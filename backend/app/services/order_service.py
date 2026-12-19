@@ -215,6 +215,7 @@ async def _build_order_detail(db: AsyncSession, order: Order, *, mask_pii: bool)
                 "lineTotalPaise": oi.line_total_paise,
                 "soldByWeight": oi.sold_by_weight,
                 "estimatedWeightGrams": oi.estimated_weight_grams,
+                "actualWeightGrams": oi.actual_weight_grams,
                 "returnPolicyCode": oi.return_policy_code,
                 "itemStatus": oi.item_status,
                 # Warehouse progress is for staff screens only.

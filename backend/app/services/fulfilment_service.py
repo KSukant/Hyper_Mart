@@ -666,7 +666,16 @@ async def complete_pick_task(
             )
 
     picked_lines = sorted(
-        [(oi.sku_id, pl.picked_qty) for pl, oi in rows if pl.picked_qty > 0],
+        [
+            (
+                oi.sku_id,
+                oi.estimated_weight_grams
+                if (oi.sold_by_weight and oi.estimated_weight_grams and pl.picked_qty > 0)
+                else pl.picked_qty,
+            )
+            for pl, oi in rows
+            if pl.picked_qty > 0
+        ],
         key=lambda x: str(x[0]),
     )
     for sku_id, qty in picked_lines:
@@ -1105,7 +1114,16 @@ async def complete_pack_task(
     )
     if task.completed_at is None:
         packed_lines = sorted(
-            [(oi.sku_id, oi.picked_qty) for oi in order_items if oi.picked_qty > 0],
+            [
+                (
+                    oi.sku_id,
+                    oi.estimated_weight_grams
+                    if (oi.sold_by_weight and oi.estimated_weight_grams and oi.picked_qty > 0)
+                    else oi.picked_qty,
+                )
+                for oi in order_items
+                if oi.picked_qty > 0
+            ],
             key=lambda x: str(x[0]),
         )
         for sku_id, qty in packed_lines:
@@ -1122,7 +1140,11 @@ async def complete_pack_task(
     total_credit_paise = 0
     for oi in order_items:
         if oi.short_qty > 0:
-            total_credit_paise += oi.short_qty * oi.unit_price_paise
+            total_credit_paise += (
+                oi.line_total_paise
+                if oi.sold_by_weight
+                else (oi.short_qty * oi.unit_price_paise)
+            )
         if (
             oi.sold_by_weight
             and oi.estimated_weight_grams
@@ -1130,7 +1152,11 @@ async def complete_pack_task(
             and oi.picked_qty > 0
         ):
             expected_g = oi.estimated_weight_grams * oi.picked_qty
-            picked_total = oi.picked_qty * oi.unit_price_paise
+            picked_total = (
+                oi.line_total_paise
+                if oi.sold_by_weight
+                else (oi.picked_qty * oi.unit_price_paise)
+            )
             if oi.actual_weight_grams < expected_g:
                 adjusted = _round_whole_rupees_paise(
                     Decimal(picked_total) * Decimal(oi.actual_weight_grams) / Decimal(expected_g)

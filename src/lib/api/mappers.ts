@@ -242,7 +242,9 @@ export interface BackendOrderPayload {
     lineTotalPaise?: number;
     itemStatus?: string;
     isWeighted?: boolean;
+    soldByWeight?: boolean;
     orderedWeightGrams?: number | null;
+    estimatedWeightGrams?: number | null;
     actualWeightGrams?: number | null;
     serialNumber?: string | null;
     image?: string;
@@ -414,8 +416,8 @@ export function mapBackendOrderToHm(raw: BackendOrderPayload, customerId = ""): 
       qtyOrdered: qty,
       unitPrice: unitRs,
       lineTotal: paiseToRupees(it.lineTotalPaise ?? (it.unitPricePaise ?? 0) * qty),
-      soldByWeight: Boolean(it.isWeighted),
-      estimatedWeightGrams: it.orderedWeightGrams ?? undefined,
+      soldByWeight: Boolean(it.isWeighted ?? it.soldByWeight),
+      estimatedWeightGrams: it.orderedWeightGrams ?? it.estimatedWeightGrams ?? undefined,
       actualWeightGrams: it.actualWeightGrams ?? undefined,
       pickedQty: it.pickedQty ?? qty,
       shortQty: Math.max(0, qty - (it.pickedQty ?? qty)),

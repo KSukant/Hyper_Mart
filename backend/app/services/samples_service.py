@@ -176,12 +176,21 @@ async def load_sample_orders(
 
         await clear_cart(db, customer_id=cust.id)
         for item in sc["items"]:
+            sku_code = str(item["skuCode"])
+            sku_obj = await db.scalar(select(Sku).where(Sku.sku_code == sku_code))
+            is_w = bool(sku_obj and sku_obj.sold_by_weight)
+            wg = (
+                int(item["weightGrams"])
+                if item.get("weightGrams") is not None
+                else int(item["qty"]) * 1000
+            )
             await add_cart_item(
                 db,
                 redis,
                 customer=cust,
-                sku_code=str(item["skuCode"]),
-                qty=int(item["qty"]),
+                sku_code=sku_code,
+                qty=1 if is_w else int(item["qty"]),
+                weight_grams=wg if is_w else None,
                 pincode=str(sc["pincode"]),
             )
 
@@ -281,15 +290,15 @@ async def load_sample_orders(
 
         for item in sc["items"]:
             sku_code = str(item["skuCode"])
+            oi = line_by_sku[sku_code]
             await scan_pick_item(
                 db,
                 task_code=pick_code,
                 picker_id=pkr_a.employee_id,
                 code=str(item["barcode"]),
-                qty=int(item["qty"]),
+                qty=oi.qty_ordered,
             )
             if item.get("actualWeightGrams") is not None:
-                oi = line_by_sku[sku_code]
                 await record_pick_weight(
                     db,
                     task_code=pick_code,
@@ -319,7 +328,7 @@ async def load_sample_orders(
             idx = int(item.get("packageIndex", 0))
             oi = line_by_sku[str(item["skuCode"])]
             pkg_items_by_idx.setdefault(idx, []).append(
-                {"lineCode": oi.line_code, "qty": int(item["qty"])}
+                {"lineCode": oi.line_code, "qty": oi.qty_ordered}
             )
         for idx, ptype in enumerate(sc["packageTypes"]):
             pkg = await create_package_for_task(

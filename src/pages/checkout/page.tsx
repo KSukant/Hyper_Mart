@@ -381,6 +381,65 @@ export default function Checkout() {
     }
   }, [step, addressValid, deliveryOk, reviewConfirmed]);
 
+  const openRazorpayPopup = async (session: OnlinePaymentSession): Promise<boolean> => {
+    const loaded = await loadRazorpayCheckoutScript();
+    const Rzp = (
+      window as unknown as {
+        Razorpay?: new (opts: Record<string, unknown>) => {
+          open: () => void;
+          on?: (event: string, cb: (resp: { error?: { description?: string } }) => void) => void;
+        };
+      }
+    ).Razorpay;
+    if (!loaded || !Rzp || !session.keyId) return false;
+
+    const rzp = new Rzp({
+      key: session.keyId,
+      amount: session.amountPaise,
+      currency: "INR",
+      name: "HyperMart",
+      order_id: session.gatewayOrderId,
+      prefill: session.prefill,
+      modal: {
+        ondismiss: () => {
+          setState((prev) => (prev === "pending" ? "failed" : prev));
+          setErrorMessage((prev) =>
+            prev || "Payment popup closed before completion. You can retry within 15 minutes."
+          );
+        },
+      },
+      handler: async (resp: {
+        razorpay_order_id: string;
+        razorpay_payment_id: string;
+        razorpay_signature: string;
+      }) => {
+        const ver = await verifyRazorpayPaymentApi({
+          gatewayOrderId: resp.razorpay_order_id,
+          gatewayPaymentId: resp.razorpay_payment_id,
+          signature: resp.razorpay_signature,
+        });
+        if (ver.ok) {
+          setState("idle");
+          clear();
+          toast("Order placed successfully!", `/orders/${session.orderCode}`, "View order");
+          navigate(`/checkout/confirmation/${session.orderCode}`);
+        } else {
+          setState("failed");
+          setErrorMessage(ver.error.message);
+          toast(ver.error.message);
+        }
+      },
+    });
+    rzp.on?.("payment.failed", (resp) => {
+      setState("failed");
+      setErrorMessage(
+        resp?.error?.description || "Payment failed at bank. You can retry within 15 minutes."
+      );
+    });
+    rzp.open();
+    return true;
+  };
+
   const payOk = pay === "cod" ? !codReason : isApiDataSource() ? true : pay === "upi" ? upi.trim().length >= 3 : true;
 
   const place = async () => {
@@ -438,48 +497,18 @@ export default function Checkout() {
       }
 
       if (data.paymentSession) {
-        if (data.paymentSession.paymentMode === "razorpay") {
-          const loaded = await loadRazorpayCheckoutScript();
-          const Rzp = (window as unknown as { Razorpay?: new (opts: Record<string, unknown>) => { open: () => void } }).Razorpay;
-          if (loaded && Rzp && data.paymentSession.keyId) {
-            const rzp = new Rzp({
-              key: data.paymentSession.keyId,
-              amount: data.paymentSession.amountPaise,
-              currency: "INR",
-              name: "HyperMart",
-              order_id: data.paymentSession.gatewayOrderId,
-              prefill: data.paymentSession.prefill,
-              handler: async (resp: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
-                const ver = await verifyRazorpayPaymentApi({
-                  gatewayOrderId: resp.razorpay_order_id,
-                  gatewayPaymentId: resp.razorpay_payment_id,
-                  signature: resp.razorpay_signature,
-                });
-                if (ver.ok) {
-                  setState("idle");
-                  clear();
-                  toast("Order placed successfully!", `/orders/${data.order.id}`, "View order");
-                  navigate(`/checkout/confirmation/${data.order.id}`);
-                } else {
-                  setState("failed");
-                  setErrorMessage(ver.error.message);
-                  toast(ver.error.message);
-                }
-              },
-            });
-            rzp.open();
-            setPendingOrderCode(data.paymentSession.orderCode);
-            setPendingDeadlineMs(Date.now() + 15 * 60 * 1000);
-            setPaymentTimedOut(false);
-            setState("pending");
-            return;
-          }
-        }
         setMockSession(data.paymentSession);
         setPendingOrderCode(data.paymentSession.orderCode);
         setPendingDeadlineMs(Date.now() + 15 * 60 * 1000);
         setPaymentTimedOut(false);
         setState("pending");
+        if (data.paymentSession.paymentMode === "razorpay") {
+          const opened = await openRazorpayPopup(data.paymentSession);
+          if (!opened) {
+            setState("failed");
+            setErrorMessage("Could not load Razorpay Checkout. Please retry.");
+          }
+        }
         return;
       }
 
@@ -1362,12 +1391,17 @@ export default function Checkout() {
                           onClick={async () => {
                             const ret = await retryOnlinePaymentApi(pendingOrderCode);
                             if (ret.ok) {
-                              if (mockSession) {
-                                setMockSession({ ...mockSession, gatewayOrderId: ret.data.gatewayOrderId });
-                              }
+                              const nextSession: OnlinePaymentSession | null = mockSession
+                                ? { ...mockSession, gatewayOrderId: ret.data.gatewayOrderId, keyId: ret.data.keyId ?? mockSession.keyId }
+                                : null;
+                              if (nextSession) setMockSession(nextSession);
                               setState("pending");
                               setErrorMessage("");
-                              toast("Payment attempt reset. Ready to pay.");
+                              if (nextSession?.paymentMode === "razorpay") {
+                                await openRazorpayPopup(nextSession);
+                              } else {
+                                toast("Payment attempt reset. Ready to pay.");
+                              }
                             } else {
                               toast(ret.error.message);
                             }

@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from uuid import uuid4
 
 from fastapi import FastAPI, Request, Response
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
@@ -46,6 +47,26 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
     yield
     await close_connections()
+
+
+_LOCAL_ONLY_HOSTS = {"localhost", "127.0.0.1", "[::1]", "testserver"}
+
+
+def _extract_hostname(header_val: str | None) -> str:
+    if not header_val:
+        return ""
+    first = header_val.split(",")[0].strip().lower()
+    if first.startswith("["):
+        return first.split("]")[0] + "]"
+    return first.split(":")[0]
+
+
+def _is_local_host_request(request: Request) -> bool:
+    fwd_host = _extract_hostname(request.headers.get("x-forwarded-host"))
+    if fwd_host and fwd_host not in _LOCAL_ONLY_HOSTS:
+        return False
+    host = _extract_hostname(request.headers.get("host"))
+    return not host or host in _LOCAL_ONLY_HOSTS
 
 
 def create_app() -> FastAPI:
@@ -92,7 +113,18 @@ def create_app() -> FastAPI:
         token = set_request_id(req_id)
         started = time.perf_counter()
         try:
-            response = await call_next(request)
+            dev_prefix = f"{settings.API_PREFIX}/dev"
+            samples_prefix = f"{settings.API_PREFIX}/admin/samples"
+            if (
+                request.url.path.startswith(dev_prefix)
+                or request.url.path.startswith(samples_prefix)
+            ) and not _is_local_host_request(request):
+                response = JSONResponse(
+                    status_code=404,
+                    content={"ok": False, "error": {"code": "NOT_FOUND", "message": "Not found"}},
+                )
+            else:
+                response = await call_next(request)
         finally:
             duration_ms = round((time.perf_counter() - started) * 1000, 2)
             reset_request_id(token)

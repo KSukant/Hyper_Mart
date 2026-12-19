@@ -2,7 +2,7 @@ import React from "react";
 import { motion } from "framer-motion";
 import { Check, MapPin, Sliders, Sparkles, Truck, Wrench } from "lucide-react";
 import { iconByName, type LucideIcon } from "@/lib/iconRegistry";
-import type { Product } from "@/types";
+import type { Department, Product } from "@/types";
 import { DOMAIN_COLOR_SETS } from "@/lib/domainThemes";
 import { ProductArt } from "@/components/product/ProductArt";
 import { DomainBreadcrumb } from "./DomainBreadcrumb";
@@ -43,11 +43,21 @@ function DeliveryPill({ text, bg, fg, iconColor, icon: Icon = MapPin }: { text: 
 }
 
 /* ------------------------------------------------------------------ */
-/* Food: compact dark-green band                                       */
+/* Shared compact hero masthead (Food structure for all 4 domains)     */
 /* ------------------------------------------------------------------ */
 
-export function FoodMasthead({ deliveryNote, search }: { deliveryNote: string; search: MastheadSearch }) {
-  const p = DOMAIN_COLOR_SETS.food;
+export function DomainHeroMasthead({
+  domain,
+  deliveryNote,
+  search,
+  actionSlot,
+}: {
+  domain: Department;
+  deliveryNote: string;
+  search: MastheadSearch;
+  actionSlot?: React.ReactNode;
+}) {
+  const p = DOMAIN_COLOR_SETS[domain];
   return (
     <section
       className="relative overflow-hidden"
@@ -60,7 +70,7 @@ export function FoodMasthead({ deliveryNote, search }: { deliveryNote: string; s
       />
       <Enter className={cn(CONTAINER, "relative flex flex-col gap-3 py-4 lg:min-h-[120px] lg:flex-row lg:items-center lg:justify-between lg:gap-8 lg:py-5")}>
         <div className="flex min-w-0 flex-col gap-1.5">
-          <DomainBreadcrumb domain="food" tone="onDark" />
+          <DomainBreadcrumb domain={domain} tone="onDark" />
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <h1 className="font-display text-xl font-black leading-tight tracking-tight text-white sm:text-2xl">
               {p.heroTitle}
@@ -69,10 +79,17 @@ export function FoodMasthead({ deliveryNote, search }: { deliveryNote: string; s
           </div>
           <p className="hidden text-sm text-white/75 sm:block">{p.tagline}</p>
         </div>
-        <DomainSearchField domain="food" size="md" tone="onDark" className="lg:max-w-xl" {...search} />
+        <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center lg:w-auto lg:flex-1 lg:justify-end">
+          <DomainSearchField domain={domain} size="md" tone="onDark" className="lg:max-w-xl" {...search} />
+          {actionSlot}
+        </div>
       </Enter>
     </section>
   );
+}
+
+export function FoodMasthead({ deliveryNote, search }: { deliveryNote: string; search: MastheadSearch }) {
+  return <DomainHeroMasthead domain="food" deliveryNote={deliveryNote} search={search} />;
 }
 
 /* ------------------------------------------------------------------ */

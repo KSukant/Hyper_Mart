@@ -12,10 +12,9 @@ import { categories, departmentPages } from "@/mocks";
 import { getPrice } from "@/lib/pricing";
 import type { Category } from "@/types";
 import { DomainStoreLayout } from "@/components/shared/DomainStoreLayout";
-import { DomainAisleNavigator } from "@/components/shared/DomainAisleNavigator";
+import { DomainAisleStrip } from "@/components/shared/DomainAisleStrip";
 import { DomainToolkitSection } from "@/components/shared/DomainToolkitSection";
 import { FoodMasthead } from "@/components/shared/DomainMastheads";
-import { DOMAIN_COLOR_SETS } from "@/lib/domainThemes";
 import { scrollToSectionId } from "@/lib/scroll";
 import { toast } from "@/components/ui/primitives";
 
@@ -317,24 +316,14 @@ export function FreshJourneyView() {
         />
       }
       aislesSlot={
-        <div
-          className="border-b bg-white/85"
-          style={{ borderColor: DOMAIN_COLOR_SETS.food.cardBorder }}
-        >
-          <div className="mx-auto w-full max-w-[1680px] px-4 sm:px-6 lg:px-8">
-            <DomainAisleNavigator
-              domain="food"
-              variant="tabs"
-              categories={foodCategories}
-              products={allFoodProducts}
-              selectedCategoryId={selectedCategory}
-              onSelectCategory={handleSelectCategory}
-              countsByCategory={countsByCategory}
-              scrollToCatalogOnSelect
-              className="py-1"
-            />
-          </div>
-        </div>
+        <DomainAisleStrip
+          domain="food"
+          categories={foodCategories}
+          products={allFoodProducts}
+          selectedCategoryId={selectedCategory}
+          onSelectCategory={handleSelectCategory}
+          countsByCategory={countsByCategory}
+        />
       }
       catalogSlot={
         <>

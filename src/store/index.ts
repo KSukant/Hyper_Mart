@@ -240,14 +240,20 @@ export const useAuth = create<AuthState>()(
         if (isApiDataSource()) {
           const guestItems = useCart.getState().items;
           const pin = useLocation.getState().pincode;
-          void mergeGuestCartApi(guestItems, pin).then((r) => {
-            if (r.ok) {
-              useCart.setState({ items: r.data.items });
-              if (r.data.notices && r.data.notices.length > 0) {
-                toast(`Cart updated after sign-in (${r.data.notices.join(" · ")})`);
+          if (guestItems.length > 0) {
+            void mergeGuestCartApi(guestItems, pin).then((r) => {
+              if (r.ok) {
+                useCart.setState({ items: r.data.items });
+                if (r.data.notices && r.data.notices.length > 0) {
+                  toast(`Cart updated after sign-in (${r.data.notices.join(" · ")})`);
+                }
               }
-            }
-          });
+            });
+          } else if (!useSignInModal.getState().pendingAction) {
+            void fetchServerCartApi(pin).then((r) => {
+              if (r.ok) useCart.setState({ items: r.data });
+            });
+          }
           void fetchAddressesApi();
           void fetchWishlistApi().then((r) => {
             if (r.ok) useWish.setState({ ids: r.data });

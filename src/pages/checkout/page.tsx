@@ -673,6 +673,42 @@ export default function Checkout() {
                   </div>
                 );
               })}
+              {needsInstall && (
+                <div className="rounded-2xl border border-[#ADC9EB] bg-[#EDF4FD]/60 p-4 space-y-2.5">
+                  <div className="flex items-center gap-2 text-sm font-bold text-[#0F1E36]">
+                    <Wrench className="h-4 w-4 text-[#1D4E89]" />
+                    <span>Electronics installation slot</span>
+                  </div>
+                  <p className="text-xs text-muted">
+                    Choose when our technician should visit for setup &amp; demo.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {[
+                      "Next day 9 AM – 12 PM",
+                      "Next day 2 PM – 5 PM",
+                      "Self-install (no visit)",
+                    ].map((opt) => (
+                      <button
+                        key={opt}
+                        type="button"
+                        onClick={() => {
+                          setInstall(opt);
+                          setDeliveryErr(null);
+                          setStepBanner(null);
+                        }}
+                        className={cn(
+                          "rounded-xl px-3.5 py-2 text-xs font-bold border transition cursor-pointer",
+                          install === opt
+                            ? "bg-[#1D4E89] text-white border-[#1D4E89]"
+                            : "bg-white text-[#0F1E36] border-[#ADC9EB] hover:bg-white/80"
+                        )}
+                      >
+                        {opt}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div className="flex gap-3">
                 <button
                   type="button"

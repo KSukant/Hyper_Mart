@@ -222,11 +222,12 @@ test("full order flow: shop → ops → warehouse → delivery → customer", as
   await page.getByRole("button", { name: /add to cart/i }).first().click();
   await page.goto("/checkout");
   await page.getByRole("button", { name: /continue to delivery/i }).first().click();
+  await page.locator("button:has(svg)").filter({ hasText: /AM|PM/i }).first().click();
   await page.getByRole("button", { name: /continue to review/i }).first().click();
   await page.getByRole("button", { name: /continue to payment/i }).first().click();
   await page.getByPlaceholder(/yourname@bank/).fill("demo@upi");
   await page.getByRole("button", { name: /^Pay ₹/ }).first().click();
-  await expect.poll(() => pathOf(page), { timeout: 20_000 }).toMatch(/^\/orders\//);
+  await expect.poll(() => pathOf(page), { timeout: 20_000 }).toMatch(/^\/(?:checkout\/confirmation|orders)\//);
   const orderId = decodeURIComponent(pathOf(page).split("/").pop()!);
 
   // 2. Operations releases it.

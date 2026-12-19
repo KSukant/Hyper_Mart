@@ -60,6 +60,16 @@ async function addProductAndCheckout(
   await page.waitForSelector("h1, h2", { timeout: 10_000 });
 
   for (let i = 0; i < 3; i++) {
+    if (i === 1) {
+      const shipmentBoxes = page.locator("div.rounded-2xl.border.border-line.p-4");
+      const boxCount = await shipmentBoxes.count();
+      for (let b = 0; b < boxCount; b++) {
+        const slotBtn = shipmentBoxes.nth(b).locator("button:has(svg)").filter({ hasText: /AM|PM/i }).first();
+        if (await slotBtn.isVisible().catch(() => false)) await slotBtn.click();
+      }
+      const installBtn = page.getByRole("button", { name: /Next day 9 AM/i });
+      if (await installBtn.isVisible().catch(() => false)) await installBtn.click();
+    }
     const btn = page.getByRole("button", { name: /continue|deliver to this address|proceed|review order/i }).first();
     if (await btn.isVisible().catch(() => false)) {
       await btn.click();
@@ -77,8 +87,8 @@ async function addProductAndCheckout(
   }
 
   await page.getByRole("button", { name: /place order|pay /i }).first().click();
-  await page.waitForURL(/\/orders\/HM-/, { timeout: 10_000 });
-  return new URL(page.url()).pathname.split("/orders/")[1];
+  await page.waitForURL(/\/(?:checkout\/confirmation|orders)\/HM-/, { timeout: 10_000 });
+  return new URL(page.url()).pathname.split("/").pop()!;
 }
 
 test.describe("HyperMart full synchronized order flow (Parts G–L)", () => {
@@ -346,6 +356,7 @@ test.describe("HyperMart full synchronized order flow (Parts G–L)", () => {
 
     // ── FLOW 7: Cancel prepaid order before release + Release refund ──
     const cancelId = await addProductAndCheckout(page, { productId: "p-food-004", qty: 1, paymentMethod: "upi" });
+    await page.goto(`/orders/${cancelId}`);
     await page.getByRole("button", { name: /^Cancel order$/i }).first().click();
     await page.getByRole("button", { name: /confirm cancellation/i }).click();
     await loginPortal(tab2, "finance", "FIN-201");

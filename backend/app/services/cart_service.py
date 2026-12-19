@@ -6,6 +6,7 @@ from uuid import UUID
 
 from redis.asyncio import Redis
 from sqlalchemy import delete, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
@@ -22,9 +23,13 @@ DEFAULT_MAX_CART_LINES = 50
 async def _get_or_create_cart(db: AsyncSession, customer_id: UUID) -> Cart:
     cart = await db.scalar(select(Cart).where(Cart.customer_id == customer_id))
     if cart is None:
-        cart = Cart(customer_id=customer_id)
-        db.add(cart)
-        await db.flush()
+        await db.execute(
+            pg_insert(Cart)
+            .values(customer_id=customer_id)
+            .on_conflict_do_nothing(index_elements=["customer_id"])
+        )
+        cart = await db.scalar(select(Cart).where(Cart.customer_id == customer_id))
+    assert cart is not None
     return cart
 
 

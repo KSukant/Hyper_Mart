@@ -144,6 +144,10 @@ test.describe("Warehouse worker 5-page workspaces", () => {
     await page.goto("/checkout");
     await page.waitForSelector("h1, h2", { timeout: 10_000 });
     for (let i = 0; i < 3; i++) {
+      if (i === 1) {
+        const slotBtn = page.locator("button:has(svg)").filter({ hasText: /AM|PM/i }).first();
+        if (await slotBtn.isVisible().catch(() => false)) await slotBtn.click();
+      }
       const btn = page.getByRole("button", { name: /continue|deliver to this address|proceed|review order/i }).first();
       if (await btn.isVisible().catch(() => false)) {
         await btn.click();
@@ -152,8 +156,8 @@ test.describe("Warehouse worker 5-page workspaces", () => {
     }
     await page.locator("label, button").filter({ hasText: /cash on delivery/i }).first().click();
     await page.getByRole("button", { name: /place order|pay /i }).first().click();
-    await expect(page).toHaveURL(/\/orders\/HM-/, { timeout: 10_000 });
-    const orderId = page.url().split("/orders/")[1].split(/[?#]/)[0];
+    await expect(page).toHaveURL(/\/(?:checkout\/confirmation|orders)\/HM-/, { timeout: 10_000 });
+    const orderId = new URL(page.url()).pathname.split("/").pop()!;
 
     // 2. Release in Operations & assign in Warehouse Manager
     await loginPortal(page, "operations", "OPS-301");

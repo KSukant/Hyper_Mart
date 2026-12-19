@@ -187,7 +187,7 @@ export async function addCartItemApi(
 ): Promise<ApiResult<CartItem[]>> {
   const res = await apiRequest<BackendCartResponse>("POST", "/cart/items", {
     skuCode,
-    qty,
+    qty: Math.max(1, Math.round(qty)),
     ...(pincode ? { pincode } : {}),
   });
   if (!res.ok) return res;
@@ -199,10 +199,11 @@ export async function updateCartItemApi(
   qty: number,
   pincode?: string
 ): Promise<ApiResult<CartItem[]>> {
+  const normalizedQty = qty <= 0 ? 0 : Math.max(1, Math.round(qty));
   const res = await apiRequest<BackendCartResponse>(
     "PATCH",
     `/cart/items/${encodeURIComponent(skuCode)}`,
-    { qty, ...(pincode ? { pincode } : {}) }
+    { qty: normalizedQty, ...(pincode ? { pincode } : {}) }
   );
   if (!res.ok) return res;
   return { ok: true, data: mapBackendCartToItems(res.data) };

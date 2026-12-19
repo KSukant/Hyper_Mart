@@ -114,6 +114,9 @@ async def create_customer_case(
     category: str,
     message: str,
     photo_object_key: str | None,
+    preferred_resolution: str | None = None,
+    contact_preference: str | None = None,
+    item_codes: list[str] | None = None,
 ) -> dict[str, Any]:
     if category == "quality_complaint" and not photo_object_key:
         raise AppError(
@@ -128,6 +131,19 @@ async def create_customer_case(
         )
         if order is None:
             raise AppError(code="NOT_FOUND", message="Order not found", http_status=404)
+
+        existing = await db.scalar(
+            select(SupportCase).where(
+                SupportCase.customer_id == customer_id,
+                SupportCase.order_id == order.id,
+                SupportCase.category == category,
+                SupportCase.status.in_(("open", "in_progress", "routed")),
+            )
+        )
+        if existing is not None:
+            summary = _case_summary(existing, order_code)
+            summary["duplicate"] = True
+            return summary
 
     now = datetime.now(UTC)
     priority = (
@@ -149,6 +165,15 @@ async def create_customer_case(
     await db.flush()
 
     body_text = message.strip()
+    meta_parts: list[str] = []
+    if preferred_resolution:
+        meta_parts.append(f"resolution={preferred_resolution}")
+    if contact_preference:
+        meta_parts.append(f"contact={contact_preference}")
+    if item_codes:
+        meta_parts.append(f"items={', '.join(item_codes)}")
+    if meta_parts:
+        body_text = f"{body_text} [{' | '.join(meta_parts)}]"
     if photo_object_key:
         body_text = f"{body_text} [photo:{photo_object_key}]"
     db.add(
@@ -257,6 +282,35 @@ async def customer_reply_case(
             internal=False,
             body=body.strip(),
         )
+    )
+    await db.commit()
+    return await get_customer_case_detail(db, case_code=case_code, customer_id=customer_id)
+
+
+async def customer_resolve_case(
+    db: AsyncSession,
+    *,
+    case_code: str,
+    customer_id: UUID,
+    customer_code: str,
+) -> dict[str, Any]:
+    case = await db.scalar(
+        select(SupportCase)
+        .where(SupportCase.case_code == case_code, SupportCase.customer_id == customer_id)
+        .with_for_update()
+    )
+    if case is None:
+        raise AppError(code="NOT_FOUND", message="Support case not found", http_status=404)
+    case.status = "resolved"
+    await _add_audit(
+        db,
+        source=case.source,
+        actor_id=customer_code,
+        actor_role="customer",
+        action="support.case.resolve",
+        entity="support_case",
+        entity_code=case_code,
+        after_state={"status": "resolved"},
     )
     await db.commit()
     return await get_customer_case_detail(db, case_code=case_code, customer_id=customer_id)

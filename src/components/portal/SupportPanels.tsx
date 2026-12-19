@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Link } from "react-router";
 import { Search, RotateCcw, Send, User } from "lucide-react";
 import { MetricCard } from "@/components/portal/MetricCard";
 import { useHm } from "@/store/hm";
@@ -136,7 +137,32 @@ export function LiveSupportDeskView() {
               <div key={c.id} className="rounded-xl border border-gray-200 p-3 space-y-2 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <strong className="font-mono text-sm">{c.id}</strong> · Order <strong className="font-mono">{c.orderId}</strong> · {c.customerName}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <strong className="font-mono text-sm">{c.id}</strong>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                          c.priority === "High" || c.priority === "Critical"
+                            ? "bg-red-100 text-red-800"
+                            : "bg-gray-100 text-gray-700"
+                        }`}
+                      >
+                        {c.priority}
+                      </span>
+                      {c.orderId ? (
+                        <>
+                          · Order{" "}
+                          <Link
+                            to={`/portal/orders/${encodeURIComponent(c.orderId)}`}
+                            className="font-mono font-bold text-blue-700 underline"
+                          >
+                            {c.orderId}
+                          </Link>
+                        </>
+                      ) : (
+                        <>· General</>
+                      )}
+                      · {c.customerName}
+                    </div>
                     <p className="text-gray-500">
                       Status: <strong className="uppercase">{c.status.replace(/_/g, " ")}</strong>
                       {c.routedTo && <> · Routed to {c.routedTo}</>}

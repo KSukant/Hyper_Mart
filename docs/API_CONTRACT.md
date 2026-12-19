@@ -190,8 +190,9 @@ Replacing browser `BroadcastChannel`, authenticated portals subscribe to **`GET 
   - `POST /api/v1/refunds/{refund_code}/decide` (`refund.approve`, `finance_manager` only): approve or reject with reason.
   - `POST /api/v1/refunds/{refund_code}/release` (`refund.release`, `finance_manager` only, idempotent): gateway refund for online orders; UTR-required manual payout for COD.
   - `POST /api/v1/refunds/{refund_code}/reveal-payout` (`refund.prepare` or `refund.release`): audited reveal of COD payout details.
-- **Support Cases:**
-  - `POST /api/v1/support/cases`, `GET /api/v1/support/cases/my`, `GET /api/v1/support/cases/my/{case_code}`, `POST /api/v1/support/cases/my/{case_code}/reply` (`customer`, internal notes hidden).
+- **Help Center & Support Cases:**
+  - `GET /api/v1/help/facts` (`public`): read-only store delivery, COD, return-window, payment-window, pincode, and support SLA facts (no personal data).
+  - `POST /api/v1/support/cases` (supports `preferredResolution`, `contactPreference`, `itemCodes`; deduplicates open/in_progress/routed cases for the same customer + order + category and returns `duplicate: true`), `GET /api/v1/support/cases/my`, `GET /api/v1/support/cases/my/{case_code}`, `POST /api/v1/support/cases/my/{case_code}/reply`, `POST /api/v1/support/cases/my/{case_code}/resolve` (`customer`, internal notes hidden; 404 for other customers).
   - `GET /api/v1/support/cases`, `GET /api/v1/support/cases/{case_code}`, `POST .../assign`, `POST .../escalate` (`case.reply` / `case.escalate`).
   - `POST .../reply`, `POST .../status`, `POST .../request-refund`, `POST .../request-replacement` (`case.reply`).
 - **Finance Reports & Invoices (Phase 5F):**

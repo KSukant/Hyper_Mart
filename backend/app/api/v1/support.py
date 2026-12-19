@@ -19,6 +19,7 @@ from app.services.support_service import (
     assign_staff_case,
     create_customer_case,
     customer_reply_case,
+    customer_resolve_case,
     escalate_case,
     get_customer_case_detail,
     get_staff_case_detail,
@@ -41,6 +42,11 @@ class CreateCaseRequest(StrictRequestModel):
     )
     message: str = Field(..., min_length=2, max_length=2000)
     photoObjectKey: str | None = Field(default=None, max_length=500)
+    preferredResolution: str | None = Field(
+        default=None, pattern=r"^(refund|replacement|call_me)$"
+    )
+    contactPreference: str | None = Field(default=None, pattern=r"^(in_app|phone|email)$")
+    itemCodes: list[str] | None = Field(default=None, max_length=50)
 
 
 class CustomerReplyRequest(StrictRequestModel):
@@ -92,6 +98,9 @@ async def create_case_route(
         category=body.category,
         message=body.message,
         photo_object_key=body.photoObjectKey,
+        preferred_resolution=body.preferredResolution,
+        contact_preference=body.contactPreference,
+        item_codes=body.itemCodes,
     )
     return ok_response(data)
 
@@ -128,6 +137,21 @@ async def my_case_reply_route(
         customer_id=actor.customer.id,
         customer_code=actor.customer.customer_code,
         body=body.body,
+    )
+    return ok_response(data)
+
+
+@router.post("/my/{case_code}/resolve")
+async def my_case_resolve_route(
+    case_code: str,
+    actor: Annotated[CustomerActor, require_customer()],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    data = await customer_resolve_case(
+        db,
+        case_code=case_code,
+        customer_id=actor.customer.id,
+        customer_code=actor.customer.customer_code,
     )
     return ok_response(data)
 

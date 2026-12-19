@@ -1141,9 +1141,7 @@ async def complete_pack_task(
     for oi in order_items:
         if oi.short_qty > 0:
             total_credit_paise += (
-                oi.line_total_paise
-                if oi.sold_by_weight
-                else (oi.short_qty * oi.unit_price_paise)
+                oi.line_total_paise if oi.sold_by_weight else (oi.short_qty * oi.unit_price_paise)
             )
         if (
             oi.sold_by_weight
@@ -1153,9 +1151,7 @@ async def complete_pack_task(
         ):
             expected_g = oi.estimated_weight_grams * oi.picked_qty
             picked_total = (
-                oi.line_total_paise
-                if oi.sold_by_weight
-                else (oi.picked_qty * oi.unit_price_paise)
+                oi.line_total_paise if oi.sold_by_weight else (oi.picked_qty * oi.unit_price_paise)
             )
             if oi.actual_weight_grams < expected_g:
                 adjusted = _round_whole_rupees_paise(

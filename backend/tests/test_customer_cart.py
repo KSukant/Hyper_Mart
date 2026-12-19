@@ -132,7 +132,9 @@ async def test_customer_addresses_crud_and_own_records_isolation(client: AsyncCl
 async def test_customer_wishlist_and_cart_flags_no_reservation(client: AsyncClient) -> None:
     factory = get_session_factory()
     async with factory() as db:
-        sku = await db.scalar(select(Sku).where(Sku.active.is_(True)).limit(1))
+        sku = await db.scalar(
+            select(Sku).where(Sku.active.is_(True), Sku.sold_by_weight.is_(False)).limit(1)
+        )
         assert sku is not None
         prod = await db.scalar(select(Product).where(Product.id == sku.product_id))
         assert prod is not None

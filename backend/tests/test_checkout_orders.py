@@ -82,7 +82,12 @@ async def _pick_cod_sku_and_slot() -> tuple[str, str, str]:
         sku = await db.scalar(
             select(Sku)
             .join(Product, Product.id == Sku.product_id)
-            .where(Sku.active.is_(True), Product.active.is_(True), Product.cod_allowed.is_(True))
+            .where(
+                Sku.active.is_(True),
+                Sku.sold_by_weight.is_(False),
+                Product.active.is_(True),
+                Product.cod_allowed.is_(True),
+            )
             .limit(1)
         )
         assert sku is not None

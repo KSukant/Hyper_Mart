@@ -3,6 +3,7 @@ import { Clock, Truck, RotateCcw, Minus, Plus, ShoppingCart, Bell } from "lucide
 import type { Product, CartItem } from "@/types";
 import type { PriceInfo } from "@/lib/pricing";
 import { formatINR, formatCountdown, formatDay, splitCountdown } from "@/lib/format";
+import { formatWeightGrams } from "@/lib/labels";
 import { getDeliveryPromise } from "@/lib/delivery";
 import { getReturnPolicy, getStock, type StockInfo } from "@/lib/catalog";
 import { useShopper } from "@/lib/hooks";
@@ -85,12 +86,13 @@ export function AddToCart({ product, item, stock, limit, className, label = "Add
   const { warehouseId, city } = useShopper();
   const add = useCart((s) => s.add);
   const setQty = useCart((s) => s.setQty);
+  const setWeightGrams = useCart((s) => s.setWeightGrams);
   const a = product.attrs;
   const byWeight = a.department === "food" && a.soldByWeight;
-  const step = byWeight ? 0.5 : 1;
   const variantKey = item?.variantKey ?? "default";
   const full: CartItem = {
-    productId: product.id, variantKey, qty: item?.qty ?? (byWeight ? 1 : 1),
+    productId: product.id, variantKey, qty: 1,
+    ...(byWeight ? { weightGrams: item?.weightGrams ?? 1000 } : { qty: item?.qty ?? 1 }),
     ...(a.department === "food" && a.substitutable ? { substitution: "ask" as const } : {}),
     ...(byWeight ? { grade: "A" as const } : {}), ...item,
   };
@@ -98,18 +100,21 @@ export function AddToCart({ product, item, stock, limit, className, label = "Add
   const inCart = useCart((s) => s.items.find((i) => lineKey(i) === key));
   const st = stock ?? getStock(product.id, warehouseId, variantKey === "default" ? undefined : variantKey);
   const max = Math.min(product.maxQtyPerOrder, limit ?? Infinity, st.available || Infinity);
+  const maxGrams = Math.max(5000, product.maxQtyPerOrder * 1000);
   if (disabled)
     return <button disabled tabIndex={tabIndex} className={cn("flex h-11 w-full items-center justify-center rounded-xl bg-line/50 text-sm font-bold text-muted cursor-not-allowed", className)}>Ended</button>;
   if (st.status === "out" || st.status === "not_stocked")
     return <button tabIndex={tabIndex} className={btn("secondary", size, cn("w-full", className))} onClick={() => toast(`We'll tell you when it's back in ${city.name}`)}><Bell className="h-4 w-4" />Notify me</button>;
-  if (inCart)
+  if (inCart) {
+    const wg = byWeight ? (inCart.weightGrams ?? Math.round(inCart.qty * 1000)) : 0;
     return (
       <div className={cn("flex min-h-[40px] h-11 w-full items-center justify-between rounded-xl bg-primary-tint px-1", size === "sm" && "min-h-[40px] h-10 sm:h-9", className)}>
-        <button tabIndex={tabIndex} aria-label="Decrease quantity" className="grid min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 place-items-center rounded-lg text-primary hover:bg-white" onClick={() => setQty(key, +(inCart.qty - step).toFixed(2))}><Minus className="h-4 w-4" /></button>
-        <span className="text-sm font-bold text-primary tabular">{inCart.qty}{byWeight ? " kg" : ""}</span>
-        <button tabIndex={tabIndex} aria-label="Increase quantity" disabled={inCart.qty + step > max} className="grid min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 place-items-center rounded-lg text-primary hover:bg-white disabled:opacity-30" onClick={() => setQty(key, +(inCart.qty + step).toFixed(2))}><Plus className="h-4 w-4" /></button>
+        <button tabIndex={tabIndex} aria-label={byWeight ? "Decrease weight by 250 g" : "Decrease quantity"} className="grid min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 place-items-center rounded-lg text-primary hover:bg-white" onClick={() => byWeight ? setWeightGrams(key, wg <= 250 ? 0 : wg - 250) : setQty(key, inCart.qty - 1)}><Minus className="h-4 w-4" /></button>
+        <span className="text-sm font-bold text-primary tabular">{byWeight ? formatWeightGrams(wg) : inCart.qty}</span>
+        <button tabIndex={tabIndex} aria-label={byWeight ? "Increase weight by 250 g" : "Increase quantity"} disabled={byWeight ? wg + 250 > maxGrams : inCart.qty + 1 > max} className="grid min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 place-items-center rounded-lg text-primary hover:bg-white disabled:opacity-30" onClick={() => byWeight ? setWeightGrams(key, wg + 250) : setQty(key, inCart.qty + 1)}><Plus className="h-4 w-4" /></button>
       </div>
     );
+  }
   return (
     <button tabIndex={tabIndex} className={btn(variant, size, cn("w-full min-h-[40px] sm:min-h-0", className))} onClick={() => { add(full); toast("Added to cart", "/cart", "View cart"); }}>
       <ShoppingCart className="h-4 w-4" />{label}

@@ -426,9 +426,7 @@ async def quote_cart(
         weight_grams: int | None = None
         if sku.sold_by_weight:
             raw_wg = ln.get("weightGrams")
-            weight_grams = (
-                int(raw_wg) if raw_wg is not None else round_half_up(qty * Decimal(1000))
-            )
+            weight_grams = int(raw_wg) if raw_wg is not None else round_half_up(qty * Decimal(1000))
             validate_weight_grams(weight_grams, product)
             effective_units = Decimal(weight_grams) / Decimal(1000)
         else:

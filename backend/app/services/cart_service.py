@@ -139,8 +139,10 @@ async def build_cart_response(
         if sku is None:
             continue
         wg = (
-            it.weight_grams if it.weight_grams is not None else it.qty * 1000
-        ) if sku.sold_by_weight else None
+            (it.weight_grams if it.weight_grams is not None else it.qty * 1000)
+            if sku.sold_by_weight
+            else None
+        )
         quote_lines.append(
             {"skuCode": sku.sku_code, "qty": it.qty, "weightGrams": wg, "grade": it.grade}
         )
@@ -168,7 +170,11 @@ async def build_cart_response(
         prod = prods_by_id[sku.product_id]
         avail = avail_by_sku.get(sku.id, 0)
         if sku.sold_by_weight:
-            wg = it_wg if (it_wg := matched_item.weight_grams) is not None else matched_item.qty * 1000
+            wg = (
+                matched_item.weight_grams
+                if matched_item.weight_grams is not None
+                else matched_item.qty * 1000
+            )
             max_wg = max_weight_grams_for_product(prod)
             out_of_stock = avail < wg or avail == 0
             only_n_left = avail if 0 < avail <= 5000 else None

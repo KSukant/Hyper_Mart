@@ -12,6 +12,7 @@ import { VegBadge } from "../shared/VegBadge";
 import { StorageBadge } from "../shared/StorageBadge";
 import { GradeBadge } from "../shared/GradeBadge";
 import { formatDay } from "@/lib/format";
+import { formatWeightGrams } from "@/lib/labels";
 import { toast } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 
@@ -25,7 +26,14 @@ export interface GroceryProductCardProps {
 export function GroceryProductCard({ product, className, eager = false }: GroceryProductCardProps) {
   const { cityId, warehouseId, isMember, area } = useShopper();
   const now = useNow();
-  const cart = useCart(useShallow((s) => ({ add: s.add, setQty: s.setQty, remove: s.remove })));
+  const cart = useCart(
+    useShallow((s) => ({
+      add: s.add,
+      setQty: s.setQty,
+      setWeightGrams: s.setWeightGrams,
+      remove: s.remove,
+    }))
+  );
   const isWishedSel = useWish((s) => s.ids.includes(product.id));
   const toggleWish = useWish((s) => s.toggle);
 
@@ -40,35 +48,59 @@ export function GroceryProductCard({ product, className, eager = false }: Grocer
   // Cart item key for default variant
   const k = lineKey({ productId: product.id, variantKey: "default" });
   const cartItem = useCart((s) => s.items.find((i) => lineKey(i) === k));
+  const byWeight = Boolean(foodAttr?.soldByWeight);
   const inCartQty = cartItem?.qty ?? 0;
+  const inCartGrams = byWeight ? (cartItem?.weightGrams ?? (cartItem ? Math.round(cartItem.qty * 1000) : 0)) : 0;
 
   const handleIncrement = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     if (isOutOfStock) return;
-    const step = foodAttr?.soldByWeight ? 0.5 : 1;
+    if (byWeight) {
+      if (!cartItem) {
+        cart.add({
+          productId: product.id,
+          variantKey: "default",
+          qty: 1,
+          weightGrams: 500,
+          grade: "A",
+          ripeness: foodAttr?.ripenessOptions?.[0],
+        });
+        toast(`Added ${product.name} to cart`);
+      } else {
+        cart.setWeightGrams(k, inCartGrams + 250);
+      }
+      return;
+    }
     if (inCartQty === 0) {
       cart.add({
         productId: product.id,
         variantKey: "default",
-        qty: step,
+        qty: 1,
         grade: "A",
         ripeness: foodAttr?.ripenessOptions?.[0],
       });
       toast(`Added ${product.name} to cart`);
     } else {
-      cart.setQty(k, +(inCartQty + step).toFixed(2));
+      cart.setQty(k, inCartQty + 1);
     }
   };
 
   const handleDecrement = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    const step = foodAttr?.soldByWeight ? 0.5 : 1;
-    if (inCartQty <= step) {
+    if (byWeight) {
+      if (inCartGrams <= 250) {
+        cart.remove(k);
+      } else {
+        cart.setWeightGrams(k, inCartGrams - 250);
+      }
+      return;
+    }
+    if (inCartQty <= 1) {
       cart.remove(k);
     } else {
-      cart.setQty(k, +(inCartQty - step).toFixed(2));
+      cart.setQty(k, inCartQty - 1);
     }
   };
 
@@ -206,24 +238,24 @@ export function GroceryProductCard({ product, className, eager = false }: Grocer
             >
               Out of stock
             </button>
-          ) : inCartQty > 0 ? (
+          ) : (byWeight ? inCartGrams > 0 : inCartQty > 0) ? (
             <div className="flex items-center justify-between rounded-xl bg-[#DDF0D6] p-1 border border-[#10B981]/50">
               <button
                 type="button"
                 onClick={handleDecrement}
                 className="grid h-7 w-7 place-items-center rounded-lg bg-white text-[#0B5132] hover:bg-[#0B5132] hover:text-white transition shadow-2xs cursor-pointer"
-                aria-label="Decrease quantity"
+                aria-label={byWeight ? "Decrease weight by 250 g" : "Decrease quantity"}
               >
                 <Minus className="w-3.5 h-3.5" />
               </button>
               <span className="text-xs font-black text-[#0B5132] tabular-nums">
-                {inCartQty} {foodAttr?.soldByWeight ? "kg" : "in cart"}
+                {byWeight ? formatWeightGrams(inCartGrams) : `${inCartQty} in cart`}
               </span>
               <button
                 type="button"
                 onClick={handleIncrement}
                 className="grid h-7 w-7 place-items-center rounded-lg bg-white text-[#0B5132] hover:bg-[#0B5132] hover:text-white transition shadow-2xs cursor-pointer"
-                aria-label="Increase quantity"
+                aria-label={byWeight ? "Increase weight by 250 g" : "Increase quantity"}
               >
                 <Plus className="w-3.5 h-3.5" />
               </button>

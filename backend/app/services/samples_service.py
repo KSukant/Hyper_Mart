@@ -638,8 +638,15 @@ async def reset_all_activity(
     _guard_dev_staging(cfg, for_http=actor is not None)
 
     master = json.loads(Path(_MASTER_FILE).read_text(encoding="utf-8"))
+    sold_by_weight_codes = {
+        str(s["skuCode"])
+        for s in master.get("catalogue", {}).get("skus", [])
+        if s.get("soldByWeight", False)
+    }
     stock_by_sku = {
-        str(s["skuCode"]): int(s.get("onHand", 50)) for s in master["startingInventory"]
+        str(s["skuCode"]): int(s.get("onHand", 50))
+        * (1000 if str(s["skuCode"]) in sold_by_weight_codes else 1)
+        for s in master["startingInventory"]
     }
 
     eng = _owner_engine(cfg)
@@ -776,7 +783,10 @@ async def verify_sample_consistency(db: AsyncSession) -> dict[str, Any]:
         ois = list(
             (await db.execute(select(OrderItem).where(OrderItem.order_id == o.id))).scalars().all()
         )
-        pre_sum = sum(oi.unit_price_paise * oi.qty_ordered for oi in ois)
+        pre_sum = sum(
+            oi.line_total_paise if oi.sold_by_weight else (oi.unit_price_paise * oi.qty_ordered)
+            for oi in ois
+        )
         fees = o.delivery_fee_paise + o.cold_chain_fee_paise + o.heavy_fee_paise + o.cod_fee_paise
         expected_payable = pre_sum + fees
         post_sum = sum(oi.line_total_paise for oi in ois)

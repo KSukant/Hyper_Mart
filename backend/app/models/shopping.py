@@ -22,9 +22,7 @@ class CartItem(Base, UUIDTimestampMixin):
     __tablename__ = "cart_items"
     __table_args__ = (
         CheckConstraint("qty > 0", name="cart_items_qty_pos"),
-        CheckConstraint(
-            "weight_grams IS NULL OR weight_grams > 0", name="cart_items_weight_pos"
-        ),
+        CheckConstraint("weight_grams IS NULL OR weight_grams > 0", name="cart_items_weight_pos"),
         UniqueConstraint("cart_id", "sku_id", "grade", name="uq_cart_items_sku_grade"),
     )
 

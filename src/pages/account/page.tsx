@@ -93,6 +93,7 @@ export default function Account() {
   const [editProfile, setEditProfile] = useState(false);
   const [profileName, setProfileName] = useState("");
   const [profileEmail, setProfileEmail] = useState("");
+  const [profilePhone, setProfilePhone] = useState("");
   const [profileBusy, setProfileBusy] = useState(false);
   const { isMember, setMember } = useMember(useShallow((s) => ({ isMember: s.isMember, setMember: s.setMember })));
   const wishCount = useWish((s) => s.ids.length);
@@ -105,7 +106,7 @@ export default function Account() {
     ? {
         id: authCustomer.customerCode,
         name: authCustomer.name,
-        phone: authCustomer.phone,
+        phone: authCustomer.phone ?? "",
         email: authCustomer.email ?? "",
         isMember: authCustomer.isMember,
         memberSince: authCustomer.memberSince ?? undefined,
@@ -134,7 +135,7 @@ export default function Account() {
       <div className="relative mb-6 flex flex-wrap items-center gap-5 overflow-hidden rounded-4xl bg-primary p-6 text-white shadow-pop sm:p-8">
         <div className="absolute -right-12 -top-12 h-52 w-52 rounded-full bg-accent/15" />
         <span className="grid h-16 w-16 place-items-center rounded-full bg-accent font-display text-2xl font-extrabold text-accent-text">{c.name.split(" ").map((n) => n[0]).join("")}</span>
-        <div className="flex-1"><h1 className="text-2xl font-extrabold sm:text-3xl">Hi, {c.name.split(" ")[0]}</h1><p className="text-sm text-white/75">{c.phone} · {c.email}</p></div>
+        <div className="flex-1"><h1 className="text-2xl font-extrabold sm:text-3xl">Hi, {c.name.split(" ")[0]}</h1><p className="text-sm text-white/75">{[c.phone, c.email].filter(Boolean).join(" · ")}</p></div>
         {isMember && <Pill tone="lime" icon={<Crown className="h-3.5 w-3.5" />}>Rewards member</Pill>}
         <div className="flex flex-wrap gap-2">
           <button onClick={async () => { if (isApiDataSource()) await logoutCustomer(); signOut(); toast("Signed out"); }} className={btn("white", "sm", "relative")}><LogOut className="h-4 w-4" />Sign out</button>
@@ -164,6 +165,7 @@ export default function Account() {
                   onClick={() => {
                     setProfileName(c.name);
                     setProfileEmail(c.email ?? "");
+                    setProfilePhone("");
                     setEditProfile((v) => !v);
                   }}
                   className="text-xs font-bold text-primary hover:underline"
@@ -174,7 +176,7 @@ export default function Account() {
               {!editProfile ? (
                 <div className="space-y-1 text-xs text-muted">
                   <p><strong className="text-ink">Name:</strong> {c.name}</p>
-                  <p><strong className="text-ink">Phone:</strong> {c.phone}</p>
+                  <p><strong className="text-ink">Phone:</strong> {c.phone || "Not added"}</p>
                   <p><strong className="text-ink">Email:</strong> {c.email || "Not added"}</p>
                 </div>
               ) : (
@@ -190,6 +192,7 @@ export default function Account() {
                     const res = await updateCustomerProfileApi({
                       fullName: profileName.trim(),
                       email: profileEmail.trim() || null,
+                      phone: profilePhone.trim() || null,
                       acceptTerms: true,
                     });
                     setProfileBusy(false);
@@ -220,6 +223,19 @@ export default function Account() {
                       placeholder="you@example.com"
                     />
                   </Field>
+                  {!c.phone && (
+                    <Field label="Mobile number (optional)">
+                      <input
+                        type="tel"
+                        inputMode="numeric"
+                        maxLength={10}
+                        className={inputCls}
+                        value={profilePhone}
+                        onChange={(e) => setProfilePhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                        placeholder="98400 00001"
+                      />
+                    </Field>
+                  )}
                   <button type="submit" disabled={profileBusy} className={btn("primary", "sm", "w-full")}>
                     {profileBusy ? "Saving..." : "Save profile"}
                   </button>

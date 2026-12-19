@@ -20,7 +20,7 @@ from app.core.errors import AppError
 from app.core.ids import next_business_code
 from app.core.security import mask_phone
 from app.db.session import get_redis
-from app.integrations.email_resend import send_email
+from app.integrations.email_resend import render_order_email, send_email
 from app.integrations.msg91 import send_transactional_sms
 from app.models.governance import JobRun, Notification, NotificationOutbox, NotificationPreference
 from app.models.identity import Customer, Staff
@@ -835,8 +835,14 @@ async def dispatch_outbox_in_session(
                     if row.recipient_id
                     else None
                 )
-                if cust is None or not cust.phone_e164:
-                    raise RuntimeError("Customer phone unavailable for SMS")
+                if cust is None:
+                    raise RuntimeError("Customer not found for SMS")
+                if not cust.phone_e164:
+                    row.status = "sent"
+                    row.sent_at = now
+                    row.last_error = "no_customer_phone"
+                    stats["sent"] += 1
+                    continue
                 await send_transactional_sms(
                     cust.phone_e164,
                     template_key=row.template_key,
@@ -861,10 +867,29 @@ async def dispatch_outbox_in_session(
                     row.last_error = "no_customer_email"
                     stats["sent"] += 1
                     continue
+                html_body: str | None = None
+                email_subject = subject
+                email_text = body
+                tpl_map = {
+                    "order.confirmed": "order_confirmed",
+                    "order.delivered": "order_delivered",
+                    "refund.processed": "refund_processed",
+                }
+                if row.template_key in tpl_map:
+                    djson = row.data_json or {}
+                    amt_rs = djson.get("amountRupees")
+                    email_subject, email_text, html_body = render_order_email(
+                        tpl_map[row.template_key],
+                        customer_name=cust.full_name,
+                        order_code=str(djson.get("orderCode") or ""),
+                        amount_inr=f"₹{amt_rs}" if amt_rs is not None else None,
+                        refund_code=str(djson.get("refundCode") or "") or None,
+                    )
                 await send_email(
                     cust.email,
-                    subject=subject,
-                    text_body=body,
+                    subject=email_subject,
+                    text_body=email_text,
+                    html_body=html_body,
                     template_key=row.template_key,
                     settings=cfg,
                     redis=redis,

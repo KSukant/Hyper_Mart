@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+import asyncio
 import html
 import json
 import logging
+import smtplib
+import ssl
 from collections.abc import Awaitable
 from datetime import UTC, datetime
+from email.message import EmailMessage
 from typing import Any, cast
 
 import httpx
@@ -108,6 +112,58 @@ def render_order_email(
     return subject, text_body, html_body
 
 
+def render_otp_email(code: str, ttl_minutes: int) -> tuple[str, str, str]:
+    """Render (subject, text_body, html_body) for email OTP verification."""
+    subject = "Your HyperMart sign-in code"
+    text_body = (
+        f"Your HyperMart verification code is {code}.\n"
+        f"It expires in {ttl_minutes} minutes. Do not share this code with anyone."
+    )
+    box_style = (
+        "font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;"
+        "padding:24px;border:1px solid #e1e8e1;border-radius:16px"
+    )
+    html_body = (
+        f"<div style='{box_style}'>"
+        "<h2 style='color:#0B5132;margin:0 0 12px'>HyperMart Sign-In Code</h2>"
+        "<p style='color:#202a25'>Use this 6-digit code to sign in to your HyperMart account:</p>"
+        "<p style='font-size:28px;font-weight:800;letter-spacing:6px;"
+        f"color:#0B5132;margin:16px 0'>{html.escape(code)}</p>"
+        "<p style='color:#6b756f;font-size:13px'>"
+        f"Expires in {ttl_minutes} minutes. Never share this code.</p>"
+        "</div>"
+    )
+    return subject, text_body, html_body
+
+
+def _send_smtp_sync(
+    *,
+    host: str,
+    port: int,
+    user: str,
+    password: str,
+    from_addr: str,
+    to_email: str,
+    subject: str,
+    text_body: str,
+    html_body: str | None,
+) -> None:
+    msg = EmailMessage()
+    msg["Subject"] = subject
+    msg["From"] = from_addr
+    msg["To"] = to_email
+    msg.set_content(text_body)
+    if html_body:
+        msg.add_alternative(html_body, subtype="html")
+    ctx = ssl.create_default_context()
+    with smtplib.SMTP(host, port, timeout=10.0) as server:
+        server.ehlo()
+        server.starttls(context=ctx)
+        server.ehlo()
+        server.login(user, password)
+        server.send_message(msg)
+
+
 async def send_email(
     to_email: str,
     *,
@@ -119,14 +175,14 @@ async def send_email(
     redis: Redis | None = None,
     transport: httpx.AsyncBaseTransport | None = None,
 ) -> None:
-    """Send an email via dev_outbox (Redis) in dev or Resend API in staging/prod."""
+    """Send an email via dev_outbox (Redis), SMTP (TLS 587), or Resend API."""
     if settings.EMAIL_DELIVERY_MODE == "dev_outbox":
         if settings.APP_ENV in ("staging", "production"):
             raise RuntimeError("dev_outbox email mode is forbidden in staging/production")
         if redis is not None:
             entry = {
                 "toMasked": mask_email(to_email),
-                "from": settings.RESEND_FROM_EMAIL,
+                "from": settings.email_from_address,
                 "templateKey": template_key,
                 "subject": subject,
                 "text": text_body,
@@ -138,6 +194,44 @@ async def send_email(
         logger.info("Dev email recorded for %s (template=%s)", mask_email(to_email), template_key)
         return
 
+    if settings.EMAIL_DELIVERY_MODE == "smtp":
+        host = (settings.SMTP_HOST or "").strip()
+        user = (settings.SMTP_USER or "").strip()
+        pw = settings.SMTP_PASSWORD.get_secret_value().strip() if settings.SMTP_PASSWORD else ""
+        if not host or not user or not pw:
+            raise AppError(
+                code="EMAIL_NOT_CONFIGURED",
+                message="SMTP email delivery is not configured",
+                http_status=503,
+            )
+        try:
+            await asyncio.to_thread(
+                _send_smtp_sync,
+                host=host,
+                port=settings.SMTP_PORT,
+                user=user,
+                password=pw,
+                from_addr=settings.email_from_address,
+                to_email=to_email,
+                subject=subject,
+                text_body=text_body,
+                html_body=html_body,
+            )
+            logger.info("SMTP email sent to %s (template=%s)", mask_email(to_email), template_key)
+            return
+        except (smtplib.SMTPException, OSError) as exc:
+            logger.warning(
+                "SMTP email failed for %s (template=%s err=%s)",
+                mask_email(to_email),
+                template_key,
+                type(exc).__name__,
+            )
+            raise AppError(
+                code="EMAIL_DELIVERY_FAILED",
+                message="Unable to send email right now",
+                http_status=502,
+            ) from exc
+
     if not settings.RESEND_API_KEY:
         raise AppError(
             code="EMAIL_NOT_CONFIGURED",
@@ -146,7 +240,7 @@ async def send_email(
         )
 
     payload: dict[str, Any] = {
-        "from": settings.RESEND_FROM_EMAIL,
+        "from": settings.email_from_address,
         "to": [to_email],
         "subject": subject,
         "text": text_body,

@@ -32,6 +32,8 @@ from app.core.rate_limit import get_client_ip
 from app.db.session import get_redis, get_session
 from app.models.identity import CustomerAddress
 from app.schemas.auth import (
+    CustomerEmailOtpSendRequest,
+    CustomerEmailOtpVerifyRequest,
     CustomerOtpSendRequest,
     CustomerOtpVerifyRequest,
     LogoutRequest,
@@ -43,7 +45,9 @@ from app.schemas.auth import (
 from app.schemas.common import ok_response
 from app.services.customer_auth import (
     customer_profile_dict,
+    send_customer_email_otp,
     send_customer_otp,
+    verify_customer_email_otp,
     verify_customer_otp,
 )
 from app.services.staff_auth import (
@@ -108,6 +112,55 @@ async def customer_otp_verify(
         redis,
         settings,
         raw_phone=body.phone,
+        code=body.code,
+        ip_address=_client_ip(request),
+        user_agent=request.headers.get("User-Agent"),
+    )
+    set_session_cookie(
+        response,
+        "customer",
+        raw_sid,
+        settings.CUSTOMER_SESSION_ABS_SECONDS,
+        settings,
+    )
+    set_csrf_cookie(response, settings)
+    return ok_response(data)
+
+
+@router.post("/customer/email-otp/send")
+async def customer_email_otp_send(
+    body: CustomerEmailOtpSendRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_session),
+    redis: Redis = Depends(get_redis),
+    settings: Settings = Depends(get_settings),
+    _: None = public(),
+) -> dict[str, Any]:
+    data = await send_customer_email_otp(
+        db,
+        redis,
+        settings,
+        raw_email=body.email,
+        ip_address=_client_ip(request),
+    )
+    return ok_response(data)
+
+
+@router.post("/customer/email-otp/verify")
+async def customer_email_otp_verify(
+    body: CustomerEmailOtpVerifyRequest,
+    request: Request,
+    response: Response,
+    db: AsyncSession = Depends(get_session),
+    redis: Redis = Depends(get_redis),
+    settings: Settings = Depends(get_settings),
+    _: None = public(),
+) -> dict[str, Any]:
+    raw_sid, data = await verify_customer_email_otp(
+        db,
+        redis,
+        settings,
+        raw_email=body.email,
         code=body.code,
         ip_address=_client_ip(request),
         user_agent=request.headers.get("User-Agent"),

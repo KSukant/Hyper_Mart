@@ -110,9 +110,14 @@ class Settings(BaseSettings):
     RAZORPAY_KEY_ID: SecretStr | None = None
     RAZORPAY_KEY_SECRET: SecretStr | None = None
     RAZORPAY_WEBHOOK_SECRET: SecretStr | None = None
-    EMAIL_DELIVERY_MODE: Literal["dev_outbox", "resend"] = "dev_outbox"
+    EMAIL_DELIVERY_MODE: Literal["dev_outbox", "resend", "smtp"] = "dev_outbox"
     RESEND_API_KEY: SecretStr | None = None
     RESEND_FROM_EMAIL: str = "HyperMart <no-reply@hypermart.local>"
+    SMTP_HOST: str | None = None
+    SMTP_PORT: int = 587
+    SMTP_USER: str | None = None
+    SMTP_PASSWORD: SecretStr | None = None
+    EMAIL_FROM: str | None = None
     R2_ENDPOINT: str | None = None
     R2_BUCKET: str | None = None
     R2_ACCESS_KEY_ID: str | None = None
@@ -221,6 +226,24 @@ class Settings(BaseSettings):
             not self.RESEND_API_KEY or not self.RESEND_API_KEY.get_secret_value().strip()
         ):
             raise ValueError("RESEND_API_KEY is required when EMAIL_DELIVERY_MODE=resend")
+        if self.EMAIL_DELIVERY_MODE == "smtp":
+            missing_smtp = [
+                name
+                for name, val in (
+                    ("SMTP_HOST", self.SMTP_HOST),
+                    ("SMTP_USER", self.SMTP_USER),
+                    (
+                        "SMTP_PASSWORD",
+                        self.SMTP_PASSWORD.get_secret_value() if self.SMTP_PASSWORD else None,
+                    ),
+                )
+                if not val or not str(val).strip()
+            ]
+            if missing_smtp:
+                joined = ", ".join(missing_smtp)
+                raise ValueError(
+                    f"Missing required SMTP settings for EMAIL_DELIVERY_MODE=smtp: {joined}"
+                )
 
         if self.PAYMENT_MODE == "razorpay":
             missing_rzp = [
@@ -285,6 +308,12 @@ class Settings(BaseSettings):
             raise ValueError(
                 f"Missing required MSG91 settings for OTP_DELIVERY_MODE=msg91: {', '.join(missing)}"
             )
+
+    @property
+    def email_from_address(self) -> str:
+        if self.EMAIL_FROM and self.EMAIL_FROM.strip():
+            return self.EMAIL_FROM.strip()
+        return self.RESEND_FROM_EMAIL
 
     @property
     def migration_database_url(self) -> str:

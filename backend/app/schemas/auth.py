@@ -16,6 +16,15 @@ class CustomerOtpVerifyRequest(StrictRequestModel):
     code: str = Field(..., min_length=4, max_length=8)
 
 
+class CustomerEmailOtpSendRequest(StrictRequestModel):
+    email: str = Field(..., min_length=5, max_length=255)
+
+
+class CustomerEmailOtpVerifyRequest(StrictRequestModel):
+    email: str = Field(..., min_length=5, max_length=255)
+    code: str = Field(..., min_length=4, max_length=8)
+
+
 class LogoutRequest(StrictRequestModel):
     scope: Literal["customer", "staff", "all"] = "all"
 

@@ -111,8 +111,10 @@ def normalize_indian_phone(raw_phone: str) -> str:
     return f"+91{match.group(1)}"
 
 
-def mask_phone(phone_e164: str) -> str:
+def mask_phone(phone_e164: str | None) -> str:
     """Mask a phone number for logs and safe display (e.g. 98xxxxxx10)."""
+    if not phone_e164:
+        return ""
     digits = re.sub(r"\D", "", phone_e164)
     if len(digits) >= 10:
         local = digits[-10:]

@@ -14,6 +14,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
@@ -65,12 +66,21 @@ class RolePermission(Base, UUIDTimestampMixin):
 
 class Customer(Base, UUIDTimestampMixin):
     __tablename__ = "customers"
-    __table_args__ = (CheckConstraint("cod_refusals >= 0", name="customers_cod_refusals_nonneg"),)
+    __table_args__ = (
+        CheckConstraint("cod_refusals >= 0", name="customers_cod_refusals_nonneg"),
+        Index(
+            "uq_customers_email_lower",
+            text("lower(email)"),
+            unique=True,
+            postgresql_where=text("email IS NOT NULL AND email <> ''"),
+        ),
+    )
 
     customer_code: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
     full_name: Mapped[str] = mapped_column(String(160), nullable=False)  # PII
-    phone_e164: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)  # PII
+    phone_e164: Mapped[str | None] = mapped_column(String(32), unique=True, nullable=True)  # PII
     email: Mapped[str | None] = mapped_column(String(255), nullable=True)  # PII
+    email_verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     language: Mapped[str] = mapped_column(String(16), nullable=False, default="en")
     otp_verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     profile_completed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
@@ -179,9 +189,11 @@ class OtpCode(Base, UUIDTimestampMixin):
     __table_args__ = (
         CheckConstraint("attempts >= 0", name="otp_codes_attempts_nonneg"),
         Index("ix_otp_codes_phone_created", "phone_e164", "created_at"),
+        Index("ix_otp_codes_email_created", "email", "created_at"),
     )
 
-    phone_e164: Mapped[str] = mapped_column(String(32), nullable=False)  # PII
+    phone_e164: Mapped[str | None] = mapped_column(String(32), nullable=True)  # PII
+    email: Mapped[str | None] = mapped_column(String(255), nullable=True)  # PII
     otp_hash: Mapped[str] = mapped_column(String(128), nullable=False)
     purpose: Mapped[str] = mapped_column(String(32), nullable=False, default="login")
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

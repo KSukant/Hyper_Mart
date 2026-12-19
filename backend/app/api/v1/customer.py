@@ -16,9 +16,10 @@ from app.auth.deps import CustomerActor
 from app.auth.permissions import require_customer
 from app.core.errors import AppError
 from app.core.ids import next_business_code
+from app.core.security import normalize_indian_phone
 from app.db.session import get_redis, get_session
 from app.models.governance import AuditLog
-from app.models.identity import CustomerAddress
+from app.models.identity import Customer, CustomerAddress
 from app.schemas.common import StrictRequestModel, ok_response
 from app.schemas.customer import AddressCreateRequest, AddressUpdateRequest
 from app.services.customer_auth import customer_profile_dict
@@ -42,6 +43,7 @@ _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 class CustomerProfileUpdateRequest(StrictRequestModel):
     fullName: str = Field(..., min_length=2, max_length=160)
     email: str | None = Field(default=None, max_length=255)
+    phone: str | None = Field(default=None, max_length=20)
     acceptTerms: bool = False
 
     @field_validator("fullName")
@@ -63,6 +65,16 @@ class CustomerProfileUpdateRequest(StrictRequestModel):
         if not _EMAIL_RE.match(cleaned):
             raise ValueError("Enter a valid email address")
         return cleaned
+
+    @field_validator("phone")
+    @classmethod
+    def _clean_phone(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        cleaned = v.strip()
+        if not cleaned:
+            return None
+        return normalize_indian_phone(cleaned)
 
 
 @router.get("/profile")
@@ -97,14 +109,47 @@ async def update_my_profile(
             http_status=422,
         )
 
+    if body.email and body.email != (cust.email or "").lower():
+        existing_email = await db.scalar(
+            select(Customer).where(
+                func.lower(Customer.email) == body.email,
+                Customer.id != cust.id,
+            )
+        )
+        if existing_email is not None:
+            raise AppError(
+                "CONFLICT",
+                "This email address is already linked to another account.",
+                http_status=409,
+            )
+
+    if body.phone and body.phone != cust.phone_e164:
+        existing_phone = await db.scalar(
+            select(Customer).where(
+                Customer.phone_e164 == body.phone,
+                Customer.id != cust.id,
+            )
+        )
+        if existing_phone is not None:
+            raise AppError(
+                "CONFLICT",
+                "This mobile number is already linked to another account.",
+                http_status=409,
+            )
+
     now = datetime.now(UTC)
     before = {
         "fullName": cust.full_name,
         "email": cust.email,
+        "phone": cust.phone_e164 is not None,
         "profileCompleted": cust.profile_completed,
     }
     cust.full_name = body.fullName
-    cust.email = body.email
+    if body.email is not None and body.email != (cust.email or "").lower():
+        cust.email = body.email
+        cust.email_verified = False
+    if body.phone is not None and body.phone != cust.phone_e164:
+        cust.phone_e164 = body.phone
     cust.profile_completed = True
     if body.acceptTerms and cust.terms_accepted_at is None:
         cust.terms_accepted_version = "2026-12"

@@ -33,7 +33,7 @@ def _popup_payload(
     order: Order,
     payment: Payment,
     customer_name: str,
-    customer_phone: str,
+    customer_phone: str | None,
     settings: Settings,
 ) -> dict[str, Any]:
     return {
@@ -50,7 +50,7 @@ def _popup_payload(
         ),
         "prefill": {
             "name": customer_name,
-            "contact": customer_phone,
+            "contact": customer_phone or "",
         },
     }
 

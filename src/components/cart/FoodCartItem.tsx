@@ -19,6 +19,7 @@ import type { getPrice } from "@/lib/pricing";
 import type { getStock } from "@/lib/catalog";
 import { cn } from "@/lib/cn";
 import { getProducePieceCount } from "@/lib/groceryDescriptions";
+import { formatWeightGrams } from "@/lib/labels";
 
 interface FoodCartItemProps {
   item: CartItem;
@@ -45,6 +46,8 @@ export function FoodCartItem({
   const isFood = a.department === "food";
   const brand = brandName(p);
   const byWeight = isFood && a.soldByWeight;
+  const weightGrams = byWeight ? (item.weightGrams ?? Math.round(item.qty * 1000)) : 0;
+  const maxWeightGrams = Math.max(5000, p.maxQtyPerOrder * 1000);
 
   const currentGrade = item.grade ?? (isFood && a.grades?.[0]?.grade) ?? "A";
   const currentRipeness = item.ripeness ?? "ready_to_eat";
@@ -56,7 +59,7 @@ export function FoodCartItem({
       : "Very ripe (Sweet & aromatic)";
 
   const weightText = byWeight
-    ? `${item.qty >= 1 ? `${item.qty} kg` : `${Math.round(item.qty * 1000)} g`} (${getProducePieceCount(p, item.qty)})`
+    ? `${formatWeightGrams(weightGrams)} (${getProducePieceCount(p, weightGrams / 1000)})`
     : `${item.qty} × ${p.unit}`;
 
   const subPreference = item.substitution ?? "similar";
@@ -72,7 +75,9 @@ export function FoodCartItem({
       ? "Chilled (2°C to 4°C) · Cold-chain delivery (₹15 included)"
       : "Ambient dry storage · Farm fresh check under 6 hrs";
 
-  const lineTotal = price.finalPrice * item.qty;
+  const lineTotal = byWeight
+    ? Math.round(price.finalPrice * (weightGrams / 1000))
+    : price.finalPrice * item.qty;
 
   return (
     <div className="space-y-3">
@@ -267,31 +272,39 @@ export function FoodCartItem({
               </div>
             )}
 
-            {/* Quantity Stepper & Line Total */}
+            {/* Quantity / Weight Stepper & Line Total */}
             <div className="flex items-center justify-between pt-2">
               <div className="flex items-center gap-3">
-                <span className="text-xs font-bold text-ink">Quantity</span>
+                <span className="text-xs font-bold text-ink">{byWeight ? "Weight" : "Quantity"}</span>
                 <div className="flex items-center gap-1.5 rounded-xl border border-line bg-bg p-1">
                   <button
                     type="button"
-                    aria-label="Decrease quantity"
-                    disabled={byWeight ? item.qty <= 0.25 : item.qty <= 1}
+                    aria-label={byWeight ? "Decrease weight by 250 g" : "Decrease quantity"}
+                    disabled={byWeight ? weightGrams <= 250 : item.qty <= 1}
                     onClick={() =>
-                      onQtyChange(byWeight ? Math.max(0.25, +(item.qty - 0.25).toFixed(2)) : Math.max(1, item.qty - 1))
+                      onQtyChange(
+                        byWeight
+                          ? Math.max(0.25, +((weightGrams - 250) / 1000).toFixed(2))
+                          : Math.max(1, item.qty - 1)
+                      )
                     }
                     className="flex min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] items-center justify-center text-xs font-bold text-ink hover:bg-white rounded-lg disabled:opacity-30 transition cursor-pointer"
                   >
                     <Minus className="h-4 w-4" />
                   </button>
-                  <span className="w-12 text-center text-sm font-bold tabular text-ink">
-                    {byWeight ? `${item.qty} kg` : item.qty}
+                  <span className="min-w-[4rem] text-center text-sm font-bold tabular text-ink">
+                    {byWeight ? formatWeightGrams(weightGrams) : item.qty}
                   </span>
                   <button
                     type="button"
-                    aria-label="Increase quantity"
-                    disabled={item.qty >= p.maxQtyPerOrder}
+                    aria-label={byWeight ? "Increase weight by 250 g" : "Increase quantity"}
+                    disabled={byWeight ? weightGrams >= maxWeightGrams : item.qty >= p.maxQtyPerOrder}
                     onClick={() =>
-                      onQtyChange(byWeight ? +(item.qty + 0.25).toFixed(2) : item.qty + 1)
+                      onQtyChange(
+                        byWeight
+                          ? Math.min(maxWeightGrams / 1000, +((weightGrams + 250) / 1000).toFixed(2))
+                          : item.qty + 1
+                      )
                     }
                     className="flex min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] items-center justify-center text-xs font-bold text-ink hover:bg-white rounded-lg disabled:opacity-30 transition cursor-pointer"
                   >
@@ -302,7 +315,7 @@ export function FoodCartItem({
 
               <div className="text-right">
                 <span className="font-display text-xl sm:text-2xl font-extrabold text-ink tabular">
-                  ₹ {Math.round(lineTotal).toLocaleString("en-IN")}
+                  {byWeight ? "est. " : ""}₹ {Math.round(lineTotal).toLocaleString("en-IN")}
                 </span>
               </div>
             </div>

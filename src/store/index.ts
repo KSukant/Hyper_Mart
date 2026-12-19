@@ -41,7 +41,7 @@ export const lineKey = (i: Pick<CartItem, "productId" | "variantKey" | "grade" |
   [i.productId, i.variantKey, i.grade ?? "", i.ripeness ?? ""].join("~");
 interface CartState {
   items: CartItem[]; saved: CartItem[];
-  add: (item: CartItem) => void; setQty: (key: string, qty: number) => void; remove: (key: string) => void;
+  add: (item: CartItem) => void; setQty: (key: string, qty: number) => void; setWeightGrams: (key: string, weightGrams: number) => void; remove: (key: string) => void;
   update: (key: string, patch: Partial<CartItem>) => void; saveForLater: (key: string) => void; moveToCart: (key: string) => void; removeSaved: (key: string) => void; clear: () => void;
 }
 export const useCart = create<CartState>()(persist((set, get) => ({
@@ -58,22 +58,69 @@ export const useCart = create<CartState>()(persist((set, get) => ({
       return;
     }
     const k = lineKey(item); const ex = get().items.find((i) => lineKey(i) === k);
-    if (ex) set({ items: get().items.map((i) => (lineKey(i) === k ? { ...i, qty: +(i.qty + item.qty).toFixed(2) } : i)) });
-    else set({ items: [...get().items, item] });
+    if (ex) {
+      set({
+        items: get().items.map((i) =>
+          lineKey(i) === k
+            ? item.weightGrams != null
+              ? { ...i, qty: 1, weightGrams: (i.weightGrams ?? 0) + item.weightGrams }
+              : { ...i, qty: +(i.qty + item.qty).toFixed(2) }
+            : i
+        ),
+      });
+    } else {
+      set({ items: [...get().items, item] });
+    }
     if (isApiDataSource() && useAuth.getState().customerId) {
       const pin = useLocation.getState().pincode;
-      void addCartItemApi(toSkuCode(item), item.qty, pin).then((r) => {
+      void addCartItemApi(toSkuCode(item), item.qty, pin, item.weightGrams).then((r) => {
         if (r.ok) set({ items: r.data });
       });
     }
   },
   setQty: (key, qty) => {
     const target = get().items.find((i) => lineKey(i) === key);
+    if (target?.weightGrams != null) {
+      const wg = qty <= 0 ? 0 : Math.round(qty * 1000);
+      set({
+        items:
+          wg <= 0
+            ? get().items.filter((i) => lineKey(i) !== key)
+            : get().items.map((i) => (lineKey(i) === key ? { ...i, qty: 1, weightGrams: wg } : i)),
+      });
+      if (isApiDataSource() && useAuth.getState().customerId) {
+        const pin = useLocation.getState().pincode;
+        const sku = toSkuCode(target);
+        const op = wg <= 0 ? removeCartItemApi(sku) : updateCartItemApi(sku, 1, pin, wg);
+        void op.then((r) => {
+          if (r.ok) set({ items: r.data });
+        });
+      }
+      return;
+    }
     set({ items: qty <= 0 ? get().items.filter((i) => lineKey(i) !== key) : get().items.map((i) => (lineKey(i) === key ? { ...i, qty } : i)) });
     if (isApiDataSource() && useAuth.getState().customerId && target) {
       const pin = useLocation.getState().pincode;
       const sku = toSkuCode(target);
       const op = qty <= 0 ? removeCartItemApi(sku) : updateCartItemApi(sku, qty, pin);
+      void op.then((r) => {
+        if (r.ok) set({ items: r.data });
+      });
+    }
+  },
+  setWeightGrams: (key, weightGrams) => {
+    const target = get().items.find((i) => lineKey(i) === key);
+    const wg = Math.round(weightGrams);
+    set({
+      items:
+        wg <= 0
+          ? get().items.filter((i) => lineKey(i) !== key)
+          : get().items.map((i) => (lineKey(i) === key ? { ...i, qty: 1, weightGrams: wg } : i)),
+    });
+    if (isApiDataSource() && useAuth.getState().customerId && target) {
+      const pin = useLocation.getState().pincode;
+      const sku = toSkuCode(target);
+      const op = wg <= 0 ? removeCartItemApi(sku) : updateCartItemApi(sku, 1, pin, wg);
       void op.then((r) => {
         if (r.ok) set({ items: r.data });
       });

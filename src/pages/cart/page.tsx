@@ -174,7 +174,11 @@ function CartPageContent() {
       : valid.filter((l) => l.p.department === activeDomain);
 
   const problems = lines.filter((l) => !l.ok);
-  const totalItemCount = valid.reduce((acc, l) => acc + l.it.qty, 0);
+  const totalItemCount = valid.reduce(
+    (acc, l) =>
+      acc + (l.p.attrs.department === "food" && l.p.attrs.soldByWeight ? 1 : l.it.qty),
+    0
+  );
 
   // Check if cart has weight-based or installation items
   const hasWeightItems = valid.some(

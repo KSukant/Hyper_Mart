@@ -21,6 +21,8 @@ export interface BackendCartLine {
   productId?: string;
   variantKey?: string;
   qty: number;
+  soldByWeight?: boolean;
+  weightGrams?: number | null;
   unitPricePaise?: number;
   unitFinalPricePaise?: number;
   lineTotalPaise?: number;
@@ -146,7 +148,8 @@ export function mapBackendCartToItems(raw: BackendCartResponse): CartItem[] {
     return {
       productId: resolved.productId,
       variantKey: resolved.variantKey,
-      qty: it.qty,
+      qty: it.soldByWeight ? 1 : it.qty,
+      ...(it.weightGrams != null ? { weightGrams: it.weightGrams } : {}),
     };
   });
 
@@ -183,11 +186,13 @@ export async function fetchServerCartApi(pincode?: string): Promise<ApiResult<Ca
 export async function addCartItemApi(
   skuCode: string,
   qty: number,
-  pincode?: string
+  pincode?: string,
+  weightGrams?: number
 ): Promise<ApiResult<CartItem[]>> {
   const res = await apiRequest<BackendCartResponse>("POST", "/cart/items", {
     skuCode,
-    qty: Math.max(1, Math.round(qty)),
+    qty: weightGrams != null ? 1 : Math.max(1, Math.round(qty)),
+    ...(weightGrams != null ? { weightGrams: Math.round(weightGrams) } : {}),
     ...(pincode ? { pincode } : {}),
   });
   if (!res.ok) return res;
@@ -197,13 +202,18 @@ export async function addCartItemApi(
 export async function updateCartItemApi(
   skuCode: string,
   qty: number,
-  pincode?: string
+  pincode?: string,
+  weightGrams?: number
 ): Promise<ApiResult<CartItem[]>> {
   const normalizedQty = qty <= 0 ? 0 : Math.max(1, Math.round(qty));
   const res = await apiRequest<BackendCartResponse>(
     "PATCH",
     `/cart/items/${encodeURIComponent(skuCode)}`,
-    { qty: normalizedQty, ...(pincode ? { pincode } : {}) }
+    {
+      qty: weightGrams != null ? (weightGrams <= 0 ? 0 : 1) : normalizedQty,
+      ...(weightGrams != null ? { weightGrams: Math.round(weightGrams) } : {}),
+      ...(pincode ? { pincode } : {}),
+    }
   );
   if (!res.ok) return res;
   return { ok: true, data: mapBackendCartToItems(res.data) };
@@ -239,7 +249,11 @@ export async function mergeGuestCartApi(
     return { ok: true, data: { items: res.data, notices: [] } };
   }
   const res = await apiRequest<BackendCartMergeResponse | BackendCartResponse>("POST", "/cart/merge", {
-    lines: guestItems.map((it) => ({ skuCode: toSkuCode(it), qty: it.qty })),
+    lines: guestItems.map((it) => ({
+      skuCode: toSkuCode(it),
+      qty: it.weightGrams != null ? 1 : it.qty,
+      ...(it.weightGrams != null ? { weightGrams: it.weightGrams } : {}),
+    })),
     ...(pincode ? { pincode } : {}),
   });
   if (!res.ok) return res;

@@ -155,7 +155,15 @@ export function SpecificationAccordion({
                     <div className="grid grid-cols-3 py-2">
                       <dt className="text-muted font-medium">Ripeness Stages</dt>
                       <dd className="col-span-2 font-semibold text-ink capitalize">
-                        {a.ripenessOptions.map((r) => r.replace("_", " ")).join(", ")}
+                        {a.ripenessOptions
+                          .map((r) =>
+                            r === "raw"
+                              ? "Raw"
+                              : r === "ready_to_eat"
+                              ? "Ready to eat"
+                              : "Very ripe"
+                          )
+                          .join(", ")}
                       </dd>
                     </div>
                   )}

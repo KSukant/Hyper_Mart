@@ -11,6 +11,7 @@ import {
   getRipenessDetails,
   getGradeDetails,
 } from "@/lib/groceryDescriptions";
+import { formatRipenessLabel, formatWeightGrams } from "@/lib/labels";
 
 interface DomainPanelProps {
   product: Product;
@@ -99,8 +100,9 @@ export function DomainPanel({
 
   const isFood = domain === "food" && a.department === "food";
   const foodKg = selection.kg ?? 1;
-  const foodPricing = calculateProducePrice(product, selection.grade, foodKg, qty);
-  const foodPieceCount = getProducePieceCount(product, foodKg, qty);
+  const foodGrams = Math.round(foodKg * 1000);
+  const foodPricing = calculateProducePrice(product, selection.grade, foodKg, 1);
+  const foodPieceCount = getProducePieceCount(product, foodKg, 1);
 
   if (isFood) {
     // 1. Grade (ONLY if product has grades)
@@ -129,7 +131,7 @@ export function DomainPanel({
     if (a.soldByWeight) {
       rows.push({
         label: "Estimated total",
-        value: `~ ${foodKg * qty} kg (${foodPieceCount}) · ${formatINR(foodPricing.estimatedTotal)}`,
+        value: `~ ${formatWeightGrams(foodGrams)} (${foodPieceCount}) · ${formatINR(foodPricing.estimatedTotal)}`,
         onClick: onOpenWeighing,
       });
     } else {
@@ -433,8 +435,8 @@ export function DomainPanel({
               <span className="rounded-full bg-white border border-[#BFDFAB] px-2.5 py-0.5 text-[11px] font-black text-[#14532D]">
                 {[
                   selection.grade ? `Grade ${selection.grade}` : (a.grades?.[0] ? `Grade ${a.grades[0].grade}` : null),
-                  selection.ripeness ? selection.ripeness.replace("_", " ") : null,
-                  a.soldByWeight ? `${foodKg * qty} kg` : `${qty} item${qty > 1 ? "s" : ""}`,
+                  selection.ripeness ? formatRipenessLabel(selection.ripeness) : null,
+                  a.soldByWeight ? formatWeightGrams(foodGrams) : `${qty} item${qty > 1 ? "s" : ""}`,
                 ]
                   .filter(Boolean)
                   .join(" · ")}
@@ -484,8 +486,8 @@ export function DomainPanel({
             <span className="rounded-full bg-white border border-[#BFDFAB] px-2.5 py-0.5 text-[11px] font-black text-[#14532D] shadow-2xs">
               {[
                 selection.grade ? `Grade ${selection.grade}` : (a.grades?.[0] ? `Grade ${a.grades[0].grade}` : null),
-                selection.ripeness ? selection.ripeness.replace("_", " ") : null,
-                a.soldByWeight ? `${foodKg * qty} kg` : `${qty} item${qty > 1 ? "s" : ""}`,
+                selection.ripeness ? formatRipenessLabel(selection.ripeness) : null,
+                a.soldByWeight ? formatWeightGrams(foodGrams) : `${qty} item${qty > 1 ? "s" : ""}`,
               ]
                 .filter(Boolean)
                 .join(" · ")}

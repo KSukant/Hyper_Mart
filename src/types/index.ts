@@ -344,7 +344,8 @@ export interface SavedAddress extends Address {
 export interface CartItem {
   productId: ID;
   variantKey: string;
-  qty: number; // for soldByWeight items, qty is in kg (0.25 steps)
+  qty: number;
+  weightGrams?: number;
   substitution?: "ask" | "skip" | "similar";
   grade?: "A" | "B" | "C";
   ripeness?: "raw" | "ready_to_eat" | "very_ripe";

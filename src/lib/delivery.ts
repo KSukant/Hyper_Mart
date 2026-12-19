@@ -70,10 +70,11 @@ export function getCartCharges(
     const p = getProductById(it.productId); if (!p) continue;
     const pr = getPrice(p, cityId, isMember, now, it.grade);
     const nm = getPrice(p, cityId, false, now, it.grade);
-    const linePrice = it.rental ? Math.round(it.rental.totalRentalFee * it.qty) : Math.round(pr.finalPrice * it.qty);
+    const units = it.weightGrams != null ? it.weightGrams / 1000 : it.qty;
+    const linePrice = it.rental ? Math.round(it.rental.totalRentalFee * it.qty) : Math.round(pr.finalPrice * units);
     itemsTotal += linePrice;
-    nonMemberTotal += it.rental ? linePrice : Math.round(nm.finalPrice * it.qty);
-    mrpTotal += it.rental ? linePrice : Math.round(pr.mrp * it.qty);
+    nonMemberTotal += it.rental ? linePrice : Math.round(nm.finalPrice * units);
+    mrpTotal += it.rental ? linePrice : Math.round(pr.mrp * units);
     const gstRate = p.gstRatePct ?? 0;
     if (gstRate > 0) {
       taxInclusive += Math.round(linePrice * (gstRate / (100 + gstRate)));

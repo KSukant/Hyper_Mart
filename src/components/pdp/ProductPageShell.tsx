@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ChevronRight,
   ShoppingCart,
@@ -24,7 +24,12 @@ import type { Product, CartItem } from "@/types";
 import { useNow, useShopper } from "@/lib/hooks";
 import { useCart, useAuth } from "@/store";
 import { useSignInModal } from "@/store/signInModal";
-import { isApiDataSource } from "@/lib/api/http";
+import { isApiDataSource, apiRequest } from "@/lib/api/http";
+import { toSkuCode } from "@/lib/api/cart";
+import { fetchDeliverySlotsApi, syncPricingRulesFromApi } from "@/lib/api/catalogue";
+import { paiseToRupees } from "@/lib/api/mappers";
+import { deliveryRules } from "@/mocks/rules";
+import { formatRipenessLabel, formatWeightGrams } from "@/lib/labels";
 import { getProductDomain, DOMAIN_THEMES, type PdpSelection } from "./types";
 import { DomainThemeProvider } from "./DomainThemeProvider";
 import { getProducePieceCount } from "@/lib/groceryDescriptions";
@@ -180,11 +185,78 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
   const topCat = topCategoryOf(product);
   const currentCat = getCategory(product.categoryId);
 
-  const units = a.department === "food" && a.soldByWeight ? selection.kg ?? 1 : qty;
+  const isSoldByWeight = a.department === "food" && Boolean(a.soldByWeight);
+  const selectedWeightGrams = Math.round((selection.kg ?? 1) * 1000);
+  const maxWeightGrams = Math.max(5000, product.maxQtyPerOrder * 1000);
+  const [quotedTotal, setQuotedTotal] = useState<number | null>(null);
+  const [freeThreshold, setFreeThreshold] = useState<number>(
+    isMember ? deliveryRules.memberFreeDeliveryThreshold : deliveryRules.freeDeliveryThreshold
+  );
+  const [nextSlotLabel, setNextSlotLabel] = useState<string | null>(null);
+
+  useEffect(() => {
+    setFreeThreshold(
+      isMember ? deliveryRules.memberFreeDeliveryThreshold : deliveryRules.freeDeliveryThreshold
+    );
+    if (!isApiDataSource()) return;
+    let cancelled = false;
+    void syncPricingRulesFromApi().then(() => {
+      if (!cancelled) {
+        setFreeThreshold(
+          isMember ? deliveryRules.memberFreeDeliveryThreshold : deliveryRules.freeDeliveryThreshold
+        );
+      }
+    });
+    void fetchDeliverySlotsApi(area.pincode).then((r) => {
+      if (!cancelled && r.ok && r.data.length > 0) {
+        const first = r.data[0];
+        if (first?.label) {
+          setNextSlotLabel(`Next delivery: ${first.label}`);
+        }
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [area.pincode, isMember]);
+
+  useEffect(() => {
+    if (!isApiDataSource() || !isSoldByWeight) {
+      setQuotedTotal(null);
+      return;
+    }
+    let cancelled = false;
+    const skuCode = toSkuCode({ productId: product.id, variantKey: variantKey ?? "default" });
+    void apiRequest<{ summary?: { itemsTotalPaise?: number } }>("POST", "/pricing/quote", {
+      lines: [
+        {
+          skuCode,
+          qty: 1,
+          weightGrams: selectedWeightGrams,
+          grade: selection.grade ?? "A",
+        },
+      ],
+      pincode: area.pincode,
+      isMember,
+    }).then((r) => {
+      if (!cancelled && r.ok && r.data.summary?.itemsTotalPaise != null) {
+        setQuotedTotal(paiseToRupees(r.data.summary.itemsTotalPaise));
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isSoldByWeight, product.id, variantKey, selectedWeightGrams, selection.grade, area.pincode, isMember]);
+
+  const fallbackEstimatedTotal = Math.round(priceInfo.finalPrice * (selectedWeightGrams / 1000));
+  const estimatedTotal = quotedTotal ?? fallbackEstimatedTotal;
+
+  const units = isSoldByWeight ? 1 : qty;
   const cartItem: CartItem = {
     productId: product.id,
     variantKey: variantKey ?? "default",
     qty: units,
+    ...(isSoldByWeight ? { weightGrams: selectedWeightGrams } : {}),
     ...(selection.grade ? { grade: selection.grade } : {}),
     ...(selection.ripeness ? { ripeness: selection.ripeness } : {}),
     ...(selection.substitution ? { substitution: selection.substitution } : {}),
@@ -483,7 +555,7 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
                 </div>
 
               {/* Weight-based grocery pricing & estimated total */}
-              {a.department === "food" && a.soldByWeight && (
+              {isSoldByWeight && (
                 <div className="rounded-xl bg-emerald-50/70 border border-emerald-200/80 p-3 space-y-1.5 text-xs">
                   <div className="flex items-center justify-between font-bold text-emerald-950">
                     <span>
@@ -495,15 +567,15 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
                   </div>
                   <div className="flex items-center justify-between pt-1.5 border-t border-emerald-200/60 font-black text-emerald-900">
                     <span>
-                      Estimated Total: ₹ {Math.round(priceInfo.finalPrice * (selection.kg ?? 1) * qty).toLocaleString("en-IN")}
+                      Estimated Total: ₹ {estimatedTotal.toLocaleString("en-IN")}
                     </span>
                     <span className="font-semibold text-emerald-800 text-[11px]">
-                      for {(selection.kg ?? 1) * qty < 1 ? `${(selection.kg ?? 1) * qty * 1000} g` : `${(selection.kg ?? 1) * qty} kg`}{" "}
-                      ({getProducePieceCount(product, selection.kg ?? 1, qty)})
+                      for {formatWeightGrams(selectedWeightGrams)}{" "}
+                      ({getProducePieceCount(product, selectedWeightGrams / 1000, 1)})
                     </span>
                   </div>
                   <p className="text-[10px] text-emerald-700 leading-tight">
-                    Weight-based produce: Billed on actual scale weight packed at fulfilment center.
+                    Final price by actual weight (±10%). You are never charged more online; if it weighs less, the difference is credited.
                   </p>
                 </div>
               )}
@@ -569,7 +641,9 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
                               ? "Raw (Ripens in 2–3 days)"
                               : r === "ready_to_eat"
                               ? "Ready to eat (Peak ripeness)"
-                              : "Very ripe (Sweet / Cooking)";
+                              : r === "very_ripe"
+                              ? "Very ripe (Sweet / Cooking)"
+                              : formatRipenessLabel(r);
                           return (
                             <button
                               key={r}
@@ -590,22 +664,22 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
                     </div>
                   )}
 
-                  {/* Weight Pack Options */}
-                  {a.soldByWeight && (
-                    <div className="space-y-1.5">
+                  {/* Weight Selection (Chips + 250 g Stepper; replaces Quantity counter) */}
+                  {isSoldByWeight && (
+                    <div className="space-y-2">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-ink">Select Pack Weight</span>
+                        <span className="font-bold text-ink">Select Weight</span>
                         <span className="text-muted font-medium">
-                          Total weight: ~{" "}
+                          Chosen:{" "}
                           <strong className="text-ink">
-                            {(selection.kg ?? 1) * qty >= 1 ? `${(selection.kg ?? 1) * qty} kg` : `${(selection.kg ?? 1) * 1000 * qty} g`}
+                            {formatWeightGrams(selectedWeightGrams)}
                           </strong>{" "}
-                          ({getProducePieceCount(product, selection.kg ?? 1, qty)})
+                          ({getProducePieceCount(product, selectedWeightGrams / 1000, 1)})
                         </span>
                       </div>
                       <div className="flex flex-wrap gap-2">
                         {(a.weightOptionsKg ?? [0.25, 0.5, 1, 2]).map((w) => {
-                          const active = (selection.kg ?? 1) === w;
+                          const active = selectedWeightGrams === Math.round(w * 1000);
                           const label = w < 1 ? `${w * 1000} g` : `${w} kg`;
                           const count = getProducePieceCount(product, w, 1);
                           return (
@@ -624,6 +698,42 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
                             </button>
                           );
                         })}
+                      </div>
+                      <div className="flex items-center gap-3 pt-1">
+                        <span className="text-xs font-bold text-ink">Adjust weight</span>
+                        <div className="inline-flex items-center gap-1 rounded-xl border border-neutral-200 bg-neutral-50 p-1">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleSelect({ kg: Math.max(0.25, +((selectedWeightGrams - 250) / 1000).toFixed(2)) })
+                            }
+                            disabled={selectedWeightGrams <= 250}
+                            className="h-7 w-7 text-sm font-bold text-ink hover:bg-white rounded-lg disabled:opacity-30 transition"
+                            aria-label="Decrease weight by 250 g"
+                          >
+                            −
+                          </button>
+                          <span className="min-w-[4.2rem] text-center text-sm font-black tabular text-ink">
+                            {formatWeightGrams(selectedWeightGrams)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleSelect({
+                                kg: Math.min(
+                                  maxWeightGrams / 1000,
+                                  +((selectedWeightGrams + 250) / 1000).toFixed(2)
+                                ),
+                              })
+                            }
+                            disabled={selectedWeightGrams >= maxWeightGrams}
+                            className="h-7 w-7 text-sm font-bold text-ink hover:bg-white rounded-lg disabled:opacity-30 transition"
+                            aria-label="Increase weight by 250 g"
+                          >
+                            +
+                          </button>
+                        </div>
+                        <span className="text-[11px] text-muted">250 g steps · max {formatWeightGrams(maxWeightGrams)}</span>
                       </div>
                     </div>
                   )}
@@ -1075,33 +1185,35 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
               )}
             </div>
 
-            {/* 6. Quantity Stepper */}
-            <div className="pt-2 border-t border-neutral-100">
-              <span className="text-xs font-bold text-ink block mb-1.5">Quantity</span>
-              <div className="inline-flex items-center gap-1 rounded-xl border border-neutral-200 bg-neutral-50 p-1">
-                <button
-                  type="button"
-                  onClick={() => setQty(Math.max(1, qty - 1))}
-                  disabled={qty <= 1}
-                  className="h-7 w-7 text-sm font-bold text-ink hover:bg-white rounded-lg disabled:opacity-30 transition"
-                  aria-label="Decrease quantity"
-                >
-                  −
-                </button>
-                <span className="w-8 text-center text-sm font-black tabular text-ink">
-                  {qty}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setQty(Math.min(maxQty, qty + 1))}
-                  disabled={qty >= maxQty}
-                  className="h-7 w-7 text-sm font-bold text-ink hover:bg-white rounded-lg disabled:opacity-30 transition"
-                  aria-label="Increase quantity"
-                >
-                  +
-                </button>
+            {/* 6. Quantity Stepper (count-based items only) */}
+            {!isSoldByWeight && (
+              <div className="pt-2 border-t border-neutral-100">
+                <span className="text-xs font-bold text-ink block mb-1.5">Quantity</span>
+                <div className="inline-flex items-center gap-1 rounded-xl border border-neutral-200 bg-neutral-50 p-1">
+                  <button
+                    type="button"
+                    onClick={() => setQty(Math.max(1, qty - 1))}
+                    disabled={qty <= 1}
+                    className="h-7 w-7 text-sm font-bold text-ink hover:bg-white rounded-lg disabled:opacity-30 transition"
+                    aria-label="Decrease quantity"
+                  >
+                    −
+                  </button>
+                  <span className="w-8 text-center text-sm font-black tabular text-ink">
+                    {qty}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setQty(Math.min(maxQty, qty + 1))}
+                    disabled={qty >= maxQty}
+                    className="h-7 w-7 text-sm font-bold text-ink hover:bg-white rounded-lg disabled:opacity-30 transition"
+                    aria-label="Increase quantity"
+                  >
+                    +
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
 
             {/* 7. Stock Line (DIRECTLY under quantity control, left-aligned) */}
             <div className="flex items-center gap-2 text-xs font-semibold text-ink">
@@ -1119,7 +1231,7 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
                     ? `Out of Stock · Restock expected ${stock.restockDate}`
                     : "Out of Stock in this warehouse"
                   : stock.status === "low"
-                  ? `Only ${availableQty} left in stock · Order soon`
+                  ? `Only ${isSoldByWeight ? formatWeightGrams(availableQty) : availableQty} left in stock · Order soon`
                   : "In Stock in " + city.name}
               </span>
               <span className="text-muted">·</span>
@@ -1150,7 +1262,7 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
             <div className="flex items-center gap-2 text-xs text-muted">
               <Truck className="h-4 w-4 text-brand-700 shrink-0" strokeWidth={1.75} />
               <span>
-                Delivery by tomorrow · Free on orders over ₹499
+                {nextSlotLabel ?? "Delivery by tomorrow"} · Free on orders over ₹{freeThreshold}
               </span>
             </div>
 

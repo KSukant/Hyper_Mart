@@ -10,6 +10,7 @@ import { useCatalogApiCache } from "@/lib/api/catalogue";
 import { getPrice } from "@/lib/pricing";
 import { getCartCharges, getDeliveryPromise } from "@/lib/delivery";
 import { formatINR, formatDay } from "@/lib/format";
+import { formatRipenessLabel } from "@/lib/labels";
 import { useNow, useShopper } from "@/lib/hooks";
 import { cn } from "@/lib/cn";
 
@@ -42,7 +43,7 @@ export function variantLabel(it: CartItem, p: Product) {
   if (it.variantKey.startsWith("shade:")) { const a = p.attrs; if (a.department === "beauty") parts.push(`Shade ${a.shades?.find((s) => `shade:${s.code}` === it.variantKey)?.name}`); }
   else if (it.variantKey.includes("|")) { const [s, c] = it.variantKey.split("|"); parts.push(`Size ${s}`, c); }
   if (it.grade) parts.push(`Grade ${it.grade}`);
-  if (it.ripeness) parts.push(it.ripeness.replace(/_/g, " "));
+  if (it.ripeness) parts.push(formatRipenessLabel(it.ripeness));
   return parts.join(" · ");
 }
 

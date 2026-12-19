@@ -1042,16 +1042,40 @@ export default function Checkout() {
 
                         {/* Price & Weight on Right */}
                         <div className="text-left sm:text-right shrink-0 text-xs">
-                          <p className="font-display text-lg font-extrabold text-ink tabular">
-                            ₹ {l.price.finalPrice * l.it.qty}
-                          </p>
-                          <p className="text-muted tabular">
-                            (₹ {(l.price.finalPrice / 2).toFixed(2)} per 500 g)
-                          </p>
-                          <p className="mt-1 text-muted">
-                            Estimated quantity:{" "}
-                            <span className="font-bold text-ink">{l.it.qty * 500} g</span>
-                          </p>
+                          {(() => {
+                            const byWeight =
+                              l.p.attrs.department === "food" && Boolean(l.p.attrs.soldByWeight);
+                            const wg = byWeight
+                              ? (l.it.weightGrams ?? Math.round(l.it.qty * 1000))
+                              : 0;
+                            const est = byWeight
+                              ? Math.round(l.price.finalPrice * (wg / 1000))
+                              : l.price.finalPrice * l.it.qty;
+                            return (
+                              <>
+                                <p className="font-display text-lg font-extrabold text-ink tabular">
+                                  {byWeight ? "est. " : ""}₹ {est}
+                                </p>
+                                {byWeight ? (
+                                  <>
+                                    <p className="text-muted tabular">
+                                      ₹ {l.price.finalPrice}/kg
+                                    </p>
+                                    <p className="mt-1 text-muted">
+                                      Ordered weight:{" "}
+                                      <span className="font-bold text-ink">
+                                        {wg < 1000 ? `${wg} g` : `${+(wg / 1000).toFixed(2)} kg`}
+                                      </span>
+                                    </p>
+                                  </>
+                                ) : (
+                                  <p className="mt-1 text-muted">
+                                    Qty: <span className="font-bold text-ink">{l.it.qty}</span>
+                                  </p>
+                                )}
+                              </>
+                            );
+                          })()}
                         </div>
                       </div>
                     ))}

@@ -648,10 +648,10 @@ async def reset_all_activity(
                 for tbl in (
                     "case_messages",
                     "support_cases",
+                    "refunds",
                     "return_inspections",
                     "return_items",
                     "returns",
-                    "refunds",
                     "webhook_events",
                     "payment_attempts",
                     "payments",

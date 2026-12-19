@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from "react-router";
 import {
   TrendingUp,
@@ -20,16 +20,39 @@ import { useAdminStore } from '@/store/adminStore';
 import { useHm, computeDashboardMetrics } from '@/store/hm';
 import { allProducts, brandName } from '@/lib/catalog';
 import { formatINR } from '@/lib/format';
+import { isApiDataSource } from '@/lib/api/http';
+import { downloadReportCsvApi, getDashboardMetrics, getSalesReportApi, type SalesReportData } from '@/lib/api/reports';
 
 export default function ReportsAndAnalyticsPage() {
   const addToast = useAdminStore((s) => s.addToast);
   const hmOrders = useHm((s) => s.orders);
   const hmState = useHm((s) => s);
-  const metrics = computeDashboardMetrics(hmState);
+  const localMetrics = computeDashboardMetrics(hmState);
+  const apiMode = isApiDataSource();
   const [dateRange, setDateRange] = useState<'7d' | '30d' | 'qtd'>('30d');
   const [selectedDomain] = useState<string>('all');
+  const [salesApi, setSalesApi] = useState<SalesReportData | null>(null);
+  const [dashApi, setDashApi] = useState<ReturnType<typeof computeDashboardMetrics> | null>(null);
   void selectedDomain;
   const productsList = allProducts();
+
+  useEffect(() => {
+    if (!apiMode) return;
+    let alive = true;
+    void Promise.all([getSalesReportApi(), getDashboardMetrics()]).then(([s, d]) => {
+      if (!alive) return;
+      if (s.ok) setSalesApi(s.data);
+      if (d.ok) setDashApi(d.data);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [apiMode, dateRange]);
+
+  const metrics = apiMode && dashApi ? { ...localMetrics, ...dashApi } : localMetrics;
+  const netRevenue = apiMode && salesApi ? salesApi.netRevenuePaise / 100 : metrics.netRevenue;
+  const orderCount = apiMode && salesApi ? salesApi.orderCount : metrics.totalOrders;
+  const avgOrder = orderCount > 0 ? Math.round(netRevenue / orderCount) : metrics.averageOrderValue;
 
   const deliveredCount = metrics.deliveredCount;
   const totalNonCancelled = hmOrders.filter((o) => o.status !== 'cancelled').length;
@@ -37,6 +60,12 @@ export default function ReportsAndAnalyticsPage() {
   const returnRatio = hmOrders.length > 0 ? Math.round((hmState.returns.length / hmOrders.length) * 1000) / 10 : 0;
 
   const domainShare = (dept: 'food' | 'beauty' | 'electronics' | 'fashion') => {
+    if (apiMode && salesApi) {
+      const row = salesApi.byDomain.find((d) => d.department === dept);
+      const rev = row ? row.revenuePaise / 100 : 0;
+      const pct = netRevenue > 0 ? Math.round((rev / netRevenue) * 100) : 0;
+      return { rev, pct };
+    }
     const rev = hmOrders
       .filter((o) => o.status !== 'cancelled' && o.status !== 'returned_to_warehouse')
       .reduce(
@@ -44,7 +73,7 @@ export default function ReportsAndAnalyticsPage() {
           sum + o.items.filter((i) => i.department === dept).reduce((a, i) => a + i.lineTotal, 0),
         0
       );
-    const pct = metrics.netRevenue > 0 ? Math.round((rev / metrics.netRevenue) * 100) : 0;
+    const pct = netRevenue > 0 ? Math.round((rev / netRevenue) * 100) : 0;
     return { rev, pct };
   };
   const brandSkuCounts = ['Aashirvaad', 'Amul', 'Sony', 'Lakmé'].map((b) => ({
@@ -64,6 +93,16 @@ export default function ReportsAndAnalyticsPage() {
   }));
 
   const handleExportReport = () => {
+    if (apiMode) {
+      void downloadReportCsvApi('sales').then((r) =>
+        addToast({
+          title: r.ok ? 'Sales Report Exported' : 'Export failed',
+          description: r.ok ? 'Downloaded sales_summary.csv from backend.' : r.message,
+          type: r.ok ? 'success' : 'warning',
+        })
+      );
+      return;
+    }
     addToast({
       title: 'BI Report Exported',
       description: 'Operations BI dataset exported in CSV format.',
@@ -133,9 +172,9 @@ export default function ReportsAndAnalyticsPage() {
           <span className="text-[11px] font-semibold text-[#6B756F] uppercase tracking-wider block">
             Gross GMV ({dateRange.toUpperCase()})
           </span>
-          <div className="text-2xl font-black text-[#202A25] mt-1">{formatINR(metrics.netRevenue)}</div>
+          <div className="text-2xl font-black text-[#202A25] mt-1" data-testid="admin-reports-net-revenue">{formatINR(netRevenue)}</div>
           <div className="flex items-center gap-1 text-[11px] text-[#07563B] font-semibold mt-1">
-            <ArrowUpRight className="w-3.5 h-3.5" /> {metrics.totalOrders} total orders
+            <ArrowUpRight className="w-3.5 h-3.5" /> {orderCount} total orders
           </div>
         </div>
 
@@ -143,7 +182,7 @@ export default function ReportsAndAnalyticsPage() {
           <span className="text-[11px] font-semibold text-[#6B756F] uppercase tracking-wider block">
             Average Basket (AOV)
           </span>
-          <div className="text-2xl font-black text-[#202A25] mt-1">{formatINR(metrics.averageOrderValue)}</div>
+          <div className="text-2xl font-black text-[#202A25] mt-1">{formatINR(avgOrder)}</div>
           <div className="text-[11px] text-[#07563B] font-semibold mt-1">Computed from live orders</div>
         </div>
 

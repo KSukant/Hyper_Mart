@@ -1,5 +1,5 @@
 import path from "node:path";
-import { defineConfig } from "vite";
+import { defineConfig, type ProxyOptions } from "vite";
 import react from "@vitejs/plugin-react";
 import tsconfigPaths from "vite-tsconfig-paths";
 
@@ -7,6 +7,28 @@ import tsconfigPaths from "vite-tsconfig-paths";
 const renderEpoch =
   process.env.VITE_RENDER_EPOCH || String(Math.floor(Date.now() / 60_000) * 60_000);
 process.env.VITE_RENDER_EPOCH ||= renderEpoch;
+
+const apiProxy: Record<string, string | ProxyOptions> = {
+  "/api": {
+    target: "http://localhost:8000",
+    changeOrigin: true,
+    // A browser closing a live SSE stream resets the proxied socket; that must not stop the server.
+    configure: (proxy) => {
+      proxy.on("error", () => {});
+      proxy.on("proxyReq", (proxyReq, _req, res) => {
+        proxyReq.on("error", () => {});
+        res.on("error", () => {});
+      });
+      proxy.on("proxyRes", (proxyRes, _req, res) => {
+        proxyRes.on("error", () => {});
+        res.on("error", () => {});
+        res.on("close", () => {
+          if (!proxyRes.destroyed) proxyRes.destroy();
+        });
+      });
+    },
+  },
+};
 
 export default defineConfig({
   plugins: [react(), tsconfigPaths()],
@@ -22,18 +44,10 @@ export default defineConfig({
   server: {
     port: 3000,
     // Proxy /api to FastAPI dev server on :8000 (safe while VITE_DATA_SOURCE=local)
-    proxy: {
-      "/api": {
-        target: "http://localhost:8000",
-        changeOrigin: true,
-        // A browser closing a live SSE stream resets the proxied socket; that must not stop the server.
-        configure: (proxy) => {
-          proxy.on("error", () => {});
-        },
-      },
-    },
+    proxy: apiProxy,
   },
   preview: {
     port: 3000,
+    proxy: apiProxy,
   },
 });

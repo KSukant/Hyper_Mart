@@ -32,7 +32,7 @@ export function nextPhone(): string {
 export type StaffPortalId = "operations" | "warehouse" | "delivery" | "admin" | "support" | "finance";
 
 /** Tier 1 accounts also type an authenticator code. */
-const TIER1 = new Set(["ADM-001"]);
+const TIER1 = new Set(["ADM-001", "FIN-201", "FIN-202"]);
 export const needsTotp = (employeeId: string) => TIER1.has(employeeId);
 
 const TIER3 = new Set(["WH-411", "WH-412", "WH-421", "WH-431", "WH-441", "DL-501"]);

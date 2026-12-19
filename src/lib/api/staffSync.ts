@@ -10,13 +10,16 @@ import { useHm } from "@/store/hm";
 import { onStaffSignOut, useStaffSession } from "@/store/staffSession";
 import type {
   HmCodCollection,
+  HmCodDeposit,
   HmDeliveryAssignment,
   HmNotification,
   HmOrder,
   HmPackage,
   HmPackingTask,
+  HmPayment,
   HmPickingTask,
   HmQcTask,
+  HmRefund,
   HmReturn,
   HmStockAdjustment,
   HmStockMovement,
@@ -294,6 +297,108 @@ async function loadPickupReturns(): Promise<HmReturn[]> {
 
 /* ── orchestration ── */
 
+async function loadFinance(perms: Record<string, string>): Promise<Patch> {
+  const out: Patch = {};
+  const canRef = has(perms, "refund.prepare", "refund.approve", "refund.release");
+  const canCod = has(perms, "cod.deposit.verify", "cod.settlement.approve");
+  const canRep = has(perms, "refund.prepare", "refund.approve", "refund.release", "cod.deposit.verify", "audit.view");
+
+  const [refRes, codRes, payRes] = await Promise.all([
+    canRef
+      ? getJson<{
+          items: Array<{
+            refundCode: string;
+            orderCode: string;
+            refundSource: string;
+            amountPaise: number;
+            method: string;
+            status: string;
+            reason: string;
+            preparedBy: string | null;
+            releasedBy: string | null;
+            releasedAt: string | null;
+            createdAt: string;
+          }>;
+        }>("/refunds")
+      : Promise.resolve(null),
+    canCod
+      ? getJson<{
+          deposits: Array<{
+            depositCode: string;
+            partnerCode: string;
+            amountPaise: number;
+            reference: string;
+            status: string;
+            mismatchType: string | null;
+            mismatchNote: string | null;
+            verifiedBy: string | null;
+            approvedBy: string | null;
+            createdAt: string;
+          }>;
+        }>("/cod/summary")
+      : Promise.resolve(null),
+    canRep
+      ? getJson<{
+          payments: Array<{
+            paymentCode: string;
+            orderCode: string;
+            method: string;
+            status: string;
+            amountPaise: number;
+            gatewayPaymentId: string | null;
+            gatewayOrderId: string | null;
+            createdAt: string;
+          }>;
+        }>("/reports/payments")
+      : Promise.resolve(null),
+  ]);
+
+  if (refRes) {
+    out.refunds = refRes.items.map((r) => ({
+      id: r.refundCode,
+      orderId: r.orderCode,
+      amount: r.amountPaise / 100,
+      method: (r.method as HmRefund["method"]) ?? "upi",
+      source: (r.refundSource as HmRefund["source"]) ?? "return",
+      reason: r.reason,
+      status: (r.status as HmRefund["status"]) ?? "requested",
+      preparedBy: r.preparedBy ?? undefined,
+      releasedBy: r.releasedBy ?? undefined,
+      releasedAt: r.releasedAt ?? undefined,
+      createdAt: r.createdAt,
+    }));
+  }
+  if (codRes) {
+    out.codDeposits = codRes.deposits.map((d) => ({
+      id: d.depositCode,
+      source: "real",
+      partnerId: d.partnerCode,
+      orderIds: [],
+      amount: d.amountPaise / 100,
+      reference: d.reference,
+      status: (d.status as HmCodDeposit["status"]) ?? "submitted",
+      verifiedBy: d.verifiedBy ?? undefined,
+      approvedBy: d.approvedBy ?? undefined,
+      mismatchNote: d.mismatchNote ?? d.mismatchType ?? undefined,
+      submittedAt: d.createdAt,
+    }));
+  }
+  if (payRes) {
+    out.payments = payRes.payments.map((p) => ({
+      id: p.paymentCode,
+      source: "real",
+      orderId: p.orderCode,
+      method: (p.method as HmPayment["method"]) ?? "upi",
+      amount: p.amountPaise / 100,
+      status: (p.status as HmPayment["status"]) ?? "initiated",
+      reference: p.gatewayPaymentId ?? p.gatewayOrderId ?? p.paymentCode,
+      createdAt: p.createdAt,
+      updatedAt: p.createdAt,
+    }));
+  }
+  return out;
+}
+
 let running: Promise<void> | null = null;
 let again = false;
 
@@ -323,7 +428,7 @@ async function runRefresh(): Promise<void> {
   const { perms, employeeId } = who;
   const patch: Patch = {};
 
-  const [notes, tasks, dispatch, inv, ordersRes, delivery, returns] = await Promise.all([
+  const [notes, tasks, dispatch, inv, ordersRes, delivery, returns, fin] = await Promise.all([
     loadNotifications(),
     loadTasks(perms, employeeId),
     has(perms, "delivery.assign", "dispatch.handover") ? loadDispatch() : Promise.resolve({ rows: [] as BDispatchRow[] }),
@@ -333,9 +438,12 @@ async function runRefresh(): Promise<void> {
     has(perms, "order.release", "order.hold", "audit.view", "task.pick.assign", "dispatch.handover") ? loadOrders() : Promise.resolve(null),
     has(perms, "delivery.complete") ? loadDelivery(employeeId) : Promise.resolve(null),
     has(perms, "return.pickup") ? loadPickupReturns() : Promise.resolve([] as HmReturn[]),
+    has(perms, "refund.prepare", "refund.approve", "refund.release", "cod.deposit.verify", "cod.settlement.approve", "audit.view")
+      ? loadFinance(perms)
+      : Promise.resolve({} as Patch),
   ]);
 
-  Object.assign(patch, notes, inv);
+  Object.assign(patch, notes, inv, fin);
 
   // Orders: full records where the role may read them, stubs from task payloads otherwise.
   const byId = new Map<string, HmOrder>();
@@ -493,8 +601,14 @@ const STAFF_EVENTS = [
   "notification.task.assigned",
   "notification.order.shortage",
   "notification.shortage.call_me",
+  "notification.refund.requested",
+  "notification.refund.prepared",
   "notification.refund.approved",
+  "notification.refund.rejected",
   "notification.refund.processed",
+  "notification.cod.deposit_submitted",
+  "notification.cod.deposit_verified",
+  "notification.cod.deposit_settled",
   "notification.rbac.alert",
 ];
 

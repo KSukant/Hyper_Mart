@@ -96,3 +96,10 @@ When `VITE_DATA_SOURCE=api` rolls out:
 - **Still local in api mode:** the Approvals page (no backend approval queue yet), and any Admin page not listed above (Reports).
 - **Tests:** `tests/e2e/api-admin.spec.ts` (12 cases) against `hypermart_e2e`; local Playwright and backend suite unchanged and green.
 - **Next:** 9B-2b Finance (refunds, COD settlement, reconciliation) and 9B-2c Support (cases, returns decisions, contact reveal). Local mode stays the default until 9C.
+
+## 10. Phase 9B-2b Status (Finance Portal & Admin Reports Connected)
+- **Finance (`VITE_DATA_SOURCE=api`):** Complete for Tier 1 login (password + TOTP), live SSE sync (`staffSync.ts` `loadFinance`), Payment Ledger (+ Order Invoice Viewer via `/api/v1/orders/{code}/invoice`), Refunds Queue (source/status/method/date filters, two-step `refund.prepare` → `refund.approve` with `finance.require_different_approver` support, `refund.release` with `Idempotency-Key` & UTR reference for COD, audited `Reveal payout` with reason), COD Settlement (`cashHeldByPartner`, `Verify Deposit`, `Flag Mismatch`, `Approve Settlement` gated on `cod.settlement.approve`), and Reconciliation & Finance Reports (Sales, GST with CGST+SGST=tax, Payments, Refunds, COD with IST date filters & CSV download).
+- **Admin Reports (`VITE_DATA_SOURCE=api`):** `src/pages/admin/reports/page.tsx` wired to `getSalesReportApi`, `getDashboardMetrics`, and `downloadReportCsvApi("sales")`.
+- **Single-warehouse:** Coimbatore DC (`wh-cbe-01`) only; multi-warehouse selectors removed in `single-warehouse-complete`.
+- **Tests:** `tests/e2e/api-finance.spec.ts` (6 tests covering all 10 Finance scenarios) against `hypermart_e2e`; local Playwright and backend suite green.
+- **Next:** 9B-2c Support (cases, returns approval/decisions, contact reveal). Local mode stays the default until 9C.

@@ -1,4 +1,7 @@
 import { codRules, deliveryRules } from "@/mocks";
+import { performAction } from "@/lib/orderFlow";
+import { useHm } from "@/store/hm";
+import type { HmActor, HmSupportCase } from "@/store/hmTypes";
 import { apiRequest, isApiDataSource } from "./http";
 import type { ApiResult } from "./types";
 
@@ -85,4 +88,189 @@ export async function fetchHelpFactsApi(): Promise<ApiResult<HelpFacts>> {
     return { ok: true, data: DEFAULT_HELP_FACTS };
   }
   return apiRequest<HelpFacts>("GET", "/help/facts");
+}
+
+export type ComplaintCategory =
+  | "damaged_item"
+  | "missing_item"
+  | "wrong_item"
+  | "quality_complaint"
+  | "late_delivery"
+  | "payment_issue"
+  | "other";
+
+export interface CustomerComplaintSummary {
+  caseCode: string;
+  orderCode: string | null;
+  category: ComplaintCategory | string;
+  priority: "high" | "normal" | string;
+  status: string;
+  assignedTo: string | null;
+  routedTo: string | null;
+  slaDueAt: string | null;
+  createdAt: string;
+  preferredResolution?: string | null;
+  contactPreference?: string | null;
+  duplicate?: boolean;
+}
+
+export interface CustomerComplaintMessage {
+  authorRole: string;
+  body: string;
+  at: string;
+}
+
+export interface CustomerComplaintDetail extends CustomerComplaintSummary {
+  messages: CustomerComplaintMessage[];
+  refundStatus?: string | null;
+  replacementStatus?: string | null;
+}
+
+function mapHmCaseToCustomerSummary(c: HmSupportCase): CustomerComplaintSummary {
+  return {
+    caseCode: c.id,
+    orderCode: c.orderId || null,
+    category: c.category,
+    priority: c.priority,
+    status: c.status,
+    assignedTo: c.assignedTo ?? null,
+    routedTo: c.routedTo ?? null,
+    slaDueAt: null,
+    createdAt: c.createdAt,
+  };
+}
+
+export async function createCustomerComplaintApi(input: {
+  orderCode?: string | null;
+  category: ComplaintCategory;
+  message: string;
+  photoObjectKey?: string | null;
+  preferredResolution?: "refund" | "replacement" | "call_me";
+  contactPreference?: "in_app" | "phone" | "email";
+  itemCodes?: string[];
+  customerId?: string;
+}): Promise<ApiResult<CustomerComplaintSummary>> {
+  if (!isApiDataSource()) {
+    const actor: HmActor = {
+      id: input.customerId || "cust-1",
+      name: "Customer",
+      role: "customer" as unknown as HmActor["role"],
+      portal: "customer",
+    };
+    const existing = useHm
+      .getState()
+      .supportCases.find(
+        (c) =>
+          c.orderId === (input.orderCode ?? "") &&
+          String(c.category).toLowerCase() === input.category &&
+          c.status !== "resolved" &&
+          c.status !== "closed"
+      );
+    if (existing) {
+      return { ok: true, data: { ...mapHmCaseToCustomerSummary(existing), duplicate: true } };
+    }
+    const res = await performAction({
+      actor,
+      action: "create",
+      entity: "support_case",
+      id: input.orderCode || "GENERAL",
+      payload: {
+        category: input.category,
+        message: input.message,
+        customerId: input.customerId,
+      },
+      reason: input.message,
+    });
+    if (!res.ok) return res as ApiResult<CustomerComplaintSummary>;
+    const created = res.data as HmSupportCase;
+    return { ok: true, data: mapHmCaseToCustomerSummary(created) };
+  }
+
+  return apiRequest<CustomerComplaintSummary>("POST", "/support/cases", {
+    orderCode: input.orderCode || null,
+    category: input.category,
+    message: input.message,
+    photoObjectKey: input.photoObjectKey || null,
+    preferredResolution: input.preferredResolution,
+    contactPreference: input.contactPreference,
+    itemCodes: input.itemCodes,
+  });
+}
+
+export async function fetchMyComplaintsApi(): Promise<
+  ApiResult<{ items: CustomerComplaintSummary[]; count: number }>
+> {
+  if (!isApiDataSource()) {
+    const items = useHm.getState().supportCases.map(mapHmCaseToCustomerSummary);
+    return { ok: true, data: { items, count: items.length } };
+  }
+  return apiRequest("GET", "/support/cases/my");
+}
+
+export async function fetchMyComplaintDetailApi(
+  caseCode: string
+): Promise<ApiResult<CustomerComplaintDetail>> {
+  if (!isApiDataSource()) {
+    const c = useHm.getState().supportCases.find((x) => x.id === caseCode);
+    if (!c) {
+      return { ok: false, error: { code: "NOT_FOUND", message: "Complaint not found" } };
+    }
+    return {
+      ok: true,
+      data: {
+        ...mapHmCaseToCustomerSummary(c),
+        messages: c.messages
+          .filter((m) => m.visibility !== "internal")
+          .map((m) => ({ authorRole: m.senderRole, body: m.body, at: m.at })),
+      },
+    };
+  }
+  return apiRequest("GET", `/support/cases/my/${encodeURIComponent(caseCode)}`);
+}
+
+export async function replyMyComplaintApi(
+  caseCode: string,
+  body: string
+): Promise<ApiResult<CustomerComplaintDetail>> {
+  if (!isApiDataSource()) {
+    const actor: HmActor = {
+      id: "cust-1",
+      name: "Customer",
+      role: "customer" as unknown as HmActor["role"],
+      portal: "customer",
+    };
+    const res = await performAction({
+      actor,
+      action: "reply",
+      entity: "support_case",
+      id: caseCode,
+      payload: { body, internal: false },
+    });
+    if (!res.ok) return res as ApiResult<CustomerComplaintDetail>;
+    return fetchMyComplaintDetailApi(caseCode);
+  }
+  return apiRequest("POST", `/support/cases/my/${encodeURIComponent(caseCode)}/reply`, { body });
+}
+
+export async function markComplaintResolvedApi(
+  caseCode: string
+): Promise<ApiResult<CustomerComplaintDetail>> {
+  if (!isApiDataSource()) {
+    const actor: HmActor = {
+      id: "cust-1",
+      name: "Customer",
+      role: "customer" as unknown as HmActor["role"],
+      portal: "customer",
+    };
+    const res = await performAction({
+      actor,
+      action: "resolve",
+      entity: "support_case",
+      id: caseCode,
+      payload: { resolutionNote: "Marked resolved by customer" },
+    });
+    if (!res.ok) return res as ApiResult<CustomerComplaintDetail>;
+    return fetchMyComplaintDetailApi(caseCode);
+  }
+  return apiRequest("POST", `/support/cases/my/${encodeURIComponent(caseCode)}/resolve`, {});
 }

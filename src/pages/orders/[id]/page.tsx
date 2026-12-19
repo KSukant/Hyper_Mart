@@ -1664,11 +1664,11 @@ function OrderDetail() {
               <span>Report a problem</span>
             </button>
             <Link
-              to="/help/contact"
+              to={`/help/complaint?order=${encodeURIComponent(o.id)}`}
               className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-line py-2.5 text-xs font-bold text-ink hover:bg-bg transition"
             >
               <HelpCircle className="h-4 w-4 text-primary" />
-              <span>Contact support</span>
+              <span>Raise a complaint in Help Center</span>
             </Link>
             {(hmReturns.length > 0 || hmRefunds.length > 0 || hmCases.length > 0) && (
               <div className="mt-3 space-y-2 border-t border-line pt-3 text-xs">

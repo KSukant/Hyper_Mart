@@ -44,6 +44,16 @@ export async function resetStaffSecretApi(employeeId: string, newSecret: string,
   return res;
 }
 
+export async function resetStaffTotpApi(employeeId: string, reason: string): Promise<ApiResult<{ totpEnabled: boolean; revokedSessions: number }>> {
+  const res = await apiRequest<{ totpEnabled: boolean; revokedSessions: number }>(
+    "POST",
+    `/admin/staff/${encodeURIComponent(employeeId)}/reset-totp`,
+    { reason }
+  );
+  if (res.ok) await reloadAdmin("staff", "audit");
+  return res;
+}
+
 export async function unlockStaffApi(employeeId: string, reason: string): Promise<ApiResult<unknown>> {
   const res = await apiRequest("POST", `/admin/staff/${encodeURIComponent(employeeId)}/unlock`, { reason });
   if (res.ok) await reloadAdmin("staff", "audit");

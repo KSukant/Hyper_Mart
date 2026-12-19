@@ -13,6 +13,7 @@ from app.schemas.auth import AdminStaffResetSecretRequest, AdminStaffUnlockReque
 from app.schemas.common import ok_response
 from app.services.staff_auth import (
     admin_reset_staff_secret,
+    admin_reset_staff_totp,
     admin_revoke_all_staff_sessions,
     admin_unlock_staff,
     list_staff_sessions,
@@ -74,6 +75,24 @@ async def unlock_staff_endpoint(
     redis: Redis = Depends(get_redis),
 ) -> dict[str, Any]:
     data = await admin_unlock_staff(
+        db,
+        redis,
+        actor_staff=actor.staff,
+        target_employee_id=employee_id,
+        reason=body.reason if body else None,
+    )
+    return ok_response(data)
+
+
+@router.post("/{employee_id}/reset-totp")
+async def reset_staff_totp_endpoint(
+    employee_id: str,
+    body: AdminStaffUnlockRequest | None = None,
+    actor: PermissionActor = require_permission("staff.secret.reset"),
+    db: AsyncSession = Depends(get_session),
+    redis: Redis = Depends(get_redis),
+) -> dict[str, Any]:
+    data = await admin_reset_staff_totp(
         db,
         redis,
         actor_staff=actor.staff,

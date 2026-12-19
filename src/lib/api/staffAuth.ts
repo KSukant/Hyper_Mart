@@ -97,6 +97,7 @@ export async function verifyStaffTotpApi(code: string): Promise<ApiResult<{ staf
 export interface TotpSetup {
   otpauthUri: string;
   qrSvg: string;
+  secretKey?: string;
   secretMasked: string;
 }
 
@@ -106,6 +107,17 @@ export async function setupStaffTotpApi(): Promise<ApiResult<TotpSetup>> {
 
 export async function confirmStaffTotpApi(code: string): Promise<ApiResult<{ staff: BackendStaff }>> {
   return apiRequest<{ staff: BackendStaff }>("POST", "/auth/staff/totp/confirm", { code });
+}
+
+export async function changeStaffPasswordApi(
+  currentCredential: string,
+  newCredential: string
+): Promise<ApiResult<{ changed: boolean; revokedOtherSessions: number }>> {
+  return apiRequest<{ changed: boolean; revokedOtherSessions: number }>(
+    "POST",
+    "/auth/staff/password/change",
+    { currentCredential, newCredential }
+  );
 }
 
 export async function logoutStaffApi(): Promise<ApiResult<{ ok: boolean }>> {

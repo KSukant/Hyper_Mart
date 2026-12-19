@@ -3,16 +3,13 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { ArrowRight, KeyRound, Loader2, UserRound } from "lucide-react";
 import { Logo } from "@/components/layout/Logo";
 import {
-  DEMO_WAREHOUSE,
   PIN_ROLES,
   PORTALS,
   PORTAL_IDS,
   ROLES,
-  STAFF_PIN,
   findStaff,
   loginPath,
   safeNext,
-  staffList,
   type StaffPortal,
 } from "@/lib/staff";
 import { isApiDataSource } from "@/lib/api/http";
@@ -55,10 +52,14 @@ export function StaffLoginView({ portal }: { portal: StaffPortal }) {
   const existing = useStaffSession((s) => s.sessions[portal]);
   const signIn = useStaffSession((s) => s.signIn);
   const signInApi = useStaffSession((s) => s.signInApi);
+  const completePasswordChangeApi = useStaffSession((s) => s.completePasswordChangeApi);
   const completeTotpApi = useStaffSession((s) => s.completeTotpApi);
   const pendingTotp = useStaffSession((s) => s.pendingTotp);
+  const pendingPasswordChange = useStaffSession((s) => s.pendingPasswordChange);
   const apiMode = isApiDataSource();
   const [totp, setTotp] = useState("");
+  const [newSecret, setNewSecret] = useState("");
+  const [confirmSecret, setConfirmSecret] = useState("");
   const clearNotice = useStaffSession((s) => s.clearNotice);
 
   const [employeeId, setEmployeeId] = useState("");
@@ -75,17 +76,13 @@ export function StaffLoginView({ portal }: { portal: StaffPortal }) {
     }
   }, [ready, existing, overrides, portal, next, navigate, busy]);
 
-  const accounts = import.meta.env.DEV
-    ? staffList(overrides).filter((s) => ROLES[s.role].portal === portal)
-    : [];
-
   const finish = (res: ApiSignInResult) => {
     if (!res.ok) {
       setError({ text: res.error });
       setBusy(false);
       return;
     }
-    if ("pending" in res) {
+    if ("pending" in res || "passwordChange" in res) {
       setBusy(false);
       return;
     }
@@ -93,13 +90,25 @@ export function StaffLoginView({ portal }: { portal: StaffPortal }) {
     navigate(res.redirect, { replace: true });
   };
 
+  const askPasswordChange = apiMode && pendingPasswordChange?.portal === portal;
+  const askTotp = apiMode && !askPasswordChange && pendingTotp?.portal === portal;
+
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
     if (apiMode) {
+      if (askPasswordChange) {
+        if (newSecret !== confirmSecret) {
+          setError({ text: "New password/PIN and confirmation do not match." });
+          return;
+        }
+        setBusy(true);
+        finish(await completePasswordChangeApi(newSecret));
+        return;
+      }
       setBusy(true);
       finish(
-        pendingTotp && pendingTotp.portal === portal
+        askTotp
           ? await completeTotpApi(totp.trim())
           : await signInApi(portal, employeeId, pin, next),
       );
@@ -124,15 +133,13 @@ export function StaffLoginView({ portal }: { portal: StaffPortal }) {
     return /^(WH-4[1-4]|DL-5)/i.test(id.trim());
   };
   const usesPin = !apiMode || !employeeId.trim() || isPinEmployee(employeeId);
-  const askTotp = apiMode && pendingTotp?.portal === portal;
 
   const shownNotice = notice && notice.portal === portal ? notice.message : null;
-  const showTeamPanel = import.meta.env.DEV;
 
   return (
     <div className="relative min-h-screen overflow-x-hidden px-4 py-8 sm:py-12" style={{ ["--portal" as string]: info.color }}>
       <PortalBackground name={portal} />
-      <div className={`relative z-10 mx-auto w-full ${showTeamPanel ? "max-w-4xl" : "max-w-md"}`}>
+      <div className="relative z-10 mx-auto w-full max-w-md">
         <div className="mb-6 flex items-center justify-between">
           <Logo light size="sm" variant="compact" href="/" />
           <Link to="/login" className="text-xs font-semibold text-white/90 hover:text-white underline-offset-2 hover:underline">
@@ -140,11 +147,7 @@ export function StaffLoginView({ portal }: { portal: StaffPortal }) {
           </Link>
         </div>
 
-        <div
-          className={`grid overflow-hidden rounded-3xl border border-white/20 bg-white/95 shadow-2xl backdrop-blur-md ${
-            showTeamPanel ? "md:grid-cols-[1fr_1.1fr]" : ""
-          }`}
-        >
+        <div className="grid overflow-hidden rounded-3xl border border-white/20 bg-white/95 shadow-2xl backdrop-blur-md">
           <div className="p-6 sm:p-8">
             <span
               className="inline-flex items-center rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-wider text-white"
@@ -199,11 +202,21 @@ export function StaffLoginView({ portal }: { portal: StaffPortal }) {
                     {pendingTotp?.setupRequired ? "Scan this code in your authenticator app, then enter the 6-digit code" : "Authenticator code"}
                   </span>
                   {pendingTotp?.setupRequired && pendingTotp.qrSvg && (
-                    <span
-                      className="my-2 block w-40 rounded-lg border border-gray-200 bg-white p-2 [&>svg]:h-auto [&>svg]:w-full"
-                      aria-label="Authenticator QR code"
-                      dangerouslySetInnerHTML={{ __html: pendingTotp.qrSvg }}
-                    />
+                    <div className="my-2 space-y-2">
+                      <span
+                        className="block w-40 rounded-lg border border-gray-200 bg-white p-2 [&>svg]:h-auto [&>svg]:w-full"
+                        aria-label="Authenticator QR code"
+                        dangerouslySetInnerHTML={{ __html: pendingTotp.qrSvg }}
+                      />
+                      {pendingTotp.secretKey && (
+                        <p className="text-[11px] text-gray-600">
+                          Setup key:{" "}
+                          <code className="rounded bg-gray-100 px-1.5 py-0.5 font-mono font-bold text-gray-900 select-all">
+                            {pendingTotp.secretKey}
+                          </code>
+                        </p>
+                      )}
+                    </div>
                   )}
                   <input
                     name="totp"
@@ -218,6 +231,46 @@ export function StaffLoginView({ portal }: { portal: StaffPortal }) {
                     className="mt-1 h-12 w-full rounded-xl border border-gray-300 px-3 text-sm font-semibold tracking-[0.3em] outline-none focus:border-[var(--portal)] focus:ring-2 focus:ring-[var(--portal)]/30"
                   />
                 </label>
+              )}
+              {askPasswordChange && pendingPasswordChange && (
+                <div className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50 p-4" data-testid="password-change-step">
+                  <p className="text-xs font-bold text-amber-950">
+                    First login: set your own {pendingPasswordChange.tier === 3 ? "6-digit PIN" : "password"}
+                  </p>
+                  <p className="text-[11px] text-amber-900">
+                    {pendingPasswordChange.tier === 3
+                      ? "Must be 6 digits, not repeated or sequential, and different from your temporary PIN."
+                      : `Must be at least ${pendingPasswordChange.tier === 1 ? 12 : 10} characters with letters and numbers, and different from your temporary password.`}
+                  </p>
+                  <label className="block">
+                    <span className="text-xs font-bold text-gray-700">
+                      New {pendingPasswordChange.tier === 3 ? "PIN" : "password"}
+                    </span>
+                    <input
+                      name="newSecret"
+                      type="password"
+                      autoComplete="new-password"
+                      required
+                      value={newSecret}
+                      onChange={(e) => setNewSecret(e.target.value)}
+                      className="mt-1 h-11 w-full rounded-xl border border-gray-300 bg-white px-3 text-sm font-semibold outline-none focus:border-[var(--portal)]"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="text-xs font-bold text-gray-700">
+                      Confirm {pendingPasswordChange.tier === 3 ? "PIN" : "password"}
+                    </span>
+                    <input
+                      name="confirmSecret"
+                      type="password"
+                      autoComplete="new-password"
+                      required
+                      value={confirmSecret}
+                      onChange={(e) => setConfirmSecret(e.target.value)}
+                      className="mt-1 h-11 w-full rounded-xl border border-gray-300 bg-white px-3 text-sm font-semibold outline-none focus:border-[var(--portal)]"
+                    />
+                  </label>
+                </div>
               )}
               <button
                 type="submit"
@@ -246,41 +299,6 @@ export function StaffLoginView({ portal }: { portal: StaffPortal }) {
               </div>
             </form>
           </div>
-
-          {showTeamPanel && (
-            <div className="border-t border-gray-200 p-6 sm:p-8 md:border-l md:border-t-0" style={{ backgroundColor: info.tint }}>
-              <h2 className="text-sm font-black text-gray-900">{apiMode ? "Team accounts" : "Demo accounts"}</h2>
-              <p className="mt-0.5 text-xs text-gray-600">
-                {apiMode ? "Click one to fill in the employee ID." : `Click one to fill the form. Every PIN is ${STAFF_PIN}.`}
-                {portal === "warehouse" && ` All staff work at ${DEMO_WAREHOUSE.name} (${DEMO_WAREHOUSE.id}).`}
-              </p>
-              <ul className="mt-4 space-y-2" data-testid="demo-accounts">
-                {accounts.map((a) => (
-                  <li key={a.employeeId}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEmployeeId(a.employeeId);
-                        setPin(apiMode ? "" : STAFF_PIN);
-                        setError(null);
-                        clearNotice();
-                      }}
-                      className="flex w-full items-center justify-between gap-3 rounded-xl border border-black/5 bg-white px-3 py-2.5 text-left transition hover:border-[var(--portal)]"
-                    >
-                      <span className="min-w-0">
-                        <span className="block truncate text-sm font-bold text-gray-900">{a.name}</span>
-                        <span className="block truncate text-xs text-gray-600">{ROLES[a.role].label}</span>
-                      </span>
-                      <span className="flex flex-shrink-0 flex-col items-end">
-                        <span className="font-mono text-xs font-bold text-gray-700">{a.employeeId}</span>
-                        {!a.active && <span className="text-[10px] font-bold uppercase text-rose-600">Switched off</span>}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
         </div>
       </div>
     </div>

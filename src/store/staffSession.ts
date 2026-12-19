@@ -16,6 +16,7 @@ import {
 } from "@/lib/staff";
 import { isApiDataSource } from "@/lib/api/http";
 import {
+  changeStaffPasswordApi,
   confirmStaffTotpApi,
   fetchStaffMeApi,
   loginStaffApi,
@@ -45,13 +46,25 @@ export interface PendingTotp {
   /** First sign-in: the account has no authenticator yet, so a QR code is shown. */
   setupRequired: boolean;
   qrSvg?: string;
+  secretKey?: string;
   secretMasked?: string;
+  next?: string | null;
+}
+
+export interface PendingPasswordChange {
+  portal: StaffPortal;
+  employeeId: string;
+  tier: number;
+  currentCredential: string;
+  totpRequired: boolean;
+  totpSetupRequired: boolean;
   next?: string | null;
 }
 
 export type ApiSignInResult =
   | { ok: true; staff: StaffMember; redirect: string }
   | { ok: true; pending: PendingTotp }
+  | { ok: true; passwordChange: PendingPasswordChange }
   | { ok: false; error: string; code?: string };
 
 /** Things that hold the previous user's data (caches, streams) register here to be cleared on sign-out. */
@@ -70,13 +83,16 @@ interface StaffSessionState {
   /** Backend profile + permission list of the signed-in member (api mode; never persisted). */
   profiles: Partial<Record<StaffPortal, StaffApiProfile>>;
   pendingTotp: PendingTotp | null;
+  pendingPasswordChange: PendingPasswordChange | null;
   /** True once api mode has asked the backend who is signed in. */
   apiRestored: boolean;
 
   signIn: (portal: StaffPortal, employeeId: string, pin: string, next?: string | null) => SignInResult;
   signOut: (portal: StaffPortal, notice?: string) => void;
   signInApi: (portal: StaffPortal, employeeId: string, credential: string, next?: string | null) => Promise<ApiSignInResult>;
+  completePasswordChangeApi: (newCredential: string) => Promise<ApiSignInResult>;
   completeTotpApi: (code: string) => Promise<ApiSignInResult>;
+  clearPendingLogin: () => void;
   restoreApi: () => Promise<void>;
   clearNotice: () => void;
   /** Low-level: used by the hub store, which checks the admin permission and writes the audit log. */
@@ -98,6 +114,7 @@ export const useStaffSession = create<StaffSessionState>()(
       hydrated: false,
       profiles: {},
       pendingTotp: null,
+      pendingPasswordChange: null,
       apiRestored: !isApiDataSource(),
 
       signIn: (portal, employeeId, pin, next) => {
@@ -125,22 +142,41 @@ export const useStaffSession = create<StaffSessionState>()(
         if (isApiDataSource()) {
           // One backend cookie serves every staff portal in this browser, so signing out ends it.
           void logoutStaffApi();
-          set({ sessions: {}, profiles: {}, pendingTotp: null });
+          set({ sessions: {}, profiles: {}, pendingTotp: null, pendingPasswordChange: null });
           signOutHooks.forEach((fn) => fn());
         }
       },
+
+      clearPendingLogin: () => set({ pendingTotp: null, pendingPasswordChange: null }),
 
       signInApi: async (portal, employeeId, credential, next) => {
         ensureHydrated();
         const res = await loginStaffApi(portal, employeeId, credential);
         if (!res.ok) return { ok: false, error: res.error.message, code: res.error.code };
         const { profile, totpRequired, totpSetupRequired } = res.data;
+        if (profile.mustChangeSecret) {
+          const passwordChange: PendingPasswordChange = {
+            portal,
+            employeeId: profile.employeeId,
+            tier: profile.tier,
+            currentCredential: credential,
+            totpRequired,
+            totpSetupRequired,
+            next,
+          };
+          set({ pendingPasswordChange: passwordChange, pendingTotp: null });
+          return { ok: true, passwordChange };
+        }
         if (totpRequired || totpSetupRequired) {
-          let setup: { qrSvg?: string; secretMasked?: string } = {};
+          let setup: { qrSvg?: string; secretKey?: string; secretMasked?: string } = {};
           if (totpSetupRequired) {
             const sr = await setupStaffTotpApi();
             if (!sr.ok) return { ok: false, error: sr.error.message, code: sr.error.code };
-            setup = { qrSvg: sr.data.qrSvg, secretMasked: sr.data.secretMasked };
+            setup = {
+              qrSvg: sr.data.qrSvg,
+              secretKey: sr.data.secretKey,
+              secretMasked: sr.data.secretMasked,
+            };
           }
           const pending: PendingTotp = {
             portal,
@@ -149,10 +185,41 @@ export const useStaffSession = create<StaffSessionState>()(
             ...setup,
             next,
           };
+          set({ pendingTotp: pending, pendingPasswordChange: null });
+          return { ok: true, pending };
+        }
+        set({ pendingPasswordChange: null, pendingTotp: null });
+        return finishApiSignIn(next);
+      },
+
+      completePasswordChangeApi: async (newCredential) => {
+        const pwPending = get().pendingPasswordChange;
+        if (!pwPending) return { ok: false, error: "Sign in again." };
+        const ch = await changeStaffPasswordApi(pwPending.currentCredential, newCredential);
+        if (!ch.ok) return { ok: false, error: ch.error.message, code: ch.error.code };
+        set({ pendingPasswordChange: null });
+        if (pwPending.totpRequired || pwPending.totpSetupRequired) {
+          let setup: { qrSvg?: string; secretKey?: string; secretMasked?: string } = {};
+          if (pwPending.totpSetupRequired) {
+            const sr = await setupStaffTotpApi();
+            if (!sr.ok) return { ok: false, error: sr.error.message, code: sr.error.code };
+            setup = {
+              qrSvg: sr.data.qrSvg,
+              secretKey: sr.data.secretKey,
+              secretMasked: sr.data.secretMasked,
+            };
+          }
+          const pending: PendingTotp = {
+            portal: pwPending.portal,
+            employeeId: pwPending.employeeId,
+            setupRequired: pwPending.totpSetupRequired,
+            ...setup,
+            next: pwPending.next,
+          };
           set({ pendingTotp: pending });
           return { ok: true, pending };
         }
-        return finishApiSignIn(next);
+        return finishApiSignIn(pwPending.next);
       },
 
       completeTotpApi: async (code) => {

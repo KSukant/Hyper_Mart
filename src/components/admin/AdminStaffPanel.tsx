@@ -4,6 +4,7 @@ import {
   createStaffApi,
   listStaffSessionsApi,
   resetStaffSecretApi,
+  resetStaffTotpApi,
   revokeStaffSessionsApi,
   unlockStaffApi,
   updateStaffApi,
@@ -104,6 +105,15 @@ export function AdminStaffPanel() {
       const res = await resetStaffSecretApi(s.employeeId, newSecret, reason.trim());
       done(`Credential reset for ${s.employeeId}. They must change it at next login and were signed out.`, res);
       if (res.ok) setNewSecret("");
+    });
+
+  const resetTotp = (s: AdminStaffRow) =>
+    guarded(async () => {
+      if (!needReason()) return;
+      done(
+        `Authenticator reset for ${s.employeeId}. They will set up Google Authenticator at next login.`,
+        await resetStaffTotpApi(s.employeeId, reason.trim())
+      );
     });
 
   const unlock = (s: AdminStaffRow) =>
@@ -262,6 +272,9 @@ export function AdminStaffPanel() {
           <div className="flex flex-wrap gap-2">
             {canUnlock && (
               <button type="button" disabled={busy} className={BTN} onClick={() => void unlock(selected)}>Unlock account</button>
+            )}
+            {canReset && (selected.totpEnabled || selected.roleCode === "super_admin" || selected.roleCode === "finance_manager") && (
+              <button type="button" disabled={busy} className={BTN} onClick={() => void resetTotp(selected)}>Reset authenticator</button>
             )}
             {canSessions && (
               <>

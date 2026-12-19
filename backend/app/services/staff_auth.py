@@ -52,7 +52,7 @@ _COMMON_PASSWORDS: frozenset[str] = frozenset(
         "letmein1234",
     }
 )
-_PIN_RE = re.compile(r"^\d{4,6}$")
+_PIN_RE = re.compile(r"^\d{6}$")
 
 
 def _is_weak_pin(pin: str) -> bool:
@@ -71,7 +71,7 @@ def validate_new_secret(tier: int, employee_id: str, new_secret: str) -> None:
         if _is_weak_pin(new_secret):
             raise AppError(
                 code="WEAK_PIN",
-                message="PIN must be 4-6 digits and cannot be repeated or sequential digits",
+                message="PIN must be 6 digits and cannot be repeated or sequential digits",
                 http_status=422,
             )
         return
@@ -81,6 +81,12 @@ def validate_new_secret(tier: int, employee_id: str, new_secret: str) -> None:
         raise AppError(
             code="WEAK_PASSWORD",
             message=f"Password must be at least {min_len} characters for Tier {tier} staff",
+            http_status=422,
+        )
+    if not any(c.isalpha() for c in new_secret) or not any(c.isdigit() for c in new_secret):
+        raise AppError(
+            code="WEAK_PASSWORD",
+            message="Password must include both letters and numbers",
             http_status=422,
         )
     lowered = new_secret.strip().lower()
@@ -374,6 +380,7 @@ async def setup_staff_totp(
     return {
         "otpauthUri": uri,
         "qrSvg": svg_str,
+        "secretKey": secret,
         "secretMasked": masked,
     }
 
@@ -523,6 +530,12 @@ async def change_staff_secret(
             http_status=401,
         )
 
+    if new_credential == current_credential:
+        raise AppError(
+            code="WEAK_PIN" if tier == 3 else "WEAK_PASSWORD",
+            message="New password or PIN must be different from your current one",
+            http_status=422,
+        )
     validate_new_secret(tier, staff.employee_id, new_credential)
     new_hash = hash_secret(new_credential)
     if tier == 3:
@@ -666,6 +679,39 @@ async def admin_reset_staff_secret(
     if settings.APP_ENV == "development":
         payload["temporarySecret"] = temp_secret
     return payload
+
+
+async def admin_reset_staff_totp(
+    db: AsyncSession,
+    redis: Redis,
+    *,
+    actor_staff: Staff,
+    target_employee_id: str,
+    reason: str | None = None,
+) -> dict[str, Any]:
+    emp_id = target_employee_id.strip().upper()
+    staff = await db.scalar(select(Staff).where(Staff.employee_id == emp_id))
+    if staff is None:
+        raise AppError(code="STAFF_NOT_FOUND", message="Staff member not found", http_status=404)
+
+    staff.totp_enabled = False
+    staff.totp_secret_enc = None
+    staff.totp_last_used_step = None
+    revoked = await revoke_all_subject_sessions(db, redis, "staff", staff.id)
+    await _emit_audit(
+        db,
+        actor=actor_staff,
+        action="staff.totp_reset",
+        entity_type="staff",
+        entity_id=staff.employee_id,
+        details={"reason": reason or "admin_reset", "revokedSessions": revoked},
+    )
+    await db.commit()
+    return {
+        "employeeId": staff.employee_id,
+        "totpEnabled": False,
+        "revokedSessions": revoked,
+    }
 
 
 async def admin_unlock_staff(

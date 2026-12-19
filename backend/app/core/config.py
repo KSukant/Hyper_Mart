@@ -197,6 +197,8 @@ class Settings(BaseSettings):
         if self.APP_ENV == "production" and self.EMAIL_DELIVERY_MODE == "dev_outbox":
             raise ValueError("EMAIL_DELIVERY_MODE cannot be dev_outbox in production")
         if self.APP_ENV == "production":
+            if self.DEV_STAFF_PASSWORD.strip() or self.DEV_STAFF_PIN.strip():
+                raise ValueError("DEV_STAFF_PASSWORD and DEV_STAFF_PIN cannot be set in production")
             if self.LOG_LEVEL.upper() == "DEBUG":
                 raise ValueError("LOG_LEVEL cannot be DEBUG in production")
             if self.DEV_SKIP_TOTP:

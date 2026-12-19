@@ -3,6 +3,8 @@ import { persist, createJSONStorage, type StateStorage } from "zustand/middlewar
 import type { CartItem, Order, SavedAddress } from "@/types";
 import { DEFAULT_PINCODE } from "@/mocks";
 import { getPincodeArea } from "@/lib/catalog";
+import { useSignInModal } from "@/store/signInModal";
+import { toast } from "@/components/ui/primitives";
 
 /** localStorage that never throws (private mode, blocked storage…) */
 const safeStorage: StateStorage = {
@@ -45,6 +47,16 @@ interface CartState {
 export const useCart = create<CartState>()(persist((set, get) => ({
   items: [], saved: [],
   add: (item) => {
+    if (isApiDataSource() && !useAuth.getState().customerId) {
+      useSignInModal.getState().openSignInModal({
+        reason: "Sign in to add items to your cart",
+        onSuccess: () => {
+          get().add(item);
+          toast("Added to cart", "/cart", "View cart");
+        },
+      });
+      return;
+    }
     const k = lineKey(item); const ex = get().items.find((i) => lineKey(i) === k);
     if (ex) set({ items: get().items.map((i) => (lineKey(i) === k ? { ...i, qty: +(i.qty + item.qty).toFixed(2) } : i)) });
     else set({ items: [...get().items, item] });
@@ -231,6 +243,9 @@ export const useAuth = create<AuthState>()(
           void mergeGuestCartApi(guestItems, pin).then((r) => {
             if (r.ok) {
               useCart.setState({ items: r.data.items });
+              if (r.data.notices && r.data.notices.length > 0) {
+                toast(`Cart updated after sign-in (${r.data.notices.join(" · ")})`);
+              }
             }
           });
           void fetchAddressesApi();

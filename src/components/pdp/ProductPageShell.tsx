@@ -22,7 +22,9 @@ import {
 } from "lucide-react";
 import type { Product, CartItem } from "@/types";
 import { useNow, useShopper } from "@/lib/hooks";
-import { useCart } from "@/store";
+import { useCart, useAuth } from "@/store";
+import { useSignInModal } from "@/store/signInModal";
+import { isApiDataSource } from "@/lib/api/http";
 import { getProductDomain, DOMAIN_THEMES, type PdpSelection } from "./types";
 import { DomainThemeProvider } from "./DomainThemeProvider";
 import { getProducePieceCount } from "@/lib/groceryDescriptions";
@@ -207,10 +209,22 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
       return;
     }
 
+    if (isApiDataSource() && !useAuth.getState().customerId) {
+      useSignInModal.getState().openSignInModal({
+        reason: buyNow ? "Sign in to buy now and proceed to checkout" : "Sign in to add items to your cart",
+        onSuccess: () => {
+          addToCartAction(cartItem);
+          toast("Added to cart", "/cart", "View cart");
+          if (buyNow) navigate("/checkout");
+        },
+      });
+      return;
+    }
+
     addToCartAction(cartItem);
     toast("Added to cart", "/cart", "View cart");
     if (buyNow) {
-      navigate("/cart");
+      navigate("/checkout");
     }
   };
 

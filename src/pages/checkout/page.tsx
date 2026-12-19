@@ -28,7 +28,8 @@ import { ProductArt } from "@/components/product/ProductArt";
 import { Field, inputCls, btn, InfoBar, Pill, EmptyState, LinkButton, toast } from "@/components/ui/primitives";
 import { useCartView, variantLabel } from "@/components/cart/shared";
 import { demoCustomers, paymentMethods } from "@/mocks";
-import { useCart, useOrders, type PlacedOrder } from "@/store";
+import { useCart, useOrders, useAuth, type PlacedOrder } from "@/store";
+import { useSignInModal } from "@/store/signInModal";
 import {
   getAvailableSlots,
   getCartCharges,
@@ -67,7 +68,16 @@ export default function Checkout() {
   const v = useCartView();
   const clear = useCart((s) => s.clear);
   const addOrder = useOrders((s) => s.addOrder);
+  const customerId = useAuth((s) => s.customerId);
+  const sessionRestored = useAuth((s) => s.sessionRestored);
+  const openSignInModal = useSignInModal((s) => s.openSignInModal);
   const [step, setStep] = useState(0);
+
+  useEffect(() => {
+    if (isApiDataSource() && sessionRestored && !customerId) {
+      openSignInModal({ reason: "Sign in to continue to checkout" });
+    }
+  }, [sessionRestored, customerId, openSignInModal]);
 
   const apiAddresses = useCustomerAccountApi((s) => s.addresses);
   const demo = isApiDataSource() ? apiAddresses : demoCustomers[0].addresses;
@@ -319,6 +329,28 @@ export default function Checkout() {
   const fashionItems = v.valid.filter((l) => l.p.department === "fashion");
   const electronicsItems = v.valid.filter((l) => l.p.department === "electronics");
   const otherItems = v.valid.filter((l) => l.p.department !== "food");
+
+  if (isApiDataSource() && !customerId) {
+    return (
+      <TaskPage crumbs={[{ label: "Cart", href: "/cart" }, { label: "Checkout" }]}>
+        <div className="mx-auto my-8 max-w-md rounded-3xl border border-line bg-white p-8 text-center shadow-card">
+          <h1 className="font-display text-xl font-black text-ink">Sign in to continue to checkout</h1>
+          <p className="mt-2 text-xs text-muted">
+            {sessionRestored
+              ? "Please sign in with your mobile number to access your saved addresses, delivery slots, and payment."
+              : "Checking your session…"}
+          </p>
+          <button
+            type="button"
+            onClick={() => openSignInModal({ reason: "Sign in to continue to checkout" })}
+            className="mt-5 w-full rounded-xl bg-primary py-3 text-xs font-extrabold text-white shadow-sm transition hover:bg-primary-dark"
+          >
+            Sign in with Mobile OTP
+          </button>
+        </div>
+      </TaskPage>
+    );
+  }
 
   return (
     <TaskPage crumbs={[{ label: "Cart", href: "/cart" }, { label: "Checkout" }]}>

@@ -22,6 +22,9 @@ class CartItem(Base, UUIDTimestampMixin):
     __tablename__ = "cart_items"
     __table_args__ = (
         CheckConstraint("qty > 0", name="cart_items_qty_pos"),
+        CheckConstraint(
+            "weight_grams IS NULL OR weight_grams > 0", name="cart_items_weight_pos"
+        ),
         UniqueConstraint("cart_id", "sku_id", "grade", name="uq_cart_items_sku_grade"),
     )
 
@@ -32,6 +35,7 @@ class CartItem(Base, UUIDTimestampMixin):
         PG_UUID(as_uuid=True), ForeignKey("skus.id", ondelete="CASCADE"), nullable=False
     )
     qty: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    weight_grams: Mapped[int | None] = mapped_column(Integer, nullable=True)
     grade: Mapped[str] = mapped_column(String(4), nullable=False, default="A")
     added_unit_price_paise: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     added_offer_code: Mapped[str | None] = mapped_column(String(32), nullable=True)

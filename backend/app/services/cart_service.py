@@ -15,7 +15,13 @@ from app.models.identity import Customer, CustomerAddress
 from app.models.inventory import StockLevel
 from app.models.locations import Pincode, Warehouse
 from app.models.shopping import Cart, CartItem
-from app.services.pricing_engine import compute_sku_price, get_effective_settings, quote_cart
+from app.services.pricing_engine import (
+    compute_sku_price,
+    get_effective_settings,
+    max_weight_grams_for_product,
+    quote_cart,
+    validate_weight_grams,
+)
 
 DEFAULT_MAX_CART_LINES = 50
 
@@ -132,7 +138,12 @@ async def build_cart_response(
         sku = skus_by_id.get(it.sku_id)
         if sku is None:
             continue
-        quote_lines.append({"skuCode": sku.sku_code, "qty": it.qty, "grade": it.grade})
+        wg = (
+            it.weight_grams if it.weight_grams is not None else it.qty * 1000
+        ) if sku.sold_by_weight else None
+        quote_lines.append(
+            {"skuCode": sku.sku_code, "qty": it.qty, "weightGrams": wg, "grade": it.grade}
+        )
         item_by_key[(sku.sku_code, it.grade)] = it
 
     quoted = await quote_cart(
@@ -156,8 +167,18 @@ async def build_cart_response(
         sku = skus_by_id[matched_item.sku_id]
         prod = prods_by_id[sku.product_id]
         avail = avail_by_sku.get(sku.id, 0)
-        out_of_stock = avail < matched_item.qty or avail == 0
-        only_n_left = avail if 0 < avail <= 5 else None
+        if sku.sold_by_weight:
+            wg = it_wg if (it_wg := matched_item.weight_grams) is not None else matched_item.qty * 1000
+            max_wg = max_weight_grams_for_product(prod)
+            out_of_stock = avail < wg or avail == 0
+            only_n_left = avail if 0 < avail <= 5000 else None
+            max_qty_reached = wg >= max_wg
+        else:
+            max_wg = None
+            out_of_stock = avail < matched_item.qty or avail == 0
+            only_n_left = avail if 0 < avail <= 5 else None
+            max_qty_reached = matched_item.qty >= prod.max_qty_per_order
+
         price_changed = (
             matched_item.added_unit_price_paise is not None
             and ql["unitFinalPricePaise"] != matched_item.added_unit_price_paise
@@ -166,7 +187,6 @@ async def build_cart_response(
             matched_item.added_offer_code is not None
             and ql["appliedOfferCode"] != matched_item.added_offer_code
         )
-        max_qty_reached = matched_item.qty >= prod.max_qty_per_order
 
         if out_of_stock or not serviceable:
             has_issues = True
@@ -177,6 +197,7 @@ async def build_cart_response(
                 "variantKey": sku.variant_key,
                 "grade": matched_item.grade,
                 "maxQtyPerOrder": prod.max_qty_per_order,
+                "maxWeightGrams": max_wg,
                 "flags": {
                     "outOfStock": out_of_stock,
                     "onlyNLeft": only_n_left,
@@ -235,7 +256,8 @@ async def add_cart_item(
     *,
     customer: Customer,
     sku_code: str,
-    qty: int,
+    qty: int = 1,
+    weight_grams: int | None = None,
     grade: str = "A",
     pincode: str | None = None,
 ) -> dict[str, Any]:
@@ -264,13 +286,24 @@ async def add_cart_item(
             http_status=422,
         )
 
-    new_qty = (existing.qty if existing else 0) + qty
-    if new_qty > prod.max_qty_per_order:
-        raise AppError(
-            code="CART_LIMIT_EXCEEDED",
-            message=f"Maximum {prod.max_qty_per_order} units allowed per order for {prod.name}",
-            http_status=422,
+    if sku.sold_by_weight:
+        add_g = weight_grams if weight_grams is not None else qty * 1000
+        prev_g = (
+            existing.weight_grams
+            if existing and existing.weight_grams is not None
+            else (existing.qty * 1000 if existing else 0)
         )
+        new_wg: int | None = validate_weight_grams(prev_g + add_g, prod)
+        new_qty = 1
+    else:
+        new_wg = None
+        new_qty = (existing.qty if existing else 0) + qty
+        if new_qty > prod.max_qty_per_order:
+            raise AppError(
+                code="CART_LIMIT_EXCEEDED",
+                message=f"Maximum {prod.max_qty_per_order} units allowed per order for {prod.name}",
+                http_status=422,
+            )
 
     _, city_code, _, _ = await _resolve_cart_context(db, customer.id, pincode)
     snap_price, snap_offer = await _snapshot_unit_price(
@@ -283,6 +316,7 @@ async def add_cart_item(
                 cart_id=cart.id,
                 sku_id=sku.id,
                 qty=new_qty,
+                weight_grams=new_wg,
                 grade=grade,
                 added_unit_price_paise=snap_price,
                 added_offer_code=snap_offer,
@@ -290,6 +324,7 @@ async def add_cart_item(
         )
     else:
         existing.qty = new_qty
+        existing.weight_grams = new_wg
         if existing.added_unit_price_paise is None:
             existing.added_unit_price_paise = snap_price
             existing.added_offer_code = snap_offer
@@ -304,11 +339,12 @@ async def update_cart_item(
     *,
     customer: Customer,
     sku_code: str,
-    qty: int,
+    qty: int = 1,
+    weight_grams: int | None = None,
     grade: str = "A",
     pincode: str | None = None,
 ) -> dict[str, Any]:
-    if qty < 0:
+    if qty < 0 or (weight_grams is not None and weight_grams < 0):
         raise AppError(code="VALIDATION_ERROR", message="qty cannot be negative", http_status=422)
     sku = await db.scalar(select(Sku).where(Sku.sku_code == sku_code))
     if sku is None:
@@ -325,8 +361,14 @@ async def update_cart_item(
     if item is None:
         raise AppError(code="NOT_FOUND", message="Cart item not found", http_status=404)
 
-    if qty == 0:
+    if qty == 0 or weight_grams == 0:
         await db.delete(item)
+    elif sku.sold_by_weight:
+        prod = await db.scalar(select(Product).where(Product.id == sku.product_id))
+        assert prod is not None
+        target_g = weight_grams if weight_grams is not None else qty * 1000
+        item.weight_grams = validate_weight_grams(target_g, prod)
+        item.qty = 1
     else:
         prod = await db.scalar(select(Product).where(Product.id == sku.product_id))
         if prod and qty > prod.max_qty_per_order:
@@ -336,6 +378,7 @@ async def update_cart_item(
                 http_status=422,
             )
         item.qty = qty
+        item.weight_grams = None
 
     await db.commit()
     return await build_cart_response(db, redis, customer=customer, pincode=pincode)
@@ -417,6 +460,56 @@ async def merge_guest_cart(
         )
         if existing is None and len(existing_items) >= max_lines:
             changes.append({"skuCode": sku_code, "action": "skipped", "reason": "cart_full"})
+            continue
+
+        if sku.sold_by_weight:
+            req_g = int(gl["weightGrams"]) if gl.get("weightGrams") is not None else req_qty * 1000
+            prev_g = (
+                existing.weight_grams
+                if existing and existing.weight_grams is not None
+                else (existing.qty * 1000 if existing else 0)
+            )
+            combined_g = prev_g + req_g
+            cap_g = min(max_weight_grams_for_product(prod), avail) if avail > 0 else 0
+            final_g = min(combined_g, cap_g)
+            final_g = (final_g // 250) * 250
+            if final_g <= 0:
+                changes.append({"skuCode": sku_code, "action": "skipped", "reason": "out_of_stock"})
+                continue
+            if final_g < combined_g:
+                changes.append(
+                    {
+                        "skuCode": sku_code,
+                        "action": "capped",
+                        "requested": combined_g,
+                        "applied": final_g,
+                    }
+                )
+            else:
+                changes.append({"skuCode": sku_code, "action": "merged", "applied": final_g})
+            snap_price, snap_offer = await _snapshot_unit_price(
+                db,
+                sku=sku,
+                prod=prod,
+                city_code=city_code,
+                is_member=customer.is_member,
+                grade=grade,
+            )
+            if existing is None:
+                new_row = CartItem(
+                    cart_id=cart.id,
+                    sku_id=sku.id,
+                    qty=1,
+                    weight_grams=final_g,
+                    grade=grade,
+                    added_unit_price_paise=snap_price,
+                    added_offer_code=snap_offer,
+                )
+                db.add(new_row)
+                existing_items.append(new_row)
+            else:
+                existing.qty = 1
+                existing.weight_grams = final_g
             continue
 
         combined = (existing.qty if existing else 0) + req_qty

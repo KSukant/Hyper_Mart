@@ -431,6 +431,7 @@ async def load_master_data(
 
     sku_ids_by_key: dict[str, UUID] = {}
     sku_seq_by_key: dict[str, int] = {}
+    sold_by_weight_keys: set[str] = set()
     for idx, s in enumerate(cat_block["skus"], start=1):
         sku_code = s["skuCode"]
         sku_key = s["skuKey"]
@@ -467,6 +468,8 @@ async def load_master_data(
         )
         sku_ids_by_key[sku_key] = sid
         sku_seq_by_key[sku_key] = int(s.get("seq") or idx)
+        if s.get("soldByWeight", False):
+            sold_by_weight_keys.add(sku_key)
 
         price_paise = to_paise(s["price"])
         mrp_paise = max(price_paise, to_paise(s["mrp"]))
@@ -526,6 +529,7 @@ async def load_master_data(
             ["aisle", "zone"],
         )
         sku_uuid = sku_ids_by_key[sku_key]
+        scale = 1000 if sku_key in sold_by_weight_keys else 1
         level_id = await _upsert_returning_id(
             session,
             StockLevel,
@@ -533,12 +537,12 @@ async def load_master_data(
                 "sku_id": sku_uuid,
                 "warehouse_code": wh_code,
                 "bin_id": bin_id,
-                "on_hand": int(row["onHand"]),
-                "reserved": int(row.get("reserved", 0)),
-                "picked": int(row.get("picked", 0)),
-                "packed": int(row.get("packed", 0)),
-                "damaged": int(row.get("damaged", 0)),
-                "reorder_level": int(row.get("reorderLevel", 10)),
+                "on_hand": int(row["onHand"]) * scale,
+                "reserved": int(row.get("reserved", 0)) * scale,
+                "picked": int(row.get("picked", 0)) * scale,
+                "packed": int(row.get("packed", 0)) * scale,
+                "damaged": int(row.get("damaged", 0)) * scale,
+                "reorder_level": int(row.get("reorderLevel", 10)) * scale,
             },
             ["sku_id", "warehouse_code"],
             ["bin_id", "on_hand", "reserved", "picked", "packed", "damaged", "reorder_level"],
@@ -551,12 +555,12 @@ async def load_master_data(
                     batch_no=row["batchNo"],
                     mfg_date=_parse_date(row.get("mfgDate")),
                     expiry_date=_parse_date(row.get("expiryDate")),
-                    qty=int(row["onHand"]),
+                    qty=int(row["onHand"]) * scale,
                 )
                 .on_conflict_do_update(
                     index_elements=["stock_level_id", "batch_no"],
                     set_={
-                        "qty": int(row["onHand"]),
+                        "qty": int(row["onHand"]) * scale,
                         "expiry_date": _parse_date(row.get("expiryDate")),
                     },
                 )
@@ -571,7 +575,7 @@ async def load_master_data(
                 source="real",
                 warehouse_code=wh_code,
                 sku_id=sku_uuid,
-                qty=int(row["onHand"]),
+                qty=int(row["onHand"]) * scale,
                 from_state="onHand",
                 to_state="available",
                 reason="received",

@@ -73,6 +73,34 @@ DEFAULT_SETTINGS: dict[str, Any] = {
 }
 
 
+MIN_WEIGHT_GRAMS = 250
+WEIGHT_STEP_GRAMS = 250
+
+
+def max_weight_grams_for_product(product: Product) -> int:
+    attrs = product.attrs_json or {}
+    if attrs.get("maxWeightGrams") is not None:
+        return int(attrs["maxWeightGrams"])
+    return max(5000, int(product.max_qty_per_order) * 1000)
+
+
+def validate_weight_grams(weight_grams: int, product: Product) -> int:
+    max_g = max_weight_grams_for_product(product)
+    if weight_grams < MIN_WEIGHT_GRAMS or weight_grams > max_g:
+        raise AppError(
+            code="VALIDATION_ERROR",
+            message=f"Weight must be between {MIN_WEIGHT_GRAMS} g and {max_g} g for {product.name}",
+            http_status=422,
+        )
+    if weight_grams % WEIGHT_STEP_GRAMS != 0:
+        raise AppError(
+            code="VALIDATION_ERROR",
+            message=f"Weight must be in {WEIGHT_STEP_GRAMS} g steps for {product.name}",
+            http_status=422,
+        )
+    return weight_grams
+
+
 def round_half_up(value: Decimal) -> int:
     """Deterministic half-up rounding to nearest integer paise."""
     return int(value.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
@@ -395,9 +423,20 @@ async def quote_cart(
             grade=grade,
         )
 
-        line_total_paise = round_half_up(Decimal(pr.final_price_paise) * qty)
-        line_nm_paise = round_half_up(Decimal(nm.final_price_paise) * qty)
-        line_mrp_paise = round_half_up(Decimal(pr.mrp_paise) * qty)
+        weight_grams: int | None = None
+        if sku.sold_by_weight:
+            raw_wg = ln.get("weightGrams")
+            weight_grams = (
+                int(raw_wg) if raw_wg is not None else round_half_up(qty * Decimal(1000))
+            )
+            validate_weight_grams(weight_grams, product)
+            effective_units = Decimal(weight_grams) / Decimal(1000)
+        else:
+            effective_units = qty
+
+        line_total_paise = round_half_up(Decimal(pr.final_price_paise) * effective_units)
+        line_nm_paise = round_half_up(Decimal(nm.final_price_paise) * effective_units)
+        line_mrp_paise = round_half_up(Decimal(pr.mrp_paise) * effective_units)
 
         items_total += line_total_paise
         non_member_total += line_nm_paise
@@ -444,7 +483,9 @@ async def quote_cart(
                 "skuCode": sku.sku_code,
                 "productCode": product.product_code,
                 "name": product.name,
-                "qty": float(qty) if qty != int(qty) else int(qty),
+                "qty": 1 if sku.sold_by_weight else (float(qty) if qty != int(qty) else int(qty)),
+                "soldByWeight": sku.sold_by_weight,
+                "weightGrams": weight_grams,
                 "unitMrpPaise": pr.mrp_paise,
                 "unitPricePaise": pr.price_paise,
                 "unitMemberPricePaise": pr.member_price_paise,

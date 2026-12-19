@@ -17,7 +17,8 @@ router = APIRouter(prefix="/pricing", tags=["pricing"])
 
 class QuoteLineInput(StrictRequestModel):
     skuCode: str = Field(..., min_length=2, max_length=64)
-    qty: float = Field(..., gt=0)
+    qty: float = Field(default=1, gt=0)
+    weightGrams: int | None = Field(default=None, gt=0)
     grade: str | None = None
 
 

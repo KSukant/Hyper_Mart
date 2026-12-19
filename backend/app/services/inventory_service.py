@@ -72,7 +72,7 @@ async def get_public_availability(
         return []
     rows = (
         await db.execute(
-            select(Sku.sku_code, StockLevel)
+            select(Sku.sku_code, Sku.sold_by_weight, StockLevel)
             .outerjoin(
                 StockLevel,
                 (StockLevel.sku_id == Sku.id) & (StockLevel.warehouse_code == warehouse_code),
@@ -81,17 +81,22 @@ async def get_public_availability(
         )
     ).all()
     out: list[dict[str, Any]] = []
-    for s_code, st in rows:
+    for s_code, by_weight, st in rows:
         avail = _available(st) if st is not None else 0
         if avail <= 0:
             status_str, label = "out_of_stock", "Out of stock"
-        elif avail <= 5:
+        elif by_weight and avail <= 5000:
+            kg_txt = f"{avail / 1000:.2f}".rstrip("0").rstrip(".")
+            status_str, label = "low_stock", f"Only {kg_txt} kg left"
+        elif not by_weight and avail <= 5:
             status_str, label = "low_stock", f"Only {avail} left"
         else:
             status_str, label = "in_stock", None
         out.append(
             {
                 "skuCode": s_code,
+                "soldByWeight": bool(by_weight),
+                "availableGrams": avail if by_weight else None,
                 "inStock": avail > 0,
                 "status": status_str,
                 "lowStockLabel": label,

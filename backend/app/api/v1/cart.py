@@ -26,19 +26,22 @@ router = APIRouter(prefix="/cart", tags=["cart"])
 class CartAddItemRequest(StrictRequestModel):
     skuCode: str = Field(..., min_length=2, max_length=64)
     qty: int = Field(default=1, ge=1)
+    weightGrams: int | None = Field(default=None, ge=1, le=100000)
     grade: str = Field(default="A", min_length=1, max_length=4)
     pincode: str | None = None
 
 
 class CartUpdateItemRequest(StrictRequestModel):
-    qty: int = Field(..., ge=0)
+    qty: int = Field(default=1, ge=0)
+    weightGrams: int | None = Field(default=None, ge=0, le=100000)
     grade: str = Field(default="A", min_length=1, max_length=4)
     pincode: str | None = None
 
 
 class CartMergeLine(StrictRequestModel):
     skuCode: str = Field(..., min_length=2, max_length=64)
-    qty: int = Field(..., ge=1)
+    qty: int = Field(default=1, ge=1)
+    weightGrams: int | None = Field(default=None, ge=1, le=100000)
     grade: str = Field(default="A", min_length=1, max_length=4)
 
 
@@ -73,6 +76,7 @@ async def add_item_to_cart(
             customer=actor.customer,
             sku_code=body.skuCode,
             qty=body.qty,
+            weight_grams=body.weightGrams,
             grade=body.grade,
             pincode=body.pincode,
         )
@@ -94,6 +98,7 @@ async def update_item_in_cart(
             customer=actor.customer,
             sku_code=sku_code,
             qty=body.qty,
+            weight_grams=body.weightGrams,
             grade=body.grade,
             pincode=body.pincode,
         )

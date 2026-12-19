@@ -173,7 +173,14 @@ async def execute_checkout(
                 "One or more items in your cart are unavailable",
                 http_status=409,
             )
-        quote_lines.append({"skuCode": sku.sku_code, "qty": ci.qty, "grade": ci.grade})
+        quote_lines.append(
+            {
+                "skuCode": sku.sku_code,
+                "qty": ci.qty,
+                "weightGrams": ci.weight_grams,
+                "grade": ci.grade,
+            }
+        )
 
     # 5. Serviceability check
     pin_row, wh_row, city_row = await require_serviceable(db, addr.pincode)
@@ -271,7 +278,15 @@ async def execute_checkout(
     order_code = await next_order_code(db, target_date=ist_date)
 
     # 10. Reserve stock atomically with row locks
-    reserve_lines = [(skus_by_code[ql["skuCode"]].id, int(ql["qty"])) for ql in quoted["lines"]]
+    reserve_lines = [
+        (
+            skus_by_code[ql["skuCode"]].id,
+            int(ql["weightGrams"])
+            if ql.get("soldByWeight") and ql.get("weightGrams")
+            else int(ql["qty"]),
+        )
+        for ql in quoted["lines"]
+    ]
     reservation_ttl = 900 if is_online else 86400 * 30
     await reserve_stock(
         db,
@@ -359,11 +374,15 @@ async def execute_checkout(
                 name=prod.name,
                 bin_code=bin_by_sku.get(sku.id, "UNASSIGNED"),
                 return_policy_code=prod.return_policy_code,
-                qty_ordered=int(ql["qty"]),
+                qty_ordered=1 if sku.sold_by_weight else int(ql["qty"]),
                 unit_price_paise=int(ql["unitFinalPricePaise"]),
                 line_total_paise=int(ql["lineTotalPaise"]),
                 sold_by_weight=sku.sold_by_weight,
-                estimated_weight_grams=sku.estimated_weight_grams,
+                estimated_weight_grams=(
+                    int(ql["weightGrams"])
+                    if sku.sold_by_weight and ql.get("weightGrams")
+                    else sku.estimated_weight_grams
+                ),
                 serial_tracked=sku.serial_tracked,
             )
         )

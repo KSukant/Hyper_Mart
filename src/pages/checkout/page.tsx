@@ -97,6 +97,9 @@ export default function Checkout() {
     note: "",
   });
   const [err, setErr] = useState<Record<string, string>>({});
+  const [deliveryErr, setDeliveryErr] = useState<string | null>(null);
+  const [stepBanner, setStepBanner] = useState<string | null>(null);
+  const [reviewConfirmed, setReviewConfirmed] = useState(false);
   const [slots, setSlots] = useState<Record<string, { date: string; slot: string }>>({});
   const [install, setInstall] = useState("");
   const [gift, setGift] = useState<{ on: boolean; name: string; msg: string; hide: boolean }>({
@@ -220,14 +223,70 @@ export default function Checkout() {
     setStep(1);
   };
 
+  const addressValid = Boolean(addr && getPincodeArea(addr.pincode).serviceable);
+  const deliverySlotsValid = shipments.every((s) => Boolean(slots[s.label]?.date && slots[s.label]?.slot));
   const deliveryOk =
-    shipments.every((s) => slots[s.label]?.slot || true) &&
-    (!needsInstall || install) &&
+    deliverySlotsValid &&
+    (!needsInstall || Boolean(install)) &&
     (!gift.on || (gift.name.trim() && gift.msg.length <= 150));
+
+  const canEnterStep = (target: number) => {
+    if (target <= 0) return true;
+    if (target === 1) return addressValid;
+    if (target === 2) return addressValid && deliveryOk;
+    if (target === 3) return addressValid && deliveryOk && reviewConfirmed;
+    return false;
+  };
+
+  const goToStep = (target: number) => {
+    if (target <= step) {
+      setStepBanner(null);
+      setStep(target);
+      return;
+    }
+    if (!addressValid) {
+      setStepBanner("Select or add a valid, serviceable delivery address to continue.");
+      setStep(0);
+      return;
+    }
+    if (target >= 2 && !deliveryOk) {
+      setStepBanner("Choose a delivery slot to continue");
+      setDeliveryErr("Choose a delivery slot to continue");
+      setStep(1);
+      return;
+    }
+    if (target >= 3 && !reviewConfirmed) {
+      setStepBanner("Review your order and confirm before payment.");
+      setStep(2);
+      return;
+    }
+    setStepBanner(null);
+    setStep(target);
+  };
+
+  useEffect(() => {
+    if (step === 1 && !addressValid) setStep(0);
+    else if (step === 2 && (!addressValid || !deliveryOk)) setStep(addressValid ? 1 : 0);
+    else if (step === 3 && (!addressValid || !deliveryOk || !reviewConfirmed)) {
+      setStep(!addressValid ? 0 : !deliveryOk ? 1 : 2);
+    }
+  }, [step, addressValid, deliveryOk, reviewConfirmed]);
+
   const payOk = pay === "upi" ? upi.trim().length >= 3 : pay === "cod" ? !codReason : true;
 
   const place = async () => {
     if (state === "processing") return;
+    if (!addr || !addressValid) {
+      setStepBanner("Select or add a valid, serviceable delivery address to continue.");
+      setStep(0);
+      return;
+    }
+    if (!deliveryOk) {
+      setDeliveryErr("Choose a delivery slot to continue");
+      setStepBanner("Choose a delivery slot to continue");
+      setStep(1);
+      return;
+    }
     setState("processing");
     setErrorMessage("");
 
@@ -354,6 +413,12 @@ export default function Checkout() {
 
   return (
     <TaskPage crumbs={[{ label: "Cart", href: "/cart" }, { label: "Checkout" }]}>
+      {stepBanner && (
+        <div role="alert" className="mb-4 flex items-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-bold text-amber-900">
+          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+          <span>{stepBanner}</span>
+        </div>
+      )}
       {/* ── Mobile Compact Stepper (< 640px) ── */}
       <div className="sm:hidden mb-4 rounded-2xl bg-white p-3.5 border border-line shadow-2xs">
         <div className="flex items-center justify-between text-xs mb-2">
@@ -379,8 +444,8 @@ export default function Checkout() {
             <div key={s.k} className="flex items-center gap-2 sm:gap-4">
               <button
                 type="button"
-                disabled={i > step}
-                onClick={() => setStep(i)}
+                disabled={i > step && !canEnterStep(i)}
+                onClick={() => goToStep(i)}
                 className="flex items-center gap-2 text-xs font-bold transition"
               >
                 <span
@@ -603,18 +668,39 @@ export default function Checkout() {
               })}
               <div className="flex gap-3">
                 <button
+                  type="button"
                   className="rounded-2xl border border-line px-5 py-3 text-xs font-bold text-ink"
                   onClick={() => setStep(0)}
                 >
                   Back
                 </button>
                 <button
-                  className="flex-1 rounded-2xl bg-[#17201B] py-3 text-xs font-bold text-white shadow"
-                  onClick={() => setStep(2)}
+                  type="button"
+                  className="flex-1 rounded-2xl bg-[#17201B] py-3 text-xs font-bold text-white shadow cursor-pointer"
+                  onClick={() => {
+                    if (!deliverySlotsValid) {
+                      setDeliveryErr("Choose a delivery slot to continue");
+                      setStepBanner("Choose a delivery slot to continue");
+                      return;
+                    }
+                    if (needsInstall && !install) {
+                      setDeliveryErr("Choose an installation slot to continue");
+                      setStepBanner("Choose an installation slot to continue");
+                      return;
+                    }
+                    setDeliveryErr(null);
+                    setStepBanner(null);
+                    setStep(2);
+                  }}
                 >
                   Continue to review
                 </button>
               </div>
+              {deliveryErr && (
+                <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-bold text-amber-900">
+                  {deliveryErr}
+                </div>
+              )}
             </div>
           )}
 
@@ -1374,7 +1460,10 @@ export default function Checkout() {
             {step === 2 ? (
               <button
                 type="button"
-                onClick={() => setStep(3)}
+                onClick={() => {
+                  setReviewConfirmed(true);
+                  setStep(3);
+                }}
                 className="w-full rounded-2xl bg-ink hover:bg-black text-white font-extrabold py-3.5 text-xs shadow-md transition flex items-center justify-center gap-1.5"
               >
                 <span>Continue to payment</span>
@@ -1427,7 +1516,10 @@ export default function Checkout() {
             </button>
           ) : step === 2 ? (
             <button
-              onClick={() => setStep(3)}
+              onClick={() => {
+                setReviewConfirmed(true);
+                setStep(3);
+              }}
               className="flex-1 min-h-[44px] rounded-2xl bg-ink py-3 px-5 text-xs font-bold text-white shadow transition hover:bg-black cursor-pointer text-center"
             >
               Continue to payment &rarr;

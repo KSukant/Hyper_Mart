@@ -54,6 +54,20 @@ export type CheckoutResult =
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function submitCheckout(body: CheckoutPayload): Promise<CheckoutResult> {
+  if (!body.address) {
+    return {
+      ok: false,
+      errorCode: "ADDRESS_REQUIRED",
+      error: "Please select or add a delivery address.",
+    };
+  }
+  if (isApiDataSource() && !useAuth.getState().customerId) {
+    return {
+      ok: false,
+      errorCode: "UNAUTHENTICATED",
+      error: "Please sign in to place an order.",
+    };
+  }
   if (!isApiDataSource()) {
     const customerId = useAuth.getState().customerId ?? undefined;
     const res = await placeOrder({ ...body, customerId });

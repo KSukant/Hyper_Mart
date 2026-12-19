@@ -40,7 +40,9 @@ async def reset_real_mode() -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Reset dev database to clean real mode.")
-    parser.add_argument("--yes", action="store_true", help="Confirm clearing activity and dev customers")
+    parser.add_argument(
+        "--yes", action="store_true", help="Confirm clearing activity and dev customers"
+    )
     args = parser.parse_args()
     if not args.yes:
         print("Refusing to reset without --yes. Run: npm.cmd run backend:db:reset-real -- --yes")

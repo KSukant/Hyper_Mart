@@ -5,9 +5,9 @@ from contextlib import asynccontextmanager
 from uuid import uuid4
 
 from fastapi import FastAPI, Request, Response
-from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import JSONResponse
 
 from app.api.v1.dev import router as dev_router
 from app.api.v1.router import api_router
@@ -44,6 +44,8 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         logger.info("Redis connectivity verified")
     except Exception as exc:
         logger.warning("Redis unavailable on startup: %s", exc)
+
+    get_settings().validate_msg91_startup()
 
     yield
     await close_connections()
@@ -119,7 +121,7 @@ def create_app() -> FastAPI:
                 request.url.path.startswith(dev_prefix)
                 or request.url.path.startswith(samples_prefix)
             ) and not _is_local_host_request(request):
-                response = JSONResponse(
+                response: Response = JSONResponse(
                     status_code=404,
                     content={"ok": False, "error": {"code": "NOT_FOUND", "message": "Not found"}},
                 )

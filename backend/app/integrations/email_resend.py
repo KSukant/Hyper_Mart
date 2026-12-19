@@ -47,13 +47,19 @@ def render_order_email(
             f"Your HyperMart order {order_code}{amt} is confirmed and queued for packing.\n"
             "Track live status anytime in My Orders.\n\n- HyperMart Coimbatore"
         )
+        box_style = (
+            "font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;"
+            "padding:24px;border:1px solid #e1e8e1;border-radius:16px"
+        )
         html_body = (
-            f"<div style='font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e1e8e1;border-radius:16px'>"
+            f"<div style='{box_style}'>"
             f"<h2 style='color:#0B5132;margin:0 0 12px'>Order {safe_order} Confirmed</h2>"
             f"<p style='color:#202a25'>Hi {safe_name},</p>"
-            f"<p style='color:#202a25'>Your HyperMart order <strong>{safe_order}</strong>{html.escape(amt)} is confirmed and queued for warehouse packing.</p>"
-            f"<p style='color:#6b756f;font-size:13px'>Track your live order timeline anytime in My Orders.</p>"
-            f"</div>"
+            f"<p style='color:#202a25'>Your HyperMart order <strong>{safe_order}</strong>"
+            f"{html.escape(amt)} is confirmed and queued for warehouse packing.</p>"
+            "<p style='color:#6b756f;font-size:13px'>"
+            "Track your live order timeline anytime in My Orders.</p>"
+            "</div>"
         )
         return subject, text_body, html_body
 
@@ -64,13 +70,19 @@ def render_order_email(
             f"Your HyperMart order {order_code} has been delivered.\n"
             "Thank you for shopping with HyperMart!\n\n- HyperMart Coimbatore"
         )
+        box_style = (
+            "font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;"
+            "padding:24px;border:1px solid #e1e8e1;border-radius:16px"
+        )
         html_body = (
-            f"<div style='font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e1e8e1;border-radius:16px'>"
+            f"<div style='{box_style}'>"
             f"<h2 style='color:#0B5132;margin:0 0 12px'>Order {safe_order} Delivered</h2>"
             f"<p style='color:#202a25'>Hi {safe_name},</p>"
-            f"<p style='color:#202a25'>Your HyperMart order <strong>{safe_order}</strong> has been delivered.</p>"
-            f"<p style='color:#6b756f;font-size:13px'>Need help or want to download your GST invoice? Visit My Orders or the Help Center.</p>"
-            f"</div>"
+            f"<p style='color:#202a25'>Your HyperMart order <strong>{safe_order}</strong>"
+            " has been delivered.</p>"
+            "<p style='color:#6b756f;font-size:13px'>Need help or want to download your "
+            "GST invoice? Visit My Orders or the Help Center.</p>"
+            "</div>"
         )
         return subject, text_body, html_body
 
@@ -81,12 +93,17 @@ def render_order_email(
         f"Hi {customer_name or 'Customer'},\n\n"
         f"Your refund{rf}{amt} for order {order_code} has been processed.\n\n- HyperMart Coimbatore"
     )
+    box_style = (
+        "font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;"
+        "padding:24px;border:1px solid #e1e8e1;border-radius:16px"
+    )
     html_body = (
-        f"<div style='font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e1e8e1;border-radius:16px'>"
-        f"<h2 style='color:#0B5132;margin:0 0 12px'>Refund Processed</h2>"
+        f"<div style='{box_style}'>"
+        "<h2 style='color:#0B5132;margin:0 0 12px'>Refund Processed</h2>"
         f"<p style='color:#202a25'>Hi {safe_name},</p>"
-        f"<p style='color:#202a25'>Your refund{html.escape(rf)}{html.escape(amt)} for order <strong>{safe_order}</strong> has been processed.</p>"
-        f"</div>"
+        f"<p style='color:#202a25'>Your refund{html.escape(rf)}{html.escape(amt)} "
+        f"for order <strong>{safe_order}</strong> has been processed.</p>"
+        "</div>"
     )
     return subject, text_body, html_body
 

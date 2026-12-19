@@ -60,7 +60,9 @@ async def issue_credentials() -> int:
     factory = get_session_factory()
     async with factory() as db:
         staff_rows = (
-            await db.scalars(select(Staff).where(Staff.active.is_(True)).order_by(Staff.employee_id))
+            await db.scalars(
+                select(Staff).where(Staff.active.is_(True)).order_by(Staff.employee_id)
+            )
         ).all()
         for s in staff_rows:
             tier = get_role_tier(s.role_code)
@@ -93,14 +95,25 @@ async def issue_credentials() -> int:
     lines = [
         "# HyperMart Local Dev Logins (Git-Ignored)",
         "",
-        "Each staff account has its own random temporary credential and must set a new password/PIN on first login.",
-        "Tier 1 accounts (ADM-001, FIN-201, FIN-202) enroll Google Authenticator via the in-browser QR code on first login.",
+        (
+            "Each staff account has its own random temporary credential and must set "
+            "a new password/PIN on first login."
+        ),
+        (
+            "Tier 1 accounts (ADM-001, FIN-201, FIN-202) enroll Google Authenticator "
+            "via the in-browser QR code on first login."
+        ),
         "",
-        "| Employee ID | Name | Role | Tier | Portal Login URL | Login Type | Temporary Credential |",
+        (
+            "| Employee ID | Name | Role | Tier | Portal Login URL | "
+            "Login Type | Temporary Credential |"
+        ),
         "|---|---|---|---|---|---|---|",
     ]
     for emp_id, name, role, tier, url, ltype, cred in rows_out:
-        lines.append(f"| `{emp_id}` | {name} | `{role}` | Tier {tier} | {url} | {ltype} | `{cred}` |")
+        lines.append(
+            f"| `{emp_id}` | {name} | `{role}` | Tier {tier} | {url} | {ltype} | `{cred}` |"
+        )
     lines.extend(
         [
             "",

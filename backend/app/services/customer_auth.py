@@ -50,7 +50,9 @@ def customer_profile_dict(customer: Customer, addresses_count: int) -> dict[str,
         "otpVerified": customer.otp_verified,
         "profileCompleted": customer.profile_completed,
         "termsAcceptedVersion": customer.terms_accepted_version,
-        "termsAcceptedAt": customer.terms_accepted_at.isoformat() if customer.terms_accepted_at else None,
+        "termsAcceptedAt": customer.terms_accepted_at.isoformat()
+        if customer.terms_accepted_at
+        else None,
         "isMember": customer.is_member,
         "addressesCount": addresses_count,
     }

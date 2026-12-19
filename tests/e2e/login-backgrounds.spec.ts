@@ -21,7 +21,7 @@ test.describe("Staff portal login backgrounds & dev-only team panel", () => {
       await expect(img).toHaveAttribute("src", `/images/login/${c.bg}.webp`);
       await expect.poll(async () => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
       if (c.empId) {
-        await expect(page.getByTestId("demo-accounts")).toBeVisible();
+        await expect(page.getByTestId("demo-accounts")).toHaveCount(0);
       }
     }
   });

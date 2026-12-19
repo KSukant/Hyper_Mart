@@ -545,6 +545,13 @@ async def test_new_otp_customer_and_staff_notifications_e2e_and_sse(client: Asyn
     assert ver_res.status_code == 200
     new_cust_code = ver_res.json()["data"]["customer"]["customerCode"]
     assert new_cust_code.startswith(("cu-", "CUST-"))
+    prof_csrf = client.cookies.get("hm_csrf") or csrf_tok
+    prof_res = await client.patch(
+        "/api/v1/customer/profile",
+        headers={"X-CSRF-Token": prof_csrf},
+        json={"fullName": "SSE Test Customer", "acceptTerms": True},
+    )
+    assert prof_res.status_code == 200, prof_res.text
 
     # Refresh CSRF token after login rotation
     csrf2 = await client.get("/api/v1/auth/csrf")

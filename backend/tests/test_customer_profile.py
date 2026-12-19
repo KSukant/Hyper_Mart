@@ -6,13 +6,11 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 
-from app.db.session import get_session_factory
+from app.core.config import get_settings
+from app.db.session import get_redis, get_session_factory
 from app.models.catalogue import Sku
-from app.models.identity import Customer, CustomerAddress
 from app.models.locations import DeliverySlot
 from app.services.customer_auth import read_dev_otp_inbox
-from app.core.config import get_settings
-from app.db.session import get_redis
 
 
 @pytest.mark.asyncio

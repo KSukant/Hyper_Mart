@@ -1,5 +1,6 @@
 import base64
 import hashlib
+import os
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -47,8 +48,8 @@ class Settings(BaseSettings):
     OTP_HMAC_SECRET: str | None = None
     TOTP_ENCRYPTION_KEY: str | None = None
     OTP_DELIVERY_MODE: Literal["dev_inbox", "msg91"] = "dev_inbox"
-    DEV_STAFF_PIN: str = "2468"
-    DEV_STAFF_PASSWORD: str = "DevPassword#2026"
+    DEV_STAFF_PIN: str = ""
+    DEV_STAFF_PASSWORD: str = ""
     DEV_SKIP_TOTP: bool = False
 
     # Session timeouts (seconds)
@@ -197,7 +198,10 @@ class Settings(BaseSettings):
         if self.APP_ENV == "production" and self.EMAIL_DELIVERY_MODE == "dev_outbox":
             raise ValueError("EMAIL_DELIVERY_MODE cannot be dev_outbox in production")
         if self.APP_ENV == "production":
-            if self.DEV_STAFF_PASSWORD.strip() or self.DEV_STAFF_PIN.strip():
+            if (
+                os.environ.get("DEV_STAFF_PASSWORD", "").strip()
+                or os.environ.get("DEV_STAFF_PIN", "").strip()
+            ):
                 raise ValueError("DEV_STAFF_PASSWORD and DEV_STAFF_PIN cannot be set in production")
             if self.LOG_LEVEL.upper() == "DEBUG":
                 raise ValueError("LOG_LEVEL cannot be DEBUG in production")
@@ -213,21 +217,6 @@ class Settings(BaseSettings):
                 )
                 if db_field and any(w in db_field for w in weak_pw):
                     raise ValueError("Production database URL cannot use default/dev password")
-        if self.OTP_DELIVERY_MODE == "msg91":
-            missing_msg91 = [
-                name
-                for name, val in (
-                    ("MSG91_AUTH_KEY", self.MSG91_AUTH_KEY),
-                    ("MSG91_TEMPLATE_ID", self.MSG91_TEMPLATE_ID),
-                    ("MSG91_SENDER_ID", self.MSG91_SENDER_ID),
-                )
-                if not val or not val.strip()
-            ]
-            if missing_msg91:
-                raise ValueError(
-                    f"Missing required MSG91 settings for OTP_DELIVERY_MODE=msg91: {', '.join(missing_msg91)}"
-                )
-
         if self.EMAIL_DELIVERY_MODE == "resend" and (
             not self.RESEND_API_KEY or not self.RESEND_API_KEY.get_secret_value().strip()
         ):
@@ -278,6 +267,24 @@ class Settings(BaseSettings):
     def totp_encryption_key(self) -> str:
         assert self.TOTP_ENCRYPTION_KEY is not None
         return self.TOTP_ENCRYPTION_KEY
+
+    def validate_msg91_startup(self) -> None:
+        """Verify required MSG91 settings when OTP_DELIVERY_MODE=msg91."""
+        if self.OTP_DELIVERY_MODE != "msg91":
+            return
+        missing = [
+            name
+            for name, val in (
+                ("MSG91_AUTH_KEY", self.MSG91_AUTH_KEY),
+                ("MSG91_TEMPLATE_ID", self.MSG91_TEMPLATE_ID),
+                ("MSG91_SENDER_ID", self.MSG91_SENDER_ID),
+            )
+            if not val or not val.strip()
+        ]
+        if missing:
+            raise ValueError(
+                f"Missing required MSG91 settings for OTP_DELIVERY_MODE=msg91: {', '.join(missing)}"
+            )
 
     @property
     def migration_database_url(self) -> str:

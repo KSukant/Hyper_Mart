@@ -75,7 +75,9 @@ class Customer(Base, UUIDTimestampMixin):
     otp_verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     profile_completed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     terms_accepted_version: Mapped[str | None] = mapped_column(String(32), nullable=True)
-    terms_accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    terms_accepted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     is_member: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     member_since: Mapped[date | None] = mapped_column(Date, nullable=True)
     cod_refusals: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

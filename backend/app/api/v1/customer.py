@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
 import json
 import re
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -98,7 +98,11 @@ async def update_my_profile(
         )
 
     now = datetime.now(UTC)
-    before = {"fullName": cust.full_name, "email": cust.email, "profileCompleted": cust.profile_completed}
+    before = {
+        "fullName": cust.full_name,
+        "email": cust.email,
+        "profileCompleted": cust.profile_completed,
+    }
     cust.full_name = body.fullName
     cust.email = body.email
     cust.profile_completed = True

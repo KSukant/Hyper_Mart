@@ -101,15 +101,11 @@ test.describe("login page", () => {
     await expect(page.getByTestId("login-error").getByRole("link")).toHaveAttribute("href", "/login/admin");
   });
 
-  test("warehouse demo list shows all 5 roles and one click fills the form", async ({ page }) => {
+  test("warehouse login hides team accounts list and signs in with employee ID + PIN", async ({ page }) => {
     await page.goto("/login/warehouse");
-    const list = page.getByTestId("demo-accounts");
-    for (const label of ["Warehouse Manager", "Picker", "Packer", "Quality Checker", "Inventory Officer"]) {
-      await expect(list).toContainText(label);
-    }
-    await list.getByRole("button", { name: /Suresh Babu/ }).click();
-    await expect(page.locator('input[name="employeeId"]')).toHaveValue("WH-421");
-    await expect(page.locator('input[name="pin"]')).toHaveValue(STAFF_PIN);
+    await expect(page.getByTestId("demo-accounts")).toHaveCount(0);
+    await page.locator('input[name="employeeId"]').fill("WH-421");
+    await page.locator('input[name="pin"]').fill(STAFF_PIN);
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect.poll(() => pathOf(page)).toBe("/warehouse/worker/packer/to-pack");
     await expect(page.getByRole("heading", { name: "To pack" })).toBeVisible({ timeout: 10000 });

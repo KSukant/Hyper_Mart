@@ -15,7 +15,7 @@ from app.auth.permissions import (
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.schemas.common import ok_response
-from app.services.storage_service import LocalStorage, process_and_store_image
+from app.services.storage_service import LocalStorage, MAX_IMAGE_BYTES, process_and_store_image
 
 router = APIRouter(prefix="/uploads", tags=["uploads"])
 
@@ -26,7 +26,7 @@ async def upload_product_image(
     file: UploadFile = File(...),
 ) -> dict[str, object]:
     del actor
-    raw = await file.read()
+    raw = await file.read(MAX_IMAGE_BYTES + 1)
     data = process_and_store_image(raw, category="product")
     return ok_response(data)
 
@@ -37,7 +37,7 @@ async def upload_pod_photo(
     file: UploadFile = File(...),
 ) -> dict[str, object]:
     del actor
-    raw = await file.read()
+    raw = await file.read(MAX_IMAGE_BYTES + 1)
     data = process_and_store_image(raw, category="pod")
     return ok_response(data)
 
@@ -48,7 +48,7 @@ async def upload_support_photo(
     file: UploadFile = File(...),
 ) -> dict[str, object]:
     del actor
-    raw = await file.read()
+    raw = await file.read(MAX_IMAGE_BYTES + 1)
     data = process_and_store_image(raw, category="support")
     return ok_response(data)
 

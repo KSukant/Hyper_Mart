@@ -1,26 +1,42 @@
-# HyperMart Backend Security Review (`docs/SECURITY_REVIEW.md`)
+# HyperMart Security Review Checklist
 
-## 1. Scope & Summary
-Security hardening and review of the HyperMart FastAPI + PostgreSQL + Redis backend (`backend/`) prior to Phase 9 frontend switch-over.
+**Scope:** FastAPI backend (`backend/`) + React/Vite frontend (`src/`)  
+**Review Date:** 2026-12-20  
+**Status:** Passed (with bounded upload read fix applied in `backend/app/api/v1/uploads.py`)
 
-## 2. Controls Verified
-- **Rate Limiting & Abuse Caps (`app/core/rate_limit.py`):** Redis-backed global rate limiter (`auth: 30/min`, `checkout/payments: 20/min`, `public: 120/min`, `staff: 240/min`, `default: 120/min`) returning `429 RATE_LIMITED` + `Retry-After`; daily OTP caps (`10/phone/day`, `40/IP/day`); checkout cap (`6/customer/min`); return cap (`10/customer/day`); `X-Forwarded-For` trusted only from `TRUSTED_PROXY_IPS`.
-- **Request & Input Safety (`app/core/request_limits.py`, `app/schemas/common.py`, `app/core/upload_validator.py`):** `1 MB` max JSON body (`413 PAYLOAD_TOO_LARGE`), max JSON depth `20` & array len `500` (`422`), `StrictRequestModel` (`extra="forbid"`) on all 22 request-schema modules, magic-byte image validator (`JPEG`/`PNG`/`WebP`, `5 MB` cap, UUID keys), parameterized SQL/ORM queries.
-- **Headers, CORS & Docs (`app/main.py`):** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`, `Content-Security-Policy`, `Server: HyperMart`, `Strict-Transport-Security` (prod only), explicit `CORS_ALLOWED_ORIGINS`, `/docs` & `/openapi.json` disabled in production.
-- **Auth, Sessions & SSE (`app/auth/csrf.py`, `app/api/v1/auth.py`, `app/api/v1/events.py`):** Double-submit CSRF + `Origin`/`Referer` check (`403 ORIGIN_MISMATCH`), `POST /api/v1/auth/logout-all`, session revocation on staff deactivation or role change, TOTP replay guard (`totp_last_used_step`), SSE per-session (`3`) & per-IP (`10`) caps.
-- **Secrets & Data Protection (`app/core/config.py`, `app/core/security.py`, `app/core/logging.py`):** Production startup guards (weak DB passwords, `DEBUG`, `DEV_SKIP_TOTP`, dev/mock modes, wildcard CORS), `MultiFernet` key rotation (`EXTRA_TOTP_DECRYPTION_KEYS`), log scrubbing for phones/emails/secrets, append-only DB triggers & least-privilege `hypermart_app` role.
+---
 
-## 3. Scan Results
-- **`pip-audit`:** `0` vulnerabilities (removed unused `orjson 3.13.0` which had 4 upstream advisories without a fix release).
-- **`bandit -r app -ll -q`:** `0` High/Medium findings (`# nosec B608` annotated on 3 internal hardcoded table-name loops in `load_master.py` and `samples_service.py`).
-- **`npm audit --omit=dev`:** `0` vulnerabilities.
-- **Secret scan (`git ls-files` + pattern grep):** `backend/.env` is git-ignored; `0` real secrets in working tree or git history.
+## 1. Access Control & Deny-by-Default
+- [x] **Route walker (`find_undeclared_routes`)**: `0` undeclared routes under `/api/v1`. Every endpoint explicitly declares `require_permission(...)`, `require_any_permission(...)`, `require_customer()`, `require_authenticated_actor()`, or `public()`.
+- [x] **New 9B-2c / 9C / Fix-Pass routes verified**:
+  - Support counts/search/canned replies/link-return (`backend/app/api/v1/support.py`): gated by `case.reply` / `case.escalate`.
+  - Price approvals (`backend/app/api/v1/admin_catalogue.py`): gated by `price.approve` (`price.edit` for proposals); `SELF_APPROVAL_FORBIDDEN` blocks self-approval (`backend/app/services/catalogue_service.py`).
+  - Uploads (`backend/app/api/v1/uploads.py`): `catalogue.edit` (product image), `delivery.complete` (POD), `require_customer()` (support photo), `delivery.complete`/`order.view`/`case.reply`/`case.escalate` (staff image read).
+  - Invoices (`backend/app/api/v1/reports.py`): `GET /orders/{order_code}/invoice.pdf` enforces `customer_id` ownership for customers and finance/order permissions for staff; `GET /reports/invoices.zip` requires finance permissions.
+- [x] **Ownership (`own_records`)**: Customer requests for another customer's order, invoice PDF, or support case return `404 NOT_FOUND` (not `403`) to prevent existence leakage.
+- [x] **Locked governance rules**: `refund.release` and `cod.settlement.approve` are restricted to `finance_manager` (`backend/app/auth/permission_matrix.py`).
 
-## 4. Remaining Risks & Deployment Checklist
-| Severity | Risk / Gap | Recommended Action at Deployment (Phase 11) |
-| :--- | :--- | :--- |
-| Medium | Local dev runs over HTTP (`http://127.0.0.1:8000`) | Terminate TLS/HTTPS at reverse proxy / platform edge so `Secure` cookies and `HSTS` are enforced. |
-| Medium | `TRUSTED_PROXY_IPS` defaults to `[]` | Set `TRUSTED_PROXY_IPS` to the exact load-balancer/reverse-proxy IPs in staging/production. |
-| Low | In-app SSE stream counter uses Redis TTL (`3600s`) | Monitor Redis memory/connections; ensure clean proxy keep-alive timeouts (`> 30s`). |
-| Info | Live external keys not yet provisioned | Set production `RAZORPAY_*`, `MSG91_*`, `RESEND_API_KEY`, `SENTRY_DSN`, and Neon PITR backups before go-live. |
-| Info | Local ngrok tunnel for Razorpay webhooks | `/api/v1/dev/*` and `/api/v1/admin/samples/*` enforce local-only `Host`/`X-Forwarded-Host` (`404` via tunnel); `DEV_STAFF_*` forbidden in production. |
+## 2. Sessions, Cookies, CSRF & Origin Protection
+- [x] **Session cookies (`backend/app/auth/sessions.py`)**: `HttpOnly=True`, `SameSite="lax"`, `Secure=True` in `staging` and `production`.
+- [x] **Double-submit CSRF (`backend/app/auth/csrf.py`)**: Global middleware enforces `X-CSRF-Token` matching `hm_csrf` cookie on all `POST`, `PUT`, `PATCH`, `DELETE` requests (including multipart file uploads); only `/api/v1/payments/webhooks/razorpay` (verified via HMAC signature) is exempt.
+- [x] **CORS / Origin**: Configured via `CORS_ORIGINS` allow-list in `backend/app/main.py`.
+
+## 3. File Upload Hardening
+- [x] **Magic-byte validation (`backend/app/services/storage_service.py`)**: Validates JPEG (`\xff\xd8\xff`), PNG (`\x89PNG\r\n\x1a\n`), and WEBP (`RIFF...WEBP`) magic bytes, rejecting text/SVG/HTML disguised as images.
+- [x] **Size limits**: `MAX_IMAGE_BYTES = 5 MB`; `uploads.py` reads at most `MAX_IMAGE_BYTES + 1` bytes before returning `413 FILE_TOO_LARGE`.
+- [x] **EXIF stripping & re-encoding**: Re-encoded via Pillow to WEBP without EXIF metadata.
+- [x] **Random filenames & path traversal protection**: Keys use `uuid4().hex`; `LocalStorage._resolve_safe` rejects `..` and paths escaping `backend/uploads/`.
+- [x] **Safe serving**: Responses include `X-Content-Type-Options: nosniff` and `Content-Type: image/webp` (never served as HTML/executable).
+
+## 4. Secrets, Logging & Production Guards
+- [x] **Tracked files secret scan**: `git grep` for `rzp_test_`, `rzp_live_`, `sk_test_`, `sk_live_`, `otpauth://` returned `0` real secrets (only mock fallback `"rzp_test_mock_key_id"` in `config.py` and doc placeholder in `backend/README.md`).
+- [x] **Git-ignored sensitive paths**: `backend/.env`, `DEV_LOGINS.md`, and `backend/uploads/` verified ignored via `git check-ignore`.
+- [x] **Log & Sentry scrubbing (`backend/app/core/sentry.py`, `backend/app/core/logging.py`)**: `scrub_sentry_event` redacts `authorization`, `cookie`, `set-cookie`, `x-csrf-token`, `x-razorpay-signature`, and recursively redacts `phone`, `email`, `otp`, `pin`, `password`, `secret`, `token`, `csrf` fields.
+- [x] **Dev-only routes & credentials (`backend/app/core/config.py`, `backend/app/main.py`, `backend/app/api/v1/dev.py`)**:
+  - `DEV_STAFF_PASSWORD` and `DEV_STAFF_PIN` raise `ValueError` at startup if set when `APP_ENV=production`.
+  - `/api/v1/dev/*` router is only mounted when `APP_ENV=development` and is blocked with `404` for non-local `Host` / `X-Forwarded-Host` headers (e.g., ngrok tunnels) via `_is_local_host_request`.
+
+## 5. Rate Limiting & Dependency Audits
+- [x] **Rate limits (`backend/app/core/rate_limit.py`, `customer_auth.py`)**: Per-session (authenticated) and per-IP (anonymous) limits across `auth`, `checkout`, `public`, `staff`, and `default` classes, plus strict per-phone OTP and checkout abuse caps.
+- [x] **Backend security audit (`npm.cmd run backend:security`)**: `bandit -r app -ll -q` (0 issues) and `pip-audit` (`No known vulnerabilities found`).
+- [x] **Frontend audit (`npm.cmd audit --omit=dev`)**: `0 vulnerabilities`.

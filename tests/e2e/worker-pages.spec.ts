@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { STAFF_PIN } from "../../src/lib/staff";
+const STAFF_PIN = "1234";
 
 async function loginWarehouse(page: Page, employeeId: string) {
   await page.goto("/login/warehouse");

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
-import { STAFF, ROLES, STAFF_PIN, canOpen, portalsForPath, type StaffPortal, type StaffRole } from "../src/lib/staff";
+import { STAFF, ROLES, canOpen, portalsForPath, type StaffPortal, type StaffRole } from "../src/lib/staff";
+const STAFF_PIN = "1234";
 
 /**
  * Staff portals: login matrix (13 demo accounts), page guarding, sign-out,

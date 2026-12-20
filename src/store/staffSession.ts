@@ -2,7 +2,6 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import {
   ROLES,
-  checkCredentials,
   findStaff,
   isStaffPortal,
   registerRemoteStaff,
@@ -115,21 +114,10 @@ export const useStaffSession = create<StaffSessionState>()(
       profiles: {},
       pendingTotp: null,
       pendingPasswordChange: null,
-      apiRestored: !isApiDataSource(),
+      apiRestored: false,
 
-      signIn: (portal, employeeId, pin, next) => {
-        ensureHydrated();
-        const res = checkCredentials(portal, employeeId, pin, get().overrides, next);
-        if (res.ok) {
-          set({
-            sessions: {
-              ...get().sessions,
-              [portal]: { employeeId: res.staff.employeeId, portal, signedInAt: new Date().toISOString() },
-            },
-            notice: null,
-          });
-        }
-        return res;
+      signIn: (_portal, _employeeId, _pin, _next) => {
+        return { ok: false, code: "pin", error: "Local demo sign-in removed; use backend authentication." };
       },
 
       signOut: (portal, notice) => {

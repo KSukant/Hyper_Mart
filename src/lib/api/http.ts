@@ -1,21 +1,12 @@
 import type { ActionErrorCode } from "@/lib/orderFlow";
 import type { ApiResult } from "./types";
 
-declare const __HM_DATA_SOURCE__: string | undefined;
+export type DataSourceMode = "api";
 
-export type DataSourceMode = "local" | "api";
-
-const rawDataSource =
-  typeof __HM_DATA_SOURCE__ !== "undefined"
-    ? __HM_DATA_SOURCE__
-    : typeof process !== "undefined"
-      ? process.env?.VITE_DATA_SOURCE
-      : "local";
-
-export const DATA_SOURCE: DataSourceMode = rawDataSource === "api" ? "api" : "local";
+export const DATA_SOURCE: DataSourceMode = "api";
 
 export function isApiDataSource(): boolean {
-  return DATA_SOURCE === "api";
+  return true;
 }
 
 export class ApiError extends Error {
@@ -181,16 +172,11 @@ function mapHttpStatusToErrorCode(status: number): ActionErrorCode | string {
 }
 
 /**
- * Single switch seam per API call:
- * - When VITE_DATA_SOURCE=local (default), runs `localFn()`.
- * - When VITE_DATA_SOURCE=api, calls `apiFn()`.
+ * Backend-only data source wrapper (local demo mode removed in Phase 9C).
  */
 export async function withDataSource<T>(
-  localFn: () => Promise<ApiResult<T>> | ApiResult<T>,
+  _localFn: () => Promise<ApiResult<T>> | ApiResult<T>,
   apiFn: () => Promise<ApiResult<T>>
 ): Promise<ApiResult<T>> {
-  if (isApiDataSource()) {
-    return apiFn();
-  }
-  return await localFn();
+  return apiFn();
 }

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
-import { STAFF_PIN, type StaffPortal } from "../../src/lib/staff";
+import { type StaffPortal } from "../../src/lib/staff";
+const STAFF_PIN = "1234";
 import type { useHm } from "../../src/store/hm";
 import type { verifySampleConsistency } from "../../src/lib/seed/verifySampleConsistency";
 

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { STAFF_PIN } from "../../src/lib/staff";
+const STAFF_PIN = "1234";
 
 const PORTAL_CASES: Array<{ path: string; bg: string; empId?: string }> = [
   { path: "/login", bg: "chooser" },

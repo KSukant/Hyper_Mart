@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { STAFF_PIN } from "../../src/lib/staff";
+const STAFF_PIN = "1234";
 
 const SCREENSHOT_DIR = path.join(process.cwd(), "test-results", "portal-screenshots");
 

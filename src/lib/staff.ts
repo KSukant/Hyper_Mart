@@ -50,9 +50,6 @@ export type Permission =
   // delivery
   | "delivery.deliver";
 
-/** The demo PIN for every account. One constant so a backend can replace it. */
-export const STAFF_PIN = "1234";
-
 /** All demo warehouse staff work here. */
 export const DEMO_WAREHOUSE = { id: "wh-cbe-01", name: "Coimbatore" } as const;
 
@@ -352,22 +349,3 @@ export function safeNext(role: StaffRole, next: string | null | undefined): stri
 export type SignInResult =
   | { ok: true; staff: StaffMember; redirect: string }
   | { ok: false; code: "unknown" | "pin" | "portal" | "inactive"; error: string; portal?: StaffPortal };
-
-/** Pure credential check, shared by the login page and tests. */
-export function checkCredentials(
-  portal: StaffPortal,
-  rawId: string,
-  pin: string,
-  overrides: StaffOverrides = {},
-  next?: string | null,
-): SignInResult {
-  const staff = findStaff(rawId, overrides);
-  if (!staff) return { ok: false, code: "unknown", error: "No account with that employee ID." };
-  if (pin.trim() !== STAFF_PIN) return { ok: false, code: "pin", error: "Wrong PIN." };
-  const owner = portalOfRole(staff.role);
-  if (owner !== portal) {
-    return { ok: false, code: "portal", portal: owner, error: `This account belongs to the ${PORTALS[owner].label} portal.` };
-  }
-  if (!staff.active) return { ok: false, code: "inactive", error: "This account is switched off. Ask an admin." };
-  return { ok: true, staff, redirect: safeNext(staff.role, next) ?? roleHome(staff.role) };
-}

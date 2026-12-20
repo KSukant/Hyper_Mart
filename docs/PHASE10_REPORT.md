@@ -10,7 +10,7 @@
 | A | Security review | FIXED | `0` undeclared routes; bounded upload read (`MAX_IMAGE_BYTES + 1`) added in `uploads.py`; `SECURITY_REVIEW.md` created |
 | B | Money correctness | PASS | 37/37 sample checks + 31/31 edge-case tests in `test_phase10_money_edges.py` |
 | C | Role access check | PASS | `backend:verify-access`: 210 role × endpoint checks across all 14 roles, 0 mismatches |
-| D | Failure handling | PENDING | |
+| D | Failure handling | FIXED | Added `503 SERVICE_UNAVAILABLE` handler for `OperationalError` in `errors.py` and Redis-down graceful degradation in `events.py` SSE |
 | E | Performance basics | PENDING | |
 | F | Data safety | PENDING | |
 | G | Fresh setup check | PENDING | |
@@ -55,7 +55,15 @@
 - **Files changed:** `backend/app/seed/verify_access.py`, `package.json`, `docs/PHASE10_REPORT.md`
 
 ## Part D: Failure Handling
-_Pending._
+- **Status:** FIXED
+- **Checked:**
+  1. **Razorpay webhook (`payment_service.py`, `test_payments_refunds.py`):** Duplicate event deduplicated (`duplicate: True`); bad signature rejected without logging body secrets; out-of-order webhook before browser callback and failed-payment stock release verified (6/6 tests pass).
+  2. **Stock hold (`inventory_service.py`, `test_inventory_concurrency.py`, `test_reservation_expiry_job.py`):** 15-minute expiry job returns stock idempotently; concurrent last-unit checkout uses `with_for_update()` row lock so only one buyer succeeds.
+  3. **Redis down:** Rate-limit middleware fails open (`rate_limit.py`); `publish_realtime_event` suppresses Redis errors. **Fix:** Updated `backend/app/api/v1/events.py` (`_acquire_stream_slot` and `_stream_events`) to catch `RedisError` and degrade SSE to heartbeat-only (`"status":"degraded"`) instead of crashing with 500.
+  4. **DB down:** `/api/v1/health/ready` returns `503 SERVICE_UNAVAILABLE`; frontend has `RouteErrorBoundary` (`src/router.tsx`). **Fix:** Added `OperationalError` exception handler in `backend/app/core/errors.py` returning clean `503 SERVICE_UNAVAILABLE` JSON instead of `500 INTERNAL_ERROR`.
+  5. **Worker jobs & outbox (`worker.py`, `scheduled_jobs.py`, `notification_service.py`):** All 9 cron jobs use Redis distributed locks (`_run_locked_job`) and idempotent state checks; outbox uses `dedupe_key` + `with_for_update(skip_locked=True)`.
+  6. **SMTP failure (`notification_service.py`, `test_email_otp_smtp.py`):** Order commits independently; failed outbox emails increment `attempts`, schedule retry backoff, and dead-letter after `max_attempts` (29/29 Part D tests pass).
+- **Files changed:** `backend/app/core/errors.py`, `backend/app/api/v1/events.py`, `docs/PHASE10_REPORT.md`
 
 ## Part E: Performance Basics
 _Pending._

@@ -11,6 +11,7 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, Header, Query, Request
 from fastapi.responses import StreamingResponse
 from redis.asyncio import Redis
+from redis.exceptions import RedisError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.csrf import is_allowed_origin
@@ -55,29 +56,36 @@ async def _acquire_stream_slot(
     ip_key = f"hm:sse:ip:{ip}"
     session_key = f"hm:sse:conn:{session_id}"
     now = time.time()
-    for key, limit, scope in (
-        (ip_key, _MAX_STREAMS_PER_IP, "IP"),
-        (session_key, _MAX_STREAMS_PER_SESSION, "session"),
-    ):
-        if await redis.type(key) not in (b"zset", "zset", b"none", "none"):
-            # Counter left by the previous INCR/DECR scheme: discard it.
-            await redis.delete(key)
-        await redis.zremrangebyscore(key, "-inf", now)
-        if int(await redis.zcard(key)) >= limit:
-            raise AppError(
-                code="TOO_MANY_STREAMS",
-                message=f"Maximum concurrent event streams exceeded for this {scope}",
-                http_status=429,
-            )
-    conn_id = uuid4().hex
-    keys = (ip_key, session_key)
-    await _refresh_stream_slot(redis, keys, conn_id)
-    return keys, conn_id
+    try:
+        for key, limit, scope in (
+            (ip_key, _MAX_STREAMS_PER_IP, "IP"),
+            (session_key, _MAX_STREAMS_PER_SESSION, "session"),
+        ):
+            if await redis.type(key) not in (b"zset", "zset", b"none", "none"):
+                # Counter left by the previous INCR/DECR scheme: discard it.
+                await redis.delete(key)
+            await redis.zremrangebyscore(key, "-inf", now)
+            if int(await redis.zcard(key)) >= limit:
+                raise AppError(
+                    code="TOO_MANY_STREAMS",
+                    message=f"Maximum concurrent event streams exceeded for this {scope}",
+                    http_status=429,
+                )
+        conn_id = uuid4().hex
+        keys = (ip_key, session_key)
+        await _refresh_stream_slot(redis, keys, conn_id)
+        return keys, conn_id
+    except RedisError:
+        return ("", ""), ""
 
 
 async def _refresh_stream_slot(redis: Redis, keys: tuple[str, str], conn_id: str) -> None:
+    if not conn_id:
+        return
     expires_at = time.time() + _STREAM_TTL_SECONDS
     for key in keys:
+        if not key:
+            continue
         try:
             await redis.zadd(key, {conn_id: expires_at})
             await redis.expire(key, _STREAM_TTL_SECONDS)
@@ -86,7 +94,11 @@ async def _refresh_stream_slot(redis: Redis, keys: tuple[str, str], conn_id: str
 
 
 async def _release_stream_slot(redis: Redis, keys: tuple[str, str], conn_id: str) -> None:
+    if not conn_id:
+        return
     for key in keys:
+        if not key:
+            continue
         with contextlib.suppress(Exception):
             await redis.zrem(key, conn_id)
 
@@ -121,28 +133,41 @@ def _stream_events(
     is_visible: Callable[[dict[str, Any]], bool],
 ) -> StreamingResponse:
     async def event_gen() -> AsyncIterator[str]:
-        pubsub = redis.pubsub()
-        await pubsub.subscribe(EVENTS_CHANNEL)
+        pubsub: Any = None
+        redis_ok = True
+        try:
+            pubsub = redis.pubsub()
+            await pubsub.subscribe(EVENTS_CHANNEL)
+        except RedisError:
+            redis_ok = False
         seq = int(last_event_id) if (last_event_id and last_event_id.isdigit()) else 0
         last_hb = time.monotonic()
         try:
-            yield 'event: heartbeat\ndata: {"status":"connected"}\n\n'
+            status_str = "connected" if redis_ok else "degraded"
+            yield f'event: heartbeat\ndata: {{"status":"{status_str}"}}\n\n'
             if once:
                 return
             while True:
                 if await request.is_disconnected():
                     break
-                msg = await pubsub.get_message(ignore_subscribe_messages=True, timeout=1.0)
-                if msg and msg.get("data"):
+                if redis_ok and pubsub is not None:
                     try:
-                        payload: dict[str, Any] = json.loads(msg["data"])
-                    except ValueError:
-                        payload = {}
-                    if payload and is_visible(payload):
-                        seq += 1
-                        ev_name = payload.get("event", "update")
-                        yield f"id: {seq}\nevent: {ev_name}\ndata: {json.dumps(payload)}\n\n"
-                    continue
+                        msg = await pubsub.get_message(ignore_subscribe_messages=True, timeout=1.0)
+                    except RedisError:
+                        redis_ok = False
+                        msg = None
+                    if msg and msg.get("data"):
+                        try:
+                            payload: dict[str, Any] = json.loads(msg["data"])
+                        except ValueError:
+                            payload = {}
+                        if payload and is_visible(payload):
+                            seq += 1
+                            ev_name = payload.get("event", "update")
+                            yield f"id: {seq}\nevent: {ev_name}\ndata: {json.dumps(payload)}\n\n"
+                        continue
+                else:
+                    await asyncio.sleep(1.0)
                 await asyncio.sleep(0.1)
                 now_mono = time.monotonic()
                 if now_mono - last_hb >= _HEARTBEAT_SECONDS:
@@ -150,8 +175,11 @@ def _stream_events(
                     await _refresh_stream_slot(redis, *slot_key)
                     yield "event: heartbeat\ndata: {}\n\n"
         finally:
-            await pubsub.unsubscribe(EVENTS_CHANNEL)
-            await pubsub.aclose()  # type: ignore[no-untyped-call]
+            if pubsub is not None:
+                with contextlib.suppress(Exception):
+                    await pubsub.unsubscribe(EVENTS_CHANNEL)
+                with contextlib.suppress(Exception):
+                    await pubsub.aclose()  # type: ignore[no-untyped-call]
             await _release_stream_slot(redis, *slot_key)
 
     return StreamingResponse(event_gen(), media_type="text/event-stream", headers=_sse_headers())

@@ -56,13 +56,17 @@
 
 ## Part D: Failure Handling
 - **Status:** FIXED
-- **Checked:**
-  1. **Razorpay webhook (`payment_service.py`, `test_payments_refunds.py`):** Duplicate event deduplicated (`duplicate: True`); bad signature rejected without logging body secrets; out-of-order webhook before browser callback and failed-payment stock release verified (6/6 tests pass).
-  2. **Stock hold (`inventory_service.py`, `test_inventory_concurrency.py`, `test_reservation_expiry_job.py`):** 15-minute expiry job returns stock idempotently; concurrent last-unit checkout uses `with_for_update()` row lock so only one buyer succeeds.
-  3. **Redis down:** Rate-limit middleware fails open (`rate_limit.py`); `publish_realtime_event` suppresses Redis errors. **Fix:** Updated `backend/app/api/v1/events.py` (`_acquire_stream_slot` and `_stream_events`) to catch `RedisError` and degrade SSE to heartbeat-only (`"status":"degraded"`) instead of crashing with 500.
-  4. **DB down:** `/api/v1/health/ready` returns `503 SERVICE_UNAVAILABLE`; frontend has `RouteErrorBoundary` (`src/router.tsx`). **Fix:** Added `OperationalError` exception handler in `backend/app/core/errors.py` returning clean `503 SERVICE_UNAVAILABLE` JSON instead of `500 INTERNAL_ERROR`.
-  5. **Worker jobs & outbox (`worker.py`, `scheduled_jobs.py`, `notification_service.py`):** All 9 cron jobs use Redis distributed locks (`_run_locked_job`) and idempotent state checks; outbox uses `dedupe_key` + `with_for_update(skip_locked=True)`.
-  6. **SMTP failure (`notification_service.py`, `test_email_otp_smtp.py`):** Order commits independently; failed outbox emails increment `attempts`, schedule retry backoff, and dead-letter after `max_attempts` (29/29 Part D tests pass).
+- **Checked (item-by-item proof):**
+  1. **Duplicate Razorpay webhook — PASS:** `payment_service.py` deduplicates by `event_id` (`duplicate: True`); proven by `test_payments_refunds.py::test_webhook_dedup_fail_retry_and_concurrent_verify`.
+  2. **Bad webhook signature — PASS:** `payment_service.py` rejects tampered HMAC signatures (`401`/`400`) without logging payload secrets; proven by `test_payments_refunds.py::test_verify_signature_tamper_and_idempotency`.
+  3. **Payment failed releases hold — PASS:** Failed payment / retry exhaustion leaves order unconfirmed and releases reserved stock; proven by `test_payments_refunds.py::test_webhook_dedup_fail_retry_and_concurrent_verify` & `test_late_payment_after_timeout_refunds_and_flags_support`.
+  4. **15-min hold expiry — PASS:** `expire_unpaid_reservations_in_session` cancels expired online holds and restores available stock idempotently; proven by `test_reservation_expiry_job.py::test_reservation_expiry_job_cancels_expired_online_orders_idempotently`.
+  5. **2 buyers for the last unit — PASS:** `inventory_service.py` locks `stock_levels` (`with_for_update()`) so only one concurrent buyer succeeds; proven by `test_inventory_concurrency.py::test_concurrent_last_unit_reservation_and_all_or_nothing`.
+  6. **All 9 worker jobs safe to run twice — PASS:** `worker.py` guards all 9 crons with Redis locks (`_run_locked_job`) and idempotent DB state checks; proven by `test_notifications_sse_jobs.py::test_jobs_locks_cleanup_and_production_guards`.
+  7. **Outbox no double email — PASS:** `notification_service.py` enforces unique `dedupe_key` and `with_for_update(skip_locked=True)`; proven by `test_notifications_sse_jobs.py::test_sender_channels_retries_dead_letter_and_dedupe`.
+  8. **SMTP failure retry — PASS:** Order commits independently; failed SMTP sends increment `attempts`, schedule backoff, and dead-letter after `max_attempts`; proven by `test_notifications_sse_jobs.py::test_sender_channels_retries_dead_letter_and_dedupe` & `test_email_otp_smtp.py::test_outbox_sends_order_confirmed_email_in_smtp_mode`.
+  9. **Redis down — FIXED:** `rate_limit.py` fails open; updated `backend/app/api/v1/events.py` (`_acquire_stream_slot`, `_stream_events`) to catch `RedisError` and degrade SSE to heartbeat-only (`"status":"degraded"`).
+  10. **DB down — FIXED:** `/api/v1/health/ready` returns `503 SERVICE_UNAVAILABLE` (`test_health.py::test_health_ready_returns_503_when_dependency_fails`); added `OperationalError` handler in `backend/app/core/errors.py` returning `503 SERVICE_UNAVAILABLE` JSON.
 - **Files changed:** `backend/app/core/errors.py`, `backend/app/api/v1/events.py`, `docs/PHASE10_REPORT.md`
 
 ## Part E: Performance Basics

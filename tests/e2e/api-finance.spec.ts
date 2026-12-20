@@ -71,12 +71,22 @@ test.describe.serial("Finance portal on the backend", () => {
 
     // FIN-202 prepares; Approve and Release buttons are hidden for FIN-202 and backend refuses 403
     const fin202 = await staffPage(browser, "finance", "FIN-202");
+    const refundsLoaded202 = fin202.page.waitForResponse(
+      (r) => r.url().includes("/api/v1/refunds") && r.request().method() === "GET" && r.status() === 200,
+      { timeout: 30_000 }
+    );
     await gotoStable(fin202.page, "/portal/refund-processing");
+    await refundsLoaded202;
     const row202 = fin202.page.getByTestId(`refund-row-${refundCode}`);
     await expect(row202).toBeVisible({ timeout: 20_000 });
     await expect(row202.getByRole("button", { name: "Approve" })).toHaveCount(0);
     await expect(row202.getByRole("button", { name: "Release Refund" })).toHaveCount(0);
+    const prepResp = fin202.page.waitForResponse(
+      (r) => r.url().includes(`/api/v1/refunds/${refundCode}/prepare`) && r.status() === 200,
+      { timeout: 20_000 }
+    );
     await row202.getByRole("button", { name: /Review & Verify/i }).click();
+    await prepResp;
     await expect(fin202.page.getByTestId("action-ok")).toContainText("reviewed", { timeout: 15_000 });
     await fin202.context.close();
 
@@ -101,12 +111,27 @@ test.describe.serial("Finance portal on the backend", () => {
     });
 
     const fin201 = await staffPage(browser, "finance", "FIN-201");
+    const refundsLoaded201 = fin201.page.waitForResponse(
+      (r) => r.url().includes("/api/v1/refunds") && r.request().method() === "GET" && r.status() === 200,
+      { timeout: 30_000 }
+    );
     await gotoStable(fin201.page, "/portal/refund-processing");
+    await refundsLoaded201;
     const row201 = fin201.page.getByTestId(`refund-row-${refundCode}`);
     await expect(row201).toBeVisible({ timeout: 20_000 });
+    const decideResp = fin201.page.waitForResponse(
+      (r) => r.url().includes(`/api/v1/refunds/${refundCode}/decide`) && r.status() === 200,
+      { timeout: 20_000 }
+    );
     await row201.getByRole("button", { name: "Approve", exact: true }).click();
+    await decideResp;
     await expect(fin201.page.getByTestId("action-ok")).toContainText("Approved", { timeout: 15_000 });
+    const releaseResp = fin201.page.waitForResponse(
+      (r) => r.url().includes(`/api/v1/refunds/${refundCode}/release`) && r.status() === 200,
+      { timeout: 20_000 }
+    );
     await row201.getByRole("button", { name: "Release Refund" }).click();
+    await releaseResp;
     await expect(fin201.page.getByTestId("action-ok")).toContainText("Released", { timeout: 15_000 });
     await expect(row201).toContainText(/SUCCESSFUL/i);
     await fin201.context.close();

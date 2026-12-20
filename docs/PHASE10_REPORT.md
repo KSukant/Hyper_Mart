@@ -8,7 +8,7 @@
 | Part | Area | Status | Notes |
 |---|---|---|---|
 | A | Security review | FIXED | `0` undeclared routes; bounded upload read (`MAX_IMAGE_BYTES + 1`) added in `uploads.py`; `SECURITY_REVIEW.md` created |
-| B | Money correctness | PENDING | |
+| B | Money correctness | PASS | 37/37 sample checks + 31/31 edge-case tests in `test_phase10_money_edges.py` |
 | C | Role access check | PENDING | |
 | D | Failure handling | PENDING | |
 | E | Performance basics | PENDING | |
@@ -34,7 +34,17 @@
 - **Files changed:** `backend/app/api/v1/uploads.py`, `docs/SECURITY_REVIEW.md`, `docs/PHASE10_REPORT.md`
 
 ## Part B: Money Correctness
-_Pending._
+- **Status:** PASS
+- **Checked:**
+  1. Sample verification & report parity on `hypermart_test` (`test_samples_load_verify_report_parity_remove_and_reset`): **PASSED** (37/37 checks, exact revenue/refund/COD parity).
+  2. GST split (`pricing_engine.py`, `finance_reports_service.py`): `cgst = tax // 2`, `sgst = tax - cgst` — `CGST + SGST == tax` and `taxable + tax == total` on all odd/even paise.
+  3. Whole-rupee selling prices (`pricing_engine.py`): `ROUND_HALF_UP` via `round_half_up` / `apply_discount_pct`.
+  4. Sold-by-weight (`fulfilment_service.py`): ±10% tolerance enforced in `record_pick_weight`; `final_payable_paise = max(0, payable_paise - total_credit_paise)` prevents negative totals.
+  5. Refunds (`refund_service.py`): `create_refund` locks `Payment` (`with_for_update()`) and rejects `REFUND_EXCEEDS_CAPTURED`; `release_refund_payout` is idempotent on double release.
+  6. COD (`cod_service.py`): `settle_cod_deposit` returns `idempotent: True` if already settled.
+  7. Invoice PDF (`finance_reports_service.py`, `invoice_pdf.py`): totals match `order.final_payable_paise` and GST totals.
+  8. Added `backend/tests/test_phase10_money_edges.py`: **31 passed** (`0` failed).
+- **Files changed:** `backend/tests/test_phase10_money_edges.py`, `docs/PHASE10_REPORT.md`
 
 ## Part C: Role Access Check
 _Pending._

@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router";
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import {
   ChevronRight,
   ShoppingCart,
@@ -25,6 +25,7 @@ import { useNow, useShopper } from "@/lib/hooks";
 import { useCart, useAuth } from "@/store";
 import { useSignInModal } from "@/store/signInModal";
 import { isApiDataSource, apiRequest } from "@/lib/api/http";
+import { prefetchSmartDefaults } from "@/lib/api/checkoutV2";
 import { toSkuCode } from "@/lib/api/cart";
 import { fetchDeliverySlotsApi, syncPricingRulesFromApi } from "@/lib/api/catalogue";
 import { paiseToRupees } from "@/lib/api/mappers";
@@ -43,6 +44,10 @@ import { ProductMakerAndQa } from "./ProductMakerAndQa";
 import { BeautyPeopleLikeYou } from "./BeautyPeopleLikeYou";
 import { FashionFitTwin } from "./FashionFitTwin";
 import { ElectronicsMadeForDay } from "./ElectronicsMadeForDay";
+
+const ExpressBuySheet = lazy(() =>
+  import("@/components/checkout/ExpressBuySheet").then((m) => ({ default: m.ExpressBuySheet }))
+);
 import { TrueCostMeter } from "./TrueCostMeter";
 import {
   getProductMediaApi,
@@ -300,7 +305,18 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
     if (patch.size) setNeedSize(false);
   };
 
+  const [expressBuyOpen, setExpressBuyOpen] = useState(false);
+
+  const prefetchBuyNow = () => {
+    void import("@/components/checkout/ExpressBuySheet");
+    if (useAuth.getState().customerId) prefetchSmartDefaults();
+  };
+
   const handleAddToCart = (buyNow?: boolean) => {
+    if (buyNow) {
+      setExpressBuyOpen(true);
+      return;
+    }
     if (domainKey === "fashion" && !selection.size) {
       setNeedSize(true);
       return;
@@ -308,11 +324,10 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
 
     if (isApiDataSource() && !useAuth.getState().customerId) {
       useSignInModal.getState().openSignInModal({
-        reason: buyNow ? "Sign in to buy now and proceed to checkout" : "Sign in to add items to your cart",
+        reason: "Sign in to add items to your cart",
         onSuccess: () => {
           addToCartAction(cartItem);
           toast("Added to cart", "/cart", "View cart");
-          if (buyNow) navigate("/checkout");
         },
       });
       return;
@@ -320,9 +335,6 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
 
     addToCartAction(cartItem);
     toast("Added to cart", "/cart", "View cart");
-    if (buyNow) {
-      navigate("/checkout");
-    }
   };
 
   // Similar products in same category
@@ -1323,9 +1335,11 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
 
               <button
                 type="button"
+                onMouseEnter={prefetchBuyNow}
+                onTouchStart={prefetchBuyNow}
                 onClick={() => handleAddToCart(true)}
                 disabled={isOutOfStock}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 bg-white py-3.5 px-6 text-sm font-bold transition hover:bg-neutral-50 active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 bg-white py-3.5 px-6 text-sm font-bold transition hover:bg-neutral-50 active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer min-h-[44px]"
                 style={{ borderColor: theme.primaryColor, color: theme.primaryColor }}
               >
                 <Zap className="h-4 w-4" strokeWidth={1.75} />
@@ -1607,6 +1621,21 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
           setRepairOpen(true);
         }}
       />
+      {expressBuyOpen && (
+        <Suspense fallback={null}>
+          <ExpressBuySheet
+            open={expressBuyOpen}
+            onClose={() => setExpressBuyOpen(false)}
+            product={product}
+            sku={sku}
+            selection={selection}
+            onSelectPatch={handleSelect}
+            pincode={area.pincode}
+            serviceable={area.serviceable}
+            isOutOfStock={isOutOfStock}
+          />
+        </Suspense>
+      )}
       </div>
     </DomainThemeProvider>
   );

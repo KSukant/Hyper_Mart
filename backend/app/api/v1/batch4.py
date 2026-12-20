@@ -18,6 +18,16 @@ from app.auth.permissions import (
 )
 from app.db.session import get_redis, get_session
 from app.schemas.common import ok_response
+from app.services.batch4_arrival_service import (
+    AddressPinIn,
+    ArrivalResponseIn,
+    RiderArrivedIn,
+    get_guard_pass,
+    get_public_guard_pass,
+    mark_rider_arrived,
+    respond_to_arrival,
+    update_address_map_pin,
+)
 from app.services.batch4_electronics_fit_service import (
     ElectronicsFitIn,
     UseCaseRuleIn,
@@ -479,5 +489,69 @@ async def submit_freshness_claim_route(
         item_id=item_id,
         customer_id=actor.customer.id,
         payload=payload,
+    )
+    return ok_response(data)
+
+
+# ---------------------------------------------------------------------------
+# Part 8: Rider Arrival Handshake, Guard Pass & Map Pin
+# ---------------------------------------------------------------------------
+
+
+@router.post("/delivery/{order_code}/arrived")
+async def mark_rider_arrived_route(
+    order_code: str,
+    payload: RiderArrivedIn,
+    actor: Annotated[PermissionActor, require_permission("delivery.complete")],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    data = await mark_rider_arrived(
+        db, order_code=order_code, staff_emp_id=actor.staff.employee_id, payload=payload
+    )
+    return ok_response(data)
+
+
+@router.post("/me/orders/{order_code}/arrival-response")
+async def respond_to_arrival_route(
+    order_code: str,
+    payload: ArrivalResponseIn,
+    actor: Annotated[CustomerActor, require_customer()],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    data = await respond_to_arrival(
+        db, order_code=order_code, customer_id=actor.customer.id, payload=payload
+    )
+    return ok_response(data)
+
+
+@router.get("/me/orders/{order_code}/guard-pass")
+async def get_guard_pass_route(
+    order_code: str,
+    actor: Annotated[CustomerActor, require_customer()],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    data = await get_guard_pass(db, order_code=order_code, customer_id=actor.customer.id)
+    return ok_response(data)
+
+
+@router.get("/pass/{token}")
+async def get_public_guard_pass_route(
+    token: str,
+    db: Annotated[AsyncSession, Depends(get_session)],
+    _: None = public(),
+) -> dict[str, object]:
+    data = await get_public_guard_pass(db, token=token)
+    return ok_response(data)
+
+
+@router.put("/me/addresses/{address_id}/pin")
+async def update_address_map_pin_route(
+    address_id: UUID,
+    payload: AddressPinIn,
+    actor: Annotated[CustomerActor, require_customer()],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    data = await update_address_map_pin(
+        db, address_id=address_id, customer_id=actor.customer.id, payload=payload
     )
     return ok_response(data)

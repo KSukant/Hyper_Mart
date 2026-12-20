@@ -44,6 +44,14 @@ class DeliveryAssignment(Base, UUIDTimestampMixin):
     accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    arrived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    arrival_note: Mapped[str | None] = mapped_column(String(240), nullable=True)
+    customer_arrival_response: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    customer_arrival_note: Mapped[str | None] = mapped_column(String(240), nullable=True)
+    guard_pass_token: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True)
+    guard_pass_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
 
 class DeliveryAttempt(Base, UUIDTimestampMixin):

@@ -7,6 +7,7 @@ from sqlalchemy import (
     CheckConstraint,
     Date,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -112,6 +113,8 @@ class CustomerAddress(Base, UUIDTimestampMixin):
     state: Mapped[str] = mapped_column(String(80), nullable=False)
     pincode: Mapped[str] = mapped_column(String(12), nullable=False)
     access_json: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    lat: Mapped[float | None] = mapped_column(Float, nullable=True)
+    lng: Mapped[float | None] = mapped_column(Float, nullable=True)
     is_default: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
 

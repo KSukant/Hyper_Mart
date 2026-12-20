@@ -1,4 +1,5 @@
 import { isApiDataSource, uploadImageApi } from "@/lib/api/http";
+import { markRiderArrivedApi } from "@/lib/api/batch4";
 import { receiveRtoApi, unholdOrderApi, unlockDeliveryCodeApi } from "@/lib/api/staffActions";
 import { useCan } from "@/store/staffSession";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
@@ -632,6 +633,21 @@ export function DeliveryHubPanel() {
 
                 {o.status === "out_for_delivery" && (
                   <div className="space-y-2 rounded-xl bg-gray-50 p-2.5">
+                    {isApiDataSource() && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
+                        <SmallButton
+                          tone="plain"
+                          onClick={() =>
+                            runAsync(
+                              () => markRiderArrivedApi(o.id),
+                              `Marked arrived at gate for ${o.id}. Customer notified.`
+                            )
+                          }
+                        >
+                          I&apos;m at the gate
+                        </SmallButton>
+                      </div>
+                    )}
                     <div className="grid gap-2 sm:grid-cols-2">
                       <label className="text-xs font-bold text-gray-700">
                         4-digit Delivery Code

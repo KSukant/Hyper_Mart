@@ -543,3 +543,64 @@ export async function submitFreshnessClaimApi(
     payload
   );
 }
+
+// ---------------------------------------------------------------------------
+// Part 8: Rider Arrival Handshake, Guard Pass & Map Pin
+// ---------------------------------------------------------------------------
+
+export interface GuardPassData {
+  token: string;
+  orderCode: string;
+  riderName: string;
+  arrivedAt: string | null;
+  customerResponse: string | null;
+  expiresAt: string | null;
+}
+
+export interface PublicGuardPassData {
+  valid: boolean;
+  orderCode: string;
+  riderName: string;
+  riderId: string;
+  expiresAt: string | null;
+}
+
+export async function markRiderArrivedApi(orderCode: string, note?: string) {
+  return apiRequest<{
+    orderCode: string;
+    arrivedAt: string;
+    arrivalNote: string | null;
+    guardPassToken: string;
+  }>("POST", `/delivery/${encodeURIComponent(orderCode)}/arrived`, { note });
+}
+
+export async function respondToArrivalApi(
+  orderCode: string,
+  response: "coming_down" | "leave_at_guard" | "call_me",
+  note?: string
+) {
+  return apiRequest<{ orderCode: string; customerResponse: string; customerNote: string | null }>(
+    "POST",
+    `/me/orders/${encodeURIComponent(orderCode)}/arrival-response`,
+    { response, note }
+  );
+}
+
+export async function getGuardPassApi(orderCode: string) {
+  return apiRequest<GuardPassData>(
+    "GET",
+    `/me/orders/${encodeURIComponent(orderCode)}/guard-pass`
+  );
+}
+
+export async function getPublicGuardPassApi(token: string) {
+  return apiRequest<PublicGuardPassData>("GET", `/pass/${encodeURIComponent(token)}`);
+}
+
+export async function updateAddressPinApi(addressId: string, lat: number, lng: number) {
+  return apiRequest<{ addressId: string; lat: number; lng: number }>(
+    "PUT",
+    `/me/addresses/${encodeURIComponent(addressId)}/pin`,
+    { lat, lng }
+  );
+}

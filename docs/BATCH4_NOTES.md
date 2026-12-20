@@ -40,7 +40,9 @@
 - **Frontend:** `WorkerDesk.tsx` packer grade-photo + grade/ripeness capture; `OrderFreshnessCard.tsx` (`"Packed for you"` + `"Not as promised?"` claim) on `/orders/[id]`.
 
 ## Part 8: Rider Arrival Handshake + Guard Pass + Map Pin
-_Pending._
+- **DB:** `0025_batch4_arrival_map_pin.py` (`customer_addresses.lat/lng`, `delivery_assignments.arrived_at`, `arrival_note`, `customer_arrival_response`, `customer_arrival_note`, `guard_pass_token`, `guard_pass_expires_at`).
+- **Backend:** `batch4_arrival_service.py` + endpoints in `batch4.py` (`POST /delivery/{code}/arrived`, `POST /me/orders/{code}/arrival-response`, `GET /me/orders/{code}/guard-pass`, `GET /pass/{token}` public PII-safe pass, `PUT /me/addresses/{id}/pin` Coimbatore radius check).
+- **Frontend:** `HubPanels.tsx` `"I'm at the gate"` button, `OrderArrivalBanner.tsx` sticky 1-tap response banner on `/orders/[id]`, `src/pages/pass/[token]/page.tsx` (`/pass/:token`) Guard Pass page.
 
 ## Part 9: Smart Slot Nudge + COD to UPI
 _Pending._

@@ -9,7 +9,7 @@
 |---|---|---|---|
 | A | Security review | FIXED | `0` undeclared routes; bounded upload read (`MAX_IMAGE_BYTES + 1`) added in `uploads.py`; `SECURITY_REVIEW.md` created |
 | B | Money correctness | PASS | 37/37 sample checks + 31/31 edge-case tests in `test_phase10_money_edges.py` |
-| C | Role access check | PENDING | |
+| C | Role access check | PASS | `backend:verify-access`: 210 role × endpoint checks across all 14 roles, 0 mismatches |
 | D | Failure handling | PENDING | |
 | E | Performance basics | PENDING | |
 | F | Data safety | PENDING | |
@@ -47,7 +47,12 @@
 - **Files changed:** `backend/tests/test_phase10_money_edges.py`, `docs/PHASE10_REPORT.md`
 
 ## Part C: Role Access Check
-_Pending._
+- **Status:** PASS
+- **Checked:**
+  - Created `backend/app/seed/verify_access.py` and npm script `backend:verify-access`.
+  - Ran against `hypermart_test`, logging in as all 14 roles (`customer` + 13 staff roles across Tiers 1–3) and testing 15 key endpoints against `ROLE_GRANTS` in `backend/app/auth/permission_matrix.py`.
+  - Result: **210 checks, 0 mismatches**.
+- **Files changed:** `backend/app/seed/verify_access.py`, `package.json`, `docs/PHASE10_REPORT.md`
 
 ## Part D: Failure Handling
 _Pending._

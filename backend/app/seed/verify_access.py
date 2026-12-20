@@ -1,0 +1,235 @@
+"""Verify role-based HTTP access across all 14 roles against permission_matrix.py on hypermart_test."""
+
+from __future__ import annotations
+
+import asyncio
+import os
+import sys
+from pathlib import Path
+from urllib.parse import urlparse, urlunparse
+
+import pyotp
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy import select
+
+from app.auth.permission_matrix import ROLE_DEFS, ROLE_GRANTS
+from app.core.config import get_settings
+from app.core.security import decrypt_secret, encrypt_secret
+from app.db.session import get_session_factory
+from app.models.identity import Staff
+
+# Representative staff employee_id per role from master_data
+_ROLE_EMPLOYEE: dict[str, str] = {
+    "super_admin": "ADM-001",
+    "catalogue_manager": "ADM-002",
+    "support_lead": "SUP-101",
+    "support_agent": "SUP-102",
+    "finance_manager": "FIN-201",
+    "finance_executive": "FIN-202",
+    "operations_manager": "OPS-301",
+    "warehouse_manager": "WH-401",
+    "picker": "WH-411",
+    "packer": "WH-421",
+    "quality_checker": "WH-431",
+    "inventory_officer": "WH-441",
+    "delivery_partner": "DL-501",
+}
+
+_PORTAL_FOR_ROLE: dict[str, str] = {
+    "super_admin": "admin",
+    "catalogue_manager": "admin",
+    "support_lead": "support",
+    "support_agent": "support",
+    "finance_manager": "finance",
+    "finance_executive": "finance",
+    "operations_manager": "operations",
+    "warehouse_manager": "warehouse",
+    "picker": "warehouse",
+    "packer": "warehouse",
+    "quality_checker": "warehouse",
+    "inventory_officer": "warehouse",
+    "delivery_partner": "delivery",
+}
+
+# (label, path, required_any_permissions_or_"customer")
+ENDPOINTS: list[tuple[str, str, list[str] | str]] = [
+    ("cart", "/api/v1/cart", "customer"),
+    ("admin_settings", "/api/v1/admin/settings", ["settings.manage"]),
+    ("admin_rbac", "/api/v1/admin/rbac/roles", ["rbac.manage"]),
+    ("admin_audit", "/api/v1/admin/audit-logs", ["audit.view"]),
+    ("price_approvals", "/api/v1/admin/catalogue/price-approvals", ["price.edit", "price.approve"]),
+    (
+        "ops_orders",
+        "/api/v1/operations/orders",
+        ["order.release", "order.hold", "audit.view", "task.pick.assign", "dispatch.handover"],
+    ),
+    ("pick_my", "/api/v1/fulfilment/picking/my", ["task.pick.complete"]),
+    ("pack_my", "/api/v1/fulfilment/packing/my", ["task.pack.complete"]),
+    ("qc_my", "/api/v1/fulfilment/qc/my", ["qc.decide"]),
+    (
+        "inv_adjustments",
+        "/api/v1/inventory/adjustments",
+        ["stock.receive", "stock.adjust.request", "stock.adjust.approve", "task.pick.assign"],
+    ),
+    ("delivery_my", "/api/v1/delivery/my", ["delivery.complete"]),
+    ("cod_summary", "/api/v1/cod/summary", ["cod.deposit.verify", "cod.settlement.approve"]),
+    ("refunds_list", "/api/v1/refunds", ["refund.prepare", "refund.approve", "refund.release"]),
+    (
+        "reports_sales",
+        "/api/v1/reports/sales",
+        ["refund.prepare", "refund.approve", "refund.release", "cod.deposit.verify", "audit.view"],
+    ),
+    ("support_cases", "/api/v1/support/cases", ["case.reply", "case.escalate"]),
+]
+
+
+def _force_test_db_env() -> None:
+    """Ensure verify_access NEVER runs against the dev database 'hypermart'."""
+    env_path = Path(__file__).resolve().parents[2] / ".env"
+    if env_path.exists():
+        for line in env_path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            os.environ.setdefault(k.strip(), v.strip().strip("'\""))
+
+    for key in ("DATABASE_URL", "MIGRATION_DATABASE_URL"):
+        raw = os.environ.get(key, "")
+        if raw:
+            parsed = urlparse(raw)
+            os.environ[key] = urlunparse(parsed._replace(path="/hypermart_test"))
+
+    os.environ["APP_ENV"] = "development"
+    os.environ["DEV_RELAXED_RATE_LIMITS"] = "true"
+    get_settings.cache_clear()
+
+    db_name = urlparse(get_settings().DATABASE_URL).path.lstrip("/")
+    if db_name != "hypermart_test":
+        raise RuntimeError(f"Refusing to run verify_access on non-test DB '{db_name}'")
+
+
+def _expected_status(role: str, req: list[str] | str) -> int:
+    if req == "customer":
+        return 200 if role == "customer" else 401
+    if role == "customer":
+        return 403
+    grants = ROLE_GRANTS.get(role, {})
+    return 200 if any(p in grants for p in req) else 403
+
+
+async def _login_customer(client: AsyncClient, phone: str = "9876543210") -> None:
+    await client.get("/api/v1/auth/csrf")
+    csrf = client.cookies.get("hm_csrf", "")
+    r1 = await client.post(
+        "/api/v1/auth/customer/otp/send",
+        headers={"X-CSRF-Token": csrf},
+        json={"phone": phone},
+    )
+    if r1.status_code == 429:
+        wait_s = int(r1.json().get("error", {}).get("details", {}).get("retryAfterSeconds", 2))
+        await asyncio.sleep(wait_s + 0.5)
+        r1 = await client.post(
+            "/api/v1/auth/customer/otp/send",
+            headers={"X-CSRF-Token": csrf},
+            json={"phone": phone},
+        )
+    if r1.status_code != 200:
+        raise RuntimeError(f"Customer OTP send failed: {r1.status_code} {r1.text}")
+    inbox = await client.get(f"/api/v1/dev/otp-inbox?phone={phone}")
+    code = inbox.json()["data"]["code"]
+    csrf = client.cookies.get("hm_csrf", csrf)
+    r2 = await client.post(
+        "/api/v1/auth/customer/otp/verify",
+        headers={"X-CSRF-Token": csrf},
+        json={"phone": phone, "code": code},
+    )
+    if r2.status_code != 200:
+        raise RuntimeError(f"Customer OTP verify failed: {r2.status_code} {r2.text}")
+
+
+async def _login_staff(client: AsyncClient, employee_id: str, portal: str, tier: int) -> None:
+    settings = get_settings()
+    await client.get("/api/v1/auth/csrf")
+    csrf = client.cookies.get("hm_csrf", "")
+    cred = settings.DEV_STAFF_PIN if tier == 3 else settings.DEV_STAFF_PASSWORD
+    res = await client.post(
+        "/api/v1/auth/staff/login",
+        headers={"X-CSRF-Token": csrf},
+        json={"employeeId": employee_id, "credential": cred, "portal": portal},
+    )
+    if res.status_code != 200:
+        raise RuntimeError(f"Staff login failed for {employee_id}: {res.status_code} {res.text}")
+    data = res.json().get("data", {})
+    if data.get("totpRequired") or data.get("requiresTotp"):
+        async with get_session_factory()() as db:
+            st = await db.scalar(select(Staff).where(Staff.employee_id == employee_id))
+            assert st is not None
+            if not st.totp_secret_enc:
+                secret = pyotp.random_base32()
+                st.totp_secret_enc = encrypt_secret(secret, settings.TOTP_ENCRYPTION_KEY)
+                st.totp_enabled = True
+            else:
+                secret = decrypt_secret(st.totp_secret_enc, settings.TOTP_ENCRYPTION_KEY)
+            st.totp_last_used_step = None
+            await db.commit()
+        totp_code = pyotp.TOTP(secret).now()
+        csrf = client.cookies.get("hm_csrf", csrf)
+        res2 = await client.post(
+            "/api/v1/auth/staff/totp/verify",
+            headers={"X-CSRF-Token": csrf},
+            json={"code": totp_code},
+        )
+        if res2.status_code != 200:
+            raise RuntimeError(
+                f"TOTP verify failed for {employee_id}: {res2.status_code} {res2.text}"
+            )
+
+
+async def run_verify_access() -> int:
+    _force_test_db_env()
+    from app.main import app
+    from app.seed.dev_credentials import run_dev_credentials
+
+    await run_dev_credentials()
+
+    mismatches = 0
+    rows: list[str] = []
+
+    roles_order = ["customer", *_ROLE_EMPLOYEE.keys()]
+    tier_by_role = {r.code: r.tier for r in ROLE_DEFS}
+
+    for role in roles_order:
+        async with AsyncClient(
+            transport=ASGITransport(app=app),
+            base_url="http://127.0.0.1:8000",
+            headers={"Origin": "http://localhost:3000"},
+        ) as client:
+            if role == "customer":
+                await _login_customer(client)
+            else:
+                emp = _ROLE_EMPLOYEE[role]
+                await _login_staff(client, emp, _PORTAL_FOR_ROLE[role], tier_by_role[role])
+
+            for ep_name, path, req in ENDPOINTS:
+                expected = _expected_status(role, req)
+                resp = await client.get(path)
+                actual = resp.status_code
+                ok = actual == expected
+                if not ok:
+                    mismatches += 1
+                mark = "OK" if ok else "MISMATCH"
+                rows.append(f"{role:<20} | {ep_name:<16} | exp={expected} | act={actual} | {mark}")
+
+    print("\n".join(rows))
+    print(f"\nSummary: {len(rows)} checks, {mismatches} mismatches")
+    return 0 if mismatches == 0 else 1
+
+
+def main() -> None:
+    rc = asyncio.run(run_verify_access())
+    sys.exit(rc)
+
+
+if __name__ == "__main__":
+    main()

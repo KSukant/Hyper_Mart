@@ -218,6 +218,28 @@ export function GroceryProductCard({ product, className, eager = false }: Grocer
                 </span>
               </div>
             )}
+            {(() => {
+              const u = (product.unit || "").toLowerCase();
+              const m = u.match(/(\d+(?:\.\d+)?)\s*(g|ml|kg|l)\b/);
+              if (!m) return null;
+              const qtyVal = Number(m[1]);
+              const unitName = m[2];
+              if (!(qtyVal > 0)) return null;
+              if (unitName === "g" || unitName === "ml") {
+                const per100 = Math.round((priceInfo.finalPrice / qtyVal) * 100);
+                return (
+                  <p className="text-[10px] font-semibold text-[#4C6456]">
+                    ₹{per100} / 100{unitName}
+                  </p>
+                );
+              }
+              const perUnit = Math.round(priceInfo.finalPrice / qtyVal);
+              return (
+                <p className="text-[10px] font-semibold text-[#4C6456]">
+                  ₹{perUnit} / {unitName}
+                </p>
+              );
+            })()}
 
             <div className="flex items-center gap-1 text-[11px] text-[#4C6456] font-semibold">
               <Clock className="w-3 h-3 text-[#10B981] shrink-0" />

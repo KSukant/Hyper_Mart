@@ -386,3 +386,29 @@ export async function updateUseCaseRuleApi(
 export async function evaluateElectronicsFitApi(slugs: string[], uses: string[]) {
   return apiRequest<{ items: ElectronicsFitItem[] }>("POST", "/electronics/fit", { slugs, uses });
 }
+
+// ---------------------------------------------------------------------------
+// Part 5: True Cost Meter
+// ---------------------------------------------------------------------------
+
+export interface ProductOwnershipData {
+  slug: string;
+  years: number;
+  hoursPerDay: number;
+  ratePaisePerKwh: number;
+  watts: number;
+  purchasePaise: number;
+  electricityPerYearPaise: number;
+  consumablesPerYearPaise: number;
+  totalOwnershipPaise: number;
+  perDayPaise: number;
+  usesPerPack: number | null;
+  perUsePaise: number | null;
+}
+
+export async function getProductOwnershipApi(slug: string, years = 3, hours = 4) {
+  return apiRequest<ProductOwnershipData>(
+    "GET",
+    `/products/${encodeURIComponent(slug)}/ownership?years=${years}&hours=${hours}`
+  );
+}

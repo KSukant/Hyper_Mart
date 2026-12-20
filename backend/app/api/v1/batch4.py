@@ -4,7 +4,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -39,6 +39,11 @@ from app.services.batch4_media_makers_qa_service import (
     mark_question_helpful,
     publish_support_qa,
     update_maker,
+)
+from app.services.batch4_ownership_service import (
+    compute_product_ownership,
+    get_tn_electricity_rate,
+    set_tn_electricity_rate,
 )
 from app.services.batch4_profile_feedback_service import (
     FeedbackBatchIn,
@@ -325,3 +330,45 @@ async def evaluate_electronics_fit_route(
 ) -> dict[str, object]:
     items = await evaluate_electronics_fit(db, payload=payload)
     return ok_response({"items": items})
+
+
+# ---------------------------------------------------------------------------
+# Part 5: True Cost Meter + TN Electricity Rate
+# ---------------------------------------------------------------------------
+
+
+class _ElectricityRateIn(BaseModel):
+    paisePerKwh: int = Field(..., ge=100, le=5000)
+
+
+@router.get("/products/{slug}/ownership")
+async def get_product_ownership_route(
+    slug: str,
+    db: Annotated[AsyncSession, Depends(get_session)],
+    years: int = Query(default=3, ge=1, le=10),
+    hours: int = Query(default=4, ge=1, le=24),
+    _: None = public(),
+) -> dict[str, object]:
+    data = await compute_product_ownership(db, slug=slug, years=years, hours=hours)
+    return ok_response(data)
+
+
+@router.get("/admin/ownership-rate")
+async def get_ownership_rate_route(
+    actor: Annotated[PermissionActor, require_permission("catalogue.edit")],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    del actor
+    paise = await get_tn_electricity_rate(db)
+    return ok_response({"paisePerKwh": paise})
+
+
+@router.put("/admin/ownership-rate")
+async def set_ownership_rate_route(
+    payload: _ElectricityRateIn,
+    actor: Annotated[PermissionActor, require_permission("catalogue.edit")],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    del actor
+    data = await set_tn_electricity_rate(db, paise_per_kwh=payload.paisePerKwh)
+    return ok_response(data)

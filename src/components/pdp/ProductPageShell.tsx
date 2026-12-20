@@ -43,6 +43,7 @@ import { ProductMakerAndQa } from "./ProductMakerAndQa";
 import { BeautyPeopleLikeYou } from "./BeautyPeopleLikeYou";
 import { FashionFitTwin } from "./FashionFitTwin";
 import { ElectronicsMadeForDay } from "./ElectronicsMadeForDay";
+import { TrueCostMeter } from "./TrueCostMeter";
 import {
   getProductMediaApi,
   type MakerItem,
@@ -499,7 +500,12 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
               </div>
               {domainKey === "beauty" && <BeautyPeopleLikeYou product={product} />}
               {domainKey === "fashion" && <FashionFitTwin product={product} />}
-              {domainKey === "electronics" && <ElectronicsMadeForDay product={product} />}
+              {domainKey === "electronics" && (
+                <div className="space-y-4">
+                  <ElectronicsMadeForDay product={product} />
+                  <TrueCostMeter product={product} />
+                </div>
+              )}
             </div>
 
             {/* Right 6 Cols: Spacious Buy Box */}

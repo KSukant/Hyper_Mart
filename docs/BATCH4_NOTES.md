@@ -26,7 +26,8 @@
 - **Frontend:** `ElectronicsMadeForDay.tsx` on PDP (`<ProfileInvite domain="device" />` + verdict), `ElectronicsProductCard.tsx` fit chip, `TechStudioView.tsx` batch evaluation + `"Best for me"` sort, `/admin/use-case-rules` editor.
 
 ## Part 5: True Cost Meter + Unit Price
-_Pending._
+- **Backend:** `batch4_ownership_service.py` + `GET /products/{slug}/ownership?years=&hours=`, `GET/PUT /admin/ownership-rate` (TN electricity rate in `settings`, default 750 paise/kWh).
+- **Frontend:** `TrueCostMeter.tsx` interactive ownership calculator on Electronics PDP; unit-price (`₹/100g`, `₹/kg`) on `GroceryProductCard.tsx` and `Cost per use` chip on `BeautyProductCard.tsx`.
 
 ## Part 6: Beauty Routine Builder
 _Pending._

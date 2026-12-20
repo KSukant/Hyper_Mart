@@ -156,6 +156,11 @@ export function BeautyProductCard({ product, className }: { product: Product; cl
                   Sealed &amp; batch-checked{product.unit ? ` · ${product.unit}` : ""}
                 </span>
               </div>
+              <div className="inline-flex items-center gap-1.5 text-[10px] font-bold text-[#4F182C]">
+                <span className="rounded-md bg-white border border-[#ECB5C7] px-1.5 py-0.5">
+                  ~{formatINR(Math.max(1, Math.round(info.finalPrice / 60)))}/use
+                </span>
+              </div>
             </div>
           )}
         </div>

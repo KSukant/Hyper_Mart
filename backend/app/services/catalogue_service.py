@@ -17,6 +17,7 @@ from app.models.catalogue import (
     Category,
     Offer,
     Price,
+    PriceApprovalRequest,
     Product,
     ProductImage,
     ReturnPolicy,
@@ -35,6 +36,7 @@ from app.schemas.catalogue import (
     ProductUpdateRequest,
     SkuCreateInput,
 )
+from app.services.notification_service import enqueue_event
 from app.services.pricing_engine import compute_sku_price, get_effective_settings
 
 
@@ -863,6 +865,24 @@ async def update_sku_price(
         pct_change = abs(body.pricePaise - current.price_paise) * 100 / current.price_paise
         threshold_pct = float(pr_rules.get("priceChangeApprovalThresholdPct", 30))
         if pct_change > threshold_pct:
+            from uuid import uuid4
+
+            req_code = await next_business_code(db, "APR")
+            req = PriceApprovalRequest(
+                request_code=req_code,
+                sku_id=sku.id,
+                sku_code=sku.sku_code,
+                city_code=body.cityCode,
+                current_price_paise=current.price_paise,
+                requested_price_paise=body.pricePaise,
+                requested_mrp_paise=body.mrpPaise,
+                requested_member_price_paise=body.memberPricePaise,
+                pct_change=round(pct_change, 2),
+                reason=body.reason or "Large price change",
+                status="pending",
+                requested_by=actor.employee_id,
+            )
+            db.add(req)
             await _emit_audit(
                 db,
                 actor=actor,
@@ -871,14 +891,33 @@ async def update_sku_price(
                 entity_code=sku.sku_code,
                 before_state={"pricePaise": current.price_paise},
                 after_state={
+                    "requestCode": req_code,
                     "requestedPricePaise": body.pricePaise,
                     "pctChange": round(pct_change, 2),
                 },
                 reason=body.reason,
             )
+            await enqueue_event(
+                db,
+                event_type="catalogue.price_approval_requested",
+                recipient_type="role",
+                target_role="super_admin",
+                link="/admin/approvals",
+                data={
+                    "message": (
+                        f"Price approval {req_code} requested for {sku.sku_code} "
+                        f"({round(pct_change, 1)}% change)."
+                    ),
+                    "requestCode": req_code,
+                },
+                channels=("in_app",),
+                dedupe_key=f"price-req:{req_code}:{uuid4().hex}",
+                source="real",
+            )
             await db.commit()
             return {
                 "status": "approval_required",
+                "requestCode": req_code,
                 "skuCode": sku.sku_code,
                 "pctChange": round(pct_change, 2),
                 "thresholdPct": threshold_pct,
@@ -1222,4 +1261,149 @@ async def admin_return_policies(db: AsyncSession) -> dict[str, Any]:
             }
             for r in rows
         ]
+    }
+
+
+async def list_price_approvals(
+    db: AsyncSession, *, status_filter: str | None = None
+) -> dict[str, Any]:
+    stmt = (
+        select(PriceApprovalRequest, Sku.sku_name, Product.name, Product.product_code)
+        .join(Sku, Sku.id == PriceApprovalRequest.sku_id)
+        .join(Product, Product.id == Sku.product_id)
+        .order_by(PriceApprovalRequest.created_at.desc())
+    )
+    if status_filter:
+        stmt = stmt.where(PriceApprovalRequest.status == status_filter)
+    rows = (await db.execute(stmt)).all()
+    return {
+        "items": [
+            {
+                "requestCode": r.request_code,
+                "skuCode": r.sku_code,
+                "skuName": sku_name,
+                "productCode": product_code,
+                "productName": product_name,
+                "cityCode": r.city_code,
+                "currentPricePaise": r.current_price_paise,
+                "requestedPricePaise": r.requested_price_paise,
+                "requestedMrpPaise": r.requested_mrp_paise,
+                "requestedMemberPricePaise": r.requested_member_price_paise,
+                "pctChange": float(r.pct_change),
+                "reason": r.reason,
+                "status": r.status,
+                "requestedBy": r.requested_by,
+                "decidedBy": r.decided_by,
+                "decidedAt": r.decided_at.isoformat() if r.decided_at else None,
+                "decisionNote": r.decision_note,
+                "createdAt": r.created_at.isoformat(),
+            }
+            for r, sku_name, product_name, product_code in rows
+        ]
+    }
+
+
+async def decide_price_approval(
+    db: AsyncSession,
+    redis: Redis,
+    *,
+    actor: PermissionActor,
+    request_code: str,
+    decision: str,
+    note: str | None = None,
+) -> dict[str, Any]:
+    from uuid import uuid4
+
+    req = await db.scalar(
+        select(PriceApprovalRequest)
+        .where(PriceApprovalRequest.request_code == request_code)
+        .with_for_update()
+    )
+    if req is None:
+        raise AppError(
+            code="NOT_FOUND", message="Price approval request not found", http_status=404
+        )
+    if req.status != "pending":
+        raise AppError(
+            code="INVALID_STATE",
+            message=f"Price approval request is already {req.status}",
+            http_status=409,
+        )
+    if req.requested_by == actor.employee_id:
+        raise AppError(
+            code="SELF_APPROVAL_FORBIDDEN",
+            message="Requester cannot approve or reject their own price change",
+            http_status=403,
+        )
+
+    now = datetime.now(UTC)
+    req.status = "approved" if decision == "approve" else "rejected"
+    req.decided_by = actor.employee_id
+    req.decided_at = now
+    req.decision_note = note
+
+    if decision == "approve":
+        current = await db.scalar(
+            select(Price)
+            .where(
+                Price.sku_id == req.sku_id,
+                Price.city_code == req.city_code,
+                Price.effective_to.is_(None),
+            )
+            .order_by(Price.effective_from.desc())
+            .limit(1)
+        )
+        if current is not None:
+            current.effective_to = now
+        mrp = (
+            req.requested_mrp_paise
+            if req.requested_mrp_paise is not None
+            else (current.mrp_paise if current else req.requested_price_paise)
+        )
+        if mrp < req.requested_price_paise:
+            mrp = req.requested_price_paise
+        db.add(
+            Price(
+                sku_id=req.sku_id,
+                city_code=req.city_code,
+                price_paise=req.requested_price_paise,
+                mrp_paise=mrp,
+                member_price_paise=req.requested_member_price_paise,
+                effective_from=now,
+                effective_to=None,
+            )
+        )
+    del redis
+
+    await _emit_audit(
+        db,
+        actor=actor,
+        action=f"catalogue.price_approval.{req.status}",
+        entity="price_approval_request",
+        entity_code=req.request_code,
+        before_state={"status": "pending", "pricePaise": req.current_price_paise},
+        after_state={"status": req.status, "pricePaise": req.requested_price_paise},
+        reason=note or req.reason,
+    )
+    await enqueue_event(
+        db,
+        event_type=f"catalogue.price_approval.{req.status}",
+        recipient_type="staff",
+        recipient_id=req.requested_by,
+        link="/admin/approvals",
+        data={
+            "message": f"Price request {req.request_code} for {req.sku_code} was {req.status}.",
+            "requestCode": req.request_code,
+            "status": req.status,
+        },
+        channels=("in_app",),
+        dedupe_key=f"price-dec:{req.request_code}:{uuid4().hex}",
+        source="real",
+    )
+    await db.commit()
+    return {
+        "requestCode": req.request_code,
+        "skuCode": req.sku_code,
+        "status": req.status,
+        "decidedBy": req.decided_by,
     }

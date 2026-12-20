@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query, Response
+from pydantic import Field
 from redis.asyncio import Redis
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,7 +21,7 @@ from app.schemas.catalogue import (
     ProductUpdateRequest,
     SkuCreateInput,
 )
-from app.schemas.common import ok_response
+from app.schemas.common import StrictRequestModel, ok_response
 from app.services.catalogue_service import (
     add_sku_to_product,
     admin_list_products,
@@ -30,6 +31,8 @@ from app.services.catalogue_service import (
     create_category,
     create_offer,
     create_product,
+    decide_price_approval,
+    list_price_approvals,
     sku_price_history,
     update_offer,
     update_product,
@@ -185,3 +188,37 @@ async def admin_update_offer(
     db: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     return ok_response(await update_offer(db, actor=actor, offer_code=offer_code, body=body))
+
+
+class PriceApprovalDecisionRequest(StrictRequestModel):
+    decision: str = Field(..., pattern=r"^(approve|reject)$")
+    note: str | None = Field(default=None, max_length=500)
+
+
+@router.get("/price-approvals")
+async def admin_list_price_approvals(
+    _actor: PermissionActor = require_any_permission(["price.edit", "price.approve"]),
+    db: AsyncSession = Depends(get_session),
+    status: str | None = Query(default=None),
+) -> dict[str, Any]:
+    return ok_response(await list_price_approvals(db, status_filter=status))
+
+
+@router.post("/price-approvals/{request_code}/decide")
+async def admin_decide_price_approval(
+    request_code: str,
+    body: PriceApprovalDecisionRequest,
+    actor: PermissionActor = require_permission("price.approve"),
+    db: AsyncSession = Depends(get_session),
+    redis: Redis = Depends(get_redis),
+) -> dict[str, Any]:
+    return ok_response(
+        await decide_price_approval(
+            db,
+            redis,
+            actor=actor,
+            request_code=request_code,
+            decision=body.decision,
+            note=body.note,
+        )
+    )

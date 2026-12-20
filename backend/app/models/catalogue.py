@@ -208,3 +208,33 @@ class Offer(Base, UUIDTimestampMixin):
     per_customer_limit: Mapped[int | None] = mapped_column(Integer, nullable=True)
     stackable: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+
+class PriceApprovalRequest(Base, UUIDTimestampMixin):
+    __tablename__ = "price_approval_requests"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending', 'approved', 'rejected')",
+            name="price_approval_status_ck",
+        ),
+        CheckConstraint("requested_price_paise >= 0", name="price_approval_req_price_nonneg"),
+        Index("ix_price_approval_status_created", "status", "created_at"),
+    )
+
+    request_code: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
+    sku_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("skus.id", ondelete="CASCADE"), nullable=False
+    )
+    sku_code: Mapped[str] = mapped_column(String(64), nullable=False)
+    city_code: Mapped[str] = mapped_column(String(16), nullable=False)
+    current_price_paise: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    requested_price_paise: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    requested_mrp_paise: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    requested_member_price_paise: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    pct_change: Mapped[float] = mapped_column(Numeric(8, 2), nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="pending")
+    requested_by: Mapped[str] = mapped_column(String(64), nullable=False)
+    decided_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    decision_note: Mapped[str | None] = mapped_column(Text, nullable=True)

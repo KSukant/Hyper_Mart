@@ -63,6 +63,7 @@ Legend: `All` = entire platform · `WH` = own warehouse (`wh-cbe-01`) · `Own` =
 | `stock.adjust.approve` | — | — | — | — | — | — | — | — | WH | — | — | — | — | — | **Yes** |
 | `catalogue.edit` | — | All | All | — | — | — | — | — | — | — | — | — | — | — | **Yes** |
 | `price.edit` | — | All | All | — | — | — | — | — | — | — | — | — | — | — | **Yes** |
+| `price.approve` | — | All | All | — | — | — | — | — | — | — | — | — | — | — | **Yes** |
 | `settings.manage` | — | All | — | — | — | — | — | — | — | — | — | — | — | — | **Yes** |
 | `staff.manage` | — | All *(Locked)* | — | — | — | — | — | — | — | — | — | — | — | — | **Yes** |
 | `staff.sessions.manage` | — | All *(Locked)* | — | — | — | — | — | — | — | — | — | — | — | — | **Yes** |

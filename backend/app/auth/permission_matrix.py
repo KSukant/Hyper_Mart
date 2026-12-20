@@ -134,6 +134,11 @@ PERMISSION_DEFS: tuple[PermissionDef, ...] = (
     # Catalogue
     PermissionDef("catalogue.edit", "catalogue", "Edit catalogue products and categories"),
     PermissionDef("price.edit", "catalogue", "Edit product pricing and promotions"),
+    PermissionDef(
+        "price.approve",
+        "catalogue",
+        "Approve or reject large price change requests",
+    ),
     # Admin & System
     PermissionDef("settings.manage", "admin", "Update operational settings"),
     PermissionDef(
@@ -194,6 +199,7 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
     "super_admin": {
         "catalogue.edit": "all",
         "price.edit": "all",
+        "price.approve": "all",
         "settings.manage": "all",
         "staff.manage": "all",
         "staff.sessions.manage": "all",
@@ -207,6 +213,7 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
     "catalogue_manager": {
         "catalogue.edit": "all",
         "price.edit": "all",
+        "price.approve": "all",
     },
     "support_lead": {
         "order.cancel.pre_pack": "all",

@@ -195,7 +195,7 @@ export async function getSmartDefaultsApi(force = false): Promise<ApiResult<Smar
   if (!force && cachedSmartDefaults && Date.now() - cachedSmartDefaults.at < 15_000) {
     return { ok: true, data: cachedSmartDefaults.data };
   }
-  const res = await apiRequest<SmartDefaults>("/checkout/smart-defaults");
+  const res = await apiRequest<SmartDefaults>("GET", "/checkout/smart-defaults");
   if (res.ok) {
     cachedSmartDefaults = { at: Date.now(), data: res.data };
   }
@@ -216,16 +216,16 @@ export async function createCheckoutSessionApi(payload: {
   slotCode?: string;
   paymentMethod?: "upi" | "card" | "netbanking" | "wallet" | "cod";
 }): Promise<ApiResult<CheckoutSessionData>> {
-  return apiRequest<CheckoutSessionData>("/checkout/sessions", {
-    method: "POST",
-    body: payload,
-  });
+  return apiRequest<CheckoutSessionData>("POST", "/checkout/sessions", payload);
 }
 
 export async function getCheckoutSessionApi(
   sessionCode: string
 ): Promise<ApiResult<CheckoutSessionData>> {
-  return apiRequest<CheckoutSessionData>(`/checkout/sessions/${encodeURIComponent(sessionCode)}`);
+  return apiRequest<CheckoutSessionData>(
+    "GET",
+    `/checkout/sessions/${encodeURIComponent(sessionCode)}`
+  );
 }
 
 export async function getLatestOpenSessionApi(): Promise<
@@ -239,7 +239,7 @@ export async function getLatestOpenSessionApi(): Promise<
     } | null;
   }>
 > {
-  return apiRequest("/checkout/sessions/latest-open");
+  return apiRequest("GET", "/checkout/sessions/latest-open");
 }
 
 export async function patchCheckoutSessionApi(
@@ -247,11 +247,9 @@ export async function patchCheckoutSessionApi(
   patch: Record<string, unknown>
 ): Promise<ApiResult<CheckoutSessionData>> {
   return apiRequest<CheckoutSessionData>(
+    "PATCH",
     `/checkout/sessions/${encodeURIComponent(sessionCode)}`,
-    {
-      method: "PATCH",
-      body: patch,
-    }
+    patch
   );
 }
 
@@ -266,12 +264,10 @@ export async function payCheckoutSessionApi(
   idempotencyKey: string
 ): Promise<ApiResult<PaySessionResult>> {
   return apiRequest<PaySessionResult>(
+    "POST",
     `/checkout/sessions/${encodeURIComponent(sessionCode)}/pay`,
-    {
-      method: "POST",
-      body: payload,
-      idempotencyKey,
-    }
+    payload,
+    { "Idempotency-Key": idempotencyKey }
   );
 }
 
@@ -283,10 +279,7 @@ export async function verifyCheckoutSessionPaymentApi(
     signature: string;
   }
 ): Promise<ApiResult<{ sessionCode: string; status: string; orderCode: string }>> {
-  return apiRequest(`/checkout/sessions/${encodeURIComponent(sessionCode)}/verify`, {
-    method: "POST",
-    body: payload,
-  });
+  return apiRequest("POST", `/checkout/sessions/${encodeURIComponent(sessionCode)}/verify`, payload);
 }
 
 export async function getCheckoutSessionStatusApi(sessionCode: string): Promise<
@@ -298,28 +291,22 @@ export async function getCheckoutSessionStatusApi(sessionCode: string): Promise<
     holdExpiresAt: string | null;
   }>
 > {
-  return apiRequest(`/checkout/sessions/${encodeURIComponent(sessionCode)}/status`);
+  return apiRequest("GET", `/checkout/sessions/${encodeURIComponent(sessionCode)}/status`);
 }
 
 export async function markConfirmedViewedApi(sessionCode: string): Promise<void> {
-  await apiRequest(`/checkout/sessions/${encodeURIComponent(sessionCode)}/confirmed-viewed`, {
-    method: "POST",
-    body: {},
-  });
+  await apiRequest("POST", `/checkout/sessions/${encodeURIComponent(sessionCode)}/confirmed-viewed`, {});
 }
 
 export async function inlineAuthStartApi(payload: {
   channel: "phone" | "email";
   identifier: string;
 }): Promise<ApiResult<{ sent: boolean; channel: string; masked: string }>> {
-  return apiRequest("/auth/inline/start", {
-    method: "POST",
-    body: {
-      channel: payload.channel,
-      ...(payload.channel === "email"
-        ? { email: payload.identifier }
-        : { phone: payload.identifier }),
-    },
+  return apiRequest("POST", "/auth/inline/start", {
+    channel: payload.channel,
+    ...(payload.channel === "email"
+      ? { email: payload.identifier }
+      : { phone: payload.identifier }),
   });
 }
 
@@ -341,17 +328,14 @@ export async function inlineAuthVerifyApi(payload: {
     checkoutSession?: CheckoutSessionData;
   }>
 > {
-  return apiRequest("/auth/inline/verify", {
-    method: "POST",
-    body: {
-      channel: payload.channel,
-      code: payload.code,
-      ...(payload.channel === "email"
-        ? { email: payload.identifier }
-        : { phone: payload.identifier }),
-      ...(payload.source ? { source: payload.source } : {}),
-      ...(payload.guestItems ? { guestItems: payload.guestItems } : {}),
-    },
+  return apiRequest("POST", "/auth/inline/verify", {
+    channel: payload.channel,
+    code: payload.code,
+    ...(payload.channel === "email"
+      ? { email: payload.identifier }
+      : { phone: payload.identifier }),
+    ...(payload.source ? { source: payload.source } : {}),
+    ...(payload.guestItems ? { guestItems: payload.guestItems } : {}),
   });
 }
 
@@ -370,5 +354,5 @@ export async function getCheckoutFunnelReportApi(
   if (fromDate) params.set("fromDate", fromDate);
   if (toDate) params.set("toDate", toDate);
   const qs = params.toString();
-  return apiRequest(`/admin/reports/checkout-funnel${qs ? `?${qs}` : ""}`);
+  return apiRequest("GET", `/admin/reports/checkout-funnel${qs ? `?${qs}` : ""}`);
 }

@@ -5,7 +5,6 @@ import {
   ChevronDown,
   ChevronUp,
   CreditCard,
-  Loader2,
   MapPin,
   Minus,
   Plus,
@@ -14,18 +13,15 @@ import {
   Truck,
   X,
 } from "lucide-react";
-import type { Product, Sku } from "@/types";
+import type { Product } from "@/types";
 import type { PdpSelection } from "@/components/pdp/types";
 import { ProductArt } from "@/components/product/ProductArt";
 import { btn, inputCls, toast } from "@/components/ui/primitives";
-import { formatDay, formatINR } from "@/lib/format";
-import { useAuth, useCart } from "@/store";
-import { useCustomerAccountApi } from "@/lib/api/customer";
-import { checkPincodeApi } from "@/lib/api/catalogue";
-import {
-  loadRazorpayCheckoutScript,
-  simulateMockPaymentApi,
-} from "@/lib/api/checkout";
+import { formatDay, formatINR, isoDay, addDays } from "@/lib/format";
+import { useAuth } from "@/store";
+import { fetchAddressesApi, useCustomerAccountApi } from "@/lib/api/customer";
+import { fetchDeliverySlotsApi } from "@/lib/api/catalogue";
+import { loadRazorpayCheckoutScript, simulateMockPaymentApi } from "@/lib/api/checkout";
 import {
   createCheckoutSessionApi,
   inlineAuthStartApi,
@@ -54,7 +50,10 @@ export function ExpressBuySheet({
   open,
   onClose,
   product,
-  sku,
+  skuCode,
+  qty,
+  weightGrams,
+  variantLabel,
   selection,
   onSelectPatch,
   pincode,
@@ -64,7 +63,10 @@ export function ExpressBuySheet({
   open: boolean;
   onClose: () => void;
   product: Product;
-  sku: Sku;
+  skuCode: string;
+  qty: number;
+  weightGrams?: number;
+  variantLabel: string;
   selection: PdpSelection;
   onSelectPatch: (patch: Partial<PdpSelection>) => void;
   pincode: string;
@@ -76,8 +78,6 @@ export function ExpressBuySheet({
   const customerId = useAuth((s) => s.customerId);
   const setAuthCustomer = useAuth((s) => s.setCustomer);
   const addresses = useCustomerAccountApi((s) => s.addresses);
-  const refreshAccount = useCustomerAccountApi((s) => s.refresh);
-  const cityId = useCart((s) => s.cityId);
 
   const [session, setSession] = useState<CheckoutSessionData | null>(null);
   const [loading, setLoading] = useState(false);
@@ -87,7 +87,7 @@ export function ExpressBuySheet({
   const [slotsData, setSlotsData] = useState<
     Array<{
       date: string;
-      slots: Array<{ slotCode: string; label: string; available: boolean; reason?: string | null }>;
+      slots: Array<{ slotCode: string; label: string; available: boolean }>;
     }>
   >([]);
   const [overlay, setOverlay] = useState<PaymentOverlayState>({ kind: "idle" });
@@ -113,16 +113,16 @@ export function ExpressBuySheet({
     let alive = true;
     setLoading(true);
     setError(null);
-    void refreshAccount();
+    void fetchAddressesApi();
     void createCheckoutSessionApi({
       source: "buy_now",
       items: [
         {
-          skuCode: sku.id,
-          qty: selection.qty,
-          weightGrams: selection.weightGrams,
+          skuCode,
+          qty,
+          weightGrams,
           ripeness: selection.ripeness,
-          variantLabel: selection.size || selection.shade || sku.label,
+          variantLabel,
         },
       ],
     }).then((res) => {
@@ -140,14 +140,28 @@ export function ExpressBuySheet({
     return () => {
       alive = false;
     };
-  }, [open, customerId, needsSize, serviceable, isOutOfStock, sku.id]);
+  }, [open, customerId, needsSize, serviceable, isOutOfStock, skuCode]);
 
-  // Load slots when slot picker opens or address changes
+  // Load slots when address pincode is known
   useEffect(() => {
-    if (!open || !session?.address?.pincode) return;
+    const pin = session?.address?.pincode;
+    if (!open || !pin) return;
     let alive = true;
-    void checkPincodeApi(session.address.pincode, 3).then((res) => {
-      if (alive && res.ok) setSlotsData(res.data.slotsByDay ?? []);
+    const dates = [0, 1, 2].map((d) => isoDay(addDays(new Date(), d)));
+    void Promise.all(dates.map((d) => fetchDeliverySlotsApi(pin, d))).then((results) => {
+      if (!alive) return;
+      setSlotsData(
+        dates.map((d, i) => ({
+          date: d,
+          slots: results[i].ok
+            ? results[i].data.map((s) => ({
+                slotCode: s.id,
+                label: s.label,
+                available: true,
+              }))
+            : [],
+        }))
+      );
     });
     return () => {
       alive = false;
@@ -191,11 +205,11 @@ export function ExpressBuySheet({
       source: "buy_now",
       guestItems: [
         {
-          skuCode: sku.id,
-          qty: selection.qty,
-          weightGrams: selection.weightGrams,
+          skuCode,
+          qty,
+          weightGrams,
           ripeness: selection.ripeness,
-          variantLabel: selection.size || selection.shade || sku.label,
+          variantLabel,
         },
       ],
     });
@@ -270,7 +284,8 @@ export function ExpressBuySheet({
     }
 
     const loaded = await loadRazorpayCheckoutScript();
-    if (!loaded || typeof window.Razorpay !== "function") {
+    const RzpCtor = (window as unknown as { Razorpay?: new (opts: Record<string, unknown>) => { open: () => void } }).Razorpay;
+    if (!loaded || typeof RzpCtor !== "function") {
       setOverlay({
         kind: "failed",
         message: "Unable to load Razorpay checkout. Please try again.",
@@ -279,7 +294,7 @@ export function ExpressBuySheet({
       return;
     }
 
-    const rzp = new window.Razorpay({
+    const rzp = new RzpCtor({
       key: payment.keyId,
       amount: payment.amountPaise,
       currency: payment.currency || "INR",
@@ -328,7 +343,7 @@ export function ExpressBuySheet({
     const { sessionCode, orderCode, gatewayOrderId } = mockPopup;
     setMockPopup(null);
     if (outcome === "fail") {
-      await simulateMockPaymentApi(gatewayOrderId, "fail");
+      await simulateMockPaymentApi(gatewayOrderId, "failure");
       setOverlay({
         kind: "failed",
         message: "Simulated bank decline.",
@@ -350,6 +365,8 @@ export function ExpressBuySheet({
   const offerSavingRs = session
     ? Math.round((session.quote.summary.offerDiscountPaise || 0) / 100)
     : 0;
+  const fashionSizes =
+    product.attrs.department === "fashion" ? product.attrs.sizes : [];
 
   return (
     <>
@@ -401,11 +418,11 @@ export function ExpressBuySheet({
             )}
 
             {/* Pre-check: Fashion size */}
-            {needsSize && product.attrs.kind === "fashion" && (
+            {needsSize && fashionSizes.length > 0 && (
               <div className="rounded-2xl border border-stone-200 bg-stone-50 p-4">
                 <p className="text-sm font-semibold text-ink">Choose your size first</p>
                 <div className="mt-2.5 flex flex-wrap gap-2">
-                  {product.attrs.sizes.map((sz) => (
+                  {fashionSizes.map((sz) => (
                     <button
                       key={sz}
                       type="button"
@@ -466,7 +483,7 @@ export function ExpressBuySheet({
                   type="button"
                   disabled={authBusy}
                   onClick={otpSent ? handleInlineVerifyOtp : handleInlineSendOtp}
-                  className={`${btn("primary", "w-full justify-center")} min-h-[44px]`}
+                  className={`${btn("primary", "md", "w-full justify-center")} min-h-[44px]`}
                 >
                   {authBusy ? "Please wait…" : otpSent ? "Verify & Continue" : "Send OTP"}
                 </button>
@@ -497,12 +514,12 @@ export function ExpressBuySheet({
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-ink">{product.name}</p>
                     <p className="text-xs text-muted">
-                      {selection.weightGrams
-                        ? `${selection.weightGrams >= 1000 ? `${selection.weightGrams / 1000} kg` : `${selection.weightGrams} g`}`
-                        : selection.size || sku.label}
+                      {weightGrams
+                        ? `${weightGrams >= 1000 ? `${weightGrams / 1000} kg` : `${weightGrams} g`}`
+                        : selection.size || variantLabel}
                     </p>
                   </div>
-                  {!sku.soldByWeight && (
+                  {!weightGrams && (
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
@@ -510,7 +527,7 @@ export function ExpressBuySheet({
                         disabled={(session.items[0]?.qty ?? 1) <= 1}
                         onClick={() =>
                           patchSession({
-                            items: [{ skuCode: sku.id, qty: Math.max(1, (session.items[0]?.qty ?? 1) - 1) }],
+                            items: [{ skuCode, qty: Math.max(1, (session.items[0]?.qty ?? 1) - 1) }],
                           })
                         }
                         className="flex h-11 w-11 items-center justify-center rounded-xl border border-stone-200 disabled:opacity-40"
@@ -525,7 +542,7 @@ export function ExpressBuySheet({
                         aria-label="Increase quantity"
                         onClick={() =>
                           patchSession({
-                            items: [{ skuCode: sku.id, qty: (session.items[0]?.qty ?? 1) + 1 }],
+                            items: [{ skuCode, qty: (session.items[0]?.qty ?? 1) + 1 }],
                           })
                         }
                         className="flex h-11 w-11 items-center justify-center rounded-xl border border-stone-200"
@@ -760,14 +777,14 @@ export function ExpressBuySheet({
                       <button
                         type="button"
                         onClick={() => handleMockAction("success")}
-                        className={`${btn("primary", "flex-1 justify-center")} min-h-[44px]`}
+                        className={`${btn("primary", "md", "flex-1 justify-center")} min-h-[44px]`}
                       >
                         Simulate success
                       </button>
                       <button
                         type="button"
                         onClick={() => handleMockAction("fail")}
-                        className={`${btn("secondary", "justify-center")} min-h-[44px]`}
+                        className={`${btn("secondary", "md", "justify-center")} min-h-[44px]`}
                       >
                         Simulate fail
                       </button>
@@ -782,7 +799,7 @@ export function ExpressBuySheet({
                     offline || !session.addressId || !session.slotCode || !session.paymentMethod
                   }
                   onClick={() => handlePay()}
-                  className={`${btn("primary", "w-full justify-center text-base")} min-h-[48px]`}
+                  className={`${btn("primary", "lg", "w-full justify-center text-base")} min-h-[48px]`}
                 >
                   {session.paymentMethod === "cod"
                     ? `Place order · Cash ${formatINR(totalRs)}`

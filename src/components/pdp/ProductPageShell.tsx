@@ -1627,7 +1627,10 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
             open={expressBuyOpen}
             onClose={() => setExpressBuyOpen(false)}
             product={product}
-            sku={sku}
+            skuCode={toSkuCode(cartItem)}
+            qty={cartItem.qty}
+            weightGrams={cartItem.weightGrams}
+            variantLabel={cartItem.variantKey}
             selection={selection}
             onSelectPatch={handleSelect}
             pincode={area.pincode}

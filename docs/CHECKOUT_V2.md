@@ -35,4 +35,27 @@
 ---
 
 ## 2. New Flow (Checkout v2)
-_To be completed in Part G after implementation._
+
+### Architecture & Routes
+- **Tables (`0028_checkout_v2.py`):** `checkout_sessions` (`CS-…`, hold timer, quote snapshot, `quote_version`, status) and `checkout_events` (funnel telemetry).
+- **Backend APIs:** `GET /checkout/smart-defaults`, `POST /checkout/sessions`, `GET /checkout/sessions/latest-open`, `GET/PATCH /checkout/sessions/{code}`, `POST /checkout/sessions/{code}/pay`, `POST /checkout/sessions/{code}/verify`, `GET /checkout/sessions/{code}/status`, `POST /checkout/sessions/{code}/confirmed-viewed`, `POST /auth/inline/start`, `POST /auth/inline/verify`, `GET /orders/{code}/calendar.ics`, `GET /admin/reports/checkout-funnel`.
+- **ARQ Jobs:** `reconcile_pending_checkout_payments` (every 5 min) and `send_abandoned_checkout_reminders` (every 15 min).
+- **Admin Funnel Location:** Admin → Reports (`/admin/reports`) → **Checkout Funnel** card.
+
+### Tap Counts (Before → After)
+| User Type | Before | After | Flow |
+|---|---:|---:|---|
+| **Returning customer (Express Buy Now)** | 6–7 taps | **2 taps** | Buy Now (opens `ExpressBuySheet` with smart defaults + best offer) → Pay ₹X |
+| **Returning customer (Full Checkout)** | 6–7 taps | **3–4 taps** | Cart → Checkout (opens `/checkout/{code}` with smart defaults) → Confirm/Pay |
+| **New customer** | 15–18 taps | **7–9 taps** | Single page `/checkout/{code}`: inline OTP → pincode-first address → slot chip → Pay |
+| **Guest** | Blocked | **Unblocked** | Inline OTP inside `ExpressBuySheet` or Card 1 on `/checkout/{code}` preserves items & continues |
+
+### State Screens (`PaymentStateOverlay.tsx`)
+- `processing`: Calm confirmation screen with 3 progress steps, SSE + polling, back-button guard.
+- `failed`: Reassuring message (`No money was taken` or 5–7 day auto-refund hint), Retry same / Try another / Switch to COD.
+- `pending_long`: Bank delay screen with notification promise + link to `/orders/{code}`.
+- `price_changed` (409): `QUOTE_CHANGED` sheet showing `changes[]` + Confirm & pay / Review.
+- `stock_gone`: Inline per-item card (`Only X left` / `Sold out`) with reduce qty or remove.
+- `expired`: `"Your items were released"` with one-tap `"Hold items again"`.
+- `offline`: Network offline banner (`OfflineBanner`) disabling payment while disconnected.
+

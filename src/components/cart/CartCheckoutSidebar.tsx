@@ -240,12 +240,15 @@ export function CartCheckoutSidebar({
         <div className="space-y-3 pt-1">
           <Link
             to="/checkout"
+            onMouseEnter={() => {
+              void import("@/pages/checkout/[code]/page");
+            }}
             className={cn(
-              "w-full rounded-2xl bg-ink hover:bg-black text-white font-extrabold py-3.5 px-4 shadow-md flex items-center justify-center gap-2 text-sm sm:text-base transition cursor-pointer text-center",
+              "w-full min-h-[48px] rounded-2xl bg-ink hover:bg-black text-white font-extrabold py-3.5 px-4 shadow-md flex items-center justify-center gap-2 text-sm sm:text-base transition cursor-pointer text-center",
               charges.belowMinimum > 0 && "pointer-events-none opacity-40"
             )}
           >
-            <span>Continue to payment</span>
+            <span>Checkout · {formatINR(charges.total)}</span>
             <span aria-hidden="true">&rsaquo;</span>
           </Link>
 

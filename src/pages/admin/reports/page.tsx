@@ -22,6 +22,7 @@ import { allProducts, brandName } from '@/lib/catalog';
 import { formatINR } from '@/lib/format';
 import { isApiDataSource } from '@/lib/api/http';
 import { downloadReportCsvApi, getDashboardMetrics, getSalesReportApi, type SalesReportData } from '@/lib/api/reports';
+import { getCheckoutFunnelReportApi } from '@/lib/api/checkoutV2';
 
 export default function ReportsAndAnalyticsPage() {
   const addToast = useAdminStore((s) => s.addToast);
@@ -33,16 +34,23 @@ export default function ReportsAndAnalyticsPage() {
   const [selectedDomain] = useState<string>('all');
   const [salesApi, setSalesApi] = useState<SalesReportData | null>(null);
   const [dashApi, setDashApi] = useState<ReturnType<typeof computeDashboardMetrics> | null>(null);
+  const [funnel, setFunnel] = useState<{
+    steps: Array<{ event: string; count: number; conversionPct: number }>;
+    abandonedRemindersSent: number;
+    resumedCount: number;
+    medianTimeToPaySeconds: number;
+  } | null>(null);
   void selectedDomain;
   const productsList = allProducts();
 
   useEffect(() => {
     if (!apiMode) return;
     let alive = true;
-    void Promise.all([getSalesReportApi(), getDashboardMetrics()]).then(([s, d]) => {
+    void Promise.all([getSalesReportApi(), getDashboardMetrics(), getCheckoutFunnelReportApi()]).then(([s, d, f]) => {
       if (!alive) return;
       if (s.ok) setSalesApi(s.data);
       if (d.ok) setDashApi(d.data);
+      if (f.ok) setFunnel(f.data);
     });
     return () => {
       alive = false;
@@ -305,6 +313,30 @@ export default function ReportsAndAnalyticsPage() {
           </tbody>
         </table>
       </div>
+
+      {/* Checkout Funnel (v2) */}
+      {funnel && (
+        <div className="rounded-2xl bg-white border border-[#E1E8E1] shadow-xs p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-bold text-sm text-[#202A25]">Checkout Funnel</h3>
+            <span className="text-xs text-[#6B756F]">
+              Median time to pay: <strong>{funnel.medianTimeToPaySeconds}s</strong> · Reminders:{" "}
+              <strong>{funnel.abandonedRemindersSent}</strong> · Resumed:{" "}
+              <strong>{funnel.resumedCount}</strong>
+            </span>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-4">
+            {funnel.steps.map((st) => (
+              <div key={st.event} className="rounded-xl border border-[#E1E8E1] bg-[#F7F7F0] p-3 text-xs">
+                <p className="font-semibold text-[#6B756F]">{st.event}</p>
+                <p className="mt-1 text-lg font-extrabold text-[#202A25]">
+                  {st.count} <span className="text-xs font-semibold text-[#07563B]">({st.conversionPct}%)</span>
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

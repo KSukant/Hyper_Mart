@@ -15,6 +15,7 @@ import { useMeProfileStore } from "@/lib/api/batch4";
 import { isApiDataSource } from "@/lib/api/http";
 import { useCustomerAccountApi } from "@/lib/api/customer";
 import { createSupportCaseApi } from "@/lib/api/customerOrders";
+import { getLatestOpenSessionApi } from "@/lib/api/checkoutV2";
 import {
   markAllCustomerNotificationsReadApi,
   useCustomerNotificationsApi,
@@ -100,6 +101,22 @@ export default function Account() {
   const { isMember, setMember } = useMember(useShallow((s) => ({ isMember: s.isMember, setMember: s.setMember })));
   const wishCount = useWish((s) => s.ids.length);
   const orders = useAllOrders();
+  const [openCheckoutSession, setOpenCheckoutSession] = useState<{
+    sessionCode: string;
+    itemCount: number;
+    totalPaise: number;
+  } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void getLatestOpenSessionApi().then((res) => {
+      if (alive && res.ok && res.data.session) {
+        setOpenCheckoutSession(res.data.session);
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
   const apiAddresses = useCustomerAccountApi((s) => s.addresses);
   const apiNotifs = useCustomerNotificationsApi((s) => s.items);
   const apiUnread = useCustomerNotificationsApi((s) => s.unreadCount);
@@ -189,6 +206,25 @@ export default function Account() {
       </div>
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="grid gap-4 sm:grid-cols-2 lg:col-span-8">
+          {openCheckoutSession && (
+            <Link
+              to={`/checkout/${openCheckoutSession.sessionCode}`}
+              className="sm:col-span-2 flex items-center justify-between gap-4 rounded-3xl border border-emerald-200 bg-emerald-50 p-5 shadow-card transition hover:bg-emerald-100/70"
+            >
+              <div>
+                <span className="block text-xs font-bold uppercase tracking-wide text-emerald-800">
+                  Complete your order
+                </span>
+                <span className="block font-bold text-ink">
+                  {openCheckoutSession.itemCount} item(s) waiting · ₹
+                  {Math.round(openCheckoutSession.totalPaise / 100)}
+                </span>
+              </div>
+              <span className="rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white">
+                Resume
+              </span>
+            </Link>
+          )}
           {tiles.map(({ href, icon: I, title, text }) => (
             <Link key={href} to={href} className="group flex items-start gap-4 rounded-3xl bg-white p-5 shadow-card ring-1 ring-line/60 transition hover:-translate-y-0.5 hover:shadow-lift">
               <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-primary-tint text-primary transition group-hover:bg-accent group-hover:text-accent-text"><I className="h-5 w-5" /></span>

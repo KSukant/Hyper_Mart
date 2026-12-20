@@ -100,10 +100,11 @@ export function PaymentStateOverlay({
 
     let alive = true;
     const startedAt = Date.now();
-    const disconnectSse = connectCustomerSse((ev) => {
+    const disconnectSse = connectCustomerSse((eventName, raw) => {
       if (!alive) return;
+      const ev = (raw ?? {}) as { orderCode?: string; extra?: { sessionCode?: string; status?: string } };
       if (
-        ev.event === "checkout.status" &&
+        eventName === "checkout.status" &&
         ev.extra?.sessionCode === state.sessionCode &&
         ev.extra?.status === "paid" &&
         ev.orderCode
@@ -217,14 +218,14 @@ export function PaymentStateOverlay({
               <button
                 type="button"
                 onClick={onRetrySame}
-                className={`${btn("primary", "w-full justify-center")} min-h-[44px]`}
+                className={`${btn("primary", "md", "w-full justify-center")} min-h-[44px]`}
               >
                 <RefreshCw className="h-4 w-4" /> Retry same method
               </button>
               <button
                 type="button"
                 onClick={onTryAnother}
-                className={`${btn("secondary", "w-full justify-center")} min-h-[44px]`}
+                className={`${btn("secondary", "md", "w-full justify-center")} min-h-[44px]`}
               >
                 <CreditCard className="h-4 w-4" /> Try another method
               </button>
@@ -232,7 +233,7 @@ export function PaymentStateOverlay({
                 <button
                   type="button"
                   onClick={onSwitchCod}
-                  className={`${btn("ghost", "w-full justify-center")} min-h-[44px]`}
+                  className={`${btn("ghost", "md", "w-full justify-center")} min-h-[44px]`}
                 >
                   Switch to Cash on delivery
                 </button>
@@ -253,7 +254,7 @@ export function PaymentStateOverlay({
             </p>
             <Link
               to={state.orderCode ? `/orders/${state.orderCode}` : "/orders"}
-              className={`${btn("primary", "w-full justify-center")} min-h-[44px]`}
+              className={`${btn("primary", "md", "w-full justify-center")} min-h-[44px]`}
             >
               View order status{state.orderCode ? ` (${state.orderCode})` : ""}
             </Link>
@@ -279,14 +280,14 @@ export function PaymentStateOverlay({
               <button
                 type="button"
                 onClick={onConfirmNewPrice}
-                className={`${btn("primary", "flex-1 justify-center")} min-h-[44px]`}
+                className={`${btn("primary", "md", "flex-1 justify-center")} min-h-[44px]`}
               >
                 Confirm &amp; pay {formatINR(Math.round(state.newTotalPaise / 100))}
               </button>
               <button
                 type="button"
                 onClick={onReviewPrice}
-                className={`${btn("secondary", "justify-center")} min-h-[44px]`}
+                className={`${btn("secondary", "md", "justify-center")} min-h-[44px]`}
               >
                 Review
               </button>
@@ -304,7 +305,7 @@ export function PaymentStateOverlay({
             <button
               type="button"
               onClick={onRehold}
-              className={`${btn("primary", "w-full justify-center")} min-h-[44px]`}
+              className={`${btn("primary", "md", "w-full justify-center")} min-h-[44px]`}
             >
               Hold items again
             </button>

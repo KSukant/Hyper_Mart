@@ -8,7 +8,9 @@
 - **Frontend:** `src/lib/api/batch4.ts` (`useMeProfileStore`, feedback & insights APIs), `/account/me` page, `/account` Profile Strength ring, `<ProfileInvite />` component, `/feedback` 10-second chip sheet, `"Rate items (10 sec)"` banner on `/orders/[id]`.
 
 ## Part 1: Storefront Media, Makers, Product Q&A
-_Pending._
+- **DB:** `0021_batch4_media_makers_qa.py` (`makers`, `products.maker_id`, `product_media`, `product_questions` + `hypermart_app` grants).
+- **Backend:** `Maker`, `ProductMedia`, `ProductQuestion` models; `POST /uploads/product-video` + `GET /uploads/product-video/{filename}` (MP4/WebM up to 25 MB); `batch4_media_makers_qa_service.py` + endpoints in `batch4.py` (makers CRUD, product media + maker assignment, search-as-you-type Q&A, helpful vote, Support `POST /support/cases/{case_code}/publish-qa`).
+- **Frontend:** `src/pages/admin/makers/page.tsx` (`/admin/makers` + sidebar link), Admin product editor video upload + maker assignment, Support `"Publish as public answer"` box, PDP `ProductMakerAndQa.tsx` (`"Made by"` card + search-as-you-type Q&A) and vertical `<video>` playback in `ProductMediaGallery.tsx`.
 
 ## Part 2: Beauty "People like you"
 _Pending._

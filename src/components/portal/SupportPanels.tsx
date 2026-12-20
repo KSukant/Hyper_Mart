@@ -15,6 +15,7 @@ import { useHm } from "@/store/hm";
 import { useGateStaff } from "@/components/hub/StaffGate";
 import { ROLES, staffList } from "@/lib/staff";
 import { useStaffSession } from "@/store/staffSession";
+import { publishSupportQaApi } from "@/lib/api/batch4";
 import { formatINR } from "@/lib/format";
 import { isApiDataSource } from "@/lib/api/http";
 import {
@@ -106,6 +107,10 @@ function BackendSupportDeskView({ initialFilter = "all" }: LiveSupportDeskProps)
   const [escalateReason, setEscalateReason] = useState("");
   const [showEscalateBox, setShowEscalateBox] = useState(false);
   const [returnCodeInput, setReturnCodeInput] = useState("");
+  const [showQaBox, setShowQaBox] = useState(false);
+  const [qaSlug, setQaSlug] = useState("");
+  const [qaQuestion, setQaQuestion] = useState("");
+  const [qaAnswer, setQaAnswer] = useState("");
 
   const [lookupQuery, setLookupQuery] = useState("");
   const [lookupResult, setLookupResult] = useState<SupportCustomerSearchResult | null>(null);
@@ -546,6 +551,9 @@ function BackendSupportDeskView({ initialFilter = "all" }: LiveSupportDeskProps)
                       <AlertTriangle className="w-3.5 h-3.5" /> Escalate
                     </SmallButton>
                   )}
+                  <SmallButton tone="plain" onClick={() => setShowQaBox((v) => !v)}>
+                    Publish as public answer
+                  </SmallButton>
                   <div className="flex items-center gap-1 ml-auto">
                     <input
                       value={returnCodeInput}
@@ -562,6 +570,58 @@ function BackendSupportDeskView({ initialFilter = "all" }: LiveSupportDeskProps)
                     </SmallButton>
                   </div>
                 </div>
+
+                {showQaBox && (
+                  <div className="rounded-xl bg-emerald-50/70 border border-emerald-200 p-3 space-y-2 text-xs">
+                    <p className="font-bold text-emerald-900">Publish as public product Q&amp;A</p>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <input
+                        value={qaSlug}
+                        onChange={(e) => setQaSlug(e.target.value)}
+                        placeholder="Product slug (e.g. cold-pressed-coconut-oil)"
+                        className="h-8 rounded-lg border border-gray-300 px-2 bg-white"
+                      />
+                      <input
+                        value={qaQuestion}
+                        onChange={(e) => setQaQuestion(e.target.value)}
+                        placeholder="Question shown publicly"
+                        className="h-8 rounded-lg border border-gray-300 px-2 bg-white"
+                      />
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        value={qaAnswer}
+                        onChange={(e) => setQaAnswer(e.target.value)}
+                        placeholder="Public answer..."
+                        className="h-8 flex-1 min-w-[200px] rounded-lg border border-gray-300 px-2 bg-white"
+                      />
+                      <SmallButton
+                        disabled={!qaSlug.trim() || qaQuestion.trim().length < 5 || qaAnswer.trim().length < 2}
+                        onClick={() => {
+                          void runAsync(
+                            () =>
+                              publishSupportQaApi(detail.caseCode, {
+                                productSlug: qaSlug.trim(),
+                                question: qaQuestion.trim(),
+                                answer: qaAnswer.trim(),
+                              }).then((r) => {
+                                if (r.ok) {
+                                  setShowQaBox(false);
+                                  setQaSlug("");
+                                  setQaQuestion("");
+                                  setQaAnswer("");
+                                }
+                                return r;
+                              }),
+                            "Published to product Q&A."
+                          );
+                        }}
+                      >
+                        Publish Q&amp;A
+                      </SmallButton>
+                    </div>
+                  </div>
+                )}
 
                 {showRefundBox && detail.linkedOrder && (
                   <div className="rounded-xl bg-blue-50/60 border border-blue-200 p-3 flex flex-wrap items-center gap-2 text-xs">

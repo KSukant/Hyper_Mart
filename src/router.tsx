@@ -169,6 +169,7 @@ export const router = createBrowserRouter([
           { path: "approvals", element: lazyRoute(() => import("@/pages/admin/approvals/page")) },
           { path: "audit", element: lazyRoute(() => import("@/pages/admin/audit/page")) },
           { path: "brands", element: lazyRoute(() => import("@/pages/admin/brands/page")) },
+          { path: "makers", element: lazyRoute(() => import("@/pages/admin/makers/page")) },
           { path: "catalogue", element: lazyRoute(() => import("@/pages/admin/catalogue/page")) },
           { path: "products", element: lazyRoute(() => import("@/pages/admin/products/page")) },
           { path: "products/new", element: lazyRoute(() => import("@/pages/admin/products/new/page")) },

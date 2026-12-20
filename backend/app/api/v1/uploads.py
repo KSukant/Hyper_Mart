@@ -15,7 +15,13 @@ from app.auth.permissions import (
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.schemas.common import ok_response
-from app.services.storage_service import MAX_IMAGE_BYTES, LocalStorage, process_and_store_image
+from app.services.storage_service import (
+    MAX_IMAGE_BYTES,
+    MAX_VIDEO_BYTES,
+    LocalStorage,
+    process_and_store_image,
+    process_and_store_video,
+)
 
 router = APIRouter(prefix="/uploads", tags=["uploads"])
 
@@ -64,6 +70,17 @@ async def upload_feedback_photo(
     return ok_response(data)
 
 
+@router.post("/product-video", status_code=201)
+async def upload_product_video(
+    actor: Annotated[PermissionActor, require_permission("catalogue.edit")],
+    file: UploadFile = File(...),
+) -> dict[str, object]:
+    del actor
+    raw = await file.read(MAX_VIDEO_BYTES + 1)
+    data = process_and_store_video(raw)
+    return ok_response(data)
+
+
 @router.get("/product/{filename}")
 async def serve_dev_product_image(
     filename: str,
@@ -78,6 +95,25 @@ async def serve_dev_product_image(
     return Response(
         content=raw,
         media_type="image/webp",
+        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=3600"},
+    )
+
+
+@router.get("/product-video/{filename}")
+async def serve_dev_product_video(
+    filename: str,
+    _: None = public(),
+) -> Response:
+    cfg = get_settings()
+    if cfg.APP_ENV not in ("development", "test"):
+        raise AppError(code="NOT_FOUND", message="Not found", http_status=404)
+    raw = LocalStorage().read_bytes(f"product_video/{filename}")
+    if raw is None:
+        raise AppError(code="NOT_FOUND", message="File not found", http_status=404)
+    media_type = "video/webm" if filename.endswith(".webm") else "video/mp4"
+    return Response(
+        content=raw,
+        media_type=media_type,
         headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=3600"},
     )
 

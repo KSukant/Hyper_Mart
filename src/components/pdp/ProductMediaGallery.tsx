@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { ZoomIn, Play, Heart } from "lucide-react";
 import type { Product } from "@/types";
+import type { ProductMediaItem } from "@/lib/api/batch4";
 import { ProductArt, getProductPhotoSrc } from "@/components/product/ProductArt";
 import { useDomainTheme } from "./DomainThemeProvider";
 import { useWish } from "@/store";
@@ -12,12 +13,14 @@ interface ProductMediaGalleryProps {
   product: Product;
   colourHex?: string;
   isNew?: boolean;
+  videos?: ProductMediaItem[];
 }
 
 export function ProductMediaGallery({
   product,
   colourHex,
   isNew,
+  videos = [],
 }: ProductMediaGalleryProps) {
   const { theme } = useDomainTheme();
   const isWishedSel = useWish((s) => s.ids.includes(product.id));
@@ -145,12 +148,23 @@ export function ProductMediaGallery({
 
               {/* Video Overlay if Video View is selected */}
               {mediaItems[selectedIdx].type === "video" && (
-                <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/40 text-white p-4 text-center">
-                  <div className="grid h-14 w-14 place-items-center rounded-full bg-white/90 text-brand-700 shadow-lg mb-2">
-                    <Play className="h-7 w-7 fill-brand-700 ml-1 text-brand-700" />
+                videos.length > 0 ? (
+                  <div className="absolute inset-0 z-20 flex items-center justify-center bg-black">
+                    <video
+                      src={videos[0].url}
+                      controls
+                      playsInline
+                      className="h-full w-full max-w-[320px] object-contain"
+                    />
                   </div>
-                  <span className="text-sm font-bold drop-shadow">360° Demonstration Video</span>
-                </div>
+                ) : (
+                  <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/40 text-white p-4 text-center">
+                    <div className="grid h-14 w-14 place-items-center rounded-full bg-white/90 text-brand-700 shadow-lg mb-2">
+                      <Play className="h-7 w-7 fill-brand-700 ml-1 text-brand-700" />
+                    </div>
+                    <span className="text-sm font-bold drop-shadow">360° Demonstration Video</span>
+                  </div>
+                )
               )}
 
               {/* Zoom Trigger Button */}

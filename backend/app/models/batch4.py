@@ -5,11 +5,14 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
     Index,
+    Integer,
     String,
+    Text,
     UniqueConstraint,
     func,
     text,
@@ -90,6 +93,56 @@ class ProductFeedback(Base, UUIDTimestampMixin):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+
+
+class Maker(Base, UUIDTimestampMixin):
+    __tablename__ = "makers"
+
+    code: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    location: Mapped[str] = mapped_column(String(160), nullable=False)
+    story: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    founded_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    photo_key: Mapped[str | None] = mapped_column(Text, nullable=True)
+    certs_json: Mapped[list[str]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'[]'::jsonb")
+    )
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+
+class ProductMedia(Base, UUIDTimestampMixin):
+    __tablename__ = "product_media"
+    __table_args__ = (
+        CheckConstraint("kind IN ('image', 'video')", name="kind_ck"),
+        Index("ix_product_media_product_sort", "product_id", "sort_order"),
+    )
+
+    product_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("products.id", ondelete="CASCADE"), nullable=False
+    )
+    kind: Mapped[str] = mapped_column(String(24), nullable=False)
+    object_key: Mapped[str] = mapped_column(Text, nullable=False)
+    poster_key: Mapped[str | None] = mapped_column(Text, nullable=True)
+    caption: Mapped[str | None] = mapped_column(String(240), nullable=True)
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class ProductQuestion(Base, UUIDTimestampMixin):
+    __tablename__ = "product_questions"
+    __table_args__ = (Index("ix_product_questions_product", "product_id", "is_public"),)
+
+    product_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("products.id", ondelete="CASCADE"), nullable=False
+    )
+    customer_id: Mapped[UUID | None] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("customers.id", ondelete="SET NULL"), nullable=True
+    )
+    question: Mapped[str] = mapped_column(Text, nullable=False)
+    answer: Mapped[str | None] = mapped_column(Text, nullable=True)
+    answered_by_staff_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    is_public: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    helpful_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

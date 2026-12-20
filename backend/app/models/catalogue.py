@@ -118,6 +118,9 @@ class Product(Base, UUIDTimestampMixin):
     max_qty_per_order: Mapped[int] = mapped_column(Integer, nullable=False, default=10)
     tags: Mapped[list[str]] = mapped_column(ARRAY(String(48)), nullable=False, default=list)
     attrs_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    maker_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("makers.id", ondelete="SET NULL"), nullable=True
+    )
     status: Mapped[str] = mapped_column(String(24), nullable=False, default="active")
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 

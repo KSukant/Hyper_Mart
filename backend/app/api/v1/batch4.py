@@ -1,15 +1,38 @@
 from __future__ import annotations
 
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.deps import CustomerActor
-from app.auth.permissions import public, require_customer
+from app.auth.permissions import PermissionActor, public, require_customer, require_permission
 from app.db.session import get_redis, get_session
 from app.schemas.common import ok_response
+from app.services.batch4_media_makers_qa_service import (
+    AnswerQuestionIn,
+    MakerIn,
+    MakerPatchIn,
+    ProductMediaIn,
+    PublishSupportQaIn,
+    QuestionIn,
+    add_product_media,
+    answer_product_question,
+    ask_product_question,
+    assign_product_maker,
+    create_maker,
+    delete_maker,
+    delete_product_media,
+    get_product_media_and_maker,
+    list_makers,
+    list_product_questions,
+    mark_question_helpful,
+    publish_support_qa,
+    update_maker,
+)
 from app.services.batch4_profile_feedback_service import (
     FeedbackBatchIn,
     ProfileUpdateIn,
@@ -71,4 +94,169 @@ async def get_product_insights_route(
     _: None = public(),
 ) -> dict[str, object]:
     data = await get_product_insights(db, redis, slug=slug)
+    return ok_response(data)
+
+
+# ---------------------------------------------------------------------------
+# Part 1: Makers, Product Media & Product Q&A
+# ---------------------------------------------------------------------------
+
+
+class _AssignMakerIn(BaseModel):
+    makerId: UUID | None = None
+
+
+@router.get("/makers")
+async def list_makers_route(
+    db: Annotated[AsyncSession, Depends(get_session)],
+    includeInactive: bool = Query(default=False),
+    _: None = public(),
+) -> dict[str, object]:
+    items = await list_makers(db, include_inactive=includeInactive)
+    return ok_response({"items": items})
+
+
+@router.post("/admin/makers", status_code=201)
+async def create_maker_route(
+    payload: MakerIn,
+    actor: Annotated[PermissionActor, require_permission("catalogue.edit")],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    del actor
+    data = await create_maker(db, payload)
+    return ok_response(data)
+
+
+@router.patch("/admin/makers/{maker_id}")
+async def update_maker_route(
+    maker_id: UUID,
+    payload: MakerPatchIn,
+    actor: Annotated[PermissionActor, require_permission("catalogue.edit")],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    del actor
+    data = await update_maker(db, maker_id=maker_id, payload=payload)
+    return ok_response(data)
+
+
+@router.delete("/admin/makers/{maker_id}")
+async def delete_maker_route(
+    maker_id: UUID,
+    actor: Annotated[PermissionActor, require_permission("catalogue.edit")],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    del actor
+    data = await delete_maker(db, maker_id=maker_id)
+    return ok_response(data)
+
+
+@router.get("/products/{slug}/media")
+async def get_product_media_route(
+    slug: str,
+    db: Annotated[AsyncSession, Depends(get_session)],
+    _: None = public(),
+) -> dict[str, object]:
+    data = await get_product_media_and_maker(db, slug=slug)
+    return ok_response(data)
+
+
+@router.post("/admin/products/{slug}/media", status_code=201)
+async def add_product_media_route(
+    slug: str,
+    payload: ProductMediaIn,
+    actor: Annotated[PermissionActor, require_permission("catalogue.edit")],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    del actor
+    data = await add_product_media(db, slug=slug, payload=payload)
+    return ok_response(data)
+
+
+@router.delete("/admin/products/{slug}/media/{media_id}")
+async def delete_product_media_route(
+    slug: str,
+    media_id: UUID,
+    actor: Annotated[PermissionActor, require_permission("catalogue.edit")],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    del actor
+    data = await delete_product_media(db, slug=slug, media_id=media_id)
+    return ok_response(data)
+
+
+@router.patch("/admin/products/{slug}/maker")
+async def assign_product_maker_route(
+    slug: str,
+    payload: _AssignMakerIn,
+    actor: Annotated[PermissionActor, require_permission("catalogue.edit")],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    del actor
+    data = await assign_product_maker(db, slug=slug, maker_id=payload.makerId)
+    return ok_response(data)
+
+
+@router.get("/products/{slug}/questions")
+async def list_product_questions_route(
+    slug: str,
+    db: Annotated[AsyncSession, Depends(get_session)],
+    q: str | None = Query(default=None, max_length=120),
+    _: None = public(),
+) -> dict[str, object]:
+    items = await list_product_questions(db, slug=slug, q=q)
+    return ok_response({"items": items})
+
+
+@router.post("/products/{slug}/questions", status_code=201)
+async def ask_product_question_route(
+    slug: str,
+    payload: QuestionIn,
+    actor: Annotated[CustomerActor, require_customer()],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    data = await ask_product_question(db, slug=slug, customer_id=actor.customer.id, payload=payload)
+    return ok_response(data)
+
+
+@router.post("/products/{slug}/questions/{question_id}/helpful")
+async def mark_question_helpful_route(
+    slug: str,
+    question_id: UUID,
+    actor: Annotated[CustomerActor, require_customer()],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    del actor
+    data = await mark_question_helpful(db, slug=slug, question_id=question_id)
+    return ok_response(data)
+
+
+@router.patch("/admin/questions/{question_id}/answer")
+async def answer_product_question_route(
+    question_id: UUID,
+    payload: AnswerQuestionIn,
+    actor: Annotated[PermissionActor, require_permission("catalogue.edit")],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    data = await answer_product_question(
+        db,
+        question_id=question_id,
+        staff_emp_id=actor.staff.employee_id,
+        payload=payload,
+    )
+    return ok_response(data)
+
+
+@router.post("/support/cases/{case_code}/publish-qa", status_code=201)
+async def publish_support_qa_route(
+    case_code: str,
+    payload: PublishSupportQaIn,
+    actor: Annotated[PermissionActor, require_permission("case.reply")],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    data = await publish_support_qa(
+        db,
+        case_code=case_code,
+        staff_emp_id=actor.staff.employee_id,
+        payload=payload,
+    )
     return ok_response(data)

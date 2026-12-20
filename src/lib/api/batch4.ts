@@ -117,3 +117,201 @@ export async function uploadFeedbackPhotoApi(file: File) {
 export async function getProductInsightsApi(slug: string) {
   return apiRequest<ProductInsightsData>("GET", `/products/${encodeURIComponent(slug)}/insights`);
 }
+
+// ---------------------------------------------------------------------------
+// Part 1: Makers, Product Media & Product Q&A
+// ---------------------------------------------------------------------------
+
+export interface MakerItem {
+  id: string;
+  code: string;
+  name: string;
+  location: string;
+  story: string;
+  foundedYear: number | null;
+  photoKey: string | null;
+  photoUrl: string | null;
+  certs: string[];
+  active: boolean;
+}
+
+export interface ProductMediaItem {
+  id: string;
+  kind: "image" | "video";
+  objectKey: string;
+  url: string;
+  posterKey: string | null;
+  posterUrl: string | null;
+  caption: string | null;
+  sortOrder: number;
+}
+
+export interface ProductQuestionItem {
+  id: string;
+  question: string;
+  answer: string | null;
+  answeredBy: string | null;
+  answeredAt: string | null;
+  isPublic: boolean;
+  helpfulCount: number;
+  createdAt: string;
+}
+
+export async function listMakersApi(includeInactive = false) {
+  return apiRequest<{ items: MakerItem[] }>(
+    "GET",
+    `/makers${includeInactive ? "?includeInactive=true" : ""}`
+  );
+}
+
+export async function createMakerApi(payload: {
+  code: string;
+  name: string;
+  location: string;
+  story: string;
+  foundedYear?: number | null;
+  certs?: string[];
+  active?: boolean;
+}) {
+  return apiRequest<MakerItem>("POST", "/admin/makers", payload);
+}
+
+export async function updateMakerApi(
+  id: string,
+  payload: Partial<{
+    name: string;
+    location: string;
+    story: string;
+    foundedYear: number | null;
+    certs: string[];
+    active: boolean;
+  }>
+) {
+  return apiRequest<MakerItem>("PATCH", `/admin/makers/${encodeURIComponent(id)}`, payload);
+}
+
+export async function deleteMakerApi(id: string) {
+  return apiRequest<{ deleted: boolean; id: string }>(
+    "DELETE",
+    `/admin/makers/${encodeURIComponent(id)}`
+  );
+}
+
+export async function getProductMediaApi(slug: string) {
+  return apiRequest<{ media: ProductMediaItem[]; maker: MakerItem | null }>(
+    "GET",
+    `/products/${encodeURIComponent(slug)}/media`
+  );
+}
+
+export async function addProductMediaApi(
+  slug: string,
+  payload: { kind: "image" | "video"; objectKey: string; caption?: string; sortOrder?: number }
+) {
+  return apiRequest<ProductMediaItem>(
+    "POST",
+    `/admin/products/${encodeURIComponent(slug)}/media`,
+    payload
+  );
+}
+
+export async function deleteProductMediaApi(slug: string, mediaId: string) {
+  return apiRequest<{ deleted: boolean; id: string }>(
+    "DELETE",
+    `/admin/products/${encodeURIComponent(slug)}/media/${encodeURIComponent(mediaId)}`
+  );
+}
+
+export async function assignProductMakerApi(slug: string, makerId: string | null) {
+  return apiRequest<{ slug: string; makerId: string | null }>(
+    "PATCH",
+    `/admin/products/${encodeURIComponent(slug)}/maker`,
+    { makerId }
+  );
+}
+
+export async function uploadProductVideoApi(file: File): Promise<
+  ApiResult<{ objectKey: string; url: string; contentType: string }>
+> {
+  const form = new FormData();
+  form.append("file", file);
+  try {
+    const csrfCookie = document.cookie
+      .split(";")
+      .map((s) => s.trim())
+      .find((s) => s.startsWith("hm_csrf="));
+    const csrf = csrfCookie ? decodeURIComponent(csrfCookie.slice("hm_csrf=".length)) : "";
+    const res = await fetch("/api/v1/uploads/product-video", {
+      method: "POST",
+      credentials: "include",
+      headers: csrf ? { "X-CSRF-Token": csrf } : {},
+      body: form,
+    });
+    const json = await res.json();
+    if (!res.ok || json?.ok === false) {
+      return {
+        ok: false,
+        error: {
+          code: json?.error?.code || "UPLOAD_FAILED",
+          message: json?.error?.message || "Video upload failed",
+          status: res.status,
+        },
+      };
+    }
+    return { ok: true, data: json.data ?? json };
+  } catch (err) {
+    return {
+      ok: false,
+      error: {
+        code: "NETWORK_ERROR",
+        message: err instanceof Error ? err.message : "Upload failed",
+      },
+    };
+  }
+}
+
+export async function listProductQuestionsApi(slug: string, q?: string) {
+  const qs = q?.trim() ? `?q=${encodeURIComponent(q.trim())}` : "";
+  return apiRequest<{ items: ProductQuestionItem[] }>(
+    "GET",
+    `/products/${encodeURIComponent(slug)}/questions${qs}`
+  );
+}
+
+export async function askProductQuestionApi(slug: string, question: string) {
+  return apiRequest<ProductQuestionItem>(
+    "POST",
+    `/products/${encodeURIComponent(slug)}/questions`,
+    { question }
+  );
+}
+
+export async function markQuestionHelpfulApi(slug: string, questionId: string) {
+  return apiRequest<ProductQuestionItem>(
+    "POST",
+    `/products/${encodeURIComponent(slug)}/questions/${encodeURIComponent(questionId)}/helpful`
+  );
+}
+
+export async function answerProductQuestionApi(
+  questionId: string,
+  answer: string,
+  isPublic = true
+) {
+  return apiRequest<ProductQuestionItem>(
+    "PATCH",
+    `/admin/questions/${encodeURIComponent(questionId)}/answer`,
+    { answer, isPublic }
+  );
+}
+
+export async function publishSupportQaApi(
+  caseCode: string,
+  payload: { productSlug: string; question: string; answer: string }
+) {
+  return apiRequest<ProductQuestionItem>(
+    "POST",
+    `/support/cases/${encodeURIComponent(caseCode)}/publish-qa`,
+    payload
+  );
+}

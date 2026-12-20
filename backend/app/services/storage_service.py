@@ -10,8 +10,9 @@ from PIL import Image, ImageOps
 from app.core.config import get_settings
 from app.core.errors import AppError
 
-ALLOWED_CATEGORIES = {"product", "pod", "support", "invoice", "feedback"}
+ALLOWED_CATEGORIES = {"product", "product_video", "pod", "support", "invoice", "feedback"}
 MAX_IMAGE_BYTES = 5 * 1024 * 1024  # 5 MB
+MAX_VIDEO_BYTES = 25 * 1024 * 1024  # 25 MB
 
 
 class StorageBackend(Protocol):
@@ -164,4 +165,41 @@ def process_and_store_image(
         "thumbKey": thumb_key,
         "url": f"{base_url}/{uid}.webp",
         "thumbUrl": f"{base_url}/{uid}_thumb.webp",
+    }
+
+
+def process_and_store_video(raw_bytes: bytes) -> dict[str, str]:
+    """Validate MP4/WebM magic bytes (<= 25 MB) and store product video."""
+    if not raw_bytes:
+        raise AppError(code="INVALID_FILE", message="Empty video upload", http_status=400)
+    if len(raw_bytes) > MAX_VIDEO_BYTES:
+        raise AppError(
+            code="FILE_TOO_LARGE",
+            message="Video exceeds 25 MB limit",
+            http_status=413,
+        )
+
+    ext: str | None = None
+    content_type: str | None = None
+    if len(raw_bytes) >= 12 and raw_bytes[4:8] == b"ftyp":
+        ext = "mp4"
+        content_type = "video/mp4"
+    elif raw_bytes.startswith(b"\x1a\x45\xdf\xa3"):
+        ext = "webm"
+        content_type = "video/webm"
+
+    if ext is None or content_type is None:
+        raise AppError(
+            code="INVALID_FILE_TYPE",
+            message="Only MP4 and WebM videos are allowed",
+            http_status=400,
+        )
+
+    uid = uuid4().hex
+    key = f"product_video/{uid}.{ext}"
+    get_storage().save_bytes(key, raw_bytes, content_type)
+    return {
+        "objectKey": key,
+        "url": f"/api/v1/uploads/product-video/{uid}.{ext}",
+        "contentType": content_type,
     }

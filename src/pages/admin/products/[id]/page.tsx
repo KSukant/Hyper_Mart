@@ -16,6 +16,16 @@ import {
 import { useHm } from "@/store/hm";
 import type { AdminProduct } from "@/types/admin";
 import { isApiDataSource, uploadImageApi } from "@/lib/api/http";
+import {
+  addProductMediaApi,
+  assignProductMakerApi,
+  deleteProductMediaApi,
+  getProductMediaApi,
+  listMakersApi,
+  uploadProductVideoApi,
+  type MakerItem,
+  type ProductMediaItem,
+} from "@/lib/api/batch4";
 import { describeApiError, useAdminResource, type AdminBrand, type AdminCategory, type AdminReturnPolicy } from "@/lib/api/adminSync";
 import { useAdminProducts } from "@/lib/api/useAdminProducts";
 import {
@@ -194,6 +204,26 @@ function ProductEditor({ existing, backend }: { existing: AdminProduct; backend?
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const videoInputRef = useRef<HTMLInputElement | null>(null);
+  const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [makers, setMakers] = useState<MakerItem[]>([]);
+  const [selectedMakerId, setSelectedMakerId] = useState<string>("");
+  const [productVideos, setProductVideos] = useState<ProductMediaItem[]>([]);
+
+  useEffect(() => {
+    if (!backend) return;
+    void listMakersApi(true).then((res) => {
+      if (res.ok) setMakers(res.data.items);
+    });
+    if (detail?.slug) {
+      void getProductMediaApi(detail.slug).then((res) => {
+        if (res.ok) {
+          setProductVideos(res.data.media.filter((m) => m.kind === "video"));
+          if (res.data.maker) setSelectedMakerId(res.data.maker.id);
+        }
+      });
+    }
+  }, [backend, detail?.slug]);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ kind: "error" | "warn" | "ok"; text: string } | null>(null);
@@ -513,6 +543,104 @@ function ProductEditor({ existing, backend }: { existing: AdminProduct; backend?
                 )}
               </div>
             </div>
+
+            {backend && detail && (
+              <div className="pt-4 border-t border-neutral-100 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-bold text-neutral-800">Product demonstration video (MP4/WebM, max 25 MB)</p>
+                    <p className="text-[11px] text-neutral-500">Shown in the vertical player on the product gallery.</p>
+                  </div>
+                  <div>
+                    <input
+                      ref={videoInputRef}
+                      type="file"
+                      accept="video/mp4,video/webm"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (!file || !detail.slug) return;
+                        setUploadingVideo(true);
+                        const up = await uploadProductVideoApi(file);
+                        if (!up.ok) {
+                          setUploadingVideo(false);
+                          setUploadError(up.error.message);
+                          return;
+                        }
+                        const saved = await addProductMediaApi(detail.slug, {
+                          kind: "video",
+                          objectKey: up.data.objectKey,
+                          caption: `${name} demo video`,
+                        });
+                        setUploadingVideo(false);
+                        if (!saved.ok) {
+                          setUploadError(saved.error.message);
+                          return;
+                        }
+                        setProductVideos((prev) => [...prev, saved.data]);
+                        toast("Product video uploaded.");
+                      }}
+                    />
+                    <button
+                      type="button"
+                      disabled={uploadingVideo}
+                      onClick={() => videoInputRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-700 px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-50 disabled:opacity-50"
+                    >
+                      <Upload className="h-3.5 w-3.5" />
+                      {uploadingVideo ? "Uploading video…" : "Upload video"}
+                    </button>
+                  </div>
+                </div>
+                {productVideos.length > 0 && (
+                  <div className="flex flex-wrap gap-3">
+                    {productVideos.map((v) => (
+                      <div key={v.id} className="flex items-center gap-2 rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs">
+                        <span className="font-mono text-[11px] text-neutral-700">{v.objectKey}</span>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const del = await deleteProductMediaApi(detail.slug, v.id);
+                            if (del.ok) {
+                              setProductVideos((prev) => prev.filter((item) => item.id !== v.id));
+                              toast("Video removed.");
+                            }
+                          }}
+                          className="text-rose-700 hover:underline font-semibold"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-end gap-3 pt-2">
+                  <div className="flex-1 min-w-[200px]">
+                    <label className="block text-xs font-bold text-neutral-700 mb-1">Maker / Artisan (&ldquo;Made by&rdquo; card)</label>
+                    <select
+                      value={selectedMakerId}
+                      onChange={async (e) => {
+                        const nextId = e.target.value;
+                        setSelectedMakerId(nextId);
+                        const res = await assignProductMakerApi(detail.slug, nextId || null);
+                        if (res.ok) toast("Maker updated on product.");
+                        else toast(res.error.message);
+                      }}
+                      className="h-10 w-full rounded-xl border border-neutral-200 px-3 text-xs font-medium text-neutral-900 bg-white"
+                    >
+                      <option value="">None</option>
+                      {makers.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.name} ({m.location})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Feature Badges */}
             <div className="flex flex-wrap gap-2 pt-2 border-t border-neutral-100 text-[11px] font-semibold text-neutral-600">

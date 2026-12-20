@@ -39,6 +39,12 @@ import { MobilePurchaseBar } from "./MobilePurchaseBar";
 import { StickyBuyBar } from "./StickyBuyBar";
 import { SpecificationAccordion } from "./SpecificationAccordion";
 import { ReviewsPanel } from "./ReviewsPanel";
+import { ProductMakerAndQa } from "./ProductMakerAndQa";
+import {
+  getProductMediaApi,
+  type MakerItem,
+  type ProductMediaItem,
+} from "@/lib/api/batch4";
 import { LocationPanel } from "@/components/layout/LocationPanel";
 import { GroceryProductCard } from "@/components/grocery/products/GroceryProductCard";
 import { FashionProductCard } from "@/components/fashion/FashionProductCard";
@@ -93,6 +99,21 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
   const { cityId, warehouseId, city, area, isMember } = useShopper();
   const now = useNow();
   const addToCartAction = useCart((s) => s.add);
+  const [extraMedia, setExtraMedia] = useState<ProductMediaItem[]>([]);
+  const [maker, setMaker] = useState<MakerItem | null>(null);
+
+  useEffect(() => {
+    if (!isApiDataSource()) return;
+    let alive = true;
+    void getProductMediaApi(product.slug).then((res) => {
+      if (!alive || !res.ok) return;
+      setExtraMedia(res.data.media);
+      setMaker(res.data.maker);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [product.slug]);
 
   // Domain determination for data-domain="food|fashion|electronics|beauty"
   const domainKey =
@@ -415,6 +436,7 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
                 product={product}
                 colourHex={colourHex}
                 isNew={product.isNew}
+                videos={extraMedia.filter((m) => m.kind === "video")}
               />
 
               {/* Domain 3-Pillar Trust Strip */}
@@ -1359,6 +1381,8 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
               theme={theme}
             />
           </div>
+
+          <ProductMakerAndQa slug={product.slug} maker={maker} />
 
           {/* Similar Products — Domain-Specific Cards */}
           {similarProducts.length > 0 && (

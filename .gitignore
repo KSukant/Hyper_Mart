@@ -26,3 +26,4 @@ DEV_LOGINS.md
 /*.pdf
 preview_*.txt
 backend/uploads/
+backups/

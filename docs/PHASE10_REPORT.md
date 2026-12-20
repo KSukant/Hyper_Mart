@@ -12,7 +12,7 @@
 | C | Role access check | PASS | `backend:verify-access`: 210 role × endpoint checks across all 14 roles, 0 mismatches |
 | D | Failure handling | FIXED | Added `503 SERVICE_UNAVAILABLE` handler for `OperationalError` in `errors.py` and Redis-down graceful degradation in `events.py` SSE |
 | E | Performance basics | FIXED | 10 key queries `< 1.1 ms` on `EXPLAIN ANALYZE`; added 31-day max range on `invoices.zip`; lazy-loaded 4 portal layouts (`index` chunk `-78.8 kB`) |
-| F | Data safety | PENDING | |
+| F | Data safety | PASS | Added `db:backup` / `db:restore` (`scripts/backup-db.mjs`), `BACKUP_RESTORE.md`; verified restore row counts + append-only grants |
 | G | Fresh setup check | PENDING | |
 | H | Final checks & full suite | PENDING | |
 
@@ -76,7 +76,13 @@
 - **Files changed:** `backend/app/api/v1/reports.py`, `src/router.tsx`, `docs/PHASE10_REPORT.md`
 
 ## Part F: Data Safety
-_Pending._
+- **Status:** PASS
+- **Checked:**
+  1. Created `scripts/backup-db.mjs` and npm scripts `db:backup` / `db:restore` (refuses restoring into `hypermart` unless `--force` is passed). Added `backups/` to `.gitignore`.
+  2. Tested `db:backup -- hypermart_test` -> `db:restore` into `hypermart_restore_check`: exact row-count match (`products=33`, `skus=126`, `staff=14`, `customers=7`), then dropped `hypermart_restore_check`.
+  3. Verified `hypermart_app` role grants on `audit_log`, `order_status_history`, and `stock_movements`: `INSERT` and `SELECT` only (no `UPDATE` or `DELETE` at DB level).
+  4. Created `docs/BACKUP_RESTORE.md`.
+- **Files changed:** `scripts/backup-db.mjs`, `package.json`, `.gitignore`, `docs/BACKUP_RESTORE.md`, `docs/PHASE10_REPORT.md`
 
 ## Part G: Fresh Setup Check
 _Pending._

@@ -969,7 +969,21 @@ async def verify_sample_consistency(db: AsyncSession) -> dict[str, Any]:
     )
 
     kpi = await get_kpi_dashboard(db)
-    sample_sum = sum(o.final_payable_paise for o in sample_orders)
+    sample_ids = [o.id for o in sample_orders]
+    sample_refunds = 0
+    if sample_ids:
+        sample_refunds = int(
+            (
+                await db.scalar(
+                    select(func.coalesce(func.sum(Refund.amount_paise), 0)).where(
+                        Refund.order_id.in_(sample_ids),
+                        Refund.status.in_(("successful", "processing")),
+                    )
+                )
+            )
+            or 0
+        )
+    sample_sum = sum(o.final_payable_paise for o in sample_orders) - sample_refunds
     kpi_ok = (
         kpi["deliveredCount"] >= 5 and kpi["netRevenuePaise"] >= sample_sum
         if real_order_count > 0

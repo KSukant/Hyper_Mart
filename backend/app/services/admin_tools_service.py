@@ -44,7 +44,22 @@ async def get_kpi_dashboard(db: AsyncSession) -> dict[str, Any]:
     delivered_orders = [o for o in orders if o.status == "delivered"]
     cancelled_orders = [o for o in orders if o.status == "cancelled"]
 
-    net_revenue = sum(o.final_payable_paise for o in active_orders)
+    active_payable = sum(o.final_payable_paise for o in active_orders)
+    active_ids = [o.id for o in active_orders]
+    released_refunds = 0
+    if active_ids:
+        released_refunds = int(
+            (
+                await db.scalar(
+                    select(func.coalesce(func.sum(Refund.amount_paise), 0)).where(
+                        Refund.order_id.in_(active_ids),
+                        Refund.status.in_(("successful", "processing")),
+                    )
+                )
+            )
+            or 0
+        )
+    net_revenue = active_payable - released_refunds
     avg_ov = round(net_revenue / len(active_orders)) if active_orders else 0
 
     orders_today = [
@@ -163,6 +178,7 @@ async def get_kpi_dashboard(db: AsyncSession) -> dict[str, Any]:
         "activeOrderCount": len(active_orders),
         "deliveredCount": len(delivered_orders),
         "cancelledCount": len(cancelled_orders),
+        "activeOrderPayablePaise": active_payable,
         "netRevenuePaise": net_revenue,
         "averageOrderValuePaise": avg_ov,
         "ordersToday": len(orders_today),

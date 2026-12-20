@@ -376,7 +376,7 @@ export default function AdminBusinessDashboardPage() {
           </div>
           <div className="space-y-2.5">
             {[
-              { label: "Net Revenue", value: formatINR(metrics.netRevenue), delta: `${metrics.activeOrderCount} active orders` },
+              { label: "Net Revenue (After Refunds)", value: formatINR(metrics.netRevenue), delta: `${metrics.activeOrderCount} active orders` },
               { label: "Average Order Value", value: formatINR(metrics.averageOrderValue), delta: `${metrics.deliveredCount} delivered` },
               api
                 ? { label: "SLA Breaches", value: String(slaBreachCount), delta: `${metrics.pendingRefundsCount} refunds queued` }

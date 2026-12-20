@@ -36,8 +36,10 @@ from app.services.batch4_media_makers_qa_service import (
 from app.services.batch4_profile_feedback_service import (
     FeedbackBatchIn,
     ProfileUpdateIn,
+    get_fit_twin_recommendation,
     get_me_profile,
     get_product_insights,
+    list_fashion_quality_flags,
     list_pending_feedback,
     submit_feedback_batch,
     upsert_me_profile,
@@ -95,6 +97,26 @@ async def get_product_insights_route(
 ) -> dict[str, object]:
     data = await get_product_insights(db, redis, slug=slug)
     return ok_response(data)
+
+
+@router.get("/me/fit-twin/{slug}")
+async def get_fit_twin_route(
+    slug: str,
+    actor: Annotated[CustomerActor, require_customer()],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    data = await get_fit_twin_recommendation(db, slug=slug, customer_id=actor.customer.id)
+    return ok_response(data)
+
+
+@router.get("/admin/catalogue/quality-flags")
+async def list_quality_flags_route(
+    actor: Annotated[PermissionActor, require_permission("catalogue.edit")],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    del actor
+    items = await list_fashion_quality_flags(db)
+    return ok_response({"items": items})
 
 
 # ---------------------------------------------------------------------------

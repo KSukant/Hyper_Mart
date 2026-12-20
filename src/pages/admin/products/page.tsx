@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import {
   Package,
@@ -16,6 +16,7 @@ import { useHm } from "@/store/hm";
 import { isApiDataSource } from "@/lib/api/http";
 import { useAdminProducts } from "@/lib/api/useAdminProducts";
 import { updateProductAdminApi } from "@/lib/api/adminCatalogue";
+import { getAdminQualityFlagsApi, type QualityFlagItem } from "@/lib/api/batch4";
 import { AdminLoadState } from "@/components/admin/AdminLoadState";
 import { toast } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
@@ -37,6 +38,20 @@ export default function ProductsListPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [actionMenuOpenId, setActionMenuOpenId] = useState<string | null>(null);
+  const [qualityFlags, setQualityFlags] = useState<Record<string, QualityFlagItem>>({});
+
+  useEffect(() => {
+    if (!isApiDataSource()) return;
+    void getAdminQualityFlagsApi().then((res) => {
+      if (!res.ok) return;
+      const map: Record<string, QualityFlagItem> = {};
+      for (const item of res.data.items) {
+        map[item.productCode] = item;
+        map[item.slug] = item;
+      }
+      setQualityFlags(map);
+    });
+  }, []);
 
   const filteredProducts = products.filter((p) => {
     if (domainFilter !== "all" && p.domain !== domainFilter) return false;
@@ -233,6 +248,20 @@ export default function ProductsListPage() {
                           <p className="text-[11px] text-neutral-500 font-medium">
                             {p.packSize}
                           </p>
+                          {(qualityFlags[p.id] || qualityFlags[p.sku]) && (
+                            <div className="mt-1 flex flex-wrap gap-1">
+                              {(qualityFlags[p.id]?.fitComplaintFlag || qualityFlags[p.sku]?.fitComplaintFlag) && (
+                                <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                                  Fit alert
+                                </span>
+                              )}
+                              {(qualityFlags[p.id]?.colourComplaintFlag || qualityFlags[p.sku]?.colourComplaintFlag) && (
+                                <span className="rounded-md bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-800">
+                                  Colour mismatch alert
+                                </span>
+                              )}
+                            </div>
+                          )}
                         </div>
                       </div>
                     </td>

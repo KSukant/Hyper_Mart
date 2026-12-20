@@ -17,7 +17,8 @@
 - **Frontend:** `src/components/pdp/BeautyPeopleLikeYou.tsx` (`"Your fit"` card, skin-type horizontal bars, undertone check, top reasons, `<ProfileInvite domain="beauty" />`), wired into `ProductPageShell.tsx`; `BeautyProductCard.tsx` shows `"Suited to [skin type]"` chip when customer profile matches.
 
 ## Part 3: Fashion "Fit Twin" + Colour Truth
-_Pending._
+- **Backend:** `get_product_insights` adds `fitComplaintFlag` (`runs_small + runs_large >= 40%`, `n >= 8`) & `colourComplaintFlag` (`different_shade >= 30%`, `colourN >= 8`); `GET /me/fit-twin/{slug}` recommends size from ±5cm height peers; `GET /admin/catalogue/quality-flags` lists flagged products.
+- **Frontend:** `src/components/pdp/FashionFitTwin.tsx` (`Fit Twin` size recommendation, `<ProfileInvite domain="fit" />`, `True to size` & `Colour truth` bars) wired into `ProductPageShell.tsx`; `src/pages/admin/products/page.tsx` displays Fit/Colour alert badges.
 
 ## Part 4: Electronics "Made for your day"
 _Pending._

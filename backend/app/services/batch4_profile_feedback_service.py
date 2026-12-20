@@ -486,6 +486,14 @@ async def get_product_insights(
                 if sn >= MIN_CONFIDENCE_N
                 else None,
             }
+        fit_complaint_flag = (
+            total_n >= 8
+            and (fit_counts.get("runs_small", 0) + fit_counts.get("runs_large", 0)) / total_n
+            >= 0.40
+        )
+        colour_complaint_flag = (
+            colour_total >= 8 and colour_counts.get("different_shade", 0) / colour_total >= 0.30
+        )
         result["summary"] = {
             "trueToSizePct": true_pct,
             "runsSmallPct": round(100 * fit_counts.get("runs_small", 0) / total_n)
@@ -496,6 +504,8 @@ async def get_product_insights(
             else None,
             "colourMatchPct": match_pct,
             "colourN": colour_total,
+            "fitComplaintFlag": fit_complaint_flag,
+            "colourComplaintFlag": colour_complaint_flag,
         }
         result["segments"] = {"byHeightBand": by_height}
 
@@ -570,3 +580,130 @@ async def get_product_insights(
         with contextlib.suppress(Exception):
             await redis.setex(cache_key, INSIGHTS_TTL_SECONDS, json.dumps(result))
     return result
+
+
+_SIZE_LADDER = ["XS", "S", "M", "L", "XL", "XXL"]
+
+
+def _shift_size(size: str, delta: int) -> str:
+    upper = size.strip().upper()
+    if upper in _SIZE_LADDER:
+        idx = max(0, min(len(_SIZE_LADDER) - 1, _SIZE_LADDER.index(upper) + delta))
+        return _SIZE_LADDER[idx]
+    return size
+
+
+async def get_fit_twin_recommendation(
+    db: AsyncSession, *, slug: str, customer_id: UUID
+) -> dict[str, Any]:
+    prod = await db.scalar(select(Product).where(Product.slug == slug))
+    if prod is None:
+        raise AppError("NOT_FOUND", "Product not found", http_status=404)
+    prof = await db.get(CustomerProfile, customer_id)
+    fit_data = (prof.fit or {}) if prof else {}
+    height_cm = fit_data.get("height_cm")
+    usual_top = ((fit_data.get("usual_sizes") or {}).get("tops")) or None
+    usual_size = usual_top or ((fit_data.get("usual_sizes") or {}).get("bottoms"))
+
+    rows = (
+        await db.scalars(
+            select(ProductFeedback).where(
+                ProductFeedback.product_id == prod.id,
+                ProductFeedback.domain == "fashion",
+            )
+        )
+    ).all()
+
+    peers = rows
+    if isinstance(height_cm, int):
+        close_peers = [
+            r
+            for r in rows
+            if isinstance(r.snapshot.get("height_cm"), int)
+            and abs(r.snapshot["height_cm"] - height_cm) <= 5
+        ]
+        if len(close_peers) >= MIN_CONFIDENCE_N:
+            peers = close_peers
+
+    n = len(peers)
+    fit_counts = Counter(r.tags.get("fit") for r in peers if r.tags.get("fit"))
+    recommended = usual_size
+    reason = "Based on your saved fit profile"
+    confidence = "profile_only"
+
+    if n >= MIN_CONFIDENCE_N and recommended:
+        confidence = "high"
+        small_pct = round(100 * fit_counts.get("runs_small", 0) / n)
+        large_pct = round(100 * fit_counts.get("runs_large", 0) / n)
+        true_pct = round(100 * fit_counts.get("true_to_size", 0) / n)
+        if small_pct >= 45:
+            recommended = _shift_size(recommended, 1)
+            reason = (
+                f"{small_pct}% of similar shoppers said this runs small — "
+                f"sizing up to {recommended}"
+            )
+        elif large_pct >= 45:
+            recommended = _shift_size(recommended, -1)
+            reason = (
+                f"{large_pct}% of similar shoppers said this runs large — sizing down to "
+                f"{recommended}"
+            )
+        else:
+            reason = f"{true_pct}% of similar shoppers said {recommended} fits true to size"
+    elif n >= MIN_CONFIDENCE_N:
+        variant_counts = Counter(
+            str(r.snapshot.get("variant"))
+            for r in peers
+            if r.tags.get("fit") == "true_to_size" and r.snapshot.get("variant")
+        )
+        if variant_counts:
+            recommended = variant_counts.most_common(1)[0][0]
+            confidence = "community"
+            reason = f"Most popular true-to-size fit among {n} buyers"
+
+    return {
+        "slug": prod.slug,
+        "hasProfile": bool(height_cm or usual_size),
+        "recommendedSize": recommended,
+        "reason": reason,
+        "confidence": confidence,
+        "peerCount": n,
+    }
+
+
+async def list_fashion_quality_flags(db: AsyncSession) -> list[dict[str, Any]]:
+    rows = (
+        await db.execute(
+            select(ProductFeedback, Product)
+            .join(Product, Product.id == ProductFeedback.product_id)
+            .where(ProductFeedback.domain == "fashion")
+        )
+    ).all()
+    by_prod: dict[UUID, tuple[Product, list[ProductFeedback]]] = {}
+    for fb, p in rows:
+        bucket = by_prod.setdefault(p.id, (p, []))
+        bucket[1].append(fb)
+
+    flagged: list[dict[str, Any]] = []
+    for p, fbs in by_prod.values():
+        n = len(fbs)
+        fit_counts = Counter(r.tags.get("fit") for r in fbs if r.tags.get("fit"))
+        colour_counts = Counter(r.tags.get("colour") for r in fbs if r.tags.get("colour"))
+        colour_n = sum(colour_counts.values())
+        fit_flag = (
+            n >= 8
+            and (fit_counts.get("runs_small", 0) + fit_counts.get("runs_large", 0)) / n >= 0.40
+        )
+        colour_flag = colour_n >= 8 and colour_counts.get("different_shade", 0) / colour_n >= 0.30
+        if fit_flag or colour_flag:
+            flagged.append(
+                {
+                    "productCode": p.product_code,
+                    "slug": p.slug,
+                    "name": p.name,
+                    "n": n,
+                    "fitComplaintFlag": fit_flag,
+                    "colourComplaintFlag": colour_flag,
+                }
+            )
+    return flagged

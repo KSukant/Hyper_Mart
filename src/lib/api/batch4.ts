@@ -315,3 +315,33 @@ export async function publishSupportQaApi(
     payload
   );
 }
+
+// ---------------------------------------------------------------------------
+// Part 3: Fashion Fit Twin & Quality Flags
+// ---------------------------------------------------------------------------
+
+export interface FitTwinData {
+  slug: string;
+  hasProfile: boolean;
+  recommendedSize: string | null;
+  reason: string;
+  confidence: string;
+  peerCount: number;
+}
+
+export interface QualityFlagItem {
+  productCode: string;
+  slug: string;
+  name: string;
+  n: number;
+  fitComplaintFlag: boolean;
+  colourComplaintFlag: boolean;
+}
+
+export async function getFitTwinApi(slug: string) {
+  return apiRequest<FitTwinData>("GET", `/me/fit-twin/${encodeURIComponent(slug)}`);
+}
+
+export async function getAdminQualityFlagsApi() {
+  return apiRequest<{ items: QualityFlagItem[] }>("GET", "/admin/catalogue/quality-flags");
+}

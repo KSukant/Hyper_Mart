@@ -233,3 +233,14 @@ Replacing browser `BroadcastChannel`, authenticated portals subscribe to **`GET 
 - **Price Approvals (`/api/v1/admin/catalogue/price-approvals`):** `GET /price-approvals` and `POST /price-approvals/{request_code}/decide` (`price.approve`, requester cannot self-approve).
 - **Uploads (`/api/v1/uploads`):** `POST /product-image`, `POST /pod`, `POST /support-photo` (magic-byte JPEG/PNG/WEBP validation, EXIF strip, resize + thumbnail); dev local serving via `/api/v1/uploads/product/{filename}` and `/api/v1/uploads/staff/{category}/{filename}`.
 - **GST Invoice PDF:** `GET /api/v1/orders/{order_code}/invoice.pdf` (owner or Finance/Admin; 404 for other customers) and `GET /api/v1/reports/invoices.zip` (Finance/Admin bulk export).
+
+## Batch 4: Experience Polish Additions
+- **Me Profile & 10-Second Feedback:** `GET/PUT /api/v1/me/profile`, `GET /api/v1/me/feedback/pending`, `POST /api/v1/me/feedback`, `POST /api/v1/uploads/feedback-photo`, `GET /api/v1/products/{slug}/insights` (Redis cached 10 min).
+- **Makers, Media & Product Q&A:** `GET /api/v1/makers`, `POST/PATCH/DELETE /api/v1/admin/makers...`, `POST /api/v1/uploads/product-video` (`MP4`/`WebM` <= 25 MB), `GET /api/v1/products/{slug}/media`, `POST/DELETE /api/v1/admin/products/{slug}/media...`, `PATCH /api/v1/admin/products/{slug}/maker`, `GET/POST /api/v1/products/{slug}/questions`, `POST /api/v1/products/{slug}/questions/{id}/helpful`, `PATCH /api/v1/admin/questions/{id}/answer`, `POST /api/v1/support/cases/{case_code}/publish-qa`.
+- **Fashion Fit Twin & Quality Flags:** `GET /api/v1/me/fit-twin/{slug}`, `GET /api/v1/admin/catalogue/quality-flags`.
+- **Electronics Fit & True Cost:** `GET /api/v1/electronics/use-case-rules`, `PUT /api/v1/admin/electronics/use-case-rules/{use_case}`, `POST /api/v1/electronics/fit`, `GET /api/v1/products/{slug}/ownership`, `GET/PUT /api/v1/admin/ownership-rate`.
+- **Beauty Routine Builder:** `GET/PUT /api/v1/me/routine`, `POST /api/v1/me/routine/check-cart`.
+- **Freshness Promise:** `POST /api/v1/uploads/grade-photo`, `POST /api/v1/fulfilment/orders/{order_code}/items/{item_id}/grade-photo`, `GET /api/v1/me/orders/{order_code}/freshness`, `POST /api/v1/me/orders/{order_code}/items/{item_id}/freshness-claim`.
+- **Rider Arrival Handshake, Guard Pass & Map Pin:** `POST /api/v1/delivery/{order_code}/arrived`, `POST /api/v1/me/orders/{order_code}/arrival-response`, `GET /api/v1/me/orders/{order_code}/guard-pass`, `GET /api/v1/pass/{token}` (`public()`), `PUT /api/v1/me/addresses/{address_id}/pin`.
+- **Smart Slot Nudge & COD to UPI:** `POST /api/v1/me/orders/{order_code}/slot-action`, `POST /api/v1/me/orders/{order_code}/pay-online`.
+- **Heavy Load & Partner Earnings:** `GET /api/v1/delivery/assignments/{order_code}/load`, `POST /api/v1/delivery/assignments/{order_code}/load-decision`, `GET /api/v1/delivery/partner/earnings`.

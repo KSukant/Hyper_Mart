@@ -55,4 +55,16 @@
 - **Frontend:** `DeliveryPartnerEarningsPage` (`/delivery-partner/earnings` + sidebar link), Heavy Load badge in `HubPanels.tsx`.
 
 ## Part W: Demo Seed, Docs & Final Verification
-_Pending._
+- **Demo Seed:** `backend/app/seed/seed_batch4_demo.py` + `npm.cmd run backend:seed:batch4-demo` in `package.json` (creates makers, product media, answered Q&A, electronics use-case rules, customer profiles, feedback, beauty routines, and delivery partner earnings idempotently; not run on dev `hypermart` without user confirmation).
+- **Sample Reset Compatibility:** `backend/app/services/samples_service.py` updated so `reset_all_activity` clears `partner_earning_entries` and `product_feedback` before `orders`, and `remove_sample_orders` deletes `partner_earning_entries` for sample orders before `orders`.
+- **Docs:** Updated `docs/API_CONTRACT.md` (Batch 4 endpoints) and `docs/SOLUTION_AUDIT.md` (Batch 4 status updates).
+- **Verification Results:**
+  - `ruff check .`, `ruff format --check .`, `mypy app`: 0 errors.
+  - `npm.cmd run backend:seed:verify-permissions`: passed (`roles: 14, permissions: 43, grants: 56, errors: []`).
+  - `npm.cmd run backend:security`: passed (`bandit` + `pip_audit`).
+  - `npm.cmd run backend:migrate` (`0027` head on dev `hypermart`) + `npm.cmd run backend:seed:verify-samples`: 37/37 passed (`netRevenuePaise: 2625000`).
+  - `npm.cmd run build`: passed.
+  - `npm.cmd run backend:verify-access`: 210 checks, 0 mismatches.
+  - `npm.cmd run backend:test`: 149 passed, 3 failed out of 152 (`test_batch4.py` 8/8 passed; 3 pre-existing `00:00–05:30 IST` vs `datetime.now(UTC) + timedelta(days=1)` date-window failures in `test_catalogue_locations.py`, `test_customer_profile.py`, `test_sold_by_weight.py`).
+  - `npx.cmd playwright test tests/e2e/batch4-experience.spec.ts --reporter=list`: 2/2 passed.
+  - Full `npx.cmd playwright test`: 60 passed, 32 failed, 12 did not run (16.4m) — 1 `01:58 AM IST` same-day slot `s-09` failure in `api-customer.spec.ts`, and `net::ERR_CONNECTION_REFUSED at http://localhost:3000/...` after the Playwright webServer exited partway through (`api-staff.spec.ts`, `batch4-experience.spec.ts`, `support-complaint-flow.spec.ts`, plus `homepage-snapping.spec.ts` and `mobile-responsiveness.spec.ts`).

@@ -607,6 +607,10 @@ async def remove_sample_orders(
                     "(SELECT order_code FROM orders WHERE source = 'sample')"
                 ),
                 "DELETE FROM stock_movements WHERE source = 'sample'",
+                (
+                    "DELETE FROM partner_earning_entries WHERE order_id IN "
+                    "(SELECT id FROM orders WHERE source = 'sample')"
+                ),
                 "DELETE FROM orders WHERE source = 'sample'",
                 "DELETE FROM notifications WHERE source = 'sample'",
                 "DELETE FROM audit_log WHERE source = 'sample'",
@@ -662,6 +666,8 @@ async def reset_all_activity(
 
             try:
                 for tbl in (
+                    "partner_earning_entries",
+                    "product_feedback",
                     "case_messages",
                     "support_cases",
                     "refunds",

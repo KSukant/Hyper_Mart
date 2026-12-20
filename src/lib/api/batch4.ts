@@ -685,5 +685,5 @@ export async function respondAssignmentLoadApi(
 }
 
 export async function getPartnerEarningsApi() {
-  return apiRequest<PartnerEarningsData>("GET", "/delivery/earnings");
+  return apiRequest<PartnerEarningsData>("GET", "/delivery/partner/earnings");
 }

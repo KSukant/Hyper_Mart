@@ -461,7 +461,9 @@ async def save_item_grade_photo_route(
     order_code: str,
     item_id: UUID,
     payload: ItemGradePhotoIn,
-    actor: Annotated[PermissionActor, require_any_permission(["packing.work", "qc.inspect"])],
+    actor: Annotated[
+        PermissionActor, require_any_permission(["task.pack.complete", "task.qc.decide"])
+    ],
     db: Annotated[AsyncSession, Depends(get_session)],
 ) -> dict[str, object]:
     data = await save_item_grade_photo(
@@ -626,7 +628,7 @@ async def post_assignment_load_decision_route(
     return ok_response(data)
 
 
-@router.get("/delivery/earnings")
+@router.get("/delivery/partner/earnings")
 async def get_partner_earnings_route(
     actor: Annotated[PermissionActor, require_permission("delivery.complete")],
     db: Annotated[AsyncSession, Depends(get_session)],

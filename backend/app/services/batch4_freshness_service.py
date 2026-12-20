@@ -169,19 +169,18 @@ async def submit_freshness_claim(
         priority="high",
         status="open",
         sla_due_at=now + timedelta(hours=4),
-        evidence_object_key=payload.photoKey,
     )
     db.add(sc)
     await db.flush()
+    photo_note = f" [Photo: {payload.photoKey}]" if payload.photoKey else ""
     db.add(
         CaseMessage(
             source=order.source,
             case_id=sc.id,
-            sender_type="customer",
-            sender_id=str(customer_id),
-            sender_name=order.customer_name,
-            body=f"Freshness claim for {oi.name}: {payload.reason.strip()}",
-            is_internal=False,
+            author_id=str(customer_id),
+            author_role="customer",
+            internal=False,
+            body=f"Freshness claim for {oi.name}: {payload.reason.strip()}{photo_note}",
         )
     )
     await db.commit()

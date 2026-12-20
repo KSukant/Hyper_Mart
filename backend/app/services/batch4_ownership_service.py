@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
 from app.models.catalogue import Price, Product, Sku
-from app.models.settings import Setting
+from app.models.governance import Setting
 
 DEFAULT_TN_RATE_PAISE_PER_KWH = 750  # ₹7.50 / kWh
 

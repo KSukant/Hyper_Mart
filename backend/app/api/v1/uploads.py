@@ -83,7 +83,9 @@ async def upload_product_video(
 
 @router.post("/grade-photo", status_code=201)
 async def upload_grade_photo(
-    actor: Annotated[PermissionActor, require_any_permission(["packing.work", "qc.inspect"])],
+    actor: Annotated[
+        PermissionActor, require_any_permission(["task.pack.complete", "task.qc.decide"])
+    ],
     file: UploadFile = File(...),
 ) -> dict[str, object]:
     del actor

@@ -451,3 +451,8 @@ Groups where the earlier sheet claimed **"yes / Included"** (`Old claim: yes`), 
 | **Courier API & restricted goods** (Groups 16, 26) | `ready_by_at` alerts, `courier_rules` dispatch block table | Third-party **courier aggregator API** (Shiprocket/Delhivery) if moving beyond own riders |
 | **Production object storage & OCR** (Groups 3, 6, 24, 32, 33) | `S3Storage` adapter stub, `uploads.py` image pipeline | **S3 / Cloudflare R2** bucket credentials + OCR provider (for label/invoice prefill) |
 | **Legal & FSSAI disclosures** (Groups 5, 22, 28) | `seller_documents` upload/expiry tracking, versioned return policy acceptance | Client **FSSAI licence**, **Terms/Privacy/DPDP** legal sign-off, Grievance Officer details |
+
+---
+
+## 6. Batch 4 Experience Polish Status Update
+- **Implemented (`REAL`):** Group 3 (Product Video, Makers, Q&A + Support publish-QA), Group 6 (Beauty "People like you" + `Me` Profile), Group 29 (Fashion Fit Twin + Colour Truth + Admin quality flags), Group 30 (Electronics "Made for your day" + Use-Case Rules), Group 36 (True Cost Meter + Unit Price / Cost per use), Group 37 (Beauty Routine Builder + clash warnings + daily low-stock job), Group 38 (Produce Freshness Promise + grade photo + 35% grade-C cap + 24h claim), Group 14 (Rider Arrival Handshake + public Guard Pass `/pass/:token` + Coimbatore address map pin), Group 17 (Smart Slot Nudge + COD-to-UPI switch), Group 27 (Heavy Load Card + Partner Earnings ledger).

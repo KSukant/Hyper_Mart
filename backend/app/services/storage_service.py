@@ -157,9 +157,7 @@ def process_and_store_image(
     storage.save_bytes(thumb_key, thumb_buf.getvalue(), "image/webp")
 
     base_url = (
-        "/api/v1/uploads/product"
-        if category == "product"
-        else f"/api/v1/uploads/staff/{category}"
+        "/api/v1/uploads/product" if category == "product" else f"/api/v1/uploads/staff/{category}"
     )
     return {
         "objectKey": main_key,

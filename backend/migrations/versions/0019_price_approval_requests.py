@@ -91,6 +91,13 @@ def upgrade() -> None:
                 "ON CONFLICT (role_id, permission_id) DO NOTHING"
             ).bindparams(rp_id=uuid4(), role_code=role_code)
         )
+    op.execute(
+        sa.text(
+            "DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'hypermart_app') "
+            "THEN GRANT SELECT, INSERT, UPDATE, DELETE ON price_approval_requests TO hypermart_app; "
+            "END IF; END $$;"
+        )
+    )
 
 
 def downgrade() -> None:

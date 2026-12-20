@@ -121,7 +121,7 @@ export default function Checkout() {
   const [pay, setPay] = useState<Pay>("upi");
   const [upi, setUpi] = useState("");
   const [ack, setAck] = useState(true);
-  const [state, setState] = useState<"idle" | "processing" | "failed" | "pending">("idle");
+  const [state, setState] = useState<"idle" | "processing" | "failed" | "pending" | "done">("idle");
   // All hooks above the early returns below (the cart can fill in after the first render).
   const [errorMessage, setErrorMessage] = useState("");
   const [mockSession, setMockSession] = useState<OnlinePaymentSession | null>(null);
@@ -227,34 +227,6 @@ export default function Checkout() {
     if (!isApiDataSource() || !/^\d{6}$/.test(payPin)) return;
     if (askedArea?.codAvailable === undefined) void checkPincodeApi(payPin);
   }, [payPin, askedArea?.codAvailable]);
-
-  if ((v.valid.length === 0 || v.charges.total <= 0) && state === "idle" && !mockSession && !pendingOrderCode) {
-    return (
-      <TaskPage crumbs={[{ label: "Cart", href: "/cart" }, { label: "Checkout" }]}>
-        <EmptyState
-          icon={<Truck className="h-7 w-7" />}
-          title="Your cart is empty"
-          action={<LinkButton href="/cart">Back to cart</LinkButton>}
-        >
-          <p className="text-sm text-muted">Add items to your cart before checking out.</p>
-        </EmptyState>
-      </TaskPage>
-    );
-  }
-
-  if (v.charges.belowMinimum > 0 && state === "idle") {
-    return (
-      <TaskPage crumbs={[{ label: "Cart", href: "/cart" }, { label: "Checkout" }]}>
-        <EmptyState
-          icon={<AlertTriangle className="h-7 w-7" />}
-          title={`Add ${formatINR(v.charges.belowMinimum)} more to place an order`}
-          action={<LinkButton href="/cart">Back to cart</LinkButton>}
-        >
-          <p className="text-sm text-muted">The minimum order is ₹99.</p>
-        </EmptyState>
-    </TaskPage>
-    );
-  }
 
   const items = v.valid.map((l) => l.it);
   const hasFood = v.valid.some((l) => l.p.attrs.department === "food");
@@ -543,7 +515,7 @@ export default function Checkout() {
       }
 
       // Successful order placement (already stored & reserved in useHm via submitCheckout)
-      setState("idle");
+      setState("done");
       clear();
       toast("Order placed successfully!", `/orders/${data.order.id}`, "View order");
       navigate(`/checkout/confirmation/${data.order.id}`);
@@ -559,6 +531,34 @@ export default function Checkout() {
   const fashionItems = v.valid.filter((l) => l.p.department === "fashion");
   const electronicsItems = v.valid.filter((l) => l.p.department === "electronics");
   const otherItems = v.valid.filter((l) => l.p.department !== "food");
+
+  if ((v.valid.length === 0 || v.charges.total <= 0) && state === "idle" && !mockSession && !pendingOrderCode) {
+    return (
+      <TaskPage crumbs={[{ label: "Cart", href: "/cart" }, { label: "Checkout" }]}>
+        <EmptyState
+          icon={<Truck className="h-7 w-7" />}
+          title="Your cart is empty"
+          action={<LinkButton href="/cart">Back to cart</LinkButton>}
+        >
+          <p className="text-sm text-muted">Add items to your cart before checking out.</p>
+        </EmptyState>
+      </TaskPage>
+    );
+  }
+
+  if (v.charges.belowMinimum > 0 && state === "idle") {
+    return (
+      <TaskPage crumbs={[{ label: "Cart", href: "/cart" }, { label: "Checkout" }]}>
+        <EmptyState
+          icon={<AlertTriangle className="h-7 w-7" />}
+          title={`Add ${formatINR(v.charges.belowMinimum)} more to place an order`}
+          action={<LinkButton href="/cart">Back to cart</LinkButton>}
+        >
+          <p className="text-sm text-muted">The minimum order is ₹99.</p>
+        </EmptyState>
+      </TaskPage>
+    );
+  }
 
   if (isApiDataSource() && !customerId) {
     return (

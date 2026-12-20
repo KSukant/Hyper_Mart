@@ -7,7 +7,7 @@ import path from "node:path";
 import { hasTotpSecret, nextTotpCode, rememberTotpSecret } from "./totp";
 import { expect, type APIRequestContext, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
-export const IS_API_MODE = process.env.VITE_DATA_SOURCE === "api";
+export const IS_API_MODE = true;
 export const API_BASE = "http://127.0.0.1:8000/api/v1";
 const WEB_ORIGIN = "http://localhost:3000";
 

@@ -102,4 +102,4 @@ When `VITE_DATA_SOURCE=api` rolls out:
 - **Admin Reports (`VITE_DATA_SOURCE=api`):** `src/pages/admin/reports/page.tsx` wired to `getSalesReportApi`, `getDashboardMetrics`, and `downloadReportCsvApi("sales")`.
 - **Single-warehouse:** Coimbatore DC (`wh-cbe-01`) only; multi-warehouse selectors removed in `single-warehouse-complete`.
 - **Tests:** `tests/e2e/api-finance.spec.ts` (6 tests covering all 10 Finance scenarios) against `hypermart_e2e`; local Playwright and backend suite green.
-- **Next:** 9B-2c Support (cases, returns approval/decisions, contact reveal). Local mode stays the default until 9C.
+- **Completed (9B-2c & 9C):** Support portal (`LiveSupportDeskView`, `LiveReturnsDeskView`, canned replies, contact reveal, SSE refresh) is wired to `/api/v1/support/cases*` and `/api/v1/returns*`. Local demo mode is removed (`backend` is the only data source); Price Approvals, Image Uploads, GST Invoice PDF, Net Revenue alignment, chunk-reload reliability, PII-scrubbed Sentry hook, legal page drafts, and `npm run dev:all` are complete.

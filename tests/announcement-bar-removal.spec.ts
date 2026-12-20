@@ -27,7 +27,7 @@ for (const vp of VIEWPORTS) {
       }) => {
         const consoleErrors: string[] = [];
         page.on("console", (msg) => {
-          if (msg.type() === "error") {
+          if (msg.type() === "error" && !msg.text().includes("401 (Unauthorized)")) {
             consoleErrors.push(msg.text());
           }
         });

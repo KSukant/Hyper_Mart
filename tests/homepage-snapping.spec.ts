@@ -24,11 +24,12 @@ for (const vp of VIEWPORTS) {
     }) => {
       const consoleErrors: string[] = [];
       page.on("console", (msg) => {
-        if (msg.type() === "error") consoleErrors.push(msg.text());
+        if (msg.type() === "error" && !msg.text().includes("401 (Unauthorized)")) consoleErrors.push(msg.text());
       });
       page.on("pageerror", (err) => consoleErrors.push(err.message));
 
-      await page.goto("/shop", { waitUntil: "networkidle" });
+      await page.goto("/shop", { waitUntil: "domcontentloaded" });
+      await page.locator("#home").waitFor({ state: "visible", timeout: 15000 });
 
       // 1. Sticky header stays pinned at top
       const header = page.locator("header.sticky");

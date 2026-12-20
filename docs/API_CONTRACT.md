@@ -227,3 +227,9 @@ Replacing browser `BroadcastChannel`, authenticated portals subscribe to **`GET 
 - **Security Hardening & Session Revocation (Phase 8):**
   - `POST /api/v1/auth/logout-all` (`require_authenticated_actor`): revokes all active customer or staff sessions and clears auth cookies.
   - Standard security error codes: `429 RATE_LIMITED` (with `Retry-After` header), `413 PAYLOAD_TOO_LARGE` (`> 1 MB`), `403 ORIGIN_MISMATCH`, `403 CSRF_FAILED`, `422` for unknown request fields (`extra="forbid"`).
+
+## Phase 9B-2c & 9C Additions
+- **Support Desk (`/api/v1/support/cases`):** Added `GET /counts`, `GET /customers/search`, `GET/POST/DELETE /canned-replies`, `POST /{case_code}/link-return`, `pending_customer` status, and queue search/filter/sort/pagination.
+- **Price Approvals (`/api/v1/admin/catalogue/price-approvals`):** `GET /price-approvals` and `POST /price-approvals/{request_code}/decide` (`price.approve`, requester cannot self-approve).
+- **Uploads (`/api/v1/uploads`):** `POST /product-image`, `POST /pod`, `POST /support-photo` (magic-byte JPEG/PNG/WEBP validation, EXIF strip, resize + thumbnail); dev local serving via `/api/v1/uploads/product/{filename}` and `/api/v1/uploads/staff/{category}/{filename}`.
+- **GST Invoice PDF:** `GET /api/v1/orders/{order_code}/invoice.pdf` (owner or Finance/Admin; 404 for other customers) and `GET /api/v1/reports/invoices.zip` (Finance/Admin bulk export).

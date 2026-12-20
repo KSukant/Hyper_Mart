@@ -1,6 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const IS_API_MODE = process.env.VITE_DATA_SOURCE === "api";
 const BASE_URL = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000";
 
 // In api mode Playwright owns both servers and never reuses one: a backend left
@@ -38,12 +37,13 @@ const apiFrontend = {
 
 export default defineConfig({
   testDir: "./tests",
+  workers: 1,
   timeout: 30000,
   expect: {
     timeout: 5000,
   },
   globalSetup: "./tests/e2e/global-setup.ts",
-  webServer: IS_API_MODE ? [apiBackend, apiFrontend] : localFrontend,
+  webServer: [apiBackend, apiFrontend],
   use: {
     baseURL: BASE_URL,
     trace: "on-first-retry",

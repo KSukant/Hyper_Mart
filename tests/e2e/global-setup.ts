@@ -2,7 +2,7 @@ import fs from "node:fs";
 import { chromium, type FullConfig } from "@playwright/test";
 import { TOTP_STATE_FILE } from "./helpers/totp";
 
-const IS_API_MODE = process.env.VITE_DATA_SOURCE === "api";
+const IS_API_MODE = true;
 
 // Routes the suites open. Loading each once makes Vite finish dependency
 // optimisation before any test runs; a cold dev server otherwise reloads

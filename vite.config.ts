@@ -10,7 +10,7 @@ process.env.VITE_RENDER_EPOCH ||= renderEpoch;
 
 const apiProxy: Record<string, string | ProxyOptions> = {
   "/api": {
-    target: "http://localhost:8000",
+    target: "http://127.0.0.1:8000",
     changeOrigin: true,
     // A browser closing a live SSE stream resets the proxied socket; that must not stop the server.
     configure: (proxy) => {

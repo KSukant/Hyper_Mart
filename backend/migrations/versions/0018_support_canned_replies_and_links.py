@@ -20,11 +20,11 @@ depends_on: str | Sequence[str] | None = None
 
 def upgrade() -> None:
     op.execute(
-        sa.text("ALTER TABLE support_cases DROP CONSTRAINT IF EXISTS ck_support_cases_cases_status_ck")
+        sa.text(
+            "ALTER TABLE support_cases DROP CONSTRAINT IF EXISTS ck_support_cases_cases_status_ck"
+        )
     )
-    op.execute(
-        sa.text("ALTER TABLE support_cases DROP CONSTRAINT IF EXISTS cases_status_ck")
-    )
+    op.execute(sa.text("ALTER TABLE support_cases DROP CONSTRAINT IF EXISTS cases_status_ck"))
     op.create_check_constraint(
         "cases_status_ck",
         "support_cases",
@@ -103,17 +103,24 @@ def upgrade() -> None:
             },
         ],
     )
+    op.execute(
+        sa.text(
+            "DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'hypermart_app') "
+            "THEN GRANT SELECT, INSERT, UPDATE, DELETE ON canned_replies TO hypermart_app; "
+            "END IF; END $$;"
+        )
+    )
 
 
 def downgrade() -> None:
     op.drop_table("canned_replies")
     op.drop_column("support_cases", "linked_return_code")
     op.execute(
-        sa.text("ALTER TABLE support_cases DROP CONSTRAINT IF EXISTS ck_support_cases_cases_status_ck")
+        sa.text(
+            "ALTER TABLE support_cases DROP CONSTRAINT IF EXISTS ck_support_cases_cases_status_ck"
+        )
     )
-    op.execute(
-        sa.text("ALTER TABLE support_cases DROP CONSTRAINT IF EXISTS cases_status_ck")
-    )
+    op.execute(sa.text("ALTER TABLE support_cases DROP CONSTRAINT IF EXISTS cases_status_ck"))
     op.create_check_constraint(
         "cases_status_ck",
         "support_cases",

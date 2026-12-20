@@ -13,6 +13,19 @@ export async function loginCustomerUi(page: Page, request: APIRequestContext, ph
   await page.getByLabel(/6-digit code/i).fill(inboxJson.data.code);
   await page.getByRole("button", { name: /verify and continue/i }).click();
   await expect(page.getByRole("button", { name: /sign out/i }).first()).toBeVisible();
+  await page.evaluate(async () => {
+    await fetch("/api/v1/auth/csrf", { credentials: "include" });
+    const m = document.cookie.match(/(?:^|;\s*)hm_csrf=([^;]*)/);
+    const csrf = m ? decodeURIComponent(m[1]) : "";
+    await fetch("/api/v1/customer/profile", {
+      method: "PATCH",
+      credentials: "include",
+      headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
+      body: JSON.stringify({ fullName: "E2E Customer", acceptTerms: true }),
+    });
+  });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.getByRole("button", { name: /sign out/i }).first()).toBeVisible();
 }
 
 /** The product's own add button: the one paired with "Buy Now" (related cards have none). */
@@ -47,6 +60,13 @@ export async function fillCheckoutToPayment(page: Page, phone: string, pincode =
     if ((await pin.inputValue()) !== pincode) await pin.fill(pincode);
   }
   await page.getByRole("button", { name: /Continue to delivery/i }).first().click();
+  const nextDayBtn = page.locator("button").filter({ hasText: /Dec|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov/ }).first();
+  if (await nextDayBtn.isVisible().catch(() => false)) {
+    await nextDayBtn.click();
+  }
+  const slotBtn = page.getByRole("button", { name: /9 AM – 11 AM|7 PM – 9 PM|5 PM – 7 PM/i }).first();
+  await expect(slotBtn).toBeVisible({ timeout: 10_000 });
+  await slotBtn.click();
   await page.getByRole("button", { name: /Continue to review/i }).first().click();
   await page.getByRole("button", { name: /Continue to payment/i }).first().click();
 }

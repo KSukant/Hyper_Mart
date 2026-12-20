@@ -28,6 +28,8 @@ import {
 } from "@/lib/api/fulfilment";
 import { requestStockAdjustment, receiveGoods } from "@/lib/api/inventory";
 import { inspectReturn } from "@/lib/api/returns";
+import { saveItemGradePhotoApi, uploadGradePhotoApi } from "@/lib/api/batch4";
+import { toast } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 import { useGateStaff } from "./StaffGate";
 import { ActionMessage, BigButton, EmptyNote, Panel, SmallButton, StatusPill, fmtTime, useHubAction } from "./ui";
@@ -370,6 +372,8 @@ export function PackCard({
   const [sendBackOpen, setSendBackOpen] = useState(false);
   const [sendBackReason, setSendBackReason] = useState("Missing or damaged unit found at packing station");
   const [previewLabelPkgId, setPreviewLabelPkgId] = useState<string | null>(null);
+  const [gradeByLine, setGradeByLine] = useState<Record<string, "A" | "B" | "C">>({});
+  const [ripenessByLine, setRipenessByLine] = useState<Record<string, string>>({});
 
   const readOnly = taskStatus === "completed" || taskStatus === "sent_back";
   const expectedLines = o.items.filter((l) => l.itemStatus !== "cancelled" && l.pickedQty > 0);
@@ -427,6 +431,55 @@ export function PackCard({
                   <SmallButton tone="plain" onClick={() => runAsync(() => scanPackItem(actor, o.id, l.barcode))}>
                     Scan 1
                   </SmallButton>
+                )}
+                {!readOnly && taskStatus === "in_progress" && l.department === "food" && (
+                  <div className="flex items-center gap-1">
+                    <select
+                      aria-label={`Grade for ${l.name}`}
+                      value={gradeByLine[l.lineId] ?? "A"}
+                      onChange={(e) =>
+                        setGradeByLine({ ...gradeByLine, [l.lineId]: e.target.value as "A" | "B" | "C" })
+                      }
+                      className="h-7 rounded border border-gray-300 bg-white px-1 text-[11px] font-bold"
+                    >
+                      <option value="A">Grade A</option>
+                      <option value="B">Grade B</option>
+                      <option value="C">Grade C</option>
+                    </select>
+                    <input
+                      aria-label={`Ripeness for ${l.name}`}
+                      value={ripenessByLine[l.lineId] ?? ""}
+                      onChange={(e) =>
+                        setRipenessByLine({ ...ripenessByLine, [l.lineId]: e.target.value })
+                      }
+                      placeholder="Ripeness"
+                      className="h-7 w-20 rounded border border-gray-300 bg-white px-1.5 text-[11px]"
+                    />
+                    <label className="cursor-pointer rounded border border-emerald-600 bg-emerald-50 px-2 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100">
+                      Grade photo
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const f = e.target.files?.[0];
+                          e.target.value = "";
+                          if (!f) return;
+                          const up = await uploadGradePhotoApi(f);
+                          if (!up.ok) {
+                            toast(up.error.message);
+                            return;
+                          }
+                          const res = await saveItemGradePhotoApi(o.id, l.lineId, {
+                            photoKey: up.data.objectKey,
+                            packedGrade: gradeByLine[l.lineId] ?? "A",
+                            packedRipeness: ripenessByLine[l.lineId] || undefined,
+                          });
+                          toast(res.ok ? `Grade photo saved for ${l.name}.` : res.error.message);
+                        }}
+                      />
+                    </label>
+                  </div>
                 )}
               </div>
             </li>

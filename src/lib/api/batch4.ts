@@ -459,3 +459,87 @@ export async function checkRoutineCartClashesApi(slugs: string[]) {
     slugs,
   });
 }
+
+// ---------------------------------------------------------------------------
+// Part 7: Freshness Promise (Produce)
+// ---------------------------------------------------------------------------
+
+export interface FreshnessPackedItem {
+  itemId: string;
+  name: string;
+  packedGrade: "A" | "B" | "C" | null;
+  packedRipeness: string | null;
+  packedAt: string | null;
+  gradePhotoUrl: string | null;
+}
+
+export async function uploadGradePhotoApi(file: File): Promise<
+  ApiResult<{ objectKey: string; thumbKey: string; url: string; thumbUrl: string }>
+> {
+  const form = new FormData();
+  form.append("file", file);
+  try {
+    const csrfCookie = document.cookie
+      .split(";")
+      .map((s) => s.trim())
+      .find((s) => s.startsWith("hm_csrf="));
+    const csrf = csrfCookie ? decodeURIComponent(csrfCookie.slice("hm_csrf=".length)) : "";
+    const res = await fetch("/api/v1/uploads/grade-photo", {
+      method: "POST",
+      credentials: "include",
+      headers: csrf ? { "X-CSRF-Token": csrf } : {},
+      body: form,
+    });
+    const json = await res.json();
+    if (!res.ok || json?.ok === false) {
+      return {
+        ok: false,
+        error: {
+          code: json?.error?.code || "UPLOAD_FAILED",
+          message: json?.error?.message || "Grade photo upload failed",
+          status: res.status,
+        },
+      };
+    }
+    return { ok: true, data: json.data ?? json };
+  } catch (err) {
+    return {
+      ok: false,
+      error: {
+        code: "NETWORK_ERROR",
+        message: err instanceof Error ? err.message : "Upload failed",
+      },
+    };
+  }
+}
+
+export async function saveItemGradePhotoApi(
+  orderCode: string,
+  itemId: string,
+  payload: { photoKey: string; packedGrade: "A" | "B" | "C"; packedRipeness?: string }
+) {
+  return apiRequest<FreshnessPackedItem>(
+    "POST",
+    `/fulfilment/orders/${encodeURIComponent(orderCode)}/items/${encodeURIComponent(itemId)}/grade-photo`,
+    payload
+  );
+}
+
+export async function getOrderFreshnessApi(orderCode: string) {
+  return apiRequest<{ items: FreshnessPackedItem[] }>(
+    "GET",
+    `/me/orders/${encodeURIComponent(orderCode)}/freshness`
+  );
+}
+
+export async function submitFreshnessClaimApi(
+  orderCode: string,
+  itemId: string,
+  payload: { reason: string; photoKey?: string | null }
+) {
+  return apiRequest<{ caseCode: string; status: string; itemId: string }>(
+    "POST",
+    `/me/orders/${encodeURIComponent(orderCode)}/items/${encodeURIComponent(itemId)}/freshness-claim`,
+    payload
+  );
+}

@@ -153,6 +153,10 @@ class OrderItem(Base, UUIDTimestampMixin):
     scanned_at_pick: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     scanned_at_pack_qty: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     item_status: Mapped[str] = mapped_column(String(24), nullable=False, default="normal")
+    grade_photo_key: Mapped[str | None] = mapped_column(Text, nullable=True)
+    packed_grade: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    packed_ripeness: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    packed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class OrderStatusHistory(Base, UUIDTimestampMixin):

@@ -210,6 +210,9 @@ def compute_sku_price(
     )
     final_price = member_price if (is_member and member_price is not None) else best_offer_price
     mrp_paise = max(int(price_row.mrp_paise), base_paise) if per_kg else int(price_row.mrp_paise)
+    if per_kg and (grade or "A").upper() == "C" and mrp_paise > 0:
+        min_grade_c_paise = apply_discount_pct(mrp_paise, 35)
+        final_price = max(final_price, min_grade_c_paise)
     discount_pct = (
         round_half_up(Decimal(mrp_paise - final_price) * 100 / Decimal(mrp_paise))
         if mrp_paise > final_price and mrp_paise > 0

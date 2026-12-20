@@ -35,7 +35,9 @@
 - **Frontend:** `src/pages/account/routine/page.tsx` (`/account/routine`), `+ AM / + PM routine` buttons on Beauty PDP, and routine clash notice on Cart (`/cart`).
 
 ## Part 7: Freshness Promise (Produce)
-_Pending._
+- **DB:** `0024_batch4_freshness_promise.py` (`grade_photo_key`, `packed_grade`, `packed_ripeness`, `packed_at` on `order_items`).
+- **Backend:** `POST /uploads/grade-photo`, `POST /fulfilment/orders/{order_code}/items/{item_id}/grade-photo` (saves & notifies customer), `GET /me/orders/{order_code}/freshness`, `POST /me/orders/{order_code}/items/{item_id}/freshness-claim` (24h window -> high-priority SupportCase), 35% max grade-C discount cap in `pricing_engine.py`, weekly ARQ `scan_freshness_spot_check`.
+- **Frontend:** `WorkerDesk.tsx` packer grade-photo + grade/ripeness capture; `OrderFreshnessCard.tsx` (`"Packed for you"` + `"Not as promised?"` claim) on `/orders/[id]`.
 
 ## Part 8: Rider Arrival Handshake + Guard Pass + Map Pin
 _Pending._

@@ -10,7 +10,15 @@ from PIL import Image, ImageOps
 from app.core.config import get_settings
 from app.core.errors import AppError
 
-ALLOWED_CATEGORIES = {"product", "product_video", "pod", "support", "invoice", "feedback"}
+ALLOWED_CATEGORIES = {
+    "product",
+    "product_video",
+    "pod",
+    "support",
+    "invoice",
+    "feedback",
+    "grade_photo",
+}
 MAX_IMAGE_BYTES = 5 * 1024 * 1024  # 5 MB
 MAX_VIDEO_BYTES = 25 * 1024 * 1024  # 25 MB
 
@@ -158,7 +166,11 @@ def process_and_store_image(
     storage.save_bytes(thumb_key, thumb_buf.getvalue(), "image/webp")
 
     base_url = (
-        "/api/v1/uploads/product" if category == "product" else f"/api/v1/uploads/staff/{category}"
+        "/api/v1/uploads/product"
+        if category == "product"
+        else "/api/v1/uploads/grade-photo"
+        if category == "grade_photo"
+        else f"/api/v1/uploads/staff/{category}"
     )
     return {
         "objectKey": main_key,

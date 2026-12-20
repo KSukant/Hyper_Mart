@@ -35,6 +35,7 @@ import {
   Check,
 } from "lucide-react";
 import type { OrderStatus } from "@/types";
+import { OrderFreshnessCard } from "@/components/orders/OrderFreshnessCard";
 import { TaskPage } from "@/components/layout/TaskPage";
 import { ProductArt } from "@/components/product/ProductArt";
 import {
@@ -392,6 +393,8 @@ function OrderDetail() {
           </Link>
         </div>
       )}
+
+      <OrderFreshnessCard orderCode={o.id} delivered={o.status === "delivered"} />
 
       {isElectronicsDemo && electronicsProduct && electronicsLine ? (
         /* Screen 9 Electronics Order View */

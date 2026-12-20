@@ -9,7 +9,13 @@ from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.deps import CustomerActor
-from app.auth.permissions import PermissionActor, public, require_customer, require_permission
+from app.auth.permissions import (
+    PermissionActor,
+    public,
+    require_any_permission,
+    require_customer,
+    require_permission,
+)
 from app.db.session import get_redis, get_session
 from app.schemas.common import ok_response
 from app.services.batch4_electronics_fit_service import (
@@ -18,6 +24,13 @@ from app.services.batch4_electronics_fit_service import (
     evaluate_electronics_fit,
     list_use_case_rules,
     upsert_use_case_rule,
+)
+from app.services.batch4_freshness_service import (
+    FreshnessClaimIn,
+    ItemGradePhotoIn,
+    list_order_freshness_items,
+    save_item_grade_photo,
+    submit_freshness_claim,
 )
 from app.services.batch4_media_makers_qa_service import (
     AnswerQuestionIn,
@@ -415,3 +428,56 @@ async def check_routine_cart_route(
         db, customer_id=actor.customer.id, slugs=payload.slugs
     )
     return ok_response({"warnings": warnings})
+
+
+# ---------------------------------------------------------------------------
+# Part 7: Freshness Promise (Produce)
+# ---------------------------------------------------------------------------
+
+
+@router.post("/fulfilment/orders/{order_code}/items/{item_id}/grade-photo")
+async def save_item_grade_photo_route(
+    order_code: str,
+    item_id: UUID,
+    payload: ItemGradePhotoIn,
+    actor: Annotated[PermissionActor, require_any_permission(["packing.work", "qc.inspect"])],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    data = await save_item_grade_photo(
+        db,
+        order_code=order_code,
+        item_id=item_id,
+        staff_emp_id=actor.staff.employee_id,
+        payload=payload,
+    )
+    return ok_response(data)
+
+
+@router.get("/me/orders/{order_code}/freshness")
+async def get_order_freshness_route(
+    order_code: str,
+    actor: Annotated[CustomerActor, require_customer()],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    items = await list_order_freshness_items(
+        db, order_code=order_code, customer_id=actor.customer.id
+    )
+    return ok_response({"items": items})
+
+
+@router.post("/me/orders/{order_code}/items/{item_id}/freshness-claim", status_code=201)
+async def submit_freshness_claim_route(
+    order_code: str,
+    item_id: UUID,
+    payload: FreshnessClaimIn,
+    actor: Annotated[CustomerActor, require_customer()],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    data = await submit_freshness_claim(
+        db,
+        order_code=order_code,
+        item_id=item_id,
+        customer_id=actor.customer.id,
+        payload=payload,
+    )
+    return ok_response(data)

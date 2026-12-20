@@ -40,6 +40,7 @@ import { StickyBuyBar } from "./StickyBuyBar";
 import { SpecificationAccordion } from "./SpecificationAccordion";
 import { ReviewsPanel } from "./ReviewsPanel";
 import { ProductMakerAndQa } from "./ProductMakerAndQa";
+import { BeautyPeopleLikeYou } from "./BeautyPeopleLikeYou";
 import {
   getProductMediaApi,
   type MakerItem,
@@ -494,6 +495,7 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
                   onOpenBeautyDelivery={() => setBeautyDeliveryOpen(true)}
                 />
               </div>
+              {domainKey === "beauty" && <BeautyPeopleLikeYou product={product} />}
             </div>
 
             {/* Right 6 Cols: Spacious Buy Box */}

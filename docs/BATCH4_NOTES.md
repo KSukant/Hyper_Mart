@@ -13,7 +13,8 @@
 - **Frontend:** `src/pages/admin/makers/page.tsx` (`/admin/makers` + sidebar link), Admin product editor video upload + maker assignment, Support `"Publish as public answer"` box, PDP `ProductMakerAndQa.tsx` (`"Made by"` card + search-as-you-type Q&A) and vertical `<video>` playback in `ProductMediaGallery.tsx`.
 
 ## Part 2: Beauty "People like you"
-_Pending._
+- **Backend:** `get_product_insights` in `batch4_profile_feedback_service.py` aggregates `bySkinType`, `byUndertone`, and `topReasons` with `MIN_CONFIDENCE_N = 5` guard.
+- **Frontend:** `src/components/pdp/BeautyPeopleLikeYou.tsx` (`"Your fit"` card, skin-type horizontal bars, undertone check, top reasons, `<ProfileInvite domain="beauty" />`), wired into `ProductPageShell.tsx`; `BeautyProductCard.tsx` shows `"Suited to [skin type]"` chip when customer profile matches.
 
 ## Part 3: Fashion "Fit Twin" + Colour Truth
 _Pending._

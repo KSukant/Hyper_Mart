@@ -7,6 +7,7 @@ import { getPrice } from "@/lib/pricing";
 import { brandName, getStock } from "@/lib/catalog";
 import { getDeliveryPromise } from "@/lib/delivery";
 import { useWish } from "@/store";
+import { useMeProfileStore } from "@/lib/api/batch4";
 import { ProductArt } from "@/components/product/ProductArt";
 import { AddToCart } from "@/components/product/parts";
 import { formatDay, formatINR } from "@/lib/format";
@@ -24,6 +25,10 @@ export function BeautyProductCard({ product, className }: { product: Product; cl
   const delivery = getDeliveryPromise(product, area, new Date(now));
   const beautyAttr = product.attrs.department === "beauty" ? product.attrs : null;
   const isWished = isWishedSel;
+  const skinType = useMeProfileStore((s) => s.profile?.beauty?.skin_type);
+  const skinMatch =
+    Boolean(skinType) &&
+    Boolean(beautyAttr?.skinTypes?.some((s) => s.toLowerCase() === skinType?.toLowerCase()));
 
   const handleWish = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -65,6 +70,11 @@ export function BeautyProductCard({ product, className }: { product: Product; cl
             <span className="inline-flex items-center gap-1 rounded-lg bg-[#FDE8EC] border border-[#ECB5C7] px-2 py-0.5 text-[10px] font-bold text-[#9C2F55]">
               <Droplet className="w-2.5 h-2.5 text-[#D95F76]" />
               Mini Available
+            </span>
+          )}
+          {skinMatch && skinType && (
+            <span className="inline-flex items-center gap-1 rounded-lg bg-[#9C2F55] px-2 py-0.5 text-[10px] font-bold text-white shadow-2xs">
+              Suited to {skinType}
             </span>
           )}
         </div>

@@ -412,3 +412,50 @@ export async function getProductOwnershipApi(slug: string, years = 3, hours = 4)
     `/products/${encodeURIComponent(slug)}/ownership?years=${years}&hours=${hours}`
   );
 }
+
+// ---------------------------------------------------------------------------
+// Part 6: Beauty Routine Builder
+// ---------------------------------------------------------------------------
+
+export interface RoutineStepItem {
+  slot: string;
+  productSlug: string;
+  productName: string;
+  activeIngredients: string[];
+  openedAt?: string | null;
+  estDays: number;
+  daysRemaining?: number | null;
+}
+
+export interface RoutineClashWarning {
+  period: string;
+  ingredients: string;
+  message: string;
+}
+
+export interface RoutineData {
+  amSteps: RoutineStepItem[];
+  pmSteps: RoutineStepItem[];
+  autoOrder: boolean;
+  clashes: RoutineClashWarning[];
+  lowStock: Array<RoutineStepItem & { period: string }>;
+  updatedAt: string | null;
+}
+
+export async function getMyRoutineApi() {
+  return apiRequest<RoutineData>("GET", "/me/routine");
+}
+
+export async function saveMyRoutineApi(payload: {
+  amSteps: RoutineStepItem[];
+  pmSteps: RoutineStepItem[];
+  autoOrder: boolean;
+}) {
+  return apiRequest<RoutineData>("PUT", "/me/routine", payload);
+}
+
+export async function checkRoutineCartClashesApi(slugs: string[]) {
+  return apiRequest<{ warnings: RoutineClashWarning[] }>("POST", "/me/routine/check-cart", {
+    slugs,
+  });
+}

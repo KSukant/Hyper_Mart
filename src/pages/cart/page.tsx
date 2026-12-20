@@ -16,7 +16,8 @@ import { TaskPage } from "@/components/layout/TaskPage";
 import { EmptyState, LinkButton, InfoBar, toast } from "@/components/ui/primitives";
 import { DEPT_ICON } from "@/components/layout/Header";
 import { departments } from "@/mocks";
-import { useCart } from "@/store";
+import { useCart, useAuth } from "@/store";
+import { checkRoutineCartClashesApi, type RoutineClashWarning } from "@/lib/api/batch4";
 import { useCartView, SavedList } from "@/components/cart/shared";
 import { FoodCartItem } from "@/components/cart/FoodCartItem";
 import { FashionCartItem } from "@/components/cart/FashionCartItem";
@@ -64,6 +65,26 @@ function CartPageContent() {
   const domainParam = searchParams?.get("domain");
 
   const { lines, valid, charges, city } = useCartView();
+  const customer = useAuth((s) => s.customer);
+  const [routineClashes, setRoutineClashes] = useState<RoutineClashWarning[]>([]);
+  const beautySlugsKey = valid
+    .filter((l) => l.p.department === "beauty")
+    .map((l) => l.p.slug)
+    .join(",");
+
+  useEffect(() => {
+    if (!customer || !beautySlugsKey) {
+      setRoutineClashes([]);
+      return;
+    }
+    let alive = true;
+    void checkRoutineCartClashesApi(beautySlugsKey.split(",")).then((res) => {
+      if (alive && res.ok) setRoutineClashes(res.data.warnings);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [customer, beautySlugsKey]);
   const { setQty, remove, update, saveForLater, saved, moveToCart } = useCart(useShallow((s) => ({ setQty: s.setQty, remove: s.remove, update: s.update, saveForLater: s.saveForLater, saved: s.saved, moveToCart: s.moveToCart })));
 
   // Active domain filter tab: "all" | "food" | "fashion" | "beauty" | "electronics"
@@ -647,6 +668,17 @@ function CartPageContent() {
 
           {/* Saved for later list */}
           {saved.length > 0 && <SavedList onMove={moveToCart} />}
+
+          {routineClashes.length > 0 && (
+            <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900 space-y-1">
+              <strong className="block">Beauty routine compatibility note</strong>
+              {routineClashes.map((w, idx) => (
+                <p key={idx}>
+                  {w.period}: {w.message}
+                </p>
+              ))}
+            </div>
+          )}
         </main>
 
         {/* ── Right Column: Checkout Sidebar (lg:col-span-5) ── */}

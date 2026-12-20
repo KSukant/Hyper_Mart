@@ -1,6 +1,7 @@
 """Import all SQLAlchemy models so Alembic autogenerate detects every table."""
 
 from app.models.batch4 import (
+    BeautyRoutine,
     CustomerProfile,
     Maker,
     ProductFeedback,
@@ -84,6 +85,7 @@ from app.models.wallet import WalletLedger
 
 __all__ = [
     "AuditLog",
+    "BeautyRoutine",
     "Bin",
     "Brand",
     "Cart",

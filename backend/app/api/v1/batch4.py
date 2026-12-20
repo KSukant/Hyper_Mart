@@ -56,6 +56,13 @@ from app.services.batch4_profile_feedback_service import (
     submit_feedback_batch,
     upsert_me_profile,
 )
+from app.services.batch4_routine_service import (
+    RoutineCartCheckIn,
+    RoutineUpdateIn,
+    check_routine_cart_clashes,
+    get_my_routine,
+    upsert_my_routine,
+)
 
 router = APIRouter(tags=["batch4"])
 
@@ -372,3 +379,39 @@ async def set_ownership_rate_route(
     del actor
     data = await set_tn_electricity_rate(db, paise_per_kwh=payload.paisePerKwh)
     return ok_response(data)
+
+
+# ---------------------------------------------------------------------------
+# Part 6: Beauty Routine Builder
+# ---------------------------------------------------------------------------
+
+
+@router.get("/me/routine")
+async def get_my_routine_route(
+    actor: Annotated[CustomerActor, require_customer()],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    data = await get_my_routine(db, customer_id=actor.customer.id)
+    return ok_response(data)
+
+
+@router.put("/me/routine")
+async def put_my_routine_route(
+    payload: RoutineUpdateIn,
+    actor: Annotated[CustomerActor, require_customer()],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    data = await upsert_my_routine(db, customer_id=actor.customer.id, payload=payload)
+    return ok_response(data)
+
+
+@router.post("/me/routine/check-cart")
+async def check_routine_cart_route(
+    payload: RoutineCartCheckIn,
+    actor: Annotated[CustomerActor, require_customer()],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    warnings = await check_routine_cart_clashes(
+        db, customer_id=actor.customer.id, slugs=payload.slugs
+    )
+    return ok_response({"warnings": warnings})

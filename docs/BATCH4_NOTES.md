@@ -30,7 +30,9 @@
 - **Frontend:** `TrueCostMeter.tsx` interactive ownership calculator on Electronics PDP; unit-price (`₹/100g`, `₹/kg`) on `GroceryProductCard.tsx` and `Cost per use` chip on `BeautyProductCard.tsx`.
 
 ## Part 6: Beauty Routine Builder
-_Pending._
+- **DB:** `0023_batch4_routines.py` (`beauty_routines` table + `hypermart_app` grants).
+- **Backend:** `BeautyRoutine` model; `batch4_routine_service.py` (AM/PM steps, active ingredient clash detection, run-out countdowns, `GET/PUT /me/routine`, `POST /me/routine/check-cart`); ARQ daily cron `scan_beauty_routine_low_stock`.
+- **Frontend:** `src/pages/account/routine/page.tsx` (`/account/routine`), `+ AM / + PM routine` buttons on Beauty PDP, and routine clash notice on Cart (`/cart`).
 
 ## Part 7: Freshness Promise (Produce)
 _Pending._

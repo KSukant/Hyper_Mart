@@ -1,11 +1,15 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, Sparkles } from "lucide-react";
 import type { Product } from "@/types";
+import { Link } from "react-router";
 import {
+  getMyRoutineApi,
   getProductInsightsApi,
+  saveMyRoutineApi,
   useMeProfileStore,
   type ProductInsightsData,
 } from "@/lib/api/batch4";
+import { toast } from "@/components/ui/primitives";
 import { ProfileInvite } from "./ProfileInvite";
 import { useAuth } from "@/store";
 
@@ -148,6 +152,46 @@ export function BeautyPeopleLikeYou({ product }: { product: Product }) {
               {REASON_LABELS[r.tag] ?? r.tag} ({r.count})
             </span>
           ))}
+        </div>
+      )}
+
+      {customer && (
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#ECB5C7]/60 text-xs">
+          <div className="flex items-center gap-2">
+            {(["AM", "PM"] as const).map((period) => (
+              <button
+                key={period}
+                type="button"
+                onClick={async () => {
+                  const cur = await getMyRoutineApi();
+                  const base = cur.ok
+                    ? cur.data
+                    : { amSteps: [], pmSteps: [], autoOrder: false };
+                  const ings = beautyAttr?.keyIngredients ?? [];
+                  const newStep = {
+                    slot: "Serum",
+                    productSlug: product.slug,
+                    productName: product.name,
+                    activeIngredients: ings,
+                    openedAt: new Date().toISOString().slice(0, 10),
+                    estDays: 45,
+                  };
+                  const saved = await saveMyRoutineApi({
+                    amSteps: period === "AM" ? [...base.amSteps, newStep] : base.amSteps,
+                    pmSteps: period === "PM" ? [...base.pmSteps, newStep] : base.pmSteps,
+                    autoOrder: base.autoOrder,
+                  });
+                  toast(saved.ok ? `Added to ${period} routine` : saved.error.message);
+                }}
+                className="rounded-xl border border-[#ECB5C7] bg-white px-2.5 py-1 text-[11px] font-bold text-[#9C2F55] hover:bg-[#FDE8EC]"
+              >
+                + {period} routine
+              </button>
+            ))}
+          </div>
+          <Link to="/account/routine" className="text-[11px] font-bold text-[#9C2F55] hover:underline">
+            View routine
+          </Link>
         </div>
       )}
     </section>

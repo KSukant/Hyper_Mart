@@ -300,6 +300,17 @@ async def send_daily_manager_summary(_ctx: dict[str, Any], *, at: datetime | Non
     return int(res or 0)
 
 
+async def scan_beauty_routine_low_stock(_ctx: dict[str, Any], *, at: datetime | None = None) -> int:
+    """ARQ cron task: notify customers when beauty routine items are <= 5 days from run-out."""
+    from app.services.batch4_routine_service import process_routine_low_stock_notifications
+
+    async def _job(db: AsyncSession, **_kw: Any) -> int:
+        return await process_routine_low_stock_notifications(db)
+
+    res = await _run_locked_job("scan_beauty_routine_low_stock", _job, at=at)
+    return int(res) if res is not None else 0
+
+
 async def cleanup_expired_records(
     _ctx: dict[str, Any], *, at: datetime | None = None
 ) -> dict[str, int]:
@@ -333,6 +344,7 @@ class WorkerSettings:
         cron(send_daily_manager_summary, hour=2, minute=30, second=0),  # type: ignore[arg-type]
         cron(send_near_expiry_digest, hour=3, minute=0, second=0),  # type: ignore[arg-type]
         cron(cleanup_expired_records, hour=21, minute=0, second=0),  # type: ignore[arg-type]
+        cron(scan_beauty_routine_low_stock, hour=3, minute=30, second=0),  # type: ignore[arg-type]
     ]
 
 

@@ -1,4 +1,4 @@
-"""Verify role-based HTTP access across all 14 roles against permission_matrix.py on hypermart_test."""
+"""Verify role-based HTTP access across all 14 roles against permission_matrix.py."""
 
 from __future__ import annotations
 
@@ -120,7 +120,7 @@ def _expected_status(role: str, req: list[str] | str) -> int:
 
 async def _login_customer(client: AsyncClient, phone: str = "9876543210") -> None:
     await client.get("/api/v1/auth/csrf")
-    csrf = client.cookies.get("hm_csrf", "")
+    csrf = client.cookies.get("hm_csrf") or ""
     r1 = await client.post(
         "/api/v1/auth/customer/otp/send",
         headers={"X-CSRF-Token": csrf},
@@ -138,7 +138,7 @@ async def _login_customer(client: AsyncClient, phone: str = "9876543210") -> Non
         raise RuntimeError(f"Customer OTP send failed: {r1.status_code} {r1.text}")
     inbox = await client.get(f"/api/v1/dev/otp-inbox?phone={phone}")
     code = inbox.json()["data"]["code"]
-    csrf = client.cookies.get("hm_csrf", csrf)
+    csrf = client.cookies.get("hm_csrf") or csrf
     r2 = await client.post(
         "/api/v1/auth/customer/otp/verify",
         headers={"X-CSRF-Token": csrf},
@@ -151,7 +151,7 @@ async def _login_customer(client: AsyncClient, phone: str = "9876543210") -> Non
 async def _login_staff(client: AsyncClient, employee_id: str, portal: str, tier: int) -> None:
     settings = get_settings()
     await client.get("/api/v1/auth/csrf")
-    csrf = client.cookies.get("hm_csrf", "")
+    csrf = client.cookies.get("hm_csrf") or ""
     cred = settings.DEV_STAFF_PIN if tier == 3 else settings.DEV_STAFF_PASSWORD
     res = await client.post(
         "/api/v1/auth/staff/login",
@@ -165,16 +165,17 @@ async def _login_staff(client: AsyncClient, employee_id: str, portal: str, tier:
         async with get_session_factory()() as db:
             st = await db.scalar(select(Staff).where(Staff.employee_id == employee_id))
             assert st is not None
+            enc_key = settings.TOTP_ENCRYPTION_KEY or ""
             if not st.totp_secret_enc:
                 secret = pyotp.random_base32()
-                st.totp_secret_enc = encrypt_secret(secret, settings.TOTP_ENCRYPTION_KEY)
+                st.totp_secret_enc = encrypt_secret(secret, enc_key)
                 st.totp_enabled = True
             else:
-                secret = decrypt_secret(st.totp_secret_enc, settings.TOTP_ENCRYPTION_KEY)
+                secret = decrypt_secret(st.totp_secret_enc, enc_key)
             st.totp_last_used_step = None
             await db.commit()
         totp_code = pyotp.TOTP(secret).now()
-        csrf = client.cookies.get("hm_csrf", csrf)
+        csrf = client.cookies.get("hm_csrf") or csrf
         res2 = await client.post(
             "/api/v1/auth/staff/totp/verify",
             headers={"X-CSRF-Token": csrf},

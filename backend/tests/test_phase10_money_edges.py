@@ -42,8 +42,8 @@ def test_gst_split_adds_up_without_lost_paisa(total_paise: int, gst_pct: int) ->
 @pytest.mark.parametrize(
     ("mrp_paise", "discount_pct", "expected_paise"),
     [
-        (9900, 10, 8900),   # 89.10 -> 89
-        (9500, 10, 8600),   # 85.50 -> 86 (ROUND_HALF_UP)
+        (9900, 10, 8900),  # 89.10 -> 89
+        (9500, 10, 8600),  # 85.50 -> 86 (ROUND_HALF_UP)
         (10500, 5, 10000),  # 99.75 -> 100
         (10000, 15, 8500),
     ],
@@ -64,7 +64,9 @@ async def test_refund_cap_and_double_release_idempotent(client: AsyncClient) -> 
         await db.commit()
 
         payment = await db.scalar(
-            select(Payment).where(Payment.status == "successful").order_by(Payment.created_at.desc())
+            select(Payment)
+            .where(Payment.status == "successful")
+            .order_by(Payment.created_at.desc())
         )
         assert payment is not None
         order = await db.scalar(select(Order).where(Order.id == payment.order_id))
@@ -85,7 +87,9 @@ async def test_refund_cap_and_double_release_idempotent(client: AsyncClient) -> 
         await db.rollback()
 
         payment = await db.scalar(
-            select(Payment).where(Payment.status == "successful").order_by(Payment.created_at.desc())
+            select(Payment)
+            .where(Payment.status == "successful")
+            .order_by(Payment.created_at.desc())
         )
         assert payment is not None
         order = await db.scalar(select(Order).where(Order.id == payment.order_id))
@@ -137,6 +141,7 @@ async def test_refund_cap_and_double_release_idempotent(client: AsyncClient) -> 
             reason="ok",
             actor=exec_actor,
         )
+
         class _MockGw:
             async def create_refund(self, **kwargs: Any) -> dict[str, Any]:
                 del kwargs
@@ -144,10 +149,20 @@ async def test_refund_cap_and_double_release_idempotent(client: AsyncClient) -> 
 
         gw = cast(Any, _MockGw())
         first = await release_refund_payout(
-            db, refund_code=rf.refund_code, utr_reference=None, note="ok", actor=mgr_actor, gateway=gw
+            db,
+            refund_code=rf.refund_code,
+            utr_reference=None,
+            note="ok",
+            actor=mgr_actor,
+            gateway=gw,
         )
         second = await release_refund_payout(
-            db, refund_code=rf.refund_code, utr_reference=None, note="ok", actor=mgr_actor, gateway=gw
+            db,
+            refund_code=rf.refund_code,
+            utr_reference=None,
+            note="ok",
+            actor=mgr_actor,
+            gateway=gw,
         )
         assert first["status"] in ("successful", "processing")
         assert second["status"] == first["status"]

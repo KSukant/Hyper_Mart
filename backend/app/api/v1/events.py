@@ -179,7 +179,7 @@ def _stream_events(
                 with contextlib.suppress(Exception):
                     await pubsub.unsubscribe(EVENTS_CHANNEL)
                 with contextlib.suppress(Exception):
-                    await pubsub.aclose()  # type: ignore[no-untyped-call]
+                    await pubsub.aclose()
             await _release_stream_slot(redis, *slot_key)
 
     return StreamingResponse(event_gen(), media_type="text/event-stream", headers=_sse_headers())

@@ -15,7 +15,7 @@ from app.auth.permissions import (
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.schemas.common import ok_response
-from app.services.storage_service import LocalStorage, MAX_IMAGE_BYTES, process_and_store_image
+from app.services.storage_service import MAX_IMAGE_BYTES, LocalStorage, process_and_store_image
 
 router = APIRouter(prefix="/uploads", tags=["uploads"])
 

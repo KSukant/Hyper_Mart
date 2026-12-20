@@ -30,6 +30,7 @@ from app.api.v1.returns import router as returns_router
 from app.api.v1.samples import router as samples_router
 from app.api.v1.support import router as support_router
 from app.api.v1.support_contact import router as support_contact_router
+from app.api.v1.uploads import router as uploads_router
 
 api_router = APIRouter()
 api_router.include_router(health_router)
@@ -62,3 +63,4 @@ api_router.include_router(admin_settings_router)
 api_router.include_router(admin_tools_router)
 api_router.include_router(support_router)
 api_router.include_router(support_contact_router)
+api_router.include_router(uploads_router)

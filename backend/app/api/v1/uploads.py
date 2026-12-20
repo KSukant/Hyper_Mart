@@ -1,0 +1,94 @@
+from __future__ import annotations
+
+from typing import Annotated
+
+from fastapi import APIRouter, File, Response, UploadFile
+
+from app.auth.deps import CustomerActor
+from app.auth.permissions import (
+    PermissionActor,
+    public,
+    require_any_permission,
+    require_customer,
+    require_permission,
+)
+from app.core.config import get_settings
+from app.core.errors import AppError
+from app.schemas.common import ok_response
+from app.services.storage_service import LocalStorage, process_and_store_image
+
+router = APIRouter(prefix="/uploads", tags=["uploads"])
+
+
+@router.post("/product-image", status_code=201)
+async def upload_product_image(
+    actor: Annotated[PermissionActor, require_permission("catalogue.edit")],
+    file: UploadFile = File(...),
+) -> dict[str, object]:
+    del actor
+    raw = await file.read()
+    data = process_and_store_image(raw, category="product")
+    return ok_response(data)
+
+
+@router.post("/pod", status_code=201)
+async def upload_pod_photo(
+    actor: Annotated[PermissionActor, require_permission("delivery.complete")],
+    file: UploadFile = File(...),
+) -> dict[str, object]:
+    del actor
+    raw = await file.read()
+    data = process_and_store_image(raw, category="pod")
+    return ok_response(data)
+
+
+@router.post("/support-photo", status_code=201)
+async def upload_support_photo(
+    actor: Annotated[CustomerActor, require_customer()],
+    file: UploadFile = File(...),
+) -> dict[str, object]:
+    del actor
+    raw = await file.read()
+    data = process_and_store_image(raw, category="support")
+    return ok_response(data)
+
+
+@router.get("/product/{filename}")
+async def serve_dev_product_image(
+    filename: str,
+    _: None = public(),
+) -> Response:
+    cfg = get_settings()
+    if cfg.APP_ENV not in ("development", "test"):
+        raise AppError(code="NOT_FOUND", message="Not found", http_status=404)
+    raw = LocalStorage().read_bytes(f"product/{filename}")
+    if raw is None:
+        raise AppError(code="NOT_FOUND", message="File not found", http_status=404)
+    return Response(
+        content=raw,
+        media_type="image/webp",
+        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=3600"},
+    )
+
+
+@router.get("/staff/{category}/{filename}")
+async def serve_dev_staff_image(
+    category: str,
+    filename: str,
+    actor: Annotated[
+        PermissionActor,
+        require_any_permission(["delivery.complete", "order.view", "case.reply", "case.escalate"]),
+    ],
+) -> Response:
+    del actor
+    cfg = get_settings()
+    if cfg.APP_ENV not in ("development", "test") or category not in ("pod", "support"):
+        raise AppError(code="NOT_FOUND", message="Not found", http_status=404)
+    raw = LocalStorage().read_bytes(f"{category}/{filename}")
+    if raw is None:
+        raise AppError(code="NOT_FOUND", message="File not found", http_status=404)
+    return Response(
+        content=raw,
+        media_type="image/webp",
+        headers={"X-Content-Type-Options": "nosniff"},
+    )

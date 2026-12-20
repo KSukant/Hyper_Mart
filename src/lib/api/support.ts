@@ -121,3 +121,240 @@ export async function resolveSupportCase(
     reason: resolutionNote,
   }) as ApiResult<HmSupportCase>;
 }
+
+/* ── Backend Support Portal API (Phase 9B-2c) ── */
+
+export interface SupportCaseCustomerSummary {
+  id?: string;
+  customerCode: string;
+  name: string;
+  phone: string;
+  email?: string | null;
+  masked: boolean;
+}
+
+export interface SupportCaseSummary {
+  caseCode: string;
+  orderCode: string | null;
+  category: string;
+  priority: string;
+  status: string;
+  assignedTo: string | null;
+  routedTo: string | null;
+  linkedReturnCode?: string | null;
+  slaDueAt: string | null;
+  slaBreached: boolean;
+  createdAt: string;
+  updatedAt?: string;
+  customer: SupportCaseCustomerSummary;
+}
+
+export interface SupportCaseMessageItem {
+  authorId: string;
+  authorRole: string;
+  internal: boolean;
+  body: string;
+  at: string;
+}
+
+export interface SupportLinkedOrder {
+  orderCode: string;
+  status: string;
+  paymentMethod: string;
+  paymentStatus: string;
+  payablePaise: number;
+  slotDate: string;
+  slotCode: string;
+  createdAt: string;
+  items: {
+    lineCode: string;
+    name: string;
+    department: string;
+    qtyOrdered: number;
+    lineTotalPaise: number;
+    itemStatus: string;
+  }[];
+}
+
+export interface SupportCaseDetail extends SupportCaseSummary {
+  linkedOrder: SupportLinkedOrder | null;
+  messages: SupportCaseMessageItem[];
+}
+
+export interface SupportCaseCounts {
+  total: number;
+  open: number;
+  inProgress: number;
+  routed: number;
+  resolved: number;
+  assignedToMe: number;
+  unassigned: number;
+  slaBreached: number;
+}
+
+export interface CannedReplyItem {
+  id: string;
+  title: string;
+  category: string;
+  body: string;
+  createdBy: string;
+}
+
+export interface SupportCustomerSearchResult {
+  customers: SupportCaseCustomerSummary[];
+  orders: {
+    orderCode: string;
+    status: string;
+    paymentMethod: string;
+    paymentStatus: string;
+    payablePaise: number;
+    createdAt: string;
+    customerCode: string;
+    customerName: string;
+  }[];
+}
+
+export async function listStaffSupportCasesApi(params?: {
+  status?: string;
+  category?: string;
+  priority?: string;
+  assignedTo?: string;
+  assignedToMe?: boolean;
+  unassigned?: boolean;
+  slaBreached?: boolean;
+  q?: string;
+  sortBy?: string;
+  page?: number;
+  limit?: number;
+}): Promise<ApiResult<{ items: SupportCaseSummary[]; count: number; page: number; limit: number }>> {
+  const sp = new URLSearchParams();
+  if (params?.status) sp.set("status", params.status);
+  if (params?.category) sp.set("category", params.category);
+  if (params?.priority) sp.set("priority", params.priority);
+  if (params?.assignedTo) sp.set("assignedTo", params.assignedTo);
+  if (params?.assignedToMe) sp.set("assignedToMe", "true");
+  if (params?.unassigned) sp.set("unassigned", "true");
+  if (params?.slaBreached) sp.set("slaBreached", "true");
+  if (params?.q) sp.set("q", params.q);
+  if (params?.sortBy) sp.set("sortBy", params.sortBy);
+  if (params?.page) sp.set("page", String(params.page));
+  if (params?.limit) sp.set("limit", String(params.limit));
+  const qs = sp.toString();
+  return apiRequest("GET", `/support/cases${qs ? `?${qs}` : ""}`);
+}
+
+export async function getStaffCaseCountsApi(): Promise<ApiResult<SupportCaseCounts>> {
+  return apiRequest("GET", "/support/cases/counts");
+}
+
+export async function getStaffCaseDetailApi(caseCode: string): Promise<ApiResult<SupportCaseDetail>> {
+  return apiRequest("GET", `/support/cases/${encodeURIComponent(caseCode)}`);
+}
+
+export async function assignStaffCaseApi(
+  caseCode: string,
+  employeeId?: string | null
+): Promise<ApiResult<SupportCaseDetail>> {
+  return apiRequest("POST", `/support/cases/${encodeURIComponent(caseCode)}/assign`, {
+    employeeId: employeeId ?? null,
+  });
+}
+
+export async function replyStaffCaseApi(
+  caseCode: string,
+  body: string,
+  internal = false
+): Promise<ApiResult<SupportCaseDetail>> {
+  return apiRequest("POST", `/support/cases/${encodeURIComponent(caseCode)}/reply`, {
+    body,
+    internal,
+  });
+}
+
+export async function updateStaffCaseStatusApi(
+  caseCode: string,
+  status: "open" | "in_progress" | "pending_customer" | "routed" | "resolved" | "closed",
+  note?: string
+): Promise<ApiResult<SupportCaseDetail>> {
+  return apiRequest("POST", `/support/cases/${encodeURIComponent(caseCode)}/status`, {
+    status,
+    note: note || undefined,
+  });
+}
+
+export async function escalateStaffCaseApi(
+  caseCode: string,
+  reason: string,
+  targetEmployeeId?: string
+): Promise<ApiResult<SupportCaseDetail>> {
+  return apiRequest("POST", `/support/cases/${encodeURIComponent(caseCode)}/escalate`, {
+    reason,
+    targetEmployeeId: targetEmployeeId || undefined,
+  });
+}
+
+export async function requestRefundFromCaseApi(
+  caseCode: string,
+  amountPaise: number,
+  reason: string,
+  source?: "goodwill" | "complaint"
+): Promise<ApiResult<{ caseCode: string; refundCode: string; refundStatus: string; amountPaise: number }>> {
+  return apiRequest("POST", `/support/cases/${encodeURIComponent(caseCode)}/request-refund`, {
+    amountPaise,
+    reason,
+    source: source || undefined,
+  });
+}
+
+export async function requestReplacementFromCaseApi(
+  caseCode: string,
+  lineCode: string,
+  qty: number,
+  reason: string
+): Promise<ApiResult<{ caseCode: string; lineCode: string; qty: number; logged: boolean }>> {
+  return apiRequest("POST", `/support/cases/${encodeURIComponent(caseCode)}/request-replacement`, {
+    lineCode,
+    qty,
+    reason,
+  });
+}
+
+export async function linkReturnToCaseApi(
+  caseCode: string,
+  returnCode: string
+): Promise<ApiResult<SupportCaseDetail>> {
+  return apiRequest("POST", `/support/cases/${encodeURIComponent(caseCode)}/link-return`, {
+    returnCode,
+  });
+}
+
+export async function revealCaseCustomerContactApi(
+  customerId: string,
+  reason: string
+): Promise<ApiResult<{ phone: string; email?: string | null; name?: string }>> {
+  return apiRequest("POST", `/support/customers/${encodeURIComponent(customerId)}/reveal-contact`, {
+    reason,
+  });
+}
+
+export async function searchSupportCustomersAndOrdersApi(
+  q: string
+): Promise<ApiResult<SupportCustomerSearchResult>> {
+  return apiRequest("GET", `/support/cases/customers/search?q=${encodeURIComponent(q)}`);
+}
+
+export async function listCannedRepliesApi(): Promise<ApiResult<{ items: CannedReplyItem[] }>> {
+  return apiRequest("GET", "/support/cases/canned-replies");
+}
+
+export async function createCannedReplyApi(
+  title: string,
+  category: string,
+  body: string
+): Promise<ApiResult<CannedReplyItem>> {
+  return apiRequest("POST", "/support/cases/canned-replies", { title, category, body });
+}
+
+export async function deleteCannedReplyApi(id: string): Promise<ApiResult<{ id: string; deleted: boolean }>> {
+  return apiRequest("DELETE", `/support/cases/canned-replies/${encodeURIComponent(id)}`);
+}

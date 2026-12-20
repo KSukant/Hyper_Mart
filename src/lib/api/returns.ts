@@ -62,6 +62,12 @@ export async function decideReturn(
   approve: boolean,
   note?: string
 ): Promise<ApiResult<HmReturn>> {
+  if (isApiDataSource()) {
+    return apiRequest<HmReturn>("POST", `/returns/${encodeURIComponent(returnId)}/decide`, {
+      decision: approve ? "approve" : "reject",
+      reason: note || (approve ? "Approved by Support" : "Rejected by Support"),
+    });
+  }
   return performAction({
     actor,
     action: "decide",
@@ -77,6 +83,11 @@ export async function assignReturnPickup(
   returnId: string,
   partnerId: string
 ): Promise<ApiResult<HmReturn>> {
+  if (isApiDataSource()) {
+    return apiRequest<HmReturn>("POST", `/returns/${encodeURIComponent(returnId)}/assign-pickup`, {
+      partnerCode: partnerId,
+    });
+  }
   return performAction({
     actor,
     action: "assign_pickup",
@@ -112,6 +123,22 @@ export async function handoverReturnToWarehouse(
     entity: "return",
     id: returnId,
   }) as ApiResult<HmReturn>;
+}
+
+export interface StaffReturnItem {
+  returnCode: string;
+  orderCode: string;
+  status: string;
+  reason: string;
+  decidedBy?: string | null;
+  pickupPartnerId?: string | null;
+  createdAt: string;
+  amountPaise?: number;
+}
+
+export async function listStaffReturnsApi(status?: string): Promise<ApiResult<{ items: StaffReturnItem[] }>> {
+  const qs = status ? `?status=${encodeURIComponent(status)}` : "";
+  return apiRequest<{ items: StaffReturnItem[] }>("GET", `/returns${qs}`);
 }
 
 export async function inspectReturn(

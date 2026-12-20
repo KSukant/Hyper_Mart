@@ -51,18 +51,18 @@ const SUPPORT_NAV_GROUPS: NavGroup[] = [
   {
     title: 'CUSTOMER CARE & DESK',
     items: [
-      { id: 'support-cases', label: 'Support Cases', href: '/portal/support', icon: LifeBuoy, badge: '28', permission: 'support.case.read' },
-      { id: 'customer-care', label: 'Customer Care Live Desk', href: '/portal/customer-care', icon: Headphones, badge: '24', permission: 'support.customer_care.read' },
+      { id: 'support-cases', label: 'Support Cases', href: '/portal/support', icon: LifeBuoy, permission: 'support.case.read' },
+      { id: 'customer-care', label: 'Customer Care Live Desk', href: '/portal/customer-care', icon: Headphones, permission: 'support.customer_care.read' },
       { id: 'customer-360', label: 'Customer 360', href: '/portal/customers/c-101', icon: UserCheck, permission: 'support.customer360.read_limited' },
     ],
   },
   {
     title: 'CASE RESOLUTIONS',
     items: [
-      { id: 'complaints', label: 'Complaints', href: '/portal/complaints', icon: FileWarning, badge: '5 at risk', badgeColor: 'bg-rose-500 text-white', permission: 'support.complaint.read' },
-      { id: 'returns-refunds', label: 'Returns & Refund Support', href: '/portal/returns-refunds', icon: RotateCcw, badge: '14', permission: 'support.return_refund.read' },
-      { id: 'warranty-repairs', label: 'Warranty & Repairs', href: '/portal/warranty-repair', icon: Wrench, badge: '8', permission: 'support.warranty.read' },
-      { id: 'escalations', label: 'Support Escalations', href: '/portal/escalations', icon: AlertTriangle, badge: '4 critical', badgeColor: 'bg-amber-400 text-gray-950 font-bold', permission: 'support.escalation.read' },
+      { id: 'complaints', label: 'Complaints', href: '/portal/complaints', icon: FileWarning, permission: 'support.complaint.read' },
+      { id: 'returns-refunds', label: 'Returns & Refund Support', href: '/portal/returns-refunds', icon: RotateCcw, permission: 'support.return_refund.read' },
+      { id: 'warranty-repairs', label: 'Warranty & Repairs', href: '/portal/warranty-repair', icon: Wrench, permission: 'support.warranty.read' },
+      { id: 'escalations', label: 'Support Escalations', href: '/portal/escalations', icon: AlertTriangle, permission: 'support.escalation.read' },
     ],
   },
   {

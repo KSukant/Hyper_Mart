@@ -104,7 +104,14 @@ REFUND_SOURCES = (
     "late_payment",
 )
 
-SUPPORT_CASE_STATUSES = ("open", "in_progress", "routed", "resolved", "closed")
+SUPPORT_CASE_STATUSES = (
+    "open",
+    "in_progress",
+    "pending_customer",
+    "routed",
+    "resolved",
+    "closed",
+)
 EXCEPTION_STATUSES = ("open", "resolved")
 STOCK_ADJUSTMENT_STATUSES = ("pending", "approved", "rejected")
 

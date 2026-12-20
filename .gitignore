@@ -23,3 +23,5 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 DEV_LOGINS.md
+/*.pdf
+preview_*.txt

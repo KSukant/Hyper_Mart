@@ -574,6 +574,9 @@ async function runRefresh(): Promise<void> {
   if (returns.length) patch.returns = returns;
 
   useHm.setState(patch as Partial<ReturnType<typeof useHm.getState>>);
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("hm:staff-refresh"));
+  }
 }
 
 /** Forget one order's cached detail (notes, slot, holds change it without a status change). */
@@ -610,6 +613,8 @@ const STAFF_EVENTS = [
   "notification.cod.deposit_verified",
   "notification.cod.deposit_settled",
   "notification.rbac.alert",
+  "notification.support.update",
+  "support.update",
 ];
 
 let stopLive: (() => void) | null = null;

@@ -30,6 +30,7 @@ class SupportCase(Base, UUIDTimestampMixin):
     status: Mapped[str] = mapped_column(String(24), nullable=False, default="open")
     assigned_to: Mapped[str | None] = mapped_column(String(64), nullable=True)
     routed_to: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    linked_return_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
     sla_due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
@@ -47,3 +48,13 @@ class CaseMessage(Base, UUIDTimestampMixin):
     author_role: Mapped[str] = mapped_column(String(32), nullable=False)
     internal: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     body: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class CannedReply(Base, UUIDTimestampMixin):
+    __tablename__ = "canned_replies"
+
+    title: Mapped[str] = mapped_column(String(120), nullable=False)
+    category: Mapped[str] = mapped_column(String(64), nullable=False, default="general")
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    created_by: Mapped[str] = mapped_column(String(64), nullable=False)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)

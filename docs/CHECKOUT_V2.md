@@ -59,3 +59,15 @@
 - `expired`: `"Your items were released"` with one-tap `"Hold items again"`.
 - `offline`: Network offline banner (`OfflineBanner`) disabling payment while disconnected.
 
+### Verification Summary
+- `ruff check .`, `ruff format --check .`, `mypy app`: 0 errors (141 source files, 211 files formatted).
+- `npm.cmd run backend:seed:verify-permissions`: passed (`roles: 14, permissions: 43, grants: 56, errors: []`).
+- `npm.cmd run backend:verify-access`: 462 checks, 0 mismatches.
+- `npm.cmd run backend:security`: passed (`bandit` + `pip_audit`).
+- `npm.cmd run backend:seed:verify-samples`: 37/37 passed (`netRevenuePaise: 2625000`).
+- `npm.cmd run build`: passed.
+- `npm.cmd run backend:test`: **155 passed, 0 failed** (including `tests/test_checkout_flow_v2.py` 3/3 passed).
+- `npx.cmd playwright test tests/e2e/checkout-flow-v2.spec.ts --reporter=list`: **3 passed, 0 failed**.
+- Full `npx.cmd playwright test tests/e2e --reporter=list`: **5 passed, 29 failed, 25 did not run** (after `api-admin.spec.ts:68` timed out at 150s, `vite preview` exited and subsequent specs hit `ERR_CONNECTION_REFUSED` on `:3000`).
+
+

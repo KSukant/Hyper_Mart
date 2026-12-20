@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 from datetime import UTC, date, datetime, timedelta, timezone
 from typing import Any, Literal
@@ -1166,6 +1168,8 @@ async def pay_checkout_session(
             order_code=order_code,
             source="real",
             customer_id=customer_id,
+            customer_name=customer.full_name,
+            customer_phone=customer.phone_e164,
             address_snapshot={
                 "addressCode": address.address_code,
                 "label": address.label,
@@ -1186,47 +1190,78 @@ async def pay_checkout_session(
             slot_code=sess.slot_code,
             status="confirmed" if method == "cod" else "placed",
             payment_method=method,
-            payment_status="cod_pending" if method == "cod" else "initiated",
+            payment_status="pending" if method == "cod" else "initiated",
             items_total_paise=int(summary["itemsTotalPaise"]),
             discount_paise=int(summary["discountPaise"]) + int(summary["offerDiscountPaise"]),
             delivery_fee_paise=int(summary["deliveryFeePaise"]),
             cold_chain_fee_paise=int(summary["coldChainFeePaise"]),
             heavy_fee_paise=int(summary["heavyFeePaise"]),
             cod_fee_paise=int(summary["codFeePaise"]),
-            gift_wrap_fee_paise=int(summary["giftWrapFeePaise"]),
-            installation_fee_paise=int(summary["installationFeePaise"]),
-            tax_inclusive_paise=int(summary["taxInclusivePaise"]),
+            gst_included_paise=int(summary["taxInclusivePaise"]),
             payable_paise=payable_paise,
             final_payable_paise=payable_paise,
-            gift_wrap=sess.gift_wrap,
-            gift_message=sess.gift_message,
+            gift_json=(
+                {"giftWrap": True, "name": sess.gift_name, "message": sess.gift_message}
+                if sess.gift_wrap
+                else None
+            ),
             installation_slot=sess.installation_slot,
             substitution_pref=sess.substitution_pref,
-            notes=sess.notes,
+            notes=[sess.notes] if sess.notes else [],
             reservation_expires_at=None if method == "cod" else res_expires,
         )
         db.add(order)
         await db.flush()
 
-        for line in fresh_quote["lines"]:
+        item_by_sku = {it["skuCode"]: it for it in sess.items_json}
+        sku_ids = [UUID(item_by_sku[line["skuCode"]]["skuId"]) for line in fresh_quote["lines"]]
+        prod_map = {
+            p.product_code: p
+            for p in (
+                await db.scalars(
+                    select(Product).where(
+                        Product.product_code.in_(
+                            [
+                                item_by_sku[line["skuCode"]]["productCode"]
+                                for line in fresh_quote["lines"]
+                            ]
+                        )
+                    )
+                )
+            ).all()
+        }
+        from app.models.inventory import Bin
+
+        bin_rows = (
+            await db.execute(
+                select(StockLevel.sku_id, Bin.bin_code)
+                .outerjoin(Bin, Bin.id == StockLevel.bin_id)
+                .where(
+                    StockLevel.sku_id.in_(sku_ids),
+                    StockLevel.warehouse_code == warehouse_code,
+                )
+            )
+        ).all()
+        bin_by_sku = {sid: (bcode or "UNASSIGNED") for sid, bcode in bin_rows}
+
+        for idx, line in enumerate(fresh_quote["lines"], start=1):
+            snap = item_by_sku[line["skuCode"]]
+            sid = UUID(snap["skuId"])
+            prod_row = prod_map.get(snap["productCode"])
             db.add(
                 OrderItem(
                     source="real",
                     order_id=order.id,
-                    sku_id=UUID(line["skuId"]),
-                    sku_code=line["skuCode"],
-                    product_code=line["productCode"],
-                    product_name=line["productName"],
-                    department=line["department"],
-                    qty_ordered=int(line["qty"]),
-                    qty_picked=0,
-                    qty_returned=0,
-                    unit_mrp_paise=int(line["unitMrpPaise"]),
-                    unit_selling_paise=int(line["unitFinalPricePaise"]),
+                    line_code=f"{order_code}-L{idx:02d}",
+                    sku_id=sid,
+                    department=snap["department"],
+                    name=snap["name"],
+                    bin_code=bin_by_sku.get(sid, "UNASSIGNED"),
+                    return_policy_code=prod_row.return_policy_code if prod_row else "rp-food-01",
+                    qty_ordered=1 if snap["soldByWeight"] else int(line["qty"]),
+                    unit_price_paise=int(line["unitFinalPricePaise"]),
                     line_total_paise=int(line["lineTotalPaise"]),
-                    gst_rate_pct=int(line["gstRatePct"]),
-                    tax_amount_paise=int(line["taxAmountPaise"]),
-                    sold_by_weight=bool(line["soldByWeight"]),
+                    sold_by_weight=bool(snap["soldByWeight"]),
                     estimated_weight_grams=line.get("weightGrams"),
                 )
             )
@@ -1235,7 +1270,7 @@ async def pay_checkout_session(
             OrderStatusHistory(
                 source="real",
                 order_id=order.id,
-                from_status=None,
+                from_status="",
                 to_status=order.status,
                 actor_id=customer.customer_code,
                 actor_role="customer",
@@ -1266,7 +1301,7 @@ async def pay_checkout_session(
 
     if method == "cod":
         order.status = "confirmed"
-        order.payment_status = "cod_pending"
+        order.payment_status = "pending"
         order.reservation_expires_at = None
         sess.status = "converted"
         await enqueue_event(
@@ -1316,6 +1351,7 @@ async def pay_checkout_session(
             method=method,
             amount_paise=payable_paise,
             status="initiated",
+            reference=order.order_code,
         )
         db.add(payment)
         await db.flush()
@@ -1453,11 +1489,16 @@ async def get_checkout_session_status(
                                 select(WebhookEvent).where(WebhookEvent.event_id == ev_id)
                             )
                             if ev is None:
+                                payload_obj = {"payload": {"payment": {"entity": captured}}}
+                                payload_hash = hashlib.sha256(
+                                    json.dumps(payload_obj, sort_keys=True).encode("utf-8")
+                                ).hexdigest()
                                 ev = WebhookEvent(
                                     event_id=ev_id,
                                     event_type="payment.captured",
-                                    payload_json={"payload": {"payment": {"entity": captured}}},
-                                    status="received",
+                                    payload_hash=payload_hash,
+                                    payload_json=payload_obj,
+                                    processed_at=now,
                                 )
                                 db.add(ev)
                                 await db.flush()
@@ -1573,11 +1614,16 @@ async def reconcile_pending_checkout_payments_in_session(
             ev_id = f"reconcile:{captured.get('id', sess.session_code)}"
             ev = await db.scalar(select(WebhookEvent).where(WebhookEvent.event_id == ev_id))
             if ev is None:
+                payload_obj = {"payload": {"payment": {"entity": captured}}}
+                payload_hash = hashlib.sha256(
+                    json.dumps(payload_obj, sort_keys=True).encode("utf-8")
+                ).hexdigest()
                 ev = WebhookEvent(
                     event_id=ev_id,
                     event_type="payment.captured",
-                    payload_json={"payload": {"payment": {"entity": captured}}},
-                    status="received",
+                    payload_hash=payload_hash,
+                    payload_json=payload_obj,
+                    processed_at=now,
                 )
                 db.add(ev)
                 await db.flush()

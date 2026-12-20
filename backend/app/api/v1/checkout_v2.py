@@ -104,15 +104,22 @@ async def pay_session_route(
     redis: Annotated[Redis, Depends(get_redis)],
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> dict[str, Any]:
-    data = await pay_checkout_session(
-        db,
-        redis,
-        customer_id=actor.customer.id,
-        session_code=session_code,
-        idempotency_key=idempotency_key,
-        payload=body,
-        settings=settings,
-    )
+    from app.core.errors import AppError
+
+    try:
+        data = await pay_checkout_session(
+            db,
+            redis,
+            customer_id=actor.customer.id,
+            session_code=session_code,
+            idempotency_key=idempotency_key,
+            payload=body,
+            settings=settings,
+        )
+    except AppError as exc:
+        if exc.code == "QUOTE_CHANGED":
+            await db.commit()
+        raise
     await db.commit()
     return ok_response(data)
 

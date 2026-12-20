@@ -604,3 +604,30 @@ export async function updateAddressPinApi(addressId: string, lat: number, lng: n
     { lat, lng }
   );
 }
+
+// ---------------------------------------------------------------------------
+// Part 9: Smart Slot Nudge & COD to UPI
+// ---------------------------------------------------------------------------
+
+export async function slotActionApi(
+  orderCode: string,
+  payload: { action: "confirm" | "reschedule"; newSlotDate?: string; newSlotCode?: string }
+) {
+  return apiRequest<{
+    orderCode: string;
+    slotDate: string;
+    slotCode: string;
+    slotConfirmation: string;
+    slotConfirmedAt: string | null;
+  }>("POST", `/me/orders/${encodeURIComponent(orderCode)}/slot-action`, payload);
+}
+
+export async function payCodOnlineApi(orderCode: string) {
+  return apiRequest<{
+    orderCode: string;
+    paymentCode: string;
+    providerOrderId: string;
+    amountPaise: number;
+    mode: string;
+  }>("POST", `/me/orders/${encodeURIComponent(orderCode)}/pay-online`);
+}

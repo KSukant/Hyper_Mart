@@ -102,6 +102,13 @@ class Order(Base, UUIDTimestampMixin):
     invoice_fy: Mapped[str | None] = mapped_column(String(12), nullable=True)
     invoice_json: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     notes: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False, default=list)
+    slot_confirmation: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    slot_nudge_sent_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    slot_confirmed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     reservation_expires_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )

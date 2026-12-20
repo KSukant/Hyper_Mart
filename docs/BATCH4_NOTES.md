@@ -45,7 +45,9 @@
 - **Frontend:** `HubPanels.tsx` `"I'm at the gate"` button, `OrderArrivalBanner.tsx` sticky 1-tap response banner on `/orders/[id]`, `src/pages/pass/[token]/page.tsx` (`/pass/:token`) Guard Pass page.
 
 ## Part 9: Smart Slot Nudge + COD to UPI
-_Pending._
+- **DB:** `0026_batch4_slot_nudge.py` (`slot_confirmation`, `slot_nudge_sent_at`, `slot_confirmed_at` on `orders`).
+- **Backend:** `batch4_slot_nudge_service.py` + endpoints in `batch4.py` (`POST /me/orders/{code}/slot-action`, `POST /me/orders/{code}/pay-online` idempotent payment intent); ARQ cron `send_smart_slot_nudges` every 10 minutes.
+- **Frontend:** `OrderSlotNudgeCard.tsx` on `/orders/[id]` (`"I'll be home"`, `"Reschedule"`, `"Pay online / UPI"`).
 
 ## Part 10: Heavy Load Card
 _Pending._

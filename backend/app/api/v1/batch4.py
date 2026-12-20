@@ -86,6 +86,11 @@ from app.services.batch4_routine_service import (
     get_my_routine,
     upsert_my_routine,
 )
+from app.services.batch4_slot_nudge_service import (
+    SlotActionIn,
+    perform_slot_action,
+    switch_cod_to_online,
+)
 
 router = APIRouter(tags=["batch4"])
 
@@ -554,4 +559,32 @@ async def update_address_map_pin_route(
     data = await update_address_map_pin(
         db, address_id=address_id, customer_id=actor.customer.id, payload=payload
     )
+    return ok_response(data)
+
+
+# ---------------------------------------------------------------------------
+# Part 9: Smart Slot Nudge & COD-to-UPI Switch
+# ---------------------------------------------------------------------------
+
+
+@router.post("/me/orders/{order_code}/slot-action")
+async def post_slot_action_route(
+    order_code: str,
+    payload: SlotActionIn,
+    actor: Annotated[CustomerActor, require_customer()],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    data = await perform_slot_action(
+        db, order_code=order_code, customer_id=actor.customer.id, payload=payload
+    )
+    return ok_response(data)
+
+
+@router.post("/me/orders/{order_code}/pay-online")
+async def post_cod_pay_online_route(
+    order_code: str,
+    actor: Annotated[CustomerActor, require_customer()],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    data = await switch_cod_to_online(db, order_code=order_code, customer_id=actor.customer.id)
     return ok_response(data)

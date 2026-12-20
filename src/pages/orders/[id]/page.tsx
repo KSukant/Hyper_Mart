@@ -37,6 +37,7 @@ import {
 import type { OrderStatus } from "@/types";
 import { OrderFreshnessCard } from "@/components/orders/OrderFreshnessCard";
 import { OrderArrivalBanner } from "@/components/orders/OrderArrivalBanner";
+import { OrderSlotNudgeCard } from "@/components/orders/OrderSlotNudgeCard";
 import { TaskPage } from "@/components/layout/TaskPage";
 import { ProductArt } from "@/components/product/ProductArt";
 import {
@@ -397,6 +398,15 @@ function OrderDetail() {
 
       <OrderFreshnessCard orderCode={o.id} delivered={o.status === "delivered"} />
       {o.status === "out_for_delivery" && <OrderArrivalBanner orderCode={o.id} />}
+      {!["delivered", "cancelled", "returned_to_warehouse"].includes(o.status) && (
+        <OrderSlotNudgeCard
+          orderCode={o.id}
+          slotDate={o.slot?.date ?? new Date().toISOString().slice(0, 10)}
+          slotId={o.slot?.slotId ?? "morning"}
+          isCod={o.payment.method === "cod"}
+          paymentStatus={o.payment.status}
+        />
+      )}
 
       {isElectronicsDemo && electronicsProduct && electronicsLine ? (
         /* Screen 9 Electronics Order View */

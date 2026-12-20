@@ -143,6 +143,18 @@ class ProductQuestion(Base, UUIDTimestampMixin):
     answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     is_public: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     helpful_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class UseCaseRule(Base, UUIDTimestampMixin):
+    __tablename__ = "use_case_rules"
+
+    use_case: Mapped[str] = mapped_column(String(48), unique=True, nullable=False)
+    label: Mapped[str] = mapped_column(String(120), nullable=False)
+    min_ram_gb: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    min_battery_hours: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    requires_dedicated_gpu: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    min_refresh_hz: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

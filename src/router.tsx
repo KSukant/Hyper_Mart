@@ -175,6 +175,7 @@ export const router = createBrowserRouter([
           { path: "products/new", element: lazyRoute(() => import("@/pages/admin/products/new/page")) },
           { path: "products/:id", element: lazyRoute(() => import("@/pages/admin/products/[id]/page")) },
           { path: "promotions", element: lazyRoute(() => import("@/pages/admin/promotions/page")) },
+          { path: "use-case-rules", element: lazyRoute(() => import("@/pages/admin/use-case-rules/page")) },
           { path: "reports", element: lazyRoute(() => import("@/pages/admin/reports/page")) },
           { path: "settings", element: lazyRoute(() => import("@/pages/admin/settings/page")) },
           { path: "customers", element: lazyRoute(() => import("@/pages/admin/customers/page")) },

@@ -12,6 +12,13 @@ from app.auth.deps import CustomerActor
 from app.auth.permissions import PermissionActor, public, require_customer, require_permission
 from app.db.session import get_redis, get_session
 from app.schemas.common import ok_response
+from app.services.batch4_electronics_fit_service import (
+    ElectronicsFitIn,
+    UseCaseRuleIn,
+    evaluate_electronics_fit,
+    list_use_case_rules,
+    upsert_use_case_rule,
+)
 from app.services.batch4_media_makers_qa_service import (
     AnswerQuestionIn,
     MakerIn,
@@ -282,3 +289,39 @@ async def publish_support_qa_route(
         payload=payload,
     )
     return ok_response(data)
+
+
+# ---------------------------------------------------------------------------
+# Part 4: Electronics "Made for your day"
+# ---------------------------------------------------------------------------
+
+
+@router.get("/electronics/use-case-rules")
+async def list_use_case_rules_route(
+    db: Annotated[AsyncSession, Depends(get_session)],
+    _: None = public(),
+) -> dict[str, object]:
+    items = await list_use_case_rules(db)
+    return ok_response({"items": items})
+
+
+@router.put("/admin/electronics/use-case-rules/{use_case}")
+async def upsert_use_case_rule_route(
+    use_case: str,
+    payload: UseCaseRuleIn,
+    actor: Annotated[PermissionActor, require_permission("catalogue.edit")],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    del actor
+    data = await upsert_use_case_rule(db, use_case=use_case, payload=payload)
+    return ok_response(data)
+
+
+@router.post("/electronics/fit")
+async def evaluate_electronics_fit_route(
+    payload: ElectronicsFitIn,
+    db: Annotated[AsyncSession, Depends(get_session)],
+    _: None = public(),
+) -> dict[str, object]:
+    items = await evaluate_electronics_fit(db, payload=payload)
+    return ok_response({"items": items})

@@ -21,7 +21,9 @@
 - **Frontend:** `src/components/pdp/FashionFitTwin.tsx` (`Fit Twin` size recommendation, `<ProfileInvite domain="fit" />`, `True to size` & `Colour truth` bars) wired into `ProductPageShell.tsx`; `src/pages/admin/products/page.tsx` displays Fit/Colour alert badges.
 
 ## Part 4: Electronics "Made for your day"
-_Pending._
+- **DB:** `0022_batch4_use_case_rules.py` (`use_case_rules` table + seeded defaults for `study`, `office`, `gaming`, `editing`, `streaming`, `calls` + `hypermart_app` grants).
+- **Backend:** `UseCaseRule` model; `batch4_electronics_fit_service.py` + endpoints in `batch4.py` (`GET /electronics/use-case-rules`, `PUT /admin/electronics/use-case-rules/{use_case}`, `POST /electronics/fit`).
+- **Frontend:** `ElectronicsMadeForDay.tsx` on PDP (`<ProfileInvite domain="device" />` + verdict), `ElectronicsProductCard.tsx` fit chip, `TechStudioView.tsx` batch evaluation + `"Best for me"` sort, `/admin/use-case-rules` editor.
 
 ## Part 5: True Cost Meter + Unit Price
 _Pending._

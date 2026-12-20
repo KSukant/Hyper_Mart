@@ -42,6 +42,7 @@ import { ReviewsPanel } from "./ReviewsPanel";
 import { ProductMakerAndQa } from "./ProductMakerAndQa";
 import { BeautyPeopleLikeYou } from "./BeautyPeopleLikeYou";
 import { FashionFitTwin } from "./FashionFitTwin";
+import { ElectronicsMadeForDay } from "./ElectronicsMadeForDay";
 import {
   getProductMediaApi,
   type MakerItem,
@@ -498,6 +499,7 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
               </div>
               {domainKey === "beauty" && <BeautyPeopleLikeYou product={product} />}
               {domainKey === "fashion" && <FashionFitTwin product={product} />}
+              {domainKey === "electronics" && <ElectronicsMadeForDay product={product} />}
             </div>
 
             {/* Right 6 Cols: Spacious Buy Box */}

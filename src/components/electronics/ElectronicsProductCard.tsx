@@ -16,10 +16,11 @@ import { cn } from "@/lib/cn";
 interface ElectronicsProductCardProps {
   product: Product;
   onCompare?: (p: Product) => void;
+  fitVerdict?: "great" | "ok" | "not_ideal" | "unknown";
   className?: string;
 }
 
-export function ElectronicsProductCard({ product, onCompare, className }: ElectronicsProductCardProps) {
+export function ElectronicsProductCard({ product, onCompare, fitVerdict, className }: ElectronicsProductCardProps) {
   const { cityId, warehouseId, isMember, area } = useShopper();
   const now = useNow();
   const isWishedSel = useWish((s) => s.ids.includes(product.id));
@@ -71,6 +72,20 @@ export function ElectronicsProductCard({ product, onCompare, className }: Electr
             <span className="inline-flex items-center gap-1 rounded-lg bg-[#E0F2FE] border border-[#0EA5E9]/50 px-2 py-0.5 text-[10px] font-bold text-[#1D4E89]">
               <Wrench className="w-2.5 h-2.5 text-[#0EA5E9]" />
               Free Install
+            </span>
+          )}
+          {fitVerdict && fitVerdict !== "unknown" && (
+            <span
+              className={cn(
+                "rounded-lg px-2 py-0.5 text-[10px] font-extrabold shadow-2xs",
+                fitVerdict === "great"
+                  ? "bg-emerald-600 text-white"
+                  : fitVerdict === "ok"
+                  ? "bg-sky-600 text-white"
+                  : "bg-amber-100 text-amber-900"
+              )}
+            >
+              {fitVerdict === "great" ? "Great for you" : fitVerdict === "ok" ? "Good fit" : "Not ideal"}
             </span>
           )}
         </div>

@@ -6,6 +6,7 @@ from app.models.batch4 import (
     ProductFeedback,
     ProductMedia,
     ProductQuestion,
+    UseCaseRule,
 )
 from app.models.catalogue import (
     Brand,
@@ -154,6 +155,7 @@ __all__ = [
     "StockReservation",
     "SupportCase",
     "TaxRate",
+    "UseCaseRule",
     "WalletLedger",
     "Warehouse",
     "WebhookEvent",

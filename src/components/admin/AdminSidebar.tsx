@@ -58,6 +58,7 @@ const NAV_GROUPS: NavGroup[] = [
       { label: "Product Approvals", href: "/admin/approvals", icon: CheckSquare, badge: 12, badgeColor: "bg-amber-500 text-white" },
       { label: "Brands & Procurement", href: "/admin/brands", icon: Building2 },
       { label: "Makers & Artisans", href: "/admin/makers", icon: Building2 },
+      { label: "Electronics Use Cases", href: "/admin/use-case-rules", icon: FolderKanban },
     ],
   },
   {

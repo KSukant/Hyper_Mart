@@ -345,3 +345,44 @@ export async function getFitTwinApi(slug: string) {
 export async function getAdminQualityFlagsApi() {
   return apiRequest<{ items: QualityFlagItem[] }>("GET", "/admin/catalogue/quality-flags");
 }
+
+// ---------------------------------------------------------------------------
+// Part 4: Electronics "Made for your day"
+// ---------------------------------------------------------------------------
+
+export interface UseCaseRuleItem {
+  id: string;
+  useCase: string;
+  label: string;
+  minRamGb: number | null;
+  minBatteryHours: number | null;
+  requiresDedicatedGpu: boolean;
+  minRefreshHz: number | null;
+  notes: string;
+}
+
+export interface ElectronicsFitItem {
+  slug: string;
+  verdict: "great" | "ok" | "not_ideal" | "unknown";
+  score: number;
+  reasons: string[];
+}
+
+export async function listUseCaseRulesApi() {
+  return apiRequest<{ items: UseCaseRuleItem[] }>("GET", "/electronics/use-case-rules");
+}
+
+export async function updateUseCaseRuleApi(
+  useCase: string,
+  payload: Omit<UseCaseRuleItem, "id" | "useCase">
+) {
+  return apiRequest<UseCaseRuleItem>(
+    "PUT",
+    `/admin/electronics/use-case-rules/${encodeURIComponent(useCase)}`,
+    payload
+  );
+}
+
+export async function evaluateElectronicsFitApi(slugs: string[], uses: string[]) {
+  return apiRequest<{ items: ElectronicsFitItem[] }>("POST", "/electronics/fit", { slugs, uses });
+}

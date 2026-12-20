@@ -24,6 +24,12 @@ import { DomainHeroMasthead } from "@/components/shared/DomainMastheads";
 import { scrollToSectionId } from "@/lib/scroll";
 import { useDomainParams } from "@/lib/useDomainParams";
 import { ElectronicsProductCard } from "./ElectronicsProductCard";
+import {
+  evaluateElectronicsFitApi,
+  useMeProfileStore,
+  type ElectronicsFitItem,
+} from "@/lib/api/batch4";
+import { useAuth } from "@/store";
 import { SuitabilityModal } from "@/components/pdp/modals/lazy";
 import { CompatibilityModal } from "@/components/pdp/modals/lazy";
 import { HomeFitModal } from "@/components/pdp/modals/lazy";
@@ -179,6 +185,7 @@ const ELEC_FILTERS: FilterDef[] = [
 
 const SORT_OPTIONS = [
   { value: "featured", label: "Featured" },
+  { value: "best_for_me", label: "Best for me" },
   { value: "price_asc", label: "Price: Low to High" },
   { value: "price_desc", label: "Price: High to Low" },
   { value: "rating", label: "Top Rated" },
@@ -199,6 +206,15 @@ type ElecModalType = "suitability" | "compatibility" | "homeFit" | "warranty" | 
 export function TechStudioView() {
   const { warehouseId, cityId, isMember, city } = useShopper();
   const now = useNow();
+  const customer = useAuth((s) => s.customer);
+  const profile = useMeProfileStore((s) => s.profile);
+  const fetchProfile = useMeProfileStore((s) => s.fetchProfile);
+  const deviceUses = profile?.device_use?.uses ?? [];
+  const [fitMap, setFitMap] = useState<Record<string, ElectronicsFitItem>>({});
+
+  useEffect(() => {
+    if (customer && !profile) void fetchProfile();
+  }, [customer, profile, fetchProfile]);
   const { sp, getParam, setParam, applyFilterMap, clearAllParams } = useDomainParams();
 
   const [q, setQ] = useState(getParam("q") || "");
@@ -291,13 +307,33 @@ export function TechStudioView() {
 
       const pA = getPrice(a, cityId, isMember, now);
       const pB = getPrice(b, cityId, isMember, now);
+      if (sortParam === "best_for_me") {
+        return (fitMap[b.slug]?.score ?? 0) - (fitMap[a.slug]?.score ?? 0);
+      }
       if (sortParam === "price_asc") return pA.finalPrice - pB.finalPrice;
       if (sortParam === "price_desc") return pB.finalPrice - pA.finalPrice;
       if (sortParam === "rating") return (b.rating ?? 0) - (a.rating ?? 0);
       if (sortParam === "discount") return pB.discountPct - pA.discountPct;
       return 0;
     });
-  }, [allElec, selCat, getParam, activeDefs, warehouseId, cityId, isMember, now, sortParam]);
+  }, [allElec, selCat, getParam, activeDefs, warehouseId, cityId, isMember, now, sortParam, fitMap]);
+
+  useEffect(() => {
+    if (deviceUses.length === 0 || allElec.length === 0) return;
+    let alive = true;
+    void evaluateElectronicsFitApi(
+      allElec.map((p) => p.slug),
+      deviceUses
+    ).then((res) => {
+      if (!alive || !res.ok) return;
+      const next: Record<string, ElectronicsFitItem> = {};
+      for (const item of res.data.items) next[item.slug] = item;
+      setFitMap(next);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [allElec, deviceUses.join(",")]);
 
   const activePills = useMemo(() => {
     const pills: { key: string; label: string }[] = [];
@@ -428,6 +464,7 @@ export function TechStudioView() {
             renderCard={(p) => (
               <ElectronicsProductCard
                 product={p}
+                fitVerdict={fitMap[p.slug]?.verdict}
                 onCompare={(prod) => {
                   setSelectedProductForModal(prod);
                   setElecModal("compare");

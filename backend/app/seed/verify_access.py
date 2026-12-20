@@ -136,6 +136,17 @@ ENDPOINTS: list[EndpointDef] = [
         {"accept": True},
     ),
     ("b4_earnings", "GET", "/api/v1/delivery/partner/earnings", ["delivery.complete"], None),
+    # Checkout v2 endpoints
+    ("cv2_smart_defaults", "GET", "/api/v1/checkout/smart-defaults", "customer", None),
+    ("cv2_session_get", "GET", "/api/v1/checkout/sessions/CS-000000", "customer", None),
+    ("cv2_order_ics", "GET", "/api/v1/orders/HM-000000-0000/calendar.ics", "customer", None),
+    (
+        "cv2_funnel",
+        "GET",
+        "/api/v1/admin/reports/checkout-funnel",
+        ["refund.prepare", "refund.approve", "refund.release", "cod.deposit.verify", "audit.view"],
+        None,
+    ),
 ]
 
 

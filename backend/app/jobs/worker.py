@@ -333,6 +333,32 @@ async def send_smart_slot_nudges(_ctx: dict[str, Any], *, at: datetime | None = 
     return int(res) if res is not None else 0
 
 
+async def reconcile_pending_checkout_payments(
+    _ctx: dict[str, Any], *, at: datetime | None = None
+) -> int:
+    """ARQ cron task: reconcile payment_pending checkout sessions every 5 minutes."""
+    from app.services.checkout_v2_service import reconcile_pending_checkout_payments_in_session
+
+    async def _job(db: AsyncSession, **_kw: Any) -> int:
+        return await reconcile_pending_checkout_payments_in_session(db, at=at)
+
+    res = await _run_locked_job("reconcile_pending_checkout_payments", _job, at=at)
+    return int(res) if res is not None else 0
+
+
+async def send_abandoned_checkout_reminders(
+    _ctx: dict[str, Any], *, at: datetime | None = None
+) -> int:
+    """ARQ cron task: remind customers of idle open checkout sessions every 15 minutes."""
+    from app.services.checkout_v2_service import send_abandoned_checkout_reminders_in_session
+
+    async def _job(db: AsyncSession, **_kw: Any) -> int:
+        return await send_abandoned_checkout_reminders_in_session(db, at=at)
+
+    res = await _run_locked_job("send_abandoned_checkout_reminders", _job, at=at)
+    return int(res) if res is not None else 0
+
+
 async def cleanup_expired_records(
     _ctx: dict[str, Any], *, at: datetime | None = None
 ) -> dict[str, int]:
@@ -369,6 +395,8 @@ class WorkerSettings:
         cron(scan_beauty_routine_low_stock, hour=3, minute=30, second=0),  # type: ignore[arg-type]
         cron(scan_freshness_spot_check, weekday=0, hour=4, minute=0, second=0),  # type: ignore[arg-type]
         cron(send_smart_slot_nudges, minute=set(range(0, 60, 10)), second=10),  # type: ignore[arg-type]
+        cron(reconcile_pending_checkout_payments, minute=set(range(0, 60, 5)), second=35),  # type: ignore[arg-type]
+        cron(send_abandoned_checkout_reminders, minute={0, 15, 30, 45}, second=50),  # type: ignore[arg-type]
     ]
 
 

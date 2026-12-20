@@ -146,6 +146,101 @@ async def customer_email_otp_send(
     return ok_response(data)
 
 
+@router.post("/inline/start")
+async def inline_auth_start(
+    body: dict[str, Any],
+    request: Request,
+    db: AsyncSession = Depends(get_session),
+    redis: Redis = Depends(get_redis),
+    settings: Settings = Depends(get_settings),
+    _: None = public(),
+) -> dict[str, Any]:
+    """Start inline OTP sign-in by phone or email without leaving checkout."""
+    channel = str(body.get("channel") or ("email" if body.get("email") else "phone")).lower()
+    if channel == "email":
+        email = str(body.get("email") or body.get("identifier") or "")
+        data = await send_customer_email_otp(
+            db, redis, settings, raw_email=email, ip_address=_client_ip(request)
+        )
+    else:
+        phone = str(body.get("phone") or body.get("identifier") or "")
+        data = await send_customer_otp(
+            db, redis, settings, raw_phone=phone, ip_address=_client_ip(request)
+        )
+    return ok_response(data)
+
+
+@router.post("/inline/verify")
+async def inline_auth_verify(
+    body: dict[str, Any],
+    request: Request,
+    response: Response,
+    db: AsyncSession = Depends(get_session),
+    redis: Redis = Depends(get_redis),
+    settings: Settings = Depends(get_settings),
+    _: None = public(),
+) -> dict[str, Any]:
+    """Verify inline OTP, set session cookie, and optionally attach guest checkout items."""
+    channel = str(body.get("channel") or ("email" if body.get("email") else "phone")).lower()
+    code = str(body.get("code") or "")
+    if channel == "email":
+        email = str(body.get("email") or body.get("identifier") or "")
+        raw_sid, data = await verify_customer_email_otp(
+            db,
+            redis,
+            settings,
+            raw_email=email,
+            code=code,
+            ip_address=_client_ip(request),
+            user_agent=request.headers.get("User-Agent"),
+        )
+    else:
+        phone = str(body.get("phone") or body.get("identifier") or "")
+        raw_sid, data = await verify_customer_otp(
+            db,
+            redis,
+            settings,
+            raw_phone=phone,
+            code=code,
+            ip_address=_client_ip(request),
+            user_agent=request.headers.get("User-Agent"),
+        )
+
+    set_session_cookie(
+        response,
+        "customer",
+        raw_sid,
+        settings.CUSTOMER_SESSION_ABS_SECONDS,
+        settings,
+    )
+    set_csrf_cookie(response, settings)
+
+    guest_items = body.get("guestItems")
+    if isinstance(guest_items, list) and guest_items:
+        from typing import Literal
+        from uuid import UUID
+
+        from app.services.checkout_v2_service import (
+            CreateCheckoutSessionIn,
+            SessionItemIn,
+            create_checkout_session,
+        )
+
+        cust_id = UUID(str(data["customer"]["id"]))
+        src: Literal["buy_now", "cart"] = "buy_now" if body.get("source") == "buy_now" else "cart"
+        items_in = [SessionItemIn(**item) for item in guest_items]
+        sess_data = await create_checkout_session(
+            db,
+            redis,
+            customer_id=cust_id,
+            payload=CreateCheckoutSessionIn(source=src, items=items_in),
+        )
+        await db.commit()
+        data = {**data, "checkoutSession": sess_data}
+
+    return ok_response(data)
+
+
 @router.post("/customer/email-otp/verify")
 async def customer_email_otp_verify(
     body: CustomerEmailOtpVerifyRequest,

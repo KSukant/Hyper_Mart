@@ -666,6 +666,8 @@ async def reset_all_activity(
 
             try:
                 for tbl in (
+                    "checkout_events",
+                    "checkout_sessions",
                     "partner_earning_entries",
                     "product_feedback",
                     "case_messages",

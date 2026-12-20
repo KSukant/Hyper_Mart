@@ -21,6 +21,7 @@ from app.models.catalogue import (
     Sku,
     TaxRate,
 )
+from app.models.checkout_v2 import CheckoutEvent, CheckoutSession
 from app.models.cod import CodCollection, CodDeposit, CodDepositOrder
 from app.models.delivery import (
     DeliveryAssignment,
@@ -88,6 +89,8 @@ __all__ = [
     "AuditLog",
     "BeautyRoutine",
     "Bin",
+    "CheckoutEvent",
+    "CheckoutSession",
     "Brand",
     "Cart",
     "CartItem",

@@ -1,0 +1,38 @@
+# Checkout v2 Architecture & Flow Comparison
+
+## 1. Current Flow Audit (Before Checkout v2)
+
+### Screens & Step Flow
+1. **Product Detail Page (`src/components/pdp/ProductPageShell.tsx`)**
+   - Clicking **Buy now** mutates the main shopping cart (`addToCartAction(cartItem)`) and navigates to `/checkout` (leaving other cart items mixed into the Buy Now purchase).
+   - Guests are interrupted by `SignInModal` before the item is even added.
+2. **Cart Page (`src/pages/cart/page.tsx`)**
+   - Line items + `CartCheckoutSidebar.tsx` → **Proceed to Checkout** navigates to `/checkout`.
+   - Uses frontend `getCartCharges` instead of server `quote_cart`.
+3. **5-Step Checkout Wizard (`src/pages/checkout/page.tsx`)**
+   - **Step 1 — Address:** Choose saved address or open `AddressDrawer` (all fields shown upfront, not pincode-first). Tap **Continue to Delivery**.
+   - **Step 2 — Delivery:** Pick day + slot chip per shipment group, optional installation slot, optional gift wrap. Tap **Continue to Review**.
+   - **Step 3 — Review:** Static review card (even shows hardcoded `"Tomorrow, 10:00 AM – 12:00 PM"` in one summary block). Tap **Continue to Payment**.
+   - **Step 4 — Payment:** Pick UPI / Card / Netbanking / Wallet / COD, then tap **Pay ₹X** → calls `POST /api/v1/checkout` (`execute_checkout`) → opens Razorpay or verifies COD OTP.
+   - **Step 5 — Confirmation:** Inline confirmation or redirects to `/orders/[id]`.
+
+### Tap Counts (Before)
+| User Type | Path | Taps | Notes |
+|---|---|---:|---|
+| **Returning customer** | Buy Now | **6–7 taps** | Buy Now → Continue (Address) → Pick slot → Continue (Delivery) → Continue (Review) → Pay |
+| **Returning customer** | Cart → Checkout | **6–7 taps** | Checkout → Continue (Address) → Pick slot → Continue (Delivery) → Continue (Review) → Pay |
+| **New customer** | Cart / Buy Now | **15–18 taps** | Sign-in modal (channel + identifier + OTP + profile name/email/terms) + Add address form + 4 wizard steps |
+| **Guest** | Buy Now / Cart | **Blocked** | Cannot preview checkout or build a session before signing in; `/checkout` opens sign-in modal over empty state |
+
+### Where Prices Can Jump or Users Can Get Stuck
+1. **Frontend vs Server Quote Drift:** Cart and Checkout Steps 1–3 compute fees locally via `getCartCharges()` (`src/lib/delivery.ts`), whereas `POST /api/v1/checkout` computes the authoritative bill via `quote_cart()` (`backend/app/services/pricing_engine.py`). Price/offer/threshold differences only surface when clicking **Pay**.
+2. **COD Fee Surprise:** Selecting COD on Step 4 adds the ₹25 COD fee only at the final step.
+3. **No Best-Offer Auto-Apply:** Customers do not see the best eligible offer auto-applied with a breakdown of why other offers are locked.
+4. **Lost State on Refresh/Back:** Step progress, selected slot, gift options, and payment method live only in React component state on `/checkout`.
+5. **Buy Now Pollutes Cart:** Buy Now adds to the customer's persistent cart instead of isolating a single-item checkout session.
+6. **Stale Hold / Payment Edge Cases:** Stock hold is created only at `POST /api/v1/checkout` (not when entering checkout), and Razorpay webhook delays rely on manual polling without a unified session reconciliation job.
+
+---
+
+## 2. New Flow (Checkout v2)
+_To be completed in Part G after implementation._

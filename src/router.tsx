@@ -13,10 +13,10 @@ import { GateLoading } from "@/components/hub/StaffGate";
 import { isStaffPortal } from "@/lib/staff";
 import NotFound from "@/pages/not-found";
 
-import AdminLayout from "@/pages/admin/layout";
-import PortalLayout from "@/pages/portal/layout";
-import DeliveryPartnerLayout from "@/pages/delivery-partner/layout";
-import WarehouseLayout from "@/pages/warehouse/layout";
+const AdminLayout = lazy(() => import("@/pages/admin/layout"));
+const PortalLayout = lazy(() => import("@/pages/portal/layout"));
+const DeliveryPartnerLayout = lazy(() => import("@/pages/delivery-partner/layout"));
+const WarehouseLayout = lazy(() => import("@/pages/warehouse/layout"));
 
 const PageFallback = () => <div className="min-h-[40vh] w-full animate-pulse bg-bg/40" />;
 

@@ -11,7 +11,7 @@
 | B | Money correctness | PASS | 37/37 sample checks + 31/31 edge-case tests in `test_phase10_money_edges.py` |
 | C | Role access check | PASS | `backend:verify-access`: 210 role × endpoint checks across all 14 roles, 0 mismatches |
 | D | Failure handling | FIXED | Added `503 SERVICE_UNAVAILABLE` handler for `OperationalError` in `errors.py` and Redis-down graceful degradation in `events.py` SSE |
-| E | Performance basics | PENDING | |
+| E | Performance basics | FIXED | 10 key queries `< 1.1 ms` on `EXPLAIN ANALYZE`; added 31-day max range on `invoices.zip`; lazy-loaded 4 portal layouts (`index` chunk `-78.8 kB`) |
 | F | Data safety | PENDING | |
 | G | Fresh setup check | PENDING | |
 | H | Final checks & full suite | PENDING | |
@@ -66,7 +66,14 @@
 - **Files changed:** `backend/app/core/errors.py`, `backend/app/api/v1/events.py`, `docs/PHASE10_REPORT.md`
 
 ## Part E: Performance Basics
-_Pending._
+- **Status:** FIXED
+- **Checked:**
+  1. **EXPLAIN ANALYZE (`hypermart_test`):** Ran `EXPLAIN ANALYZE` across the 10 key queries (catalogue list `0.259 ms`, product page `1.026 ms`, cart `0.604 ms`, order list `0.165 ms`, support queue `0.114 ms`, picker tasks `0.148 ms`, finance reports `0.127 ms`, KPI dashboard `0.073 ms`, invoice ZIP `0.048 ms`). Existing PK/unique/index scans are used; no missing indexes requiring a migration.
+  2. **N+1 audit:** Confirmed `order_service.py` batches `OrderItem` counts with `.in_(order_ids)` + `GROUP BY`, `support_service.py` joins cases/orders/customers, and `finance_reports_service.py` batches order items with `.in_(...)`.
+  3. **Pagination:** List endpoints enforce `Query(..., ge=1, le=100)` (`le=200` on admin/inventory overview lists).
+  4. **Frontend bundle (`npm.cmd run build`):** 5 biggest JS chunks: `index` (`828.93 kB` / `245.52 kB` gzip), `page-4Uj7PE68` (`89.04 kB`), `page-BIwTKiAk` (`75.36 kB`), `page-CUamZhlG` (`65.54 kB`), `page-BMVULN1Y` (`61.87 kB`). **Fix:** Lazy-loaded `AdminLayout`, `PortalLayout`, `DeliveryPartnerLayout`, and `WarehouseLayout` in `src/router.tsx` (reducing `index` chunk from `907.71 kB` to `828.93 kB`).
+  5. **Invoice ZIP range cap:** **Fix:** Added a 31-day max range validation (`422 DATE_RANGE_TOO_LARGE`) on `GET /api/v1/reports/invoices.zip` in `backend/app/api/v1/reports.py` (in addition to `limit(200)`).
+- **Files changed:** `backend/app/api/v1/reports.py`, `src/router.tsx`, `docs/PHASE10_REPORT.md`
 
 ## Part F: Data Safety
 _Pending._

@@ -210,6 +210,12 @@ async def bulk_invoices_zip_route(
     dateTo: date | None = Query(default=None),
 ) -> Response:
     del actor
+    if dateFrom is not None and dateTo is not None and (dateTo - dateFrom).days > 31:
+        raise AppError(
+            code="DATE_RANGE_TOO_LARGE",
+            message="Invoice ZIP date range cannot exceed 31 days",
+            http_status=422,
+        )
     stmt = select(Order).where(Order.invoice_no.is_not(None)).order_by(Order.created_at.desc())
     if dateFrom is not None:
         stmt = stmt.where(Order.slot_date >= dateFrom)

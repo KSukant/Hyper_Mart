@@ -13,6 +13,7 @@ import { cn } from "@/lib/cn";
 import { logoutAllCustomerDevices, logoutCustomer, sendCustomerOtp, updateCustomerProfileApi, verifyCustomerOtp } from "@/lib/api/auth";
 import { isApiDataSource } from "@/lib/api/http";
 import { useCustomerAccountApi } from "@/lib/api/customer";
+import { createSupportCaseApi } from "@/lib/api/customerOrders";
 import {
   markAllCustomerNotificationsReadApi,
   useCustomerNotificationsApi,
@@ -142,6 +143,24 @@ export default function Account() {
           {isApiDataSource() && (
             <button onClick={async () => { await logoutAllCustomerDevices(); signOut(); toast("Signed out from all devices"); }} className={btn("white", "sm", "relative")}>Sign out all devices</button>
           )}
+          <button
+            type="button"
+            onClick={async () => {
+              if (!window.confirm("Submit an account deletion request to Support? We will verify and process your request.")) return;
+              const res = await createSupportCaseApi({
+                category: "other",
+                message: "Account deletion request submitted from customer account page.",
+              });
+              if (res.ok) {
+                toast(`Deletion request ${res.data.caseCode} submitted to Support.`);
+              } else {
+                toast(res.error.message);
+              }
+            }}
+            className={btn("white", "sm", "relative text-rose-700")}
+          >
+            Delete my account
+          </button>
         </div>
       </div>
       <div className="grid gap-6 lg:grid-cols-12">

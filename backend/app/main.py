@@ -17,6 +17,7 @@ from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging, reset_request_id, set_request_id
 from app.core.rate_limit import register_rate_limit_middleware
 from app.core.request_limits import register_request_limit_middleware
+from app.core.sentry import init_sentry
 from app.db.session import check_database, check_redis, close_connections
 from app.services.notification_service import register_staff_live_hooks
 
@@ -28,10 +29,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     """Verify database & Redis connectivity at startup and dispose pools on shutdown."""
     settings = get_settings()
     configure_logging(settings.APP_ENV, settings.LOG_LEVEL)
-    if settings.SENTRY_DSN:
-        import sentry_sdk
-
-        sentry_sdk.init(dsn=settings.SENTRY_DSN, environment=settings.APP_ENV)
+    init_sentry(settings)
 
     try:
         await check_database()

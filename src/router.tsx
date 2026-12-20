@@ -119,6 +119,10 @@ export const router = createBrowserRouter([
       { path: "/help/complaints", element: lazyRoute(() => import("@/pages/help/complaints/page")) },
       { path: "/help/*", element: lazyRoute(() => import("@/pages/help/[...slug]/page")) },
       { path: "/legal/*", element: lazyRoute(() => import("@/pages/legal/[...slug]/page")) },
+      { path: "/terms", element: lazyRoute(() => import("@/pages/legal/[...slug]/page")) },
+      { path: "/privacy", element: lazyRoute(() => import("@/pages/legal/[...slug]/page")) },
+      { path: "/refund-policy", element: lazyRoute(() => import("@/pages/legal/[...slug]/page")) },
+      { path: "/shipping-policy", element: lazyRoute(() => import("@/pages/legal/[...slug]/page")) },
       { path: "/services/*", element: lazyRoute(() => import("@/pages/services/[...slug]/page")) },
 
       // Unified Staff Authentication

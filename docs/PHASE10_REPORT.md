@@ -13,7 +13,7 @@
 | D | Failure handling | FIXED | Added `503 SERVICE_UNAVAILABLE` handler for `OperationalError` in `errors.py` and Redis-down graceful degradation in `events.py` SSE |
 | E | Performance basics | FIXED | 10 key queries `< 1.1 ms` on `EXPLAIN ANALYZE`; added 31-day max range on `invoices.zip`; lazy-loaded 4 portal layouts (`index` chunk `-78.8 kB`) |
 | F | Data safety | PASS | Added `db:backup` / `db:restore` (`scripts/backup-db.mjs`), `BACKUP_RESTORE.md`; verified restore row counts + append-only grants |
-| G | Fresh setup check | PENDING | |
+| G | Fresh setup check | FIXED | Tested `hypermart_fresh` end-to-end; updated `README.md` with fresh-DB steps and `dev-all.mjs` Windows tree-kill |
 | H | Final checks & full suite | PENDING | |
 
 ---
@@ -85,7 +85,13 @@
 - **Files changed:** `scripts/backup-db.mjs`, `package.json`, `.gitignore`, `docs/BACKUP_RESTORE.md`, `docs/PHASE10_REPORT.md`
 
 ## Part G: Fresh Setup Check
-_Pending._
+- **Status:** FIXED
+- **Checked:**
+  1. Created `hypermart_fresh` and ran `alembic upgrade head`, `app.seed load-master` (33 products, 126 SKUs, 14 staff, 14 roles, 43 permissions), `app.seed dev-credentials`, and `app.seed verify` (0 errors), then dropped `hypermart_fresh`.
+  2. **Fixes:**
+     - Updated `README.md` with explicit fresh-DB setup steps (`backend:db`, `.env`, `backend:migrate`, `backend:seed`, `backend:seed:dev-auth`, `backend:seed:verify`, `dev:all`, `db:backup`) and removed stale pre-Phase-9C demo-mode instructions.
+     - Updated `scripts/dev-all.mjs` to use `taskkill /T /F` on Windows so Ctrl+C / shutdown terminates the uvicorn, ARQ, and Vite process trees cleanly without orphan processes.
+- **Files changed:** `README.md`, `scripts/dev-all.mjs`, `docs/PHASE10_REPORT.md`
 
 ## Part H: Final Checks and Report
 _Pending._

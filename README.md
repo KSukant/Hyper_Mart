@@ -23,13 +23,35 @@ This starts PostgreSQL + Redis, applies Alembic migrations, and runs the FastAPI
   - Dev-only routes (`/api/v1/dev/*`, `/api/v1/admin/samples/*`) are disabled.
   - Set `SENTRY_DSN` for PII-scrubbed error reporting and `S3_BUCKET` for object storage.
 
+## Fresh Database Setup (new developer)
+
+1. Start **Docker Desktop** and bring up PostgreSQL + Redis:
+   ```powershell
+   npm.cmd run backend:db
+   ```
+2. Copy `backend/.env.example` to `backend/.env` and set required dev keys (`SESSION_SECRET`, `OTP_HMAC_SECRET`, `TOTP_ENCRYPTION_KEY`, `DEV_STAFF_PASSWORD`, `DEV_STAFF_PIN`).
+3. Create the Python venv (`backend/.venv`) and install `backend/` dependencies, then run migrations & master-data seeding:
+   ```powershell
+   npm.cmd run backend:migrate
+   npm.cmd run backend:seed
+   npm.cmd run backend:seed:dev-auth
+   npm.cmd run backend:seed:verify
+   ```
+4. Start everything:
+   ```powershell
+   npm.cmd run dev:all
+   ```
+   (Optional: load the 5 sample orders from Admin → Settings → *Load sample orders*.)
+
 ## Useful Commands
 
 ```powershell
 npm.cmd run build                        # tsc --noEmit && vite build -> dist/
 npm.cmd run backend:test                 # Run backend pytest suite (hypermart_test)
 npm.cmd run backend:seed:verify-permissions
+npm.cmd run backend:verify-access        # Verify all 14 roles × endpoints on hypermart_test
 npm.cmd run backend:security             # bandit + pip-audit
+npm.cmd run db:backup -- hypermart       # Backup DB to backups/
 ```
 
 ## Pages
@@ -53,10 +75,8 @@ Other footer links open a "coming soon" page.
 
 ## Demo data
 
-- Default pincode **641004 (Coimbatore)**. Try 682024 (Kochi), Chennai and Bengaluru pincodes from the location picker.
-- Sign in: **+91 98400 00001** (Priya, member) or **+91 98950 00002** (Arjun). OTP is **123456**.
-- UPI: any `name@bank` succeeds; `fail@upi` fails, `pending@upi` stays pending for a few seconds.
-- On an order page, **Simulate next status** moves it along; **Simulate unavailable** shows the substitution choice.
+- Default pincode **641004 (Coimbatore)**. Coimbatore-only delivery (single warehouse `wh-cbe-01`).
+- Customer sign-in: enter phone/email; in `development` mode, phone OTPs go to `/api/v1/dev/otp-inbox?phone=...` and email OTPs go via SMTP (or dev outbox).
 
 ## Adding real photos and the logo
 

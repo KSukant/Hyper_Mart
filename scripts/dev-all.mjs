@@ -38,7 +38,12 @@ function shutdown(code = 0) {
   if (shuttingDown) return;
   shuttingDown = true;
   for (const child of children) {
-    if (!child.killed) child.kill("SIGINT");
+    if (!child.pid) continue;
+    if (isWin) {
+      spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+    } else if (!child.killed) {
+      child.kill("SIGINT");
+    }
   }
   process.exit(code);
 }

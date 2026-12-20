@@ -171,7 +171,10 @@ export interface SeededOrder {
   finalPayablePaise: number;
 }
 
-const SLOT_DATE = (offsetDays = 2) => new Date(Date.now() + offsetDays * 86_400_000).toISOString().slice(0, 10);
+const SLOT_DATE = (offsetDays = 2) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(
+    new Date(Date.now() + offsetDays * 86_400_000),
+  );
 
 /**
  * A customer places an order through the real API (OTP login, cart, address, checkout).

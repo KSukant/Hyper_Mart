@@ -324,7 +324,9 @@ export function mapBackendOrderToLegacy(raw: BackendOrderPayload, customerId = "
   const slotDate =
     raw.slotDate ??
     (raw as { slot?: { date?: string } }).slot?.date ??
-    (raw.createdAt ? raw.createdAt.slice(0, 10) : new Date().toISOString().slice(0, 10));
+    new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(
+      raw.createdAt ? new Date(raw.createdAt) : new Date(),
+    );
   const slotCode =
     raw.slotCode ?? (raw as { slot?: { code?: string } }).slot?.code ?? "s-15";
 
@@ -467,7 +469,9 @@ export function mapBackendOrderToHm(raw: BackendOrderPayload, customerId = ""): 
       date:
         raw.slotDate ??
         (raw as { slot?: { date?: string } }).slot?.date ??
-        (raw.createdAt ? raw.createdAt.slice(0, 10) : new Date().toISOString().slice(0, 10)),
+        new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(
+          raw.createdAt ? new Date(raw.createdAt) : new Date(),
+        ),
       slotId: raw.slotCode ?? (raw as { slot?: { code?: string } }).slot?.code ?? "s-15",
       slotLabel: raw.slotLabel ?? raw.slotCode ?? "Delivery Slot",
     },

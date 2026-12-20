@@ -109,7 +109,9 @@ export async function submitCheckout(body: CheckoutPayload): Promise<CheckoutRes
     addressId = created.data.id;
   }
 
-  const slotDate = body.slot?.date ?? new Date().toISOString().slice(0, 10);
+  const slotDate =
+    body.slot?.date ??
+    new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
   const slotCode =
     body.slot?.slotId && /^(s-\d+|SLOT-\d+)$/i.test(body.slot.slotId)
       ? body.slot.slotId

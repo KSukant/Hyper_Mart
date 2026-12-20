@@ -7,11 +7,29 @@ import { getPrice } from "./pricing";
 
 export interface DeliveryPromise { type: "today" | "date" | "not_serviceable"; date?: string; orderWithinMs?: number }
 
+const istClock = (now: Date) => {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    weekday: "short",
+    hour12: false,
+  }).formatToParts(now);
+  const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+  return {
+    hour: Number(map.hour) % 24,
+    minute: Number(map.minute),
+    second: Number(map.second),
+    isSunday: map.weekday === "Sun",
+  };
+};
+
 const cutoffMs = (warehouseId: string | null, now: Date) => {
   const wh = warehouses.find((w) => w.id === warehouseId);
   const [h, m] = (wh?.sameDayCutoff ?? "14:00").split(":").map(Number);
-  const c = new Date(now); c.setHours(h, m, 0, 0);
-  return c.getTime() - now.getTime();
+  const { hour, minute, second } = istClock(now);
+  return ((h * 60 + m) - (hour * 60 + minute)) * 60_000 - second * 1000;
 };
 
 /** Days after today the product can arrive. */
@@ -22,7 +40,7 @@ export function leadDays(p: Product, area: PincodeArea, now: Date) {
   // fashion & electronics don't deliver on Sunday
   if (p.department === "fashion" || p.department === "electronics") {
     const day = addDays(now, d);
-    if (day.getDay() === 0) d += 1;
+    if (istClock(day).isSunday) d += 1;
   }
   return d;
 }
@@ -50,7 +68,8 @@ export function getAvailableSlots(items: Product[], area: PincodeArea, date: str
   return deliverySlots.map((s) => {
     const okHandling = [...need].every((h) => s.allowedHandling.includes(h));
     const [sh] = s.from.split(":").map(Number);
-    const okTime = !sameDay || (s.sameDayAllowed && area.sameDayFresh && cutoffMs(area.warehouseId, now) > 0 && now.getHours() < sh - 1);
+    const { hour } = istClock(now);
+    const okTime = !sameDay || (s.sameDayAllowed && area.sameDayFresh && cutoffMs(area.warehouseId, now) > 0 && hour < sh - 1);
     return { ...s, available: okHandling && okTime, reason: !okHandling ? "Not suitable for these items" : !okTime ? "Not available today" : undefined };
   });
 }

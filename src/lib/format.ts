@@ -3,17 +3,27 @@ const inr = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR",
 /** ₹1,24,999 — integer rupees only, never decimals. */
 export const formatINR = (rupees: number) => inr.format(Math.round(rupees));
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
 const toDate = (d: string | Date) => (typeof d === "string" ? new Date(d.length === 10 ? d + "T12:00:00+05:30" : d) : d);
 
+const IST = "Asia/Kolkata";
+const istParts = (d: string | Date) => {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: IST,
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).formatToParts(toDate(d));
+  const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+  return map;
+};
+
 /** "28 Oct" */
-export const formatDate = (d: string | Date) => { const x = toDate(d); return `${x.getDate()} ${MONTHS[x.getMonth()]}`; };
+export const formatDate = (d: string | Date) => { const p = istParts(d); return `${p.day} ${p.month}`; };
 /** "Tue, 28 Oct" */
-export const formatDay = (d: string | Date) => { const x = toDate(d); return `${DAYS[x.getDay()]}, ${x.getDate()} ${MONTHS[x.getMonth()]}`; };
+export const formatDay = (d: string | Date) => { const p = istParts(d); return `${p.weekday}, ${p.day} ${p.month}`; };
 /** "2:30 PM" */
-export const formatTime = (d: string | Date) => toDate(d).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true });
+export const formatTime = (d: string | Date) => toDate(d).toLocaleTimeString("en-IN", { timeZone: IST, hour: "numeric", minute: "2-digit", hour12: true });
 
 /** "02:14:36" or "42 min" under one hour */
 export function formatCountdown(ms: number) {
@@ -29,10 +39,13 @@ export const splitCountdown = (ms: number) => {
   return { h: Math.floor(s / 3600), m: Math.floor((s % 3600) / 60), s: s % 60 };
 };
 
-export const isoDay = (d: Date) => {
-  const y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, "0"), dd = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${dd}`;
-};
+export const isoDay = (d: Date) =>
+  new Intl.DateTimeFormat("en-CA", {
+    timeZone: IST,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(d);
 export const addDays = (d: Date, n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 
 export const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;

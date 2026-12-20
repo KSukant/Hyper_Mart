@@ -64,7 +64,7 @@
   - `npm.cmd run backend:security`: passed (`bandit` + `pip_audit`).
   - `npm.cmd run backend:migrate` (`0027` head on dev `hypermart`) + `npm.cmd run backend:seed:verify-samples`: 37/37 passed (`netRevenuePaise: 2625000`).
   - `npm.cmd run build`: passed.
-  - `npm.cmd run backend:verify-access`: 210 checks, 0 mismatches.
-  - `npm.cmd run backend:test`: 149 passed, 3 failed out of 152 (`test_batch4.py` 8/8 passed; 3 pre-existing `00:00–05:30 IST` vs `datetime.now(UTC) + timedelta(days=1)` date-window failures in `test_catalogue_locations.py`, `test_customer_profile.py`, `test_sold_by_weight.py`).
+  - `npm.cmd run backend:verify-access`: 406 checks, 0 mismatches (includes Batch 4 endpoints: profile, feedback, insights, questions, routine, freshness claim, arrival, guard pass, slot-action, pay-online, heavy load decision, earnings).
+  - `npm.cmd run backend:test`: **152 passed, 0 failed** (fixed `Asia/Kolkata` timezone handling in `src/lib/format.ts`, `src/lib/delivery.ts`, `src/lib/api/checkout.ts`, `src/lib/api/mappers.ts`, `tests/e2e/helpers/api.ts`, and `test_catalogue_locations.py` / `test_customer_profile.py` / `test_sold_by_weight.py`).
   - `npx.cmd playwright test tests/e2e/batch4-experience.spec.ts --reporter=list`: 2/2 passed.
   - Full `npx.cmd playwright test`: 60 passed, 32 failed, 12 did not run (16.4m) — 1 `01:58 AM IST` same-day slot `s-09` failure in `api-customer.spec.ts`, and `net::ERR_CONNECTION_REFUSED at http://localhost:3000/...` after the Playwright webServer exited partway through (`api-staff.spec.ts`, `batch4-experience.spec.ts`, `support-complaint-flow.spec.ts`, plus `homepage-snapping.spec.ts` and `mobile-responsiveness.spec.ts`).

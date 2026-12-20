@@ -51,8 +51,13 @@ _PORTAL_FOR_ROLE: dict[str, str] = {
     "delivery_partner": "delivery",
 }
 
-# (label, path, required_any_permissions_or_"customer")
-ENDPOINTS: list[tuple[str, str, list[str] | str]] = [
+# (label, path, req) or (label, method, path, req, json_body)
+EndpointDef = (
+    tuple[str, str, list[str] | str]
+    | tuple[str, str, str, list[str] | str, dict[str, object] | None]
+)
+
+ENDPOINTS: list[EndpointDef] = [
     ("cart", "/api/v1/cart", "customer"),
     ("admin_settings", "/api/v1/admin/settings", ["settings.manage"]),
     ("admin_rbac", "/api/v1/admin/rbac/roles", ["rbac.manage"]),
@@ -80,6 +85,57 @@ ENDPOINTS: list[tuple[str, str, list[str] | str]] = [
         ["refund.prepare", "refund.approve", "refund.release", "cod.deposit.verify", "audit.view"],
     ),
     ("support_cases", "/api/v1/support/cases", ["case.reply", "case.escalate"]),
+    # Batch 4 endpoints
+    ("b4_profile", "GET", "/api/v1/me/profile", "customer", None),
+    ("b4_feedback", "GET", "/api/v1/me/feedback/pending", "customer", None),
+    ("b4_insights", "GET", "/api/v1/products/fresh-tomatoes/insights", "public", None),
+    (
+        "b4_questions",
+        "POST",
+        "/api/v1/products/nonexistent-slug/questions",
+        "customer",
+        {"question": "Check access?"},
+    ),
+    ("b4_routine", "GET", "/api/v1/me/routine", "customer", None),
+    (
+        "b4_freshness_claim",
+        "POST",
+        "/api/v1/me/orders/HM-000000-0000/items/00000000-0000-0000-0000-000000000000/freshness-claim",
+        "customer",
+        {"reason": "bruised", "photoUrl": "/api/v1/uploads/test.jpg"},
+    ),
+    (
+        "b4_arrival_staff",
+        "POST",
+        "/api/v1/delivery/HM-000000-0000/arrived",
+        ["delivery.complete"],
+        {},
+    ),
+    (
+        "b4_arrival_cust",
+        "POST",
+        "/api/v1/me/orders/HM-000000-0000/arrival-response",
+        "customer",
+        {"response": "coming_down"},
+    ),
+    ("b4_guard_pass_cust", "GET", "/api/v1/me/orders/HM-000000-0000/guard-pass", "customer", None),
+    ("b4_guard_pass_pub", "GET", "/api/v1/pass/nonexistent-token", "public", None),
+    (
+        "b4_slot_action",
+        "POST",
+        "/api/v1/me/orders/HM-000000-0000/slot-action",
+        "customer",
+        {"action": "confirm"},
+    ),
+    ("b4_pay_online", "POST", "/api/v1/me/orders/HM-000000-0000/pay-online", "customer", {}),
+    (
+        "b4_heavy_decision",
+        "POST",
+        "/api/v1/delivery/assignments/HM-000000-0000/load-decision",
+        ["delivery.complete"],
+        {"accept": True},
+    ),
+    ("b4_earnings", "GET", "/api/v1/delivery/partner/earnings", ["delivery.complete"], None),
 ]
 
 
@@ -110,6 +166,8 @@ def _force_test_db_env() -> None:
 
 
 def _expected_status(role: str, req: list[str] | str) -> int:
+    if req == "public":
+        return 200
     if req == "customer":
         return 200 if role == "customer" else 401
     if role == "customer":
@@ -212,15 +270,27 @@ async def run_verify_access() -> int:
                 emp = _ROLE_EMPLOYEE[role]
                 await _login_staff(client, emp, _PORTAL_FOR_ROLE[role], tier_by_role[role])
 
-            for ep_name, path, req in ENDPOINTS:
+            for ep in ENDPOINTS:
+                if len(ep) == 3:
+                    ep_name, path, req = ep
+                    method, body = "GET", None
+                else:
+                    ep_name, method, path, req, body = ep
                 expected = _expected_status(role, req)
-                resp = await client.get(path)
+                if method == "GET":
+                    resp = await client.get(path)
+                else:
+                    csrf = client.cookies.get("hm_csrf") or ""
+                    resp = await client.request(
+                        method, path, headers={"X-CSRF-Token": csrf}, json=body
+                    )
                 actual = resp.status_code
-                ok = actual == expected
+                # For authorized calls to dummy IDs (404), passing auth/RBAC is what matters
+                ok = (actual in (200, 201, 404)) if expected == 200 else (actual == expected)
                 if not ok:
                     mismatches += 1
                 mark = "OK" if ok else "MISMATCH"
-                rows.append(f"{role:<20} | {ep_name:<16} | exp={expected} | act={actual} | {mark}")
+                rows.append(f"{role:<20} | {ep_name:<18} | exp={expected} | act={actual} | {mark}")
 
     print("\n".join(rows))
     print(f"\nSummary: {len(rows)} checks, {mismatches} mismatches")

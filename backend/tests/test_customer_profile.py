@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import time
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from httpx import AsyncClient
@@ -78,7 +78,9 @@ async def test_new_customer_profile_incomplete_blocks_checkout_until_completed(
         headers={**headers, "Idempotency-Key": "idem-prof-incomplete-1"},
         json={
             "addressId": addr_id,
-            "slotDate": (datetime.now(UTC) + timedelta(days=1)).date().isoformat(),
+            "slotDate": (datetime.now(timezone(timedelta(hours=5, minutes=30))) + timedelta(days=1))
+            .date()
+            .isoformat(),
             "slotCode": slot_code,
             "paymentMethod": "cod",
             "substitutionPref": "cancel_item",
@@ -114,7 +116,9 @@ async def test_new_customer_profile_incomplete_blocks_checkout_until_completed(
         headers={**headers, "Idempotency-Key": "idem-prof-complete-1"},
         json={
             "addressId": addr_id,
-            "slotDate": (datetime.now(UTC) + timedelta(days=1)).date().isoformat(),
+            "slotDate": (datetime.now(timezone(timedelta(hours=5, minutes=30))) + timedelta(days=1))
+            .date()
+            .isoformat(),
             "slotCode": slot_code,
             "paymentMethod": "cod",
             "substitutionPref": "cancel_item",

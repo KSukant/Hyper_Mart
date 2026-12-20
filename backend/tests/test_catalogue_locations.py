@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 
 from httpx import AsyncClient
 from sqlalchemy import delete, select
@@ -9,6 +9,7 @@ from app.db.session import close_connections, get_redis, get_session_factory
 from app.models.catalogue import Offer, Price, Product, ProductImage, Sku
 from app.models.governance import Setting
 from app.models.identity import Session, Staff
+from app.models.locations import DeliveryHoliday
 from app.services.pricing_engine import invalidate_settings_cache
 from app.services.serviceability import check_pincode_serviceability, require_serviceable
 
@@ -323,10 +324,16 @@ async def test_admin_pincodes_slots_and_holidays(client: AsyncClient) -> None:
         )
         assert slots.status_code == 200
 
-        hol_date = (datetime.now(UTC) + timedelta(days=1)).date().isoformat()
+        ist = timezone(timedelta(hours=5, minutes=30))
+        hol_date = (datetime.now(ist) + timedelta(days=1)).date()
+        hol_date_iso = hol_date.isoformat()
         add_hol = await client.post(
             "/api/v1/admin/locations/holidays",
-            json={"holidayDate": hol_date, "warehouseCode": "wh-cbe-01", "reason": "Test holiday"},
+            json={
+                "holidayDate": hol_date_iso,
+                "warehouseCode": "wh-cbe-01",
+                "reason": "Test holiday",
+            },
             cookies={STAFF_COOKIE_NAME: adm_sid},
             headers={"X-CSRF-Token": csrf},
         )
@@ -338,13 +345,19 @@ async def test_admin_pincodes_slots_and_holidays(client: AsyncClient) -> None:
         assert all(not s["available"] and "Holiday" in (s["reason"] or "") for s in day1_slots)
 
         del_hol = await client.delete(
-            f"/api/v1/admin/locations/holidays/{hol_date}?warehouseCode=wh-cbe-01",
+            f"/api/v1/admin/locations/holidays/{hol_date_iso}?warehouseCode=wh-cbe-01",
             cookies={STAFF_COOKIE_NAME: adm_sid},
             headers={"X-CSRF-Token": csrf},
         )
         assert del_hol.status_code == 200
     finally:
         async with factory() as db:
+            await db.execute(
+                delete(DeliveryHoliday).where(
+                    DeliveryHoliday.holiday_date == hol_date,
+                    DeliveryHoliday.warehouse_code == "wh-cbe-01",
+                )
+            )
             await db.execute(delete(Session).where(Session.id == adm_sess.id))
             await db.commit()
         await close_connections()

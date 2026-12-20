@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import time
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import pytest
@@ -188,7 +188,8 @@ async def test_sold_by_weight_quote_cart_reserve_pick_and_credit(
     addr_code = addr_r.json()["data"]["addressCode"]
 
     # 4. Checkout (COD) -> reserves 1500 g in stock_levels
-    slot_date = (datetime.now(UTC) + timedelta(days=1)).date().isoformat()
+    ist = timezone(timedelta(hours=5, minutes=30))
+    slot_date = (datetime.now(ist) + timedelta(days=1)).date().isoformat()
     co_r = await client.post(
         "/api/v1/checkout",
         headers={**headers, "Idempotency-Key": f"idem-wt-{int(time.time() * 1000)}"},

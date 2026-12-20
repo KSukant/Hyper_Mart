@@ -50,7 +50,9 @@
 - **Frontend:** `OrderSlotNudgeCard.tsx` on `/orders/[id]` (`"I'll be home"`, `"Reschedule"`, `"Pay online / UPI"`).
 
 ## Part 10: Heavy Load Card
-_Pending._
+- **DB:** `0027_batch4_heavy_load_earnings.py` (`heavy_bonus_paise`, `decline_reason` on `delivery_assignments`; `partner_earning_entries` table + `hypermart_app` grants).
+- **Backend:** `PartnerEarningEntry` model; `batch4_heavy_load_service.py` + endpoints in `batch4.py` (`GET /delivery/assignments/{code}/load`, `POST /delivery/assignments/{code}/load-decision`, `GET /delivery/earnings`); `delivery_service.py` credits `PartnerEarningEntry` on delivery completion.
+- **Frontend:** `DeliveryPartnerEarningsPage` (`/delivery-partner/earnings` + sidebar link), Heavy Load badge in `HubPanels.tsx`.
 
 ## Part W: Demo Seed, Docs & Final Verification
 _Pending._

@@ -631,3 +631,59 @@ export async function payCodOnlineApi(orderCode: string) {
     mode: string;
   }>("POST", `/me/orders/${encodeURIComponent(orderCode)}/pay-online`);
 }
+
+// ---------------------------------------------------------------------------
+// Part 10: Heavy Load Card & Partner Earnings
+// ---------------------------------------------------------------------------
+
+export interface AssignmentLoadData {
+  orderCode: string;
+  weightKg: number;
+  itemCount: number;
+  isHeavy: boolean;
+  heavyBonusPaise: number;
+  badge: string;
+  status: string;
+}
+
+export interface PartnerEarningsData {
+  totalEarnedPaise: number;
+  heavyBonusTotalPaise: number;
+  deliveriesCount: number;
+  items: Array<{
+    id: string;
+    orderCode: string;
+    baseFeePaise: number;
+    heavyBonusPaise: number;
+    totalPaise: number;
+    status: string;
+    createdAt: string;
+  }>;
+}
+
+export async function getAssignmentLoadApi(orderCode: string) {
+  return apiRequest<AssignmentLoadData>(
+    "GET",
+    `/delivery/assignments/${encodeURIComponent(orderCode)}/load`
+  );
+}
+
+export async function respondAssignmentLoadApi(
+  orderCode: string,
+  accept: boolean,
+  reason?: string
+) {
+  return apiRequest<{
+    orderCode: string;
+    status: string;
+    heavyBonusPaise: number;
+    declineReason: string | null;
+  }>("POST", `/delivery/assignments/${encodeURIComponent(orderCode)}/load-decision`, {
+    accept,
+    reason,
+  });
+}
+
+export async function getPartnerEarningsApi() {
+  return apiRequest<PartnerEarningsData>("GET", "/delivery/earnings");
+}

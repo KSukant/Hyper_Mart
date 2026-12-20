@@ -42,6 +42,12 @@ from app.services.batch4_freshness_service import (
     save_item_grade_photo,
     submit_freshness_claim,
 )
+from app.services.batch4_heavy_load_service import (
+    LoadDecisionIn,
+    get_assignment_load,
+    list_partner_earnings,
+    respond_assignment_load,
+)
 from app.services.batch4_media_makers_qa_service import (
     AnswerQuestionIn,
     MakerIn,
@@ -587,4 +593,43 @@ async def post_cod_pay_online_route(
     db: Annotated[AsyncSession, Depends(get_session)],
 ) -> dict[str, object]:
     data = await switch_cod_to_online(db, order_code=order_code, customer_id=actor.customer.id)
+    return ok_response(data)
+
+
+# ---------------------------------------------------------------------------
+# Part 10: Heavy Load Card & Partner Earnings
+# ---------------------------------------------------------------------------
+
+
+@router.get("/delivery/assignments/{order_code}/load")
+async def get_assignment_load_route(
+    order_code: str,
+    actor: Annotated[PermissionActor, require_permission("delivery.complete")],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    data = await get_assignment_load(
+        db, order_code=order_code, staff_emp_id=actor.staff.employee_id
+    )
+    return ok_response(data)
+
+
+@router.post("/delivery/assignments/{order_code}/load-decision")
+async def post_assignment_load_decision_route(
+    order_code: str,
+    payload: LoadDecisionIn,
+    actor: Annotated[PermissionActor, require_permission("delivery.complete")],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    data = await respond_assignment_load(
+        db, order_code=order_code, staff_emp_id=actor.staff.employee_id, payload=payload
+    )
+    return ok_response(data)
+
+
+@router.get("/delivery/earnings")
+async def get_partner_earnings_route(
+    actor: Annotated[PermissionActor, require_permission("delivery.complete")],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    data = await list_partner_earnings(db, staff_emp_id=actor.staff.employee_id)
     return ok_response(data)

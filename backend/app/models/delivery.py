@@ -1,7 +1,17 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, Text, func, text
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    String,
+    Text,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -52,6 +62,8 @@ class DeliveryAssignment(Base, UUIDTimestampMixin):
     guard_pass_expires_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    heavy_bonus_paise: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    decline_reason: Mapped[str | None] = mapped_column(String(240), nullable=True)
 
 
 class DeliveryAttempt(Base, UUIDTimestampMixin):

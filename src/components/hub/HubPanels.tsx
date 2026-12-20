@@ -604,6 +604,11 @@ export function DeliveryHubPanel() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <strong className="font-mono">{o.id}</strong> · {o.customerName} · {o.address.area}, {o.address.pincode}
+                    {o.amounts.heavy > 0 && (
+                      <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                        Heavy Load · +₹50 bonus
+                      </span>
+                    )}
                     <p className="text-xs text-gray-500">
                       Packages: {d.packageIds.join(", ")} · {isCod ? `COD Collect: ${formatINR(o.amounts.finalPayable)}` : "Prepaid"}
                     </p>

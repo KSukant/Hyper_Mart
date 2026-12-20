@@ -642,6 +642,9 @@ async def accept_partner_delivery(
         )
     asg.status = "accepted"
     asg.accepted_at = datetime.now(UTC)
+    from app.services.batch4_heavy_load_service import record_partner_earning_for_order
+
+    await record_partner_earning_for_order(db, order=order, asg=asg)
     await db.commit()
     return _partner_delivery_view(asg, order)
 
@@ -705,6 +708,9 @@ async def start_partner_delivery(
         ),
         link=f"/orders/{order.order_code}",
     )
+    from app.services.batch4_heavy_load_service import record_partner_earning_for_order
+
+    await record_partner_earning_for_order(db, order=order, asg=asg)
     await db.commit()
     return _partner_delivery_view(asg, order)
 
@@ -914,6 +920,9 @@ async def complete_partner_delivery(
         message=f"Tell us in 10 seconds how your items from {order.order_code} were.",
         link=f"/feedback?order={order.order_code}",
     )
+    from app.services.batch4_heavy_load_service import record_partner_earning_for_order
+
+    await record_partner_earning_for_order(db, order=order, asg=asg)
     await db.commit()
     return _partner_delivery_view(asg, order)
 
@@ -1040,6 +1049,9 @@ async def fail_partner_delivery(
         message=f"Delivery attempt failed for {order.order_code} ({reason}).",
         link=f"/orders/{order.order_code}",
     )
+    from app.services.batch4_heavy_load_service import record_partner_earning_for_order
+
+    await record_partner_earning_for_order(db, order=order, asg=asg)
     await db.commit()
     return _partner_delivery_view(asg, order)
 

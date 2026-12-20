@@ -26,6 +26,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Proof of delivery', href: '/delivery-partner/proof-of-delivery', icon: ImageIcon },
   { label: 'Exceptions', href: '/delivery-partner/exceptions', icon: AlertTriangle },
   { label: 'COD collection', href: '/delivery-partner/cod-collection', icon: CreditCard },
+  { label: 'Earnings & Bonuses', href: '/delivery-partner/earnings', icon: CreditCard },
   { label: 'Returns and handover', href: '/delivery-partner/returns', icon: PackageSearch },
   { label: 'Profile and help', href: '/delivery-partner/profile', icon: UserCircle },
 ];

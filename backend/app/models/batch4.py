@@ -5,6 +5,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     CheckConstraint,
     DateTime,
@@ -181,3 +182,21 @@ class BeautyRoutine(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
+
+
+class PartnerEarningEntry(Base, UUIDTimestampMixin):
+    __tablename__ = "partner_earning_entries"
+    __table_args__ = (
+        UniqueConstraint("partner_id", "order_id", name="uq_partner_earning_partner_order"),
+        Index("ix_partner_earnings_partner", "partner_id"),
+    )
+
+    partner_id: Mapped[str] = mapped_column(String(32), nullable=False)
+    order_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("orders.id", ondelete="RESTRICT"), nullable=False
+    )
+    order_code: Mapped[str] = mapped_column(String(32), nullable=False)
+    base_fee_paise: Mapped[int] = mapped_column(BigInteger, nullable=False, default=4000)
+    heavy_bonus_paise: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    total_paise: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="credited")

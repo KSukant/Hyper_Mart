@@ -226,6 +226,7 @@ export const router = createBrowserRouter([
         element: <DeliveryPartnerLayout />,
         children: [
           { path: "dashboard", element: lazyRoute(() => import("@/pages/delivery-partner/dashboard/page")) },
+          { path: "earnings", element: lazyRoute(() => import("@/pages/delivery-partner/earnings/page")) },
           { path: "cod-collection", element: lazyRoute(() => import("@/pages/delivery-partner/cod-collection/page")) },
           { path: "exceptions", element: lazyRoute(() => import("@/pages/delivery-partner/exceptions/page")) },
           { path: "profile", element: lazyRoute(() => import("@/pages/delivery-partner/profile/page")) },

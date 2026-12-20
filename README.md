@@ -1,24 +1,36 @@
-# HyperMart — customer website (frontend)
+# HyperMart — Full-Stack Retail Platform
 
-Vite + React 19 + React Router v7 + Tailwind CSS + framer-motion. All data comes from `src/mocks` (built from `seed/`), so it runs with no backend.
+React 19 + TypeScript + Vite + React Router v7 frontend backed by Python 3.12+ FastAPI + PostgreSQL 16 + Redis 7 (`backend/`).
 
-## Run it
+## One-command local start (Windows PowerShell)
 
-```bash
-npm install
-npm run dev                  # http://localhost:3000 (Vite dev server)
-npm run build                # tsc --noEmit && vite build -> dist/
-npm run preview              # serve production build on http://localhost:3000
-npm run start:fast           # build + preview to judge real production speed
-npm run typecheck
-npm run validate:mocks
+1. Start **Docker Desktop**.
+2. Run:
+
+```powershell
+npm.cmd run dev:all
 ```
 
-Vite serves instant ESM modules in `dev` without route-by-route Next.js server compilation. To test the production bundle directly, run `npm run start:fast` and open http://localhost:3000. In `vite.config.ts`, a commented `/api` → `http://localhost:8000` proxy placeholder is ready for the upcoming FastAPI backend (checkout validation currently runs locally via `src/lib/api/checkout.ts`).
+This starts PostgreSQL + Redis, applies Alembic migrations, and runs the FastAPI API (`http://127.0.0.1:8000`), ARQ background worker, and Vite frontend (`http://localhost:3000`).
 
-Images: `npm run images:optimize` (re)creates the WebP versions of the large photos in `public/` (see `scripts/optimize-images.mjs`). Images render as native HTML `<img>` elements with `loading="lazy"` / `decoding="async"` (and `loading="eager"` on priority above-the-fold hero images).
+## Demo vs Real Mode
 
-Node 18.18+ (20 recommended).
+- **Demo / Dev mode (`APP_ENV=development`):**
+  - Customer phone OTPs go to the dev inbox (`/api/v1/dev/otp-inbox`) unless `OTP_DELIVERY_MODE=msg91` or email OTP (`EMAIL_DELIVERY_MODE=smtp`) is configured.
+  - Payments run in `PAYMENT_MODE=mock` unless Razorpay test/live keys are set.
+  - Sample orders (`HM-261209-0001` … `HM-261214-0001`) can be loaded/reset via Admin Settings or `npm.cmd run backend:seed:verify-samples`.
+- **Real / Production mode (`APP_ENV=production`):**
+  - Dev-only routes (`/api/v1/dev/*`, `/api/v1/admin/samples/*`) are disabled.
+  - Set `SENTRY_DSN` for PII-scrubbed error reporting and `S3_BUCKET` for object storage.
+
+## Useful Commands
+
+```powershell
+npm.cmd run build                        # tsc --noEmit && vite build -> dist/
+npm.cmd run backend:test                 # Run backend pytest suite (hypermart_test)
+npm.cmd run backend:seed:verify-permissions
+npm.cmd run backend:security             # bandit + pip-audit
+```
 
 ## Pages
 

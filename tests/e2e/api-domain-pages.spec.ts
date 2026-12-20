@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const IS_API_MODE = process.env.VITE_DATA_SOURCE === "api";
+const IS_API_MODE = true;
 
 test.skip(!IS_API_MODE, "API-mode only (run with VITE_DATA_SOURCE=api)");
 

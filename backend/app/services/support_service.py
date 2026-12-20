@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
@@ -463,6 +464,18 @@ async def get_staff_case_detail(db: AsyncSession, *, case_code: str) -> dict[str
         .all()
     )
     data = _case_summary(case, order.order_code if order else None)
+    photo_key: str | None = None
+    for m in msgs:
+        match = re.search(r"\[photo:([^\]]+)\]", m.body)
+        if match:
+            photo_key = match.group(1).strip()
+            break
+    data["photoObjectKey"] = photo_key
+    data["photoUrl"] = (
+        f"/api/v1/uploads/staff/{photo_key}"
+        if photo_key and photo_key.startswith("support/")
+        else None
+    )
     data["customer"] = {
         "id": str(cust.id),
         "customerCode": cust.customer_code,

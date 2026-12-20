@@ -231,6 +231,57 @@ export async function getOrderInvoiceApi(orderCode: string): Promise<ApiResult<O
   return apiRequest("GET", `/orders/${encodeURIComponent(orderCode)}/invoice`);
 }
 
+export async function downloadInvoicePdfApi(
+  orderCode: string
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  const url = `/api/v1/orders/${encodeURIComponent(orderCode)}/invoice.pdf`;
+  const res = await fetch(url, { credentials: "include" });
+  if (!res.ok) {
+    const payload = await res.json().catch(() => null);
+    return {
+      ok: false,
+      message: payload?.error?.message ?? `Invoice PDF unavailable (${res.status})`,
+    };
+  }
+  const blob = await res.blob();
+  if (typeof document !== "undefined") {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${orderCode}_invoice.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(a.href);
+  }
+  return { ok: true };
+}
+
+export async function downloadInvoicesZipApi(
+  dateFrom?: string,
+  dateTo?: string
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  const url = `/api/v1/reports/invoices.zip${dateQs(dateFrom, dateTo)}`;
+  const res = await fetch(url, { credentials: "include" });
+  if (!res.ok) {
+    const payload = await res.json().catch(() => null);
+    return {
+      ok: false,
+      message: payload?.error?.message ?? `Invoice ZIP export failed (${res.status})`,
+    };
+  }
+  const blob = await res.blob();
+  if (typeof document !== "undefined") {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "hypermart_invoices.zip";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(a.href);
+  }
+  return { ok: true };
+}
+
 export async function downloadReportCsvApi(
   kind: "sales" | "gst" | "payments" | "refunds" | "cod",
   dateFrom?: string,

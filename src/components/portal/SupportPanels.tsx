@@ -450,6 +450,15 @@ function BackendSupportDeskView({ initialFilter = "all" }: LiveSupportDeskProps)
                   </div>
                 )}
 
+                {detail.photoUrl && (
+                  <div className="rounded-xl border border-gray-200 bg-gray-50 p-3 space-y-1.5" data-testid="support-case-photo">
+                    <div className="text-[11px] font-bold uppercase text-gray-600">Customer Photo Evidence</div>
+                    <a href={detail.photoUrl} target="_blank" rel="noreferrer" className="inline-block">
+                      <img src={detail.photoUrl} alt={`Evidence for ${detail.caseCode}`} className="max-h-48 rounded-lg border border-gray-200 object-contain" />
+                    </a>
+                  </div>
+                )}
+
                 <div className="space-y-2 max-h-64 overflow-y-auto rounded-xl bg-gray-50 p-3 text-xs">
                   {detail.messages.map((m, idx) => (
                     <div

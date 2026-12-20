@@ -171,6 +171,57 @@ function mapHttpStatusToErrorCode(status: number): ActionErrorCode | string {
   return "INVALID_STATE";
 }
 
+export async function uploadImageApi(
+  kind: "product-image" | "pod" | "support-photo",
+  file: File
+): Promise<ApiResult<{ objectKey: string; thumbKey: string; url: string; thumbUrl: string }>> {
+  const formData = new FormData();
+  formData.append("file", file);
+  const reqHeaders: Record<string, string> = {};
+  const csrf = await ensureCsrfToken();
+  if (csrf) {
+    reqHeaders["X-CSRF-Token"] = csrf;
+  }
+  try {
+    const res = await fetch(`/api/v1/uploads/${kind}`, {
+      method: "POST",
+      headers: reqHeaders,
+      body: formData,
+      credentials: "include",
+    });
+    const payload = await res.json().catch(() => null);
+    if (!res.ok) {
+      return {
+        ok: false,
+        error: {
+          code: (payload?.error?.code as string | undefined) ?? mapHttpStatusToErrorCode(res.status),
+          message:
+            payload?.error?.message ??
+            payload?.detail ??
+            `Upload failed (${res.status} ${res.statusText})`,
+          status: res.status,
+          details: payload?.error?.details,
+        },
+      };
+    }
+    if (payload && typeof payload === "object" && "ok" in payload) {
+      return payload as ApiResult<{ objectKey: string; thumbKey: string; url: string; thumbUrl: string }>;
+    }
+    return { ok: true, data: (payload?.data ?? payload) as { objectKey: string; thumbKey: string; url: string; thumbUrl: string } };
+  } catch (err) {
+    return {
+      ok: false,
+      error: {
+        code: "NETWORK_ERROR",
+        message:
+          err instanceof Error && err.message
+            ? `Unable to upload image (${err.message}).`
+            : "Unable to upload image.",
+      },
+    };
+  }
+}
+
 /**
  * Backend-only data source wrapper (local demo mode removed in Phase 9C).
  */

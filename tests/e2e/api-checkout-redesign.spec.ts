@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
-const IS_API_MODE = process.env.VITE_DATA_SOURCE === "api";
+const IS_API_MODE = true;
 const API_BASE = "http://127.0.0.1:8000/api/v1";
 
 test.skip(!IS_API_MODE, "API-mode only (run with VITE_DATA_SOURCE=api)");

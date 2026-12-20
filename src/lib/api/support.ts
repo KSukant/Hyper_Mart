@@ -177,6 +177,8 @@ export interface SupportLinkedOrder {
 }
 
 export interface SupportCaseDetail extends SupportCaseSummary {
+  photoObjectKey?: string | null;
+  photoUrl?: string | null;
   linkedOrder: SupportLinkedOrder | null;
   messages: SupportCaseMessageItem[];
 }

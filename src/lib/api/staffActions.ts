@@ -583,7 +583,7 @@ export async function startDeliveryApi(idOrOrder: string): Promise<ApiResult<HmO
 export async function completeDeliveryApi(
   idOrOrder: string,
   code: string,
-  opts?: { cashCollected?: number; codMode?: "cash" | "upi"; note?: string },
+  opts?: { cashCollected?: number; codMode?: "cash" | "upi"; note?: string; photoObjectKey?: string },
 ): Promise<ApiResult<HmOrder>> {
   const a = assignmentOf(idOrOrder);
   if (!a) return fail("Delivery not found.", "NOT_FOUND");
@@ -593,6 +593,7 @@ export async function completeDeliveryApi(
     body.codMode = opts.codMode ?? "cash";
   }
   if (opts?.note) body.note = opts.note;
+  if (opts?.photoObjectKey) body.photoObjectKey = opts.photoObjectKey;
   const res = await call("POST", `/delivery/${enc(a.id)}/complete`, body);
   return res.ok ? { ok: true, data: orderOf(a.orderId) as HmOrder } : (res as ApiResult<HmOrder>);
 }

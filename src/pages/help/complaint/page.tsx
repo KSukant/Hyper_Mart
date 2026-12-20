@@ -20,7 +20,7 @@ import {
   type HelpFacts,
 } from "@/lib/api/help";
 import { fetchMyOrdersApi } from "@/lib/api/customerOrders";
-import { isApiDataSource } from "@/lib/api/http";
+import { isApiDataSource, uploadImageApi } from "@/lib/api/http";
 import { getProductById } from "@/lib/catalog";
 import { formatDay, formatINR } from "@/lib/format";
 import { useAuth, useOrders, type PlacedOrder } from "@/store";
@@ -66,6 +66,9 @@ export default function HelpComplaintPage() {
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
   const [description, setDescription] = useState("");
   const [photoRef, setPhotoRef] = useState("");
+  const [photoThumb, setPhotoThumb] = useState("");
+  const [photoUploading, setPhotoUploading] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [preferredResolution, setPreferredResolution] = useState<"refund" | "replacement" | "call_me">("refund");
   const [contactPreference, setContactPreference] = useState<"in_app" | "phone" | "email">("in_app");
 
@@ -391,17 +394,59 @@ export default function HelpComplaintPage() {
             </div>
           </Field>
 
-          {/* 5. Photos (optional reference key) */}
-          <Field label="5. Photo reference (optional — helpful for quality or damage claims)">
-            <div className="flex items-center gap-2">
-              <Camera className="h-4 w-4 text-muted shrink-0" />
-              <input
-                type="text"
-                value={photoRef}
-                onChange={(e) => setPhotoRef(e.target.value)}
-                placeholder="e.g. damaged-pack-photo.jpg (optional)"
-                className={inputCls}
-              />
+          {/* 5. Photos (optional upload) */}
+          <Field label="5. Photo evidence (optional — helpful for quality or damage claims)">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-line bg-white px-3.5 py-2 text-xs font-bold text-ink hover:bg-gray-50">
+                  <Camera className="h-4 w-4 text-primary" />
+                  <span>{photoUploading ? "Uploading photo…" : "Attach photo"}</span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (!file) return;
+                      setPhotoError(null);
+                      setPhotoUploading(true);
+                      const res = await uploadImageApi("support-photo", file);
+                      setPhotoUploading(false);
+                      if (!res.ok) {
+                        setPhotoError(res.error.message);
+                        return;
+                      }
+                      setPhotoRef(res.data.objectKey);
+                      setPhotoThumb(res.data.thumbUrl);
+                    }}
+                  />
+                </label>
+                {photoRef && (
+                  <div className="flex items-center gap-2">
+                    {photoThumb && (
+                      <img src={photoThumb} alt="Complaint evidence preview" className="h-12 w-12 rounded-lg object-cover border border-line" />
+                    )}
+                    <span className="font-mono text-[11px] text-muted">{photoRef}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPhotoRef("");
+                        setPhotoThumb("");
+                        setPhotoError(null);
+                      }}
+                      className="text-xs font-bold text-rose-700 hover:underline"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                )}
+              </div>
+              {photoError && (
+                <p role="alert" className="text-xs font-semibold text-rose-700">
+                  {photoError}
+                </p>
+              )}
             </div>
           </Field>
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import {
   ChevronLeft,
@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { useHm } from "@/store/hm";
 import type { AdminProduct } from "@/types/admin";
-import { isApiDataSource } from "@/lib/api/http";
+import { isApiDataSource, uploadImageApi } from "@/lib/api/http";
 import { describeApiError, useAdminResource, type AdminBrand, type AdminCategory, type AdminReturnPolicy } from "@/lib/api/adminSync";
 import { useAdminProducts } from "@/lib/api/useAdminProducts";
 import {
@@ -190,6 +190,10 @@ function ProductEditor({ existing, backend }: { existing: AdminProduct; backend?
   const [gst, setGst] = useState(detail?.gstRatePct ?? 18);
   const [unit, setUnit] = useState(detail?.unit ?? "");
   const [imageSrc, setImageSrc] = useState(detail?.images.find((i) => i.isPrimary)?.src ?? detail?.images[0]?.src ?? "");
+  const [imageThumb, setImageThumb] = useState("");
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ kind: "error" | "warn" | "ok"; text: string } | null>(null);
@@ -437,23 +441,76 @@ function ProductEditor({ existing, backend }: { existing: AdminProduct; backend?
         <div className="space-y-6">
           {/* Product Media Gallery */}
           <div className="rounded-2xl border border-neutral-200/80 bg-white p-6 shadow-2xs space-y-4">
-            <h2 className="text-sm font-bold text-neutral-900 uppercase tracking-wider">Product imagery</h2>
-            <div className="flex flex-col sm:flex-row gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-neutral-900 uppercase tracking-wider">Product imagery</h2>
+              <div className="flex items-center gap-2">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!file) return;
+                    setUploadError(null);
+                    setUploadingImage(true);
+                    const res = await uploadImageApi("product-image", file);
+                    setUploadingImage(false);
+                    if (!res.ok) {
+                      setUploadError(res.error.message);
+                      return;
+                    }
+                    setImageSrc(res.data.url);
+                    setImageThumb(res.data.thumbUrl);
+                    toast("Product image uploaded.");
+                  }}
+                />
+                <button
+                  type="button"
+                  disabled={uploadingImage}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-900 disabled:opacity-50"
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  {uploadingImage ? "Uploading…" : "Upload image"}
+                </button>
+                {imageSrc && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setImageSrc("");
+                      setImageThumb("");
+                      setUploadError(null);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-xl border border-neutral-200 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" /> Remove
+                  </button>
+                )}
+              </div>
+            </div>
+            {uploadError && (
+              <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
+                {uploadError}
+              </p>
+            )}
+            <div className="flex flex-col sm:flex-row gap-4 items-start">
               <div className="relative aspect-square w-full sm:w-56 rounded-2xl bg-neutral-100 border border-neutral-200 grid place-items-center overflow-hidden">
-                <Package className="h-16 w-16 text-emerald-800" />
+                {imageThumb || imageSrc ? (
+                  <img src={imageThumb || imageSrc} alt={name || "Product preview"} className="h-full w-full object-cover" />
+                ) : (
+                  <Package className="h-16 w-16 text-emerald-800" />
+                )}
                 <span className="absolute bottom-2 left-2 rounded-md bg-black/60 px-2 py-0.5 text-[10px] font-bold text-white">
                   Primary
                 </span>
               </div>
-              <div className="flex-1 grid grid-cols-3 gap-2">
-                {[1, 2, 3].map((i) => (
-                  <div
-                    key={i}
-                    className="aspect-square rounded-xl bg-neutral-50 border border-dashed border-neutral-300 grid place-items-center text-neutral-400 hover:border-emerald-600 hover:text-emerald-700 transition cursor-pointer"
-                  >
-                    <Upload className="h-5 w-5" />
-                  </div>
-                ))}
+              <div className="flex-1 space-y-2 text-xs text-neutral-600">
+                <p>Upload a JPEG, PNG, or WEBP photo (max 5 MB), or enter an existing image path below. Click Save to persist on the product.</p>
+                {imageSrc && (
+                  <p className="font-mono text-[11px] text-emerald-800 break-all">Saved URL: {imageSrc}</p>
+                )}
               </div>
             </div>
 

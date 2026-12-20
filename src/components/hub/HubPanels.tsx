@@ -1,4 +1,4 @@
-import { isApiDataSource } from "@/lib/api/http";
+import { isApiDataSource, uploadImageApi } from "@/lib/api/http";
 import { receiveRtoApi, unholdOrderApi, unlockDeliveryCodeApi } from "@/lib/api/staffActions";
 import { useCan } from "@/store/staffSession";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
@@ -578,6 +578,9 @@ export function DeliveryHubPanel() {
   const [failId, setFailId] = useState<string | null>(null);
   const [failReason, setFailReason] = useState("Customer unavailable");
   const [codModes, setCodModes] = useState<Record<string, "cash" | "upi">>({});
+  const [podPhotos, setPodPhotos] = useState<Record<string, { objectKey: string; thumbUrl: string }>>({});
+  const [podErrors, setPodErrors] = useState<Record<string, string>>({});
+  const [podUploading, setPodUploading] = useState<Record<string, boolean>>({});
 
   const actor = gate ? staffActor(gate.staff) : { id: "DL-501", name: "Delivery Partner", role: "delivery_partner" as StaffRole };
   const mine = useMemo(
@@ -674,9 +677,54 @@ export function DeliveryHubPanel() {
                         className="h-9 w-full rounded-lg border border-amber-300 bg-amber-50 px-2 text-xs"
                       />
                     )}
+                    <div className="flex flex-wrap items-center gap-3">
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50">
+                        <span>{podUploading[d.id] ? "Uploading photo…" : "Take/attach photo (optional)"}</span>
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          capture="environment"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = "";
+                            if (!file) return;
+                            setPodErrors((prev) => ({ ...prev, [d.id]: "" }));
+                            setPodUploading((prev) => ({ ...prev, [d.id]: true }));
+                            const res = await uploadImageApi("pod", file);
+                            setPodUploading((prev) => ({ ...prev, [d.id]: false }));
+                            if (!res.ok) {
+                              setPodErrors((prev) => ({ ...prev, [d.id]: res.error.message }));
+                              return;
+                            }
+                            setPodPhotos((prev) => ({
+                              ...prev,
+                              [d.id]: { objectKey: res.data.objectKey, thumbUrl: res.data.thumbUrl },
+                            }));
+                          }}
+                        />
+                      </label>
+                      {podPhotos[d.id] && (
+                        <div className="flex items-center gap-2">
+                          <img src={podPhotos[d.id].thumbUrl} alt="Proof of delivery preview" className="h-10 w-10 rounded-lg object-cover border border-gray-200" />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = { ...podPhotos };
+                              delete next[d.id];
+                              setPodPhotos(next);
+                            }}
+                            className="text-xs font-semibold text-rose-700 hover:underline"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      )}
+                      {podErrors[d.id] && <span className="text-xs font-semibold text-rose-700">{podErrors[d.id]}</span>}
+                    </div>
                     <div className="flex flex-wrap gap-2">
                       <BigButton
-                        disabled={o.deliveryCodeLocked}
+                        disabled={o.deliveryCodeLocked || Boolean(podUploading[d.id])}
                         onClick={() =>
                           runAsync(
                             () =>
@@ -684,6 +732,7 @@ export function DeliveryHubPanel() {
                                 cashCollected: isCod ? Number(cashInputs[d.id] ?? o.amounts.finalPayable) : undefined,
                                 codDifferenceReason: diffReasons[d.id],
                                 codMode: codModes[d.id],
+                                photoRef: podPhotos[d.id]?.objectKey,
                               }),
                             `${o.id} delivered!`
                           )

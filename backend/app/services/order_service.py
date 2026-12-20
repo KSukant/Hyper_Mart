@@ -14,7 +14,7 @@ from app.core.ids import next_business_code
 from app.core.masking import mask_address, mask_name
 from app.core.security import decrypt_secret, mask_phone
 from app.models.catalogue import Product, Sku
-from app.models.delivery import DeliveryAssignment
+from app.models.delivery import DeliveryAssignment, ProofOfDelivery
 from app.models.governance import AuditLog
 from app.models.identity import Customer, Staff
 from app.models.orders import DeliveryCode, Order, OrderItem, OrderStatusHistory
@@ -182,6 +182,27 @@ async def _build_order_detail(db: AsyncSession, order: Order, *, mask_pii: bool)
             first_name = (asg_row[1].name or "").strip().split()[0] if asg_row[1].name else ""
             partner_info = {"firstName": first_name}
 
+    pod = await db.scalar(
+        select(ProofOfDelivery)
+        .join(DeliveryAssignment, DeliveryAssignment.id == ProofOfDelivery.assignment_id)
+        .where(DeliveryAssignment.order_id == order.id)
+        .order_by(ProofOfDelivery.delivered_at.desc())
+        .limit(1)
+    )
+    pod_out: dict[str, Any] | None = None
+    if pod is not None:
+        pod_photo_url = (
+            f"/api/v1/uploads/staff/{pod.photo_object_key}"
+            if pod.photo_object_key and pod.photo_object_key.startswith("pod/")
+            else None
+        )
+        pod_out = {
+            "deliveredAt": pod.delivered_at.isoformat(),
+            "photoObjectKey": pod.photo_object_key,
+            "photoUrl": pod_photo_url,
+            "note": pod.note,
+        }
+
     return {
         "orderCode": order.order_code,
         "status": order.status,
@@ -273,6 +294,7 @@ async def _build_order_detail(db: AsyncSession, order: Order, *, mask_pii: bool)
         "deliveryCode": delivery_code_plain,
         "deliveryCodeLocked": delivery_code_locked,
         "deliveryPartner": partner_info,
+        "proofOfDelivery": pod_out,
         "cancellation": order.cancellation_json,
         "canCancel": order.status in await customer_cancel_statuses(db),
         "placedAt": order.created_at.isoformat(),

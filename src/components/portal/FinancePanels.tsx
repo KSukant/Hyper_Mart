@@ -21,6 +21,8 @@ import {
   type CodSummaryResponse,
 } from "@/lib/api/cod";
 import {
+  downloadInvoicePdfApi,
+  downloadInvoicesZipApi,
   downloadReportCsvApi,
   getCodReportApi,
   getGstReportApi,
@@ -188,9 +190,20 @@ export function LivePaymentLedgerView() {
                 Date (IST): {invoice.invoiceDateIst} · Customer: {invoice.customerName}
               </p>
             </div>
-            <SmallButton tone="plain" onClick={() => setInvoice(null)}>
-              Close
-            </SmallButton>
+            <div className="flex items-center gap-2">
+              <SmallButton
+                onClick={() =>
+                  void downloadInvoicePdfApi(invoice.orderCode).then((r) => {
+                    if (!r.ok) setInvoiceErr(r.message);
+                  })
+                }
+              >
+                <Download className="inline h-3.5 w-3.5 mr-1" /> Download invoice (PDF)
+              </SmallButton>
+              <SmallButton tone="plain" onClick={() => setInvoice(null)}>
+                Close
+              </SmallButton>
+            </div>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
@@ -758,6 +771,16 @@ export function LiveReconciliationView() {
                 }
               >
                 <Download className="inline h-3.5 w-3.5 mr-1" />Export CSV
+              </SmallButton>
+              <SmallButton
+                tone="plain"
+                onClick={() =>
+                  void downloadInvoicesZipApi(dateFrom || undefined, dateTo || undefined).then((r) =>
+                    setExportMsg(r.ok ? "Downloaded hypermart_invoices.zip" : r.message)
+                  )
+                }
+              >
+                <Download className="inline h-3.5 w-3.5 mr-1" />Export all invoices (ZIP)
               </SmallButton>
             </div>
           </div>

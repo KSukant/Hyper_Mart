@@ -21,7 +21,11 @@ test.describe("staff portals on the backend: sign-in and guard", () => {
     await expect(page.getByTestId("staff-id")).toHaveText("OPS-301");
     await page.reload();
     await expect(page.getByTestId("staff-chip")).toBeVisible({ timeout: 20_000 });
+    const logoutDone = page
+      .waitForResponse((r) => r.url().includes("/api/v1/auth/staff/logout"), { timeout: 10_000 })
+      .catch(() => null);
     await page.getByRole("button", { name: /Sign out/i }).click();
+    await logoutDone;
     await expect(page).toHaveURL(/\/login\/operations/);
     await page.goto("/portal");
     await expect(page).toHaveURL(/\/login\//);

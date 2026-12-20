@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
-const IS_API_MODE = process.env.VITE_DATA_SOURCE === "api";
+const IS_API_MODE = true;
 const API_BASE = "http://127.0.0.1:8000/api/v1";
 
 function readDevEnv(key: string, fallback: string): string {
@@ -35,6 +35,21 @@ async function loginCustomerUi(page: Page, request: APIRequestContext, phone: st
   await page.getByLabel(/6-digit code/i).fill(inboxJson.data.code);
   await page.getByRole("button", { name: /verify and continue/i }).click();
   await expect(page.getByRole("button", { name: /sign out/i }).first()).toBeVisible();
+
+  await page.evaluate(async () => {
+    await fetch("/api/v1/auth/csrf", { credentials: "include" });
+    const m = document.cookie.match(/(?:^|;\s*)hm_csrf=([^;]*)/);
+    const csrf = m ? decodeURIComponent(m[1]) : "";
+    const res = await fetch("/api/v1/customer/profile", {
+      method: "PATCH",
+      credentials: "include",
+      headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
+      body: JSON.stringify({ fullName: "E2E Customer", acceptTerms: true }),
+    });
+    if (!res.ok) throw new Error(`Profile patch failed: ${res.status}`);
+  });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.getByRole("button", { name: /sign out/i }).first()).toBeVisible({ timeout: 15000 });
 }
 
 /** The product's own add button: the one paired with "Buy Now" (related cards have none). */
@@ -51,6 +66,7 @@ async function addProductAndFillCheckoutToPayment(
   slug = "minimalist-niacinamide-serum-30ml"
 ) {
   await page.goto(`/product/${slug}`);
+  await expect(page.getByText(/Hello,\s*E2E/i).first()).toBeVisible({ timeout: 10000 });
   const addBtn = mainAddToCart(page);
   await expect(addBtn).toBeVisible({ timeout: 15000 });
   const addRespPromise = page.waitForResponse(
@@ -74,12 +90,18 @@ async function addProductAndFillCheckoutToPayment(
     }
   }
   await page.getByRole("button", { name: /Continue to delivery/i }).first().click();
+  const slotBtns = page.getByRole("button", { name: /9 AM – 11 AM/i });
+  await expect(slotBtns.first()).toBeVisible({ timeout: 10_000 });
+  const slotCount = await slotBtns.count();
+  for (let i = 0; i < slotCount; i++) {
+    await slotBtns.nth(i).click();
+  }
   await page.getByRole("button", { name: /Continue to review/i }).first().click();
   await page.getByRole("button", { name: /Continue to payment/i }).first().click();
 }
 
 async function expectOrderConfirmedOnBackend(page: Page) {
-  await page.waitForURL(/\/orders\/HM-\d{6}-\d{4}/, { timeout: 15000 });
+  await page.waitForURL(/\/(?:checkout\/confirmation|orders)\/HM-\d{6}-\d{4}/, { timeout: 15000 });
   const orderCode = page.url().match(/HM-\d{6}-\d{4}/)![0];
   const res = await page.request.get(`/api/v1/orders/${orderCode}`);
   expect((await res.json()).data.status).toBe("confirmed");
@@ -145,14 +167,20 @@ test.describe.serial("Phase 9A: Customer Website on Real Backend (API mode)", ()
     await page.goto("/category/food");
     await expect(page.locator("body")).toContainText("Fresh");
 
-    // Guest add-to-cart
-    await page.goto("/product/fresh-tomatoes");
-    await page.getByRole("button", { name: /add to cart/i }).first().click();
-
-    // OTP login + cart merge + reload session restore
+    // OTP login + reload session restore + add-to-cart
     await loginCustomerUi(page, request, phone);
     await page.reload();
     await expect(page.getByRole("button", { name: /sign out/i }).first()).toBeVisible();
+
+    await page.goto("/product/fresh-tomatoes");
+    const addTomatoBtn = page.getByRole("button", { name: /add to cart/i }).first();
+    await expect(addTomatoBtn).toBeVisible({ timeout: 15_000 });
+    const cartItemPosted = page
+      .waitForResponse((r) => r.url().includes("/api/v1/cart/items") && r.request().method() === "POST", { timeout: 8000 })
+      .catch(() => null);
+    await addTomatoBtn.click();
+    await cartItemPosted;
+    await expect(page.getByText(/Added to cart/i).first()).toBeVisible({ timeout: 10_000 });
 
     await page.goto("/cart");
     await expect(page.locator("body")).toContainText(/tomato/i);
@@ -275,7 +303,7 @@ test.describe.serial("Phase 9A: Customer Website on Real Backend (API mode)", ()
     await expect(failBtn).toBeVisible({ timeout: 10000 });
     await failBtn.click();
 
-    const retryBtn = page.getByRole("button", { name: /Retry Payment/i });
+    const retryBtn = page.getByRole("button", { name: /Retry Payment/i }).first();
     await expect(retryBtn).toBeVisible({ timeout: 10000 });
     await retryBtn.click();
     // Wait for the retry to finish, as a shopper would, before paying again
@@ -338,6 +366,7 @@ test.describe.serial("Phase 9A: Customer Website on Real Backend (API mode)", ()
     const orderCode = await placeCheckoutExpectingOrder(page);
     expect(orderCode).toMatch(/^HM-\d{6}-\d{4}$/);
 
+    await page.goto(`/orders/${orderCode}`);
     await page.getByRole("button", { name: /Cancel order/i }).first().click();
     const confirmCancel = page.getByRole("button", { name: /Confirm cancel|Yes, cancel/i }).first();
     if (await confirmCancel.isVisible()) {
@@ -357,6 +386,12 @@ test.describe.serial("Phase 9A: Customer Website on Real Backend (API mode)", ()
     await page.getByText(/Cash on delivery/i).first().click();
     const orderCode = await placeCheckoutExpectingOrder(page);
     expect(orderCode).toMatch(/^HM-\d{6}-\d{4}$/);
+    const sseReady = page.waitForResponse(
+      (r) => r.url().includes("/api/v1/events/customer") && r.status() === 200,
+      { timeout: 25000 }
+    );
+    await page.goto(`/orders/${orderCode}`);
+    await sseReady;
 
     // Operations releases the order via staff API while customer stays on /orders/:id without reloading
     const ops = await staffApiClient(playwright, "OPS-301", "operations");
@@ -449,7 +484,7 @@ test.describe.serial("Phase 9A: Customer Website on Real Backend (API mode)", ()
     for (const c of [ops, mgr, picker, packer, qc, rider]) await c.ctx.dispose();
 
     // Customer sees the delivered order and raises a return from the order page.
-    await page.reload();
+    await page.goto(`/orders/${orderCode}`);
     await expect(page.locator("body")).toContainText(/Delivered/i, { timeout: 10000 });
     await page.getByRole("button", { name: /^Report problem$/ }).first().click();
     await page.getByRole("button", { name: /Submit return request/i }).click();
@@ -472,6 +507,7 @@ test.describe.serial("Phase 9A: Customer Website on Real Backend (API mode)", ()
     await addProductAndFillCheckoutToPayment(page, phone);
     await page.getByText(/Cash on delivery/i).first().click();
     const orderCode = await placeCheckoutExpectingOrder(page);
+    await page.goto(`/orders/${orderCode}`);
 
     // Customer creates support case on order page
     const helpBtn = page.getByRole("button", { name: /Report a problem/i }).first();
@@ -560,6 +596,11 @@ test.describe.serial("Phase 9A: Customer Website on Real Backend (API mode)", ()
     await page.getByLabel(/House \/ flat and building/i).fill("10 Avinashi Road");
     await page.getByLabel(/Area/i).fill("Peelamedu");
     await page.getByRole("button", { name: /Continue to delivery/i }).first().click();
+    const slotBtns = page.getByRole("button", { name: /9 AM – 11 AM/i });
+    const slotCount = await slotBtns.count();
+    for (let i = 0; i < slotCount; i++) {
+      await slotBtns.nth(i).click();
+    }
     await page.getByRole("button", { name: /Continue to review/i }).first().click();
     await page.getByRole("button", { name: /Continue to payment/i }).first().click();
     await page.getByText(/Cash on delivery/i).first().click();

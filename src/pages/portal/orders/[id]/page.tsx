@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useParams } from "react-router";
+import { apiRequest } from '@/lib/api/http';
 import {
   ArrowLeft,
   ShoppingBag,
@@ -73,6 +74,20 @@ export default function AdminOrderDetailPage() {
   const [localNotes, setLocalNotes] = useState<Array<{ id: string; author: string; time: string; content: string }>>([]);
   const [newNote, setNewNote] = useState('');
   const [isHeld, setIsHeld] = useState(order?.health === 'Exception');
+  const [podInfo, setPodInfo] = useState<{ photoUrl?: string | null; deliveredAt?: string } | null>(null);
+
+  useEffect(() => {
+    const code = order?.id || orderId;
+    if (!code) return;
+    void apiRequest<{ proofOfDelivery?: { photoUrl?: string | null; deliveredAt?: string } | null }>(
+      "GET",
+      `/operations/orders/${encodeURIComponent(code)}`
+    ).then((res) => {
+      if (res.ok && res.data.proofOfDelivery) {
+        setPodInfo(res.data.proofOfDelivery);
+      }
+    });
+  }, [order?.id, orderId]);
 
   if (!order) {
     return (
@@ -322,6 +337,24 @@ export default function AdminOrderDetailPage() {
               </div>
             </div>
           </div>
+
+          {podInfo?.photoUrl && (
+            <div className="p-4 rounded-2xl bg-white border border-[#E1E8E1] shadow-xs space-y-2" data-testid="pod-photo-card">
+              <h3 className="text-xs font-bold text-[#202A25] uppercase tracking-wider">Proof of Delivery Photo</h3>
+              <a href={podInfo.photoUrl} target="_blank" rel="noreferrer" className="inline-block">
+                <img
+                  src={podInfo.photoUrl}
+                  alt={`Proof of delivery for ${order.orderNumber}`}
+                  className="max-h-64 rounded-xl border border-[#E1E8E1] object-contain"
+                />
+              </a>
+              {podInfo.deliveredAt && (
+                <p className="text-[11px] text-[#6B756F]">
+                  Delivered at {new Date(podInfo.deliveredAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
+                </p>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Right Column: Timeline & Internal Notes (1 Col) */}

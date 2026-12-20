@@ -75,6 +75,7 @@ export async function verifyDeliveryCodeAndDeliver(
       cashCollected: options?.cashCollected,
       codMode: options?.codMode,
       note: options?.codDifferenceReason,
+      photoObjectKey: options?.photoRef,
     });
   return performAction({
     actor,

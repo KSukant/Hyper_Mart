@@ -516,15 +516,37 @@ function OrderDetail() {
                     <FileText className="h-4 w-4 text-[#085A2E]" />
                     <h4 className="text-xs font-bold text-ink">Invoice</h4>
                   </div>
-                  <p className="text-xs font-extrabold text-ink">#INV72845193</p>
-                  <p className="text-[11px] text-muted">12 Mar 2025</p>
-                  <button
-                    type="button"
-                    onClick={() => toast("Downloading invoice #INV72845193.pdf")}
-                    className="text-[11px] font-bold text-[#085A2E] hover:underline pt-1 block"
-                  >
-                    Download &rsaquo;
-                  </button>
+                  <p className="text-xs font-extrabold text-ink">
+                    {found.status !== "placed" && found.status !== "cancelled" ? "Tax Invoice (GST)" : "Pending confirmation"}
+                  </p>
+                  <p className="text-[11px] text-muted">{formatDay(found.placedAt)}</p>
+                  {found.status !== "placed" && found.status !== "cancelled" && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const res = await fetch(`/api/v1/orders/${encodeURIComponent(found.id)}/invoice.pdf`, {
+                          credentials: "include",
+                        });
+                        if (!res.ok) {
+                          const payload = await res.json().catch(() => null);
+                          toast(payload?.error?.message ?? "Invoice PDF is not ready yet.");
+                          return;
+                        }
+                        const blob = await res.blob();
+                        const a = document.createElement("a");
+                        a.href = URL.createObjectURL(blob);
+                        a.download = `${found.id}_invoice.pdf`;
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        URL.revokeObjectURL(a.href);
+                        toast("Invoice PDF downloaded.");
+                      }}
+                      className="text-[11px] font-bold text-[#085A2E] hover:underline pt-1 block"
+                    >
+                      Download invoice (PDF) &rsaquo;
+                    </button>
+                  )}
                 </div>
 
                 {/* Compatibility */}

@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import io
+import zipfile
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 from fastapi.responses import PlainTextResponse
 from redis.asyncio import Redis
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.deps import AuthActor, CustomerActor, StaffActor
@@ -18,6 +21,7 @@ from app.auth.permissions import (
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError
 from app.db.session import get_redis, get_session
+from app.models.orders import Order
 from app.schemas.common import ok_response
 from app.services.finance_reports_service import (
     cod_to_csv,
@@ -32,6 +36,7 @@ from app.services.finance_reports_service import (
     refunds_to_csv,
     sales_to_csv,
 )
+from app.services.invoice_pdf import get_or_create_invoice_pdf
 
 router = APIRouter(tags=["reports"])
 
@@ -159,3 +164,71 @@ async def order_invoice_route(
         raise AppError(code="FORBIDDEN", message="Missing permission for invoice", http_status=403)
     data = await get_order_invoice_data(db, order_code=order_code, customer_id=None, mask_pii=True)
     return ok_response(data)
+
+
+@router.get("/orders/{order_code}/invoice.pdf")
+async def order_invoice_pdf_route(
+    order_code: str,
+    actor: Annotated[AuthActor, require_authenticated_actor()],
+    db: Annotated[AsyncSession, Depends(get_session)],
+    redis: Annotated[Redis, Depends(get_redis)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> Response:
+    if isinstance(actor, CustomerActor):
+        data = await get_order_invoice_data(
+            db, order_code=order_code, customer_id=actor.customer.id, mask_pii=False
+        )
+    else:
+        assert isinstance(actor, StaffActor)
+        perms = await compute_effective_permissions(db, redis, actor.staff, settings)
+        if not (
+            {"refund.prepare", "refund.approve", "refund.release", "audit.view", "order.view_all"}
+            & set(perms.keys())
+        ):
+            raise AppError(
+                code="FORBIDDEN", message="Missing permission for invoice", http_status=403
+            )
+        data = await get_order_invoice_data(
+            db, order_code=order_code, customer_id=None, mask_pii=True
+        )
+    pdf_bytes = get_or_create_invoice_pdf(data)
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{data["invoiceNo"]}.pdf"',
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+@router.get("/reports/invoices.zip")
+async def bulk_invoices_zip_route(
+    actor: Annotated[PermissionActor, _finance_access()],
+    db: Annotated[AsyncSession, Depends(get_session)],
+    dateFrom: date | None = Query(default=None),
+    dateTo: date | None = Query(default=None),
+) -> Response:
+    del actor
+    stmt = select(Order).where(Order.invoice_no.is_not(None)).order_by(Order.created_at.desc())
+    if dateFrom is not None:
+        stmt = stmt.where(Order.slot_date >= dateFrom)
+    if dateTo is not None:
+        stmt = stmt.where(Order.slot_date <= dateTo)
+    orders = list((await db.scalars(stmt.limit(200))).all())
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for order in orders:
+            data = await get_order_invoice_data(
+                db, order_code=order.order_code, customer_id=None, mask_pii=True
+            )
+            pdf_bytes = get_or_create_invoice_pdf(data)
+            zf.writestr(f"{data['invoiceNo']}_{order.order_code}.pdf", pdf_bytes)
+    return Response(
+        content=buf.getvalue(),
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": 'attachment; filename="hypermart_invoices.zip"',
+            "X-Content-Type-Options": "nosniff",
+        },
+    )

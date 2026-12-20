@@ -1,6 +1,6 @@
 import { useShallow } from "zustand/react/shallow";
 import { Link } from "react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { User, Package, Crown, Repeat, MapPin, Ruler, Sparkles, Smartphone, LogOut, ArrowRight, ShieldCheck, Bell, Check, Heart } from "lucide-react";
 import { TaskPage } from "@/components/layout/TaskPage";
 import { btn, Field, inputCls, toast, Pill } from "@/components/ui/primitives";
@@ -11,6 +11,7 @@ import { formatINR, formatDay } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
 import { logoutAllCustomerDevices, logoutCustomer, sendCustomerOtp, updateCustomerProfileApi, verifyCustomerOtp } from "@/lib/api/auth";
+import { useMeProfileStore } from "@/lib/api/batch4";
 import { isApiDataSource } from "@/lib/api/http";
 import { useCustomerAccountApi } from "@/lib/api/customer";
 import { createSupportCaseApi } from "@/lib/api/customerOrders";
@@ -102,6 +103,13 @@ export default function Account() {
   const apiAddresses = useCustomerAccountApi((s) => s.addresses);
   const apiNotifs = useCustomerNotificationsApi((s) => s.items);
   const apiUnread = useCustomerNotificationsApi((s) => s.unreadCount);
+  const meProfile = useMeProfileStore((s) => s.profile);
+  const fetchMeProfile = useMeProfileStore((s) => s.fetchProfile);
+  useEffect(() => {
+    if (isApiDataSource() && authCustomer) {
+      void fetchMeProfile();
+    }
+  }, [authCustomer, fetchMeProfile]);
   const demoMatch = demoCustomers.find((x) => x.id === customerId);
   const c = authCustomer
     ? {
@@ -122,7 +130,9 @@ export default function Account() {
   const mine = orders.filter((o) => o.customerId === c.id || !o.customerId || o.customerId === "guest");
   const active = mine.filter((o) => !["delivered", "cancelled"].includes(o.status)).length;
   const plan = membershipPlans[0];
+  const strengthPct = meProfile?.strengthPct ?? 0;
   const tiles = [
+    { href: "/account/me", icon: User, title: "My \"Me\" profile", text: `Profile strength ${strengthPct}% · fit, beauty & device preferences` },
     { href: "/orders", icon: Package, title: "My orders", text: `${mine.length} orders · ${active} active` },
     { href: "/account/wishlist", icon: Heart, title: "My Wishlist", text: wishCount > 0 ? `${wishCount} saved ${wishCount === 1 ? "item" : "items"}` : "Save items for later" },
     { href: "/account/subscriptions", icon: Repeat, title: "Subscriptions", text: "Milk, eggs and staples on repeat" },
@@ -137,6 +147,20 @@ export default function Account() {
         <div className="absolute -right-12 -top-12 h-52 w-52 rounded-full bg-accent/15" />
         <span className="grid h-16 w-16 place-items-center rounded-full bg-accent font-display text-2xl font-extrabold text-accent-text">{c.name.split(" ").map((n) => n[0]).join("")}</span>
         <div className="flex-1"><h1 className="text-2xl font-extrabold sm:text-3xl">Hi, {c.name.split(" ")[0]}</h1><p className="text-sm text-white/75">{[c.phone, c.email].filter(Boolean).join(" · ")}</p></div>
+        <Link
+          to="/account/me"
+          className="relative flex items-center gap-2.5 rounded-2xl bg-white/10 px-3.5 py-2 text-xs font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20"
+        >
+          <span
+            className="grid h-8 w-8 place-items-center rounded-full text-[11px] font-extrabold text-white"
+            style={{
+              background: `conic-gradient(#A6E22E ${strengthPct * 3.6}deg, rgba(255,255,255,0.2) 0deg)`,
+            }}
+          >
+            <span className="grid h-6 w-6 place-items-center rounded-full bg-primary">{strengthPct}%</span>
+          </span>
+          <span>Profile strength</span>
+        </Link>
         {isMember && <Pill tone="lime" icon={<Crown className="h-3.5 w-3.5" />}>Rewards member</Pill>}
         <div className="flex flex-wrap gap-2">
           <button onClick={async () => { if (isApiDataSource()) await logoutCustomer(); signOut(); toast("Signed out"); }} className={btn("white", "sm", "relative")}><LogOut className="h-4 w-4" />Sign out</button>

@@ -378,6 +378,21 @@ function OrderDetail() {
         </div>
       )}
 
+      {o.status === "delivered" && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-primary/25 bg-primary-tint/50 p-4 shadow-xs sm:p-5">
+          <div>
+            <h2 className="text-sm font-extrabold text-ink sm:text-base">How did everything turn out?</h2>
+            <p className="text-xs text-muted">Tap a quick chip per item — helps shoppers like you pick right.</p>
+          </div>
+          <Link
+            to={`/feedback?order=${encodeURIComponent(o.id)}`}
+            className={btn("primary", "sm")}
+          >
+            Rate items (10 sec)
+          </Link>
+        </div>
+      )}
+
       {isElectronicsDemo && electronicsProduct && electronicsLine ? (
         /* Screen 9 Electronics Order View */
         <div className="space-y-6">

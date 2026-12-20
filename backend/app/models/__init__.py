@@ -1,5 +1,6 @@
 """Import all SQLAlchemy models so Alembic autogenerate detects every table."""
 
+from app.models.batch4 import CustomerProfile, ProductFeedback
 from app.models.catalogue import (
     Brand,
     Category,
@@ -88,6 +89,7 @@ __all__ = [
     "CodDepositOrder",
     "Customer",
     "CustomerAddress",
+    "CustomerProfile",
     "DeliveryAssignment",
     "DeliveryAttempt",
     "DeliveryCode",
@@ -118,6 +120,7 @@ __all__ = [
     "Pincode",
     "Price",
     "Product",
+    "ProductFeedback",
     "ProductImage",
     "ProofOfDelivery",
     "QcInspection",

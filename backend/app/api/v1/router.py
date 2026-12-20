@@ -7,6 +7,7 @@ from app.api.v1.admin_rbac import router as admin_rbac_router
 from app.api.v1.admin_settings import router as admin_settings_router
 from app.api.v1.admin_tools import router as admin_tools_router
 from app.api.v1.auth import router as auth_router
+from app.api.v1.batch4 import router as batch4_router
 from app.api.v1.cart import router as cart_router
 from app.api.v1.catalogue import router as catalogue_router
 from app.api.v1.checkout import router as checkout_router
@@ -64,3 +65,4 @@ api_router.include_router(admin_tools_router)
 api_router.include_router(support_router)
 api_router.include_router(support_contact_router)
 api_router.include_router(uploads_router)
+api_router.include_router(batch4_router)

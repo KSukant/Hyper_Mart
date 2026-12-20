@@ -53,6 +53,17 @@ async def upload_support_photo(
     return ok_response(data)
 
 
+@router.post("/feedback-photo", status_code=201)
+async def upload_feedback_photo(
+    actor: Annotated[CustomerActor, require_customer()],
+    file: UploadFile = File(...),
+) -> dict[str, object]:
+    del actor
+    raw = await file.read(MAX_IMAGE_BYTES + 1)
+    data = process_and_store_image(raw, category="feedback")
+    return ok_response(data)
+
+
 @router.get("/product/{filename}")
 async def serve_dev_product_image(
     filename: str,

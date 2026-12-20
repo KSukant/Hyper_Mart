@@ -10,7 +10,7 @@ from PIL import Image, ImageOps
 from app.core.config import get_settings
 from app.core.errors import AppError
 
-ALLOWED_CATEGORIES = {"product", "pod", "support", "invoice"}
+ALLOWED_CATEGORIES = {"product", "pod", "support", "invoice", "feedback"}
 MAX_IMAGE_BYTES = 5 * 1024 * 1024  # 5 MB
 
 
@@ -107,7 +107,7 @@ def process_and_store_image(
     max_dim: int = 1600,
     thumb_dim: int = 400,
 ) -> dict[str, str]:
-    if category not in ("product", "pod", "support"):
+    if category not in ("product", "pod", "support", "feedback"):
         raise AppError(code="INVALID_CATEGORY", message="Invalid upload category", http_status=400)
     if not raw_bytes:
         raise AppError(code="EMPTY_FILE", message="Uploaded file is empty", http_status=400)

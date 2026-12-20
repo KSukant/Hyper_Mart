@@ -906,6 +906,14 @@ async def complete_partner_delivery(
         message=f"Order {order.order_code} delivered. Thank you for shopping with HyperMart!",
         link=f"/orders/{order.order_code}",
     )
+    await _add_notification(
+        db,
+        source=order.source,
+        customer_id=order.customer_id,
+        notif_type="feedback_prompt",
+        message=f"Tell us in 10 seconds how your items from {order.order_code} were.",
+        link=f"/feedback?order={order.order_code}",
+    )
     await db.commit()
     return _partner_delivery_view(asg, order)
 

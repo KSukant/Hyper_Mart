@@ -91,6 +91,7 @@ from app.models.subscriptions import (
     WalletTopup,
 )
 from app.models.support import CaseMessage, SupportCase
+from app.models.trust import CodConfirmToken, CustomerTrust, TrustEvent
 from app.models.wallet import WalletLedger
 
 __all__ = [
@@ -106,11 +107,13 @@ __all__ = [
     "Category",
     "City",
     "CodCollection",
+    "CodConfirmToken",
     "CodDeposit",
     "CodDepositOrder",
     "Customer",
     "CustomerAddress",
     "CustomerProfile",
+    "CustomerTrust",
     "DeliveryAssignment",
     "DeliveryAttempt",
     "DeliveryCode",
@@ -175,6 +178,7 @@ __all__ = [
     "StockReservation",
     "SupportCase",
     "TaxRate",
+    "TrustEvent",
     "UseCaseRule",
     "WalletLedger",
     "WalletTopup",

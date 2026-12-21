@@ -24,6 +24,7 @@ import { useAuth, useCart } from "@/store";
 import { createAddressApi, fetchAddressesApi, useCustomerAccountApi } from "@/lib/api/customer";
 import { checkPincodeApi, fetchDeliverySlotsApi } from "@/lib/api/catalogue";
 import { toSkuCode } from "@/lib/api/cart";
+import { fetchMyCodTrustApi, type CodTrustSummary } from "@/lib/api/codProtection";
 import { addDays, formatDay, formatINR, isoDay } from "@/lib/format";
 import { loadRazorpayCheckoutScript, simulateMockPaymentApi } from "@/lib/api/checkout";
 import {
@@ -68,6 +69,7 @@ export default function SmartCheckoutPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [openCard, setOpenCard] = useState<"who" | "where" | "when" | "pay">("where");
+  const [codTrust, setCodTrust] = useState<CodTrustSummary | null>(null);
   const [offersModalOpen, setOffersModalOpen] = useState(false);
   const [mobileBillOpen, setMobileBillOpen] = useState(false);
   const [overlay, setOverlay] = useState<PaymentOverlayState>({ kind: "idle" });
@@ -150,6 +152,9 @@ export default function SmartCheckoutPage() {
     let alive = true;
     setLoading(true);
     void fetchAddressesApi();
+    void fetchMyCodTrustApi().then((r) => {
+      if (r.ok) setCodTrust(r.data);
+    });
     void getCheckoutSessionApi(code).then((res) => {
       if (!alive) return;
       setLoading(false);
@@ -289,6 +294,9 @@ export default function SmartCheckoutPage() {
     }
     setAuthCustomer(res.data.customer as never);
     void fetchAddressesApi();
+    void fetchMyCodTrustApi().then((r) => {
+      if (r.ok) setCodTrust(r.data);
+    });
     if (res.data.checkoutSession) {
       setSession(res.data.checkoutSession);
       navigate(`/checkout/${res.data.checkoutSession.sessionCode}`, { replace: true });
@@ -1022,7 +1030,14 @@ export default function SmartCheckoutPage() {
                   <div className="mt-4 space-y-2.5 border-t border-stone-100 pt-4">
                     {PAY_METHODS.map((m) => {
                       const active = session.paymentMethod === m.id;
-                      const codBlocked = m.id === "cod" && session.quote.codEligible === false;
+                      const trustBlocked = m.id === "cod" && codTrust?.codTier === "prepaid_only";
+                      const codBlocked = (m.id === "cod" && session.quote.codEligible === false) || trustBlocked;
+                      const needsAdvance =
+                        m.id === "cod" &&
+                        !codBlocked &&
+                        (codTrust?.codTier === "caution" || (summary?.totalPaise ?? 0) > 300_000);
+                      const advanceRs = needsAdvance ? Math.round(((summary?.totalPaise ?? 0) * 0.2) / 100) : 0;
+                      const doorRs = needsAdvance ? Math.round((summary?.totalPaise ?? 0) / 100) - advanceRs : 0;
                       return (
                         <button
                           key={m.id}
@@ -1040,8 +1055,12 @@ export default function SmartCheckoutPage() {
                           <div>
                             <span className="block text-sm font-bold text-ink">{m.label}</span>
                             <span className={`text-xs ${codBlocked ? "font-semibold text-rose-700" : "text-muted"}`}>
-                              {codBlocked
+                              {trustBlocked
+                                ? codTrust?.gate?.reason || "Prepaid only due to repeated missed COD deliveries"
+                                : codBlocked
                                 ? session.quote.codBlockedReason || "Cash on Delivery is not available for this pincode"
+                                : needsAdvance
+                                ? `Pay ${formatINR(advanceRs)} online now (20% advance) + ${formatINR(doorRs)} at door`
                                 : m.sub}
                             </span>
                           </div>

@@ -106,6 +106,7 @@ const OPERATIONS_NAV_GROUPS: NavGroup[] = [
       { id: 'operations-dashboard', label: 'Operations Dashboard', href: '/portal', icon: LayoutDashboard, permission: 'operations.dashboard.read' },
       { id: 'orders-stream', label: 'Orders Stream', href: '/portal/orders', icon: Package, permission: 'operations.orders.read' },
       { id: 'fulfilment-control', label: 'Fulfilment Control Tower', href: '/portal/fulfilment', icon: Truck, permission: 'operations.fulfilment.read' },
+      { id: 'cod-protection', label: 'COD Protection', href: '/portal/cod-protection', icon: ShieldCheck, permission: 'operations.orders.read' },
     ],
   },
   {

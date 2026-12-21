@@ -385,6 +385,32 @@ async def run_subscription_low_balance_alerts(
     return int(res) if res is not None else 0
 
 
+async def cancel_unconfirmed_cod_orders(
+    _ctx: dict[str, Any], *, at: datetime | None = None
+) -> int:
+    """ARQ cron task: auto-cancel unconfirmed COD orders every 5 minutes."""
+    from app.services.cod_protection_service import cancel_unconfirmed_cod_orders_in_session
+
+    async def _job(db: AsyncSession, **_kw: Any) -> int:
+        return await cancel_unconfirmed_cod_orders_in_session(db, at=at)
+
+    res = await _run_locked_job("cancel_unconfirmed_cod_orders", _job, at=at)
+    return int(res) if res is not None else 0
+
+
+async def nightly_trust_recovery(
+    _ctx: dict[str, Any], *, at: datetime | None = None
+) -> int:
+    """ARQ cron task: nightly COD trust score recovery for clean 30-day customers."""
+    from app.services.cod_protection_service import nightly_trust_recovery_in_session
+
+    async def _job(db: AsyncSession, **_kw: Any) -> int:
+        return await nightly_trust_recovery_in_session(db, at=at)
+
+    res = await _run_locked_job("nightly_trust_recovery", _job, at=at)
+    return int(res) if res is not None else 0
+
+
 async def cleanup_expired_records(
     _ctx: dict[str, Any], *, at: datetime | None = None
 ) -> dict[str, int]:
@@ -417,6 +443,8 @@ class WorkerSettings:
         cron(scan_low_stock_alerts, minute={0, 15, 30, 45}, second=40),  # type: ignore[arg-type]
         cron(send_daily_manager_summary, hour=2, minute=30, second=0),  # type: ignore[arg-type]
         cron(send_near_expiry_digest, hour=3, minute=0, second=0),  # type: ignore[arg-type]
+        cron(cancel_unconfirmed_cod_orders, minute=set(range(0, 60, 5)), second=10),  # type: ignore[arg-type]
+        cron(nightly_trust_recovery, hour=21, minute=15, second=0),  # type: ignore[arg-type]
         cron(cleanup_expired_records, hour=21, minute=0, second=0),  # type: ignore[arg-type]
         cron(scan_beauty_routine_low_stock, hour=3, minute=30, second=0),  # type: ignore[arg-type]
         cron(scan_freshness_spot_check, weekday=0, hour=4, minute=0, second=0),  # type: ignore[arg-type]

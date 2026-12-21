@@ -38,6 +38,7 @@ import type { OrderStatus } from "@/types";
 import { OrderFreshnessCard } from "@/components/orders/OrderFreshnessCard";
 import { OrderArrivalBanner } from "@/components/orders/OrderArrivalBanner";
 import { OrderSlotNudgeCard } from "@/components/orders/OrderSlotNudgeCard";
+import { confirmCodOrderApi } from "@/lib/api/codProtection";
 import { TaskPage } from "@/components/layout/TaskPage";
 import { ProductArt } from "@/components/product/ProductArt";
 import {
@@ -541,6 +542,24 @@ function OrderDetail() {
                 </div>
 
                 {/* Invoice */}
+                {hmOrder?.paymentMethod === "cod" && found.status === "confirmed" && isApiDataSource() && (
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5 shadow-xs space-y-1.5">
+                    <h4 className="text-xs font-bold text-amber-900">COD Order Confirmation</h4>
+                    <p className="text-[11px] text-amber-800">
+                      Confirm you are available for this Cash on Delivery order to keep it reserved.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const r = await confirmCodOrderApi(found.id);
+                        toast(r.ok ? "COD order confirmed." : r.error.message);
+                      }}
+                      className="rounded-lg bg-amber-800 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-amber-900"
+                    >
+                      Confirm COD Order
+                    </button>
+                  </div>
+                )}
                 <div className="rounded-2xl border border-line/80 bg-white p-3.5 shadow-xs space-y-1">
                   <div className="flex items-center gap-2">
                     <FileText className="h-4 w-4 text-[#085A2E]" />

@@ -110,6 +110,7 @@ const OPERATIONS_PAGES = [
   "/portal",
   "/portal/orders/**",
   "/portal/fulfilment/**",
+  "/portal/cod-protection/**",
   "/portal/inventory/**",
   "/portal/purchase-orders/**",
   "/portal/warehouse-readiness/**",

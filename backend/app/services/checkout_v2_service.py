@@ -1130,6 +1130,20 @@ async def pay_checkout_session(
     summary = fresh_quote["summary"]
     payable_paise = int(summary["totalPaise"])
 
+    cod_gate: dict[str, Any] | None = None
+    if method == "cod":
+        from app.services.cod_protection_service import evaluate_cod_gate
+
+        cod_gate = await evaluate_cod_gate(
+            db, customer_id=customer_id, payable_paise=payable_paise
+        )
+        if not cod_gate["allowed"]:
+            raise AppError(
+                "COD_NOT_ALLOWED",
+                str(cod_gate["reason"] or "Cash on Delivery is unavailable"),
+                http_status=422,
+            )
+
     await record_checkout_event(
         db,
         session_id=sess.id,
@@ -1209,9 +1223,17 @@ async def pay_checkout_session(
             warehouse_code=warehouse_code,
             slot_date=sess.slot_date,
             slot_code=sess.slot_code,
-            status="confirmed" if method == "cod" else "placed",
+            status=(
+                "confirmed"
+                if (method == "cod" and not (cod_gate and cod_gate["require20PctAdvance"]))
+                else "placed"
+            ),
             payment_method=method,
-            payment_status="pending" if method == "cod" else "initiated",
+            payment_status=(
+                "pending"
+                if (method == "cod" and not (cod_gate and cod_gate["require20PctAdvance"]))
+                else "initiated"
+            ),
             items_total_paise=int(summary["itemsTotalPaise"]),
             discount_paise=int(summary["discountPaise"]),
             delivery_fee_paise=int(summary["deliveryFeePaise"]),
@@ -1220,7 +1242,21 @@ async def pay_checkout_session(
             cod_fee_paise=int(summary["codFeePaise"]),
             gst_included_paise=int(summary["taxInclusivePaise"]),
             payable_paise=payable_paise,
-            final_payable_paise=payable_paise,
+            final_payable_paise=(
+                int(cod_gate["codDuePaise"])
+                if (method == "cod" and cod_gate and cod_gate["require20PctAdvance"])
+                else payable_paise
+            ),
+            advance_paid_paise=(
+                int(cod_gate["advancePaise"])
+                if (method == "cod" and cod_gate and cod_gate["require20PctAdvance"])
+                else 0
+            ),
+            cod_due_paise=(
+                int(cod_gate["codDuePaise"])
+                if (method == "cod" and cod_gate)
+                else 0
+            ),
             gift_json=(
                 {"giftWrap": True, "name": sess.gift_name, "message": sess.gift_message}
                 if sess.gift_wrap
@@ -1320,11 +1356,15 @@ async def pay_checkout_session(
 
         sess.order_code = order.order_code
 
-    if method == "cod":
+    if method == "cod" and not (cod_gate and cod_gate["require20PctAdvance"]):
         order.status = "confirmed"
         order.payment_status = "pending"
         order.reservation_expires_at = None
         sess.status = "converted"
+        if cod_gate and cod_gate.get("requireConfirm"):
+            from app.services.cod_protection_service import issue_cod_confirm_token
+
+            await issue_cod_confirm_token(db, order=order, at=now)
         await enqueue_event(
             db,
             event_type="order.confirmed",
@@ -1363,22 +1403,28 @@ async def pay_checkout_session(
         .order_by(Payment.created_at.desc())
         .with_for_update()
     )
+    charge_paise = (
+        int(cod_gate["advancePaise"])
+        if (method == "cod" and cod_gate and cod_gate["require20PctAdvance"])
+        else payable_paise
+    )
+    gw_method = "upi" if method == "cod" else method
     if payment is None or payment.status == "refunded":
         payment_code = await next_business_code(db, "PAY", pad=6)
         payment = Payment(
             payment_code=payment_code,
             source="real",
             order_id=order.id,
-            method=method,
-            amount_paise=payable_paise,
+            method=gw_method,
+            amount_paise=charge_paise,
             status="initiated",
             reference=order.order_code,
         )
         db.add(payment)
         await db.flush()
     else:
-        payment.method = method
-        payment.amount_paise = payable_paise
+        payment.method = gw_method
+        payment.amount_paise = charge_paise
 
     popup = await start_online_payment(
         db,

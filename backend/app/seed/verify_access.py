@@ -151,6 +151,9 @@ ENDPOINTS: list[EndpointDef] = [
     ("c1_sub_my", "GET", "/api/v1/me/subscriptions", "customer", None),
     ("c1_sub_rider", "GET", "/api/v1/delivery/morning-run", ["delivery.complete"], None),
     ("c1_sub_admin", "GET", "/api/v1/admin/subscriptions/overview", ["subscriptions.view"], None),
+    # Critical Part 2: Fake COD protection
+    ("c2_cod_trust", "GET", "/api/v1/me/cod-trust", "customer", None),
+    ("c2_cod_ops", "GET", "/api/v1/operations/cod-protection", ["cod.protection.manage"], None),
 ]
 
 

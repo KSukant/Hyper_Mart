@@ -780,6 +780,7 @@ export function DeliveryHubPanel() {
                     {failId === d.id && (
                       <div className="flex gap-2">
                         <select value={failReason} onChange={(e) => setFailReason(e.target.value)} className="h-9 flex-1 rounded-lg border border-gray-300 px-2 text-xs">
+                          <option value="Customer no-show">Customer no-show</option>
                           <option value="Customer unavailable">Customer unavailable</option>
                           <option value="Customer refused">Refused at doorstep</option>
                           <option value="Address not found">Address not found</option>

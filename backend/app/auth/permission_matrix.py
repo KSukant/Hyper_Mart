@@ -92,6 +92,7 @@ PERMISSION_DEFS: tuple[PermissionDef, ...] = (
     ),
     # COD
     PermissionDef("cod.collect", "cod", "Record COD cash collection on delivery"),
+    PermissionDef("cod.protection.manage", "cod", "Manage COD trust tiers and overrides"),
     PermissionDef("cod.deposit.submit", "cod", "Submit COD deposit batch"),
     PermissionDef("cod.deposit.verify", "cod", "Verify COD deposit batch"),
     PermissionDef(
@@ -209,6 +210,7 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "rbac.manage": "all",
         "audit.view": "all",
         "subscriptions.view": "all",
+        "cod.protection.manage": "all",
         "samples.manage": "all",
         "activity.reset": "all",
     },
@@ -252,6 +254,7 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "delivery.assign": "all",
         "delivery.fail_disposition": "all",
         "subscriptions.view": "all",
+        "cod.protection.manage": "all",
         "audit.view": "all",
     },
     "warehouse_manager": {

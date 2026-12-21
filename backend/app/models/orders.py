@@ -93,6 +93,15 @@ class Order(Base, UUIDTimestampMixin):
     assigned_partner_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
     cancellation_json: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     gift_json: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    cod_confirm_required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    cod_confirmed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    cod_confirm_deadline: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    advance_paid_paise: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    cod_due_paise: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
     installation_slot: Mapped[str | None] = mapped_column(String(64), nullable=True)
     substitution_pref: Mapped[str] = mapped_column(
         String(24), nullable=False, default="cancel_item"

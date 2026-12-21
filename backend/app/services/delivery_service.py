@@ -891,6 +891,19 @@ async def complete_partner_delivery(
         from app.services.subscription_service import on_subscription_order_delivered
 
         await on_subscription_order_delivered(db, order=order, at=now)
+    elif order.payment_method == "cod":
+        from app.services.cod_protection_service import record_trust_event
+
+        await record_trust_event(
+            db,
+            customer_id=order.customer_id,
+            event_type="cod_delivered",
+            delta=10,
+            reason=f"Successful COD delivery for {order.order_code}",
+            order_code=order.order_code,
+            actor_id=actor.employee_id,
+            at=now,
+        )
 
     db.add(
         OrderStatusHistory(
@@ -1016,15 +1029,34 @@ async def fail_partner_delivery(
         )
     now = datetime.now(UTC)
     full_reason = f"{reason}: {note}" if note else reason
+    from app.services.cod_protection_service import RIDER_FAIL_REASON_MAP, record_trust_event
+
+    reason_code = RIDER_FAIL_REASON_MAP.get(reason, "other")
     db.add(
         DeliveryAttempt(
             source=order.source,
             assignment_id=asg.id,
             outcome="failed",
             reason=full_reason,
+            reason_code=reason_code,
             attempted_at=now,
         )
     )
+    if order.payment_method == "cod" and reason_code in (
+        "no_show",
+        "fake_refusal",
+        "cash_not_ready",
+    ):
+        await record_trust_event(
+            db,
+            customer_id=order.customer_id,
+            event_type=reason_code,
+            delta=-25,
+            reason=f"Failed COD delivery ({reason_code}) on {order.order_code}",
+            order_code=order.order_code,
+            actor_id=actor.employee_id,
+            at=now,
+        )
     prev_status = order.status
     asg.status = "failed"
     asg.completed_at = now

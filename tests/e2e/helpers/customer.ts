@@ -49,26 +49,34 @@ export async function addProductToCart(page: Page, slug: string) {
 
 export async function fillCheckoutToPayment(page: Page, phone: string, pincode = "641004") {
   await page.goto("/checkout");
-  await expect(page.locator("body")).toContainText(/Order summary/i);
-  const fullName = page.getByLabel(/Full name/i);
-  if (await fullName.isVisible()) {
-    await fullName.fill("E2E Customer");
-    await page.getByLabel(/Mobile number/i).fill(phone);
-    await page.getByLabel(/House \/ flat and building/i).fill("42 Race Course Road");
-    await page.getByLabel(/Area/i).fill("Race Course");
-    const pin = page.getByLabel(/Pincode/i);
-    if ((await pin.inputValue()) !== pincode) await pin.fill(pincode);
+  await page.waitForURL(/\/checkout\/CS-/, { timeout: 15_000 });
+  await expect(page.locator("body")).toContainText(/Order summary/i, { timeout: 15_000 });
+
+  const whereSection = page.locator("section").filter({ hasText: "Where" }).first();
+  const addNewAddrBtn = whereSection.getByRole("button", { name: /\+ Add a new address/i });
+  if (await addNewAddrBtn.isVisible().catch(() => false)) {
+    const existingPin = whereSection.getByText(pincode).first();
+    if (!(await existingPin.isVisible().catch(() => false))) {
+      await addNewAddrBtn.click();
+      await whereSection.getByPlaceholder("6-digit Coimbatore pincode").fill(pincode);
+      await expect(whereSection.getByText(/Delivers to/i)).toBeVisible({ timeout: 10_000 });
+      await whereSection.getByPlaceholder("Recipient name").fill("E2E Customer");
+      await whereSection.getByPlaceholder("10-digit phone").fill(phone);
+      await whereSection.getByPlaceholder("House / Flat / Street").fill("42 Race Course Road");
+      await whereSection.getByRole("button", { name: /Deliver here/i }).click();
+    } else {
+      await existingPin.click();
+    }
   }
-  await page.getByRole("button", { name: /Continue to delivery/i }).first().click();
-  const nextDayBtn = page.locator("button").filter({ hasText: /Dec|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov/ }).first();
-  if (await nextDayBtn.isVisible().catch(() => false)) {
-    await nextDayBtn.click();
+
+  const whenSection = page.locator("section").filter({ hasText: "When" }).first();
+  const tomorrowBtn = whenSection.getByRole("button", { name: "Tomorrow" });
+  if (await tomorrowBtn.isVisible().catch(() => false)) {
+    await tomorrowBtn.click();
+    const slotBtn = whenSection.locator("button:not([disabled])").filter({ hasText: /AM|PM/i }).first();
+    await expect(slotBtn).toBeVisible({ timeout: 10_000 });
+    await slotBtn.click();
   }
-  const slotBtn = page.getByRole("button", { name: /9 AM – 11 AM|7 PM – 9 PM|5 PM – 7 PM/i }).first();
-  await expect(slotBtn).toBeVisible({ timeout: 10_000 });
-  await slotBtn.click();
-  await page.getByRole("button", { name: /Continue to review/i }).first().click();
-  await page.getByRole("button", { name: /Continue to payment/i }).first().click();
 }
 
 export async function addProductAndFillCheckoutToPayment(
@@ -82,14 +90,18 @@ export async function addProductAndFillCheckoutToPayment(
 }
 
 export async function placeCheckoutExpectingOrder(page: Page): Promise<string> {
-  const payBtn = page.getByRole("button", { name: /Pay ₹/i }).first();
-  await expect(payBtn).toBeEnabled();
+  const payBtn = page.getByRole("button", { name: /Pay ₹|Place order · Cash/i }).first();
+  await expect(payBtn).toBeEnabled({ timeout: 15_000 });
   await payBtn.click();
   const body = page.locator("body");
-  await expect(body).toContainText(/HM-\d{6}-\d{4}|Price updated to|Simulate Payment/i, { timeout: 15_000 });
-  if (/Price updated to/i.test(await body.innerText())) {
-    await payBtn.click();
-    await expect(body).toContainText(/HM-\d{6}-\d{4}|Simulate Payment/i, { timeout: 15_000 });
+  await expect(body).toContainText(/HM-\d{6}-\d{4}|Price updated|Simulate success/i, { timeout: 15_000 });
+  if (/Price updated/i.test(await body.innerText())) {
+    await page.getByRole("button", { name: /Confirm & pay/i }).click();
+    await expect(body).toContainText(/HM-\d{6}-\d{4}|Simulate success/i, { timeout: 15_000 });
+  }
+  if (/Simulate success/i.test(await body.innerText())) {
+    await page.getByRole("button", { name: /Simulate success/i }).click();
+    await expect(body).toContainText(/HM-\d{6}-\d{4}/i, { timeout: 15_000 });
   }
   const match = (await body.innerText()).match(/HM-\d{6}-\d{4}/i);
   return match ? match[0] : "";

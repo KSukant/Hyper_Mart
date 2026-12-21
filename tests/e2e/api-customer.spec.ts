@@ -60,6 +60,11 @@ function mainAddToCart(page: Page) {
     .getByRole("button", { name: /^Add to Cart$/i });
 }
 
+import {
+  fillCheckoutToPayment,
+  placeCheckoutExpectingOrder as placeCheckoutV2,
+} from "./helpers/customer";
+
 async function addProductAndFillCheckoutToPayment(
   page: Page,
   phone: string,
@@ -76,28 +81,7 @@ async function addProductAndFillCheckoutToPayment(
   await addBtn.click();
   await addRespPromise;
 
-  await page.goto("/checkout");
-  await expect(page.locator("body")).toContainText(/Order summary/i);
-  const fullNameInput = page.getByLabel(/Full name/i);
-  if (await fullNameInput.isVisible()) {
-    await fullNameInput.fill("E2E Customer");
-    await page.getByLabel(/Mobile number/i).fill(phone);
-    await page.getByLabel(/House \/ flat and building/i).fill("42 Race Course Road");
-    await page.getByLabel(/Area/i).fill("Race Course");
-    const addrPin = page.getByLabel(/Pincode/i);
-    if ((await addrPin.inputValue()) !== "641004") {
-      await addrPin.fill("641004");
-    }
-  }
-  await page.getByRole("button", { name: /Continue to delivery/i }).first().click();
-  const slotBtns = page.getByRole("button", { name: /9 AM – 11 AM/i });
-  await expect(slotBtns.first()).toBeVisible({ timeout: 10_000 });
-  const slotCount = await slotBtns.count();
-  for (let i = 0; i < slotCount; i++) {
-    await slotBtns.nth(i).click();
-  }
-  await page.getByRole("button", { name: /Continue to review/i }).first().click();
-  await page.getByRole("button", { name: /Continue to payment/i }).first().click();
+  await fillCheckoutToPayment(page, phone, "641004");
 }
 
 async function expectOrderConfirmedOnBackend(page: Page) {
@@ -108,20 +92,7 @@ async function expectOrderConfirmedOnBackend(page: Page) {
 }
 
 async function placeCheckoutExpectingOrder(page: Page): Promise<string> {
-  const payBtn = page.getByRole("button", { name: /Pay ₹/i }).first();
-  await expect(payBtn).toBeEnabled();
-  await payBtn.click();
-  const body = page.locator("body");
-  await expect(body).toContainText(/HM-\d{6}-\d{4}|Price updated to|Simulate Payment/i, {
-    timeout: 15000,
-  });
-  const text = await body.innerText();
-  if (/Price updated to/i.test(text)) {
-    await payBtn.click();
-    await expect(body).toContainText(/HM-\d{6}-\d{4}|Simulate Payment/i, { timeout: 15000 });
-  }
-  const match = (await body.innerText()).match(/HM-\d{6}-\d{4}/i);
-  return match ? match[0] : "";
+  return placeCheckoutV2(page);
 }
 
 async function getCsrfCookie(ctx: APIRequestContext): Promise<string> {
@@ -589,20 +560,7 @@ test.describe.serial("Phase 9A: Customer Website on Real Backend (API mode)", ()
     );
     await mainAddToCart(page).click();
     expect((await added).ok()).toBeTruthy();
-    await page.goto("/checkout");
-
-    await page.getByLabel(/Full name/i).fill("Address E2E User");
-    await page.getByLabel(/Mobile number/i).fill(phone);
-    await page.getByLabel(/House \/ flat and building/i).fill("10 Avinashi Road");
-    await page.getByLabel(/Area/i).fill("Peelamedu");
-    await page.getByRole("button", { name: /Continue to delivery/i }).first().click();
-    const slotBtns = page.getByRole("button", { name: /9 AM – 11 AM/i });
-    const slotCount = await slotBtns.count();
-    for (let i = 0; i < slotCount; i++) {
-      await slotBtns.nth(i).click();
-    }
-    await page.getByRole("button", { name: /Continue to review/i }).first().click();
-    await page.getByRole("button", { name: /Continue to payment/i }).first().click();
+    await fillCheckoutToPayment(page, phone, "641004");
     await page.getByText(/Cash on delivery/i).first().click();
     await placeCheckoutExpectingOrder(page);
 

@@ -1,8 +1,11 @@
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Lock, RotateCcw, ShieldCheck, Shield, ChevronRight } from "lucide-react";
 import type { Charges } from "@/lib/delivery";
 import { formatINR } from "@/lib/format";
 import { cn } from "@/lib/cn";
+import { apiRequest } from "@/lib/api/http";
+import { toSkuCode } from "@/lib/api/cart";
 
 interface CartCheckoutSidebarProps {
   charges: Charges;
@@ -11,6 +14,9 @@ interface CartCheckoutSidebarProps {
   hasWeightItems?: boolean;
   hasInstallation?: boolean;
   installationFee?: number;
+  quoteLines?: Array<{ productId: string; variantKey: string; qty: number; weightGrams?: number }>;
+  pincode?: string;
+  isMember?: boolean;
 }
 
 export function CartCheckoutSidebar({
@@ -20,7 +26,83 @@ export function CartCheckoutSidebar({
   hasWeightItems = false,
   hasInstallation = false,
   installationFee = 0,
+  quoteLines = [],
+  pincode,
+  isMember = false,
 }: CartCheckoutSidebarProps) {
+  const [serverQuote, setServerQuote] = useState<{
+    totalPaise: number;
+    itemsTotalPaise: number;
+    deliveryFeePaise: number;
+    discountPaise: number;
+    freeDeliveryGapPaise: number;
+    freeDeliveryThresholdPaise: number;
+  } | null>(null);
+  const [changes, setChanges] = useState<string[]>([]);
+  const [highlight, setHighlight] = useState(false);
+  const prevRef = useRef<typeof serverQuote>(null);
+
+  const linesKey = JSON.stringify(
+    quoteLines.map((l) => ({ s: toSkuCode(l), q: l.qty, w: l.weightGrams ?? null }))
+  );
+
+  useEffect(() => {
+    if (quoteLines.length === 0) return;
+    const t = window.setTimeout(async () => {
+      const res = await apiRequest<{
+        summary: {
+          totalPaise: number;
+          itemsTotalPaise: number;
+          deliveryFeePaise: number;
+          discountPaise: number;
+          freeDeliveryGapPaise: number;
+          freeDeliveryThresholdPaise: number;
+        };
+      }>("POST", "/pricing/quote", {
+        lines: quoteLines.map((l) => ({
+          skuCode: toSkuCode(l),
+          qty: l.qty,
+          ...(l.weightGrams ? { weightGrams: l.weightGrams } : {}),
+        })),
+        ...(pincode ? { pincode } : {}),
+        isMember,
+      });
+      if (!res.ok) return;
+      const s = res.data.summary;
+      const prev = prevRef.current;
+      if (prev) {
+        const nextChanges: string[] = [];
+        if (prev.deliveryFeePaise > 0 && s.deliveryFeePaise === 0) {
+          nextChanges.push("Delivery fee removed – you crossed the free-delivery threshold");
+        } else if (prev.deliveryFeePaise === 0 && s.deliveryFeePaise > 0) {
+          nextChanges.push(`Delivery fee ₹${Math.round(s.deliveryFeePaise / 100)} applied`);
+        }
+        if (prev.totalPaise !== s.totalPaise && nextChanges.length === 0) {
+          nextChanges.push(
+            `Total updated from ${formatINR(Math.round(prev.totalPaise / 100))} to ${formatINR(
+              Math.round(s.totalPaise / 100)
+            )}`
+          );
+        }
+        if (nextChanges.length > 0) {
+          setChanges(nextChanges);
+          setHighlight(true);
+          window.setTimeout(() => setHighlight(false), 1600);
+        }
+      }
+      prevRef.current = s;
+      setServerQuote(s);
+    }, 300);
+    return () => window.clearTimeout(t);
+  }, [linesKey, pincode, isMember]);
+
+  const effectiveTotal = serverQuote ? Math.round(serverQuote.totalPaise / 100) : charges.total;
+  const effectiveGap = serverQuote
+    ? Math.round(serverQuote.freeDeliveryGapPaise / 100)
+    : charges.freeDeliveryGap;
+  const effectiveThreshold = serverQuote
+    ? Math.round(serverQuote.freeDeliveryThresholdPaise / 100)
+    : charges.threshold;
   // Domain-specific policy definitions
   const policies = {
     food: {
@@ -207,13 +289,48 @@ export function CartCheckoutSidebar({
             </div>
 
             {/* Final Total */}
-            <div className="flex items-baseline justify-between border-t border-line/70 pt-3">
+            <div
+              className={cn(
+                "flex items-baseline justify-between border-t border-line/70 pt-3 rounded-lg transition-colors duration-300",
+                highlight && "bg-emerald-50 px-2"
+              )}
+              aria-live="polite"
+            >
               <dt className="text-base font-extrabold text-ink">Total</dt>
               <dd className="font-display text-2xl font-extrabold text-ink tabular">
-                ₹ {charges.total.toLocaleString("en-IN")}
+                ₹ {effectiveTotal.toLocaleString("en-IN")}
               </dd>
             </div>
           </dl>
+
+          {changes.length > 0 && (
+            <div className="rounded-xl bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-900">
+              {changes.map((c) => (
+                <p key={c}>• {c}</p>
+              ))}
+            </div>
+          )}
+
+          {effectiveGap > 0 ? (
+            <div className="rounded-xl bg-white p-2.5 text-xs">
+              <p className="font-semibold text-ink">
+                Add {formatINR(effectiveGap)} more for free delivery
+              </p>
+              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-stone-200">
+                <div
+                  className="h-full bg-emerald-600 transition-all"
+                  style={{
+                    width: `${Math.min(
+                      100,
+                      Math.round(((effectiveThreshold - effectiveGap) / Math.max(1, effectiveThreshold)) * 100)
+                    )}%`,
+                  }}
+                />
+              </div>
+            </div>
+          ) : (
+            <p className="text-xs font-semibold text-emerald-700">Free delivery unlocked</p>
+          )}
         </div>
 
         {/* Domain-Specific Return / Exchange / Guarantee Card */}
@@ -248,7 +365,7 @@ export function CartCheckoutSidebar({
               charges.belowMinimum > 0 && "pointer-events-none opacity-40"
             )}
           >
-            <span>Checkout · {formatINR(charges.total)}</span>
+            <span>Checkout · {formatINR(effectiveTotal)}</span>
             <span aria-hidden="true">&rsaquo;</span>
           </Link>
 

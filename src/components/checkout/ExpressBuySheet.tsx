@@ -343,7 +343,7 @@ export function ExpressBuySheet({
     const { sessionCode, orderCode, gatewayOrderId } = mockPopup;
     setMockPopup(null);
     if (outcome === "fail") {
-      await simulateMockPaymentApi(gatewayOrderId, "failure");
+      await simulateMockPaymentApi(orderCode, "failure");
       setOverlay({
         kind: "failed",
         message: "Simulated bank decline.",
@@ -352,7 +352,7 @@ export function ExpressBuySheet({
       return;
     }
     setOverlay({ kind: "processing", sessionCode, orderCode });
-    const sim = await simulateMockPaymentApi(gatewayOrderId, "success");
+    const sim = await simulateMockPaymentApi(orderCode, "success");
     if (!sim.ok) {
       setOverlay({ kind: "failed", message: sim.error.message, codAllowed: true });
       return;

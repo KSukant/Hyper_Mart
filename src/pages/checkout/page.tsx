@@ -15,12 +15,12 @@ export default function CheckoutEntryRedirect() {
 
   useEffect(() => {
     if (!sessionRestored) return;
-    if (!customerId) {
-      navigate("/checkout/new", { replace: true });
-      return;
-    }
     if (cartItems.length === 0) {
       navigate("/cart", { replace: true });
+      return;
+    }
+    if (!customerId) {
+      navigate("/checkout/new", { replace: true });
       return;
     }
     let alive = true;

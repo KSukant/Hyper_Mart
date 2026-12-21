@@ -210,7 +210,11 @@ export function PaymentStateOverlay({
                     : "No money was taken."}
                 </p>
                 {state.message && (
-                  <p className="mt-1 text-xs text-rose-700">{state.message}</p>
+                  <p className="mt-1 text-xs text-rose-700">
+                    {/order not found|online payment not found|^not found$/i.test(state.message.trim())
+                      ? "We couldn't confirm this payment attempt. Please retry or choose another payment method."
+                      : state.message}
+                  </p>
                 )}
               </div>
             </div>

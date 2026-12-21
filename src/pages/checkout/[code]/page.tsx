@@ -457,12 +457,12 @@ export default function SmartCheckoutPage() {
     const { sessionCode, orderCode, gatewayOrderId } = mockPopup;
     setMockPopup(null);
     if (outcome === "fail") {
-      await simulateMockPaymentApi(gatewayOrderId, "failure");
+      await simulateMockPaymentApi(orderCode, "failure");
       setOverlay({ kind: "failed", message: "Simulated bank decline.", codAllowed: true });
       return;
     }
     setOverlay({ kind: "processing", sessionCode, orderCode });
-    const sim = await simulateMockPaymentApi(gatewayOrderId, "success");
+    const sim = await simulateMockPaymentApi(orderCode, "success");
     if (!sim.ok) {
       setOverlay({ kind: "failed", message: sim.error.message, codAllowed: true });
       return;
@@ -885,7 +885,13 @@ export default function SmartCheckoutPage() {
                         {session.slotDate && session.slotCode && openCard !== "when" && (
                           <p className="text-xs text-muted">
                             Arriving <strong>{formatDay(session.slotDate)}</strong> ·{" "}
-                            {session.slotCode}
+                            {slotsByDay
+                              .find((d) => d.date === session.slotDate)
+                              ?.slots.find((s) => s.slotCode === session.slotCode)?.label ??
+                              slotsByDay
+                                .flatMap((d) => d.slots)
+                                .find((s) => s.slotCode === session.slotCode)?.label ??
+                              session.slotCode}
                           </p>
                         )}
                       </div>
@@ -1165,16 +1171,26 @@ export default function SmartCheckoutPage() {
                   <div className="space-y-2 text-sm" aria-live="polite">
                     <h3 className="font-bold text-ink">Order summary ({session.items.length})</h3>
                     <dl className="space-y-1.5 text-xs text-muted">
-                      <div className="flex justify-between">
-                        <dt>Items total</dt>
+                      {summary.discountPaise > 0 && (
+                        <>
+                          <div className="flex justify-between">
+                            <dt>MRP total</dt>
+                            <dd>
+                              {formatINR(
+                                Math.round((summary.itemsTotalPaise + summary.discountPaise) / 100)
+                              )}
+                            </dd>
+                          </div>
+                          <div className="flex justify-between text-emerald-700">
+                            <dt>MRP savings</dt>
+                            <dd>−{formatINR(Math.round(summary.discountPaise / 100))}</dd>
+                          </div>
+                        </>
+                      )}
+                      <div className="flex justify-between font-medium text-ink">
+                        <dt>Item price</dt>
                         <dd>{formatINR(Math.round(summary.itemsTotalPaise / 100))}</dd>
                       </div>
-                      {summary.discountPaise > 0 && (
-                        <div className="flex justify-between text-emerald-700">
-                          <dt>MRP savings</dt>
-                          <dd>−{formatINR(Math.round(summary.discountPaise / 100))}</dd>
-                        </div>
-                      )}
                       {summary.offerDiscountPaise > 0 && (
                         <div className="flex justify-between text-emerald-700">
                           <dt>Offer ({session.appliedOfferCode})</dt>

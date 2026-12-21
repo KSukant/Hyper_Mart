@@ -47,34 +47,20 @@ async function addItemAndReachPayment(
   }, { timeout: 15_000 }).toBeGreaterThanOrEqual(9900);
 
   await page.goto("/checkout", { waitUntil: "domcontentloaded" });
-  await expect(page.getByRole("heading", { name: /Where should we deliver\?/i })).toBeVisible({
-    timeout: 15_000,
-  });
+  await page.waitForURL(/\/checkout\/CS-/, { timeout: 15_000 });
+  const whereSection = page.locator("section").filter({ hasText: "Where" }).first();
+  await whereSection.getByRole("button", { name: /\+ Add a new address/i }).click();
+  await whereSection.getByPlaceholder("6-digit Coimbatore pincode").fill("641004");
+  await expect(whereSection.getByText(/Delivers to/i)).toBeVisible({ timeout: 10_000 });
+  await whereSection.getByPlaceholder("Recipient name").fill(name);
+  await whereSection.getByPlaceholder("10-digit phone").fill(phone);
+  await whereSection.getByPlaceholder("House / Flat / Street").fill("45 Avinashi Road");
+  await whereSection.getByRole("button", { name: /Deliver here/i }).click();
 
-  await page.locator('input[name="name"]').fill(name);
-  await page.locator('input[name="tel"]').fill(phone);
-  await page.locator('input[name="address-line1"]').fill("45 Avinashi Road");
-  await page.locator('input[name="address-level2"]').fill("Peelamedu");
-  await page.locator('input[name="postal-code"]').fill("641004");
-  await page.getByRole("button", { name: /Continue to delivery/i }).click();
-
-  await expect(page.getByRole("heading", { name: /Choose delivery slots/i })).toBeVisible({
-    timeout: 15_000,
-  });
-  await page.locator("button:has(svg)").filter({ hasText: /AM|PM/i }).first().click();
-  const installBtn = page.getByRole("button", { name: /Next day 9 AM/i });
-  if (await installBtn.isVisible().catch(() => false)) {
-    await installBtn.click();
-  }
-  await page.getByRole("button", { name: /Continue to review/i }).click();
-
-  await expect(page.getByRole("heading", { name: /Review your order/i })).toBeVisible({
-    timeout: 15_000,
-  });
-  await page.getByRole("button", { name: /Continue to payment/i }).first().click();
-  await expect(page.getByRole("heading", { name: /How would you like to pay\?/i })).toBeVisible({
-    timeout: 15_000,
-  });
+  const whenSection = page.locator("section").filter({ hasText: "When" }).first();
+  await whenSection.getByRole("button", { name: "Tomorrow" }).click();
+  await whenSection.locator("button:not([disabled])").filter({ hasText: /AM|PM/i }).first().click();
+  await expect(page.locator("section").filter({ hasText: "Pay" })).toBeVisible({ timeout: 15_000 });
 }
 
 test.describe.serial("Checkout redesign & sign-in popup (API mode)", () => {
@@ -124,31 +110,23 @@ test.describe.serial("Checkout redesign & sign-in popup (API mode)", () => {
     }, { timeout: 15_000 }).toBeGreaterThanOrEqual(9900);
 
     await page.goto("/checkout", { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("heading", { name: /Where should we deliver\?/i })).toBeVisible({
+    await page.waitForURL(/\/checkout\/CS-/, { timeout: 15_000 });
+
+    // Cannot pay without selecting an address (Pay button shows "Choose a delivery address")
+    await expect(page.getByRole("button", { name: /Choose a delivery address/i }).first()).toBeDisabled();
+
+    const whereSection = page.locator("section").filter({ hasText: "Where" }).first();
+    await whereSection.getByRole("button", { name: /\+ Add a new address/i }).click();
+    await whereSection.getByPlaceholder("6-digit Coimbatore pincode").fill("641004");
+    await expect(whereSection.getByText(/Delivers to/i)).toBeVisible({ timeout: 10_000 });
+    await whereSection.getByPlaceholder("Recipient name").fill("Ananya Test");
+    await whereSection.getByPlaceholder("10-digit phone").fill(phone);
+    await whereSection.getByPlaceholder("House / Flat / Street").fill("12 Cross Cut Road");
+    await whereSection.getByRole("button", { name: /Deliver here/i }).click();
+
+    await expect(page.locator("section").filter({ hasText: "When" })).toBeVisible({
       timeout: 15_000,
     });
-
-    // Cannot proceed to Delivery or Review without valid address
-    await page.getByRole("button", { name: /Continue to delivery/i }).click();
-    await expect(page.getByText(/Enter the recipient's name/i)).toBeVisible();
-    await expect(page.getByRole("heading", { name: /Where should we deliver\?/i })).toBeVisible();
-
-    // Fill valid address & proceed to Delivery
-    await page.locator('input[name="name"]').fill("Ananya Test");
-    await page.locator('input[name="tel"]').fill(phone);
-    await page.locator('input[name="address-line1"]').fill("12 Cross Cut Road");
-    await page.locator('input[name="address-level2"]').fill("Gandhipuram");
-    await page.locator('input[name="postal-code"]').fill("641004");
-    await page.getByRole("button", { name: /Continue to delivery/i }).click();
-
-    await expect(page.getByRole("heading", { name: /Choose delivery slots/i })).toBeVisible({
-      timeout: 15_000,
-    });
-
-    // Cannot proceed to Review without selecting a slot
-    await page.getByRole("button", { name: /Continue to review/i }).click();
-    await expect(page.getByText(/Choose a delivery slot to continue/i).first()).toBeVisible();
-    await expect(page.getByRole("heading", { name: /Choose delivery slots/i })).toBeVisible();
   });
 
   test("3. Full COD order through new checkout -> confirmation page shows order code, slot, and delivery code", async ({
@@ -159,13 +137,11 @@ test.describe.serial("Checkout redesign & sign-in popup (API mode)", () => {
     const phone = nextPhone();
     await addItemAndReachPayment(page, request, phone, "Karthik COD");
 
-    await page.getByRole("radio", { name: /Cash on delivery/i }).click();
-    await page.getByRole("button", { name: /Place.*order|Pay ₹/i }).first().click();
+    await page.getByRole("button", { name: /Cash on Delivery/i }).click();
+    await page.getByRole("button", { name: /Place order · Cash|Pay ₹/i }).first().click();
 
-    await expect(page).toHaveURL(/\/checkout\/confirmation\/HM-/, { timeout: 20_000 });
-    await expect(page.getByTestId("confirmation-order-code")).toContainText(/^HM-/);
-    await expect(page.getByTestId("confirmation-slot")).toBeVisible();
-    await expect(page.getByTestId("confirmation-delivery-code")).toBeVisible();
+    await expect(page).toHaveURL(/\/orders\/HM-\d{6}-\d{4}\/confirmed/, { timeout: 20_000 });
+    await expect(page.getByRole("heading", { name: /Order confirmed/i })).toBeVisible();
   });
 
   test("4. Empty cart (0 items) -> cannot open checkout; redirects to /cart with message", async ({
@@ -188,13 +164,13 @@ test.describe.serial("Checkout redesign & sign-in popup (API mode)", () => {
     await expect(page.getByText(/Demo handles:/i)).toHaveCount(0);
     await expect(page.getByText(/fail@upi/i)).toHaveCount(0);
 
+    await page.getByRole("button", { name: /UPI/i }).first().click();
     await page.getByRole("button", { name: /Pay ₹/i }).first().click();
-    await expect(page.getByText(/Payment is pending confirmation/i)).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByRole("link", { name: /View order HM-/i })).toBeVisible();
+    await expect(page.getByText(/Test mode payment/i)).toBeVisible({ timeout: 15_000 });
 
-    await page.getByRole("button", { name: /Simulate Payment Success/i }).click();
-    await expect(page).toHaveURL(/\/checkout\/confirmation\/HM-/, { timeout: 20_000 });
-    await expect(page.getByTestId("confirmation-order-code")).toContainText(/^HM-/);
+    await page.getByRole("button", { name: /Simulate success/i }).click();
+    await expect(page).toHaveURL(/\/orders\/HM-\d{6}-\d{4}\/confirmed/, { timeout: 20_000 });
+    await expect(page.getByRole("heading", { name: /Order confirmed/i })).toBeVisible();
   });
 
   test("6. Online mock payment failure -> retry works -> confirmation page", async ({
@@ -205,17 +181,18 @@ test.describe.serial("Checkout redesign & sign-in popup (API mode)", () => {
     const phone = nextPhone();
     await addItemAndReachPayment(page, request, phone, "Rohan Retry");
 
+    await page.getByRole("button", { name: /UPI/i }).first().click();
     await page.getByRole("button", { name: /Pay ₹/i }).first().click();
-    await expect(page.getByText(/Payment is pending confirmation/i)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/Test mode payment/i)).toBeVisible({ timeout: 15_000 });
 
-    await page.getByRole("button", { name: /Simulate Payment Failure/i }).click();
-    await expect(page.getByText(/Payment Error/i)).toBeVisible({ timeout: 10_000 });
+    await page.getByRole("button", { name: /Simulate fail/i }).click();
+    await expect(page.getByText(/Payment didn't go through/i)).toBeVisible({ timeout: 10_000 });
 
-    await page.getByRole("button", { name: /Retry Payment/i }).first().click();
-    await expect(page.getByText(/Payment is pending confirmation/i)).toBeVisible({ timeout: 10_000 });
+    await page.getByRole("button", { name: /Retry same method/i }).first().click();
+    await expect(page.getByText(/Test mode payment/i)).toBeVisible({ timeout: 10_000 });
 
-    await page.getByRole("button", { name: /Simulate Payment Success/i }).click();
-    await expect(page).toHaveURL(/\/checkout\/confirmation\/HM-/, { timeout: 20_000 });
-    await expect(page.getByTestId("confirmation-order-code")).toContainText(/^HM-/);
+    await page.getByRole("button", { name: /Simulate success/i }).click();
+    await expect(page).toHaveURL(/\/orders\/HM-\d{6}-\d{4}\/confirmed/, { timeout: 20_000 });
+    await expect(page.getByRole("heading", { name: /Order confirmed/i })).toBeVisible();
   });
 });

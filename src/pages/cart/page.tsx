@@ -17,6 +17,11 @@ import { EmptyState, LinkButton, InfoBar, toast } from "@/components/ui/primitiv
 import { DEPT_ICON } from "@/components/layout/Header";
 import { departments } from "@/mocks";
 import { useCart, useAuth } from "@/store";
+import { useAllOrders } from "@/lib/orders";
+import { getProductById, productsInCity } from "@/lib/catalog";
+import { getPrice } from "@/lib/pricing";
+import { formatINR } from "@/lib/format";
+import { ProductArt } from "@/components/product/ProductArt";
 import { checkRoutineCartClashesApi, type RoutineClashWarning } from "@/lib/api/batch4";
 import { useCartView, SavedList } from "@/components/cart/shared";
 import { FoodCartItem } from "@/components/cart/FoodCartItem";
@@ -64,7 +69,8 @@ function CartPageContent() {
   const [searchParams] = useSearchParams();
   const domainParam = searchParams?.get("domain");
 
-  const { lines, valid, charges, city } = useCartView();
+  const { lines, valid, charges, city, area, isMember } = useCartView();
+  const orders = useAllOrders();
   const customer = useAuth((s) => s.customer);
   const [routineClashes, setRoutineClashes] = useState<RoutineClashWarning[]>([]);
   const beautySlugsKey = valid
@@ -143,6 +149,13 @@ function CartPageContent() {
 
   // If entire cart is empty
   if (lines.length === 0) {
+    const reorderItems = orders
+      .flatMap((o) => o.lines)
+      .map((ln) => getProductById(ln.productId))
+      .filter((p): p is Product => Boolean(p))
+      .slice(0, 4);
+    const recentlyViewed = productsInCity(city.id).slice(0, 4);
+
     return (
       <TaskPage crumbs={[{ label: "Home", href: "/" }, { label: "Cart" }]}>
         <EmptyState
@@ -171,6 +184,52 @@ function CartPageContent() {
           </div>
         </EmptyState>
         {saved.length > 0 && <SavedList onMove={moveToCart} />}
+        {reorderItems.length > 0 && (
+          <section className="mt-8 space-y-3">
+            <h2 className="text-base font-extrabold text-ink">Reorder your favourites</h2>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {reorderItems.map((p) => {
+                const pr = getPrice(p, city.id, isMember, Date.now());
+                return (
+                  <Link
+                    key={p.id}
+                    to={`/product/${p.slug}`}
+                    className="rounded-2xl border border-line/70 bg-white p-3 hover:border-primary/40"
+                  >
+                    <div className="h-24 overflow-hidden rounded-xl bg-bg">
+                      <ProductArt product={p} className="h-full w-full" />
+                    </div>
+                    <p className="mt-2 truncate text-xs font-bold text-ink">{p.name}</p>
+                    <p className="text-xs font-extrabold text-primary">{formatINR(pr.finalPrice)}</p>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        )}
+        {recentlyViewed.length > 0 && (
+          <section className="mt-8 space-y-3">
+            <h2 className="text-base font-extrabold text-ink">Recently viewed</h2>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {recentlyViewed.map((p) => {
+                const pr = getPrice(p, city.id, isMember, Date.now());
+                return (
+                  <Link
+                    key={p.id}
+                    to={`/product/${p.slug}`}
+                    className="rounded-2xl border border-line/70 bg-white p-3 hover:border-primary/40"
+                  >
+                    <div className="h-24 overflow-hidden rounded-xl bg-bg">
+                      <ProductArt product={p} className="h-full w-full" />
+                    </div>
+                    <p className="mt-2 truncate text-xs font-bold text-ink">{p.name}</p>
+                    <p className="text-xs font-extrabold text-primary">{formatINR(pr.finalPrice)}</p>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        )}
       </TaskPage>
     );
   }
@@ -689,6 +748,14 @@ function CartPageContent() {
           hasWeightItems={hasWeightItems}
           hasInstallation={hasInstallation}
           installationFee={hasInstallation ? 499 : 0}
+          quoteLines={valid.map((l) => ({
+            productId: l.it.productId,
+            variantKey: l.it.variantKey,
+            qty: l.it.qty,
+            weightGrams: l.it.weightGrams,
+          }))}
+          pincode={area.pincode}
+          isMember={isMember}
         />
       </div>
 

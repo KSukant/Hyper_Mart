@@ -16,7 +16,7 @@ from app.core.config import Settings, get_settings
 from app.core.errors import AppError
 from app.core.ids import next_business_code, next_order_code
 from app.integrations.razorpay import RazorpayGateway, verify_checkout_signature
-from app.models.catalogue import Product, Sku
+from app.models.catalogue import Offer, Product, Sku
 from app.models.checkout_v2 import CheckoutEvent, CheckoutSession
 from app.models.identity import Customer, CustomerAddress
 from app.models.inventory import StockLevel, StockReservation
@@ -32,7 +32,7 @@ from app.services.payment_service import (
     start_online_payment,
     verify_browser_payment,
 )
-from app.services.pricing_engine import get_effective_settings, quote_cart
+from app.services.pricing_engine import apply_discount_pct, quote_cart
 from app.services.realtime_bus import publish_realtime_event
 from app.services.refund_service import create_refund
 from app.services.serviceability import (
@@ -235,86 +235,75 @@ async def _resolve_items_snapshot(
     return snapshot
 
 
-def _cart_promo_catalog(settings_map: dict[str, Any]) -> list[dict[str, Any]]:
-    custom = settings_map.get("checkoutPromos")
-    if isinstance(custom, list) and custom:
-        return [dict(c) for c in custom]
-    return [
-        {
-            "code": "FRESH50",
-            "title": "₹50 off orders ₹499+",
-            "description": "Save ₹50 on orders of ₹499 or more",
-            "minOrderPaise": 49900,
-            "discountPaise": 5000,
-            "firstOrderOnly": False,
-        },
-        {
-            "code": "SAVE100",
-            "title": "₹100 off orders ₹999+",
-            "description": "Save ₹100 on orders of ₹999 or more",
-            "minOrderPaise": 99900,
-            "discountPaise": 10000,
-            "firstOrderOnly": False,
-        },
-        {
-            "code": "FIRST20",
-            "title": "₹20 off your first order",
-            "description": "Welcome saving of ₹20 on orders ₹199+",
-            "minOrderPaise": 19900,
-            "discountPaise": 2000,
-            "firstOrderOnly": True,
-        },
-    ]
-
-
 async def evaluate_best_offers(
     db: AsyncSession,
     *,
-    customer_id: UUID,
-    items_total_paise: int,
-    settings_map: dict[str, Any],
+    quote_lines: list[dict[str, Any]],
+    city_code: str,
+    is_member: bool,
     selected_code: str | None,
     manual_choice: bool,
-) -> tuple[str | None, int, dict[str, Any] | None, list[dict[str, Any]]]:
-    """Evaluate all eligible cart offers, auto-apply best unless manually chosen."""
-    prior_orders = int(
+    at: datetime | None = None,
+) -> tuple[str | None, int, int, dict[str, Any] | None, list[dict[str, Any]]]:
+    """Evaluate all active Offer rows from the offers table, auto-picking max saving."""
+    now = at or datetime.now(UTC)
+    offers = list(
         (
-            await db.scalar(
-                select(func.count(Order.id)).where(
-                    Order.customer_id == customer_id,
-                    Order.status != "cancelled",
+            await db.scalars(
+                select(Offer)
+                .where(
+                    Offer.active.is_(True),
+                    Offer.starts_at <= now,
+                    Offer.ends_at > now,
                 )
+                .order_by(Offer.offer_code)
             )
-        )
-        or 0
+        ).all()
     )
-    promos = _cart_promo_catalog(settings_map)
+
+    lines_by_prod: dict[str, list[dict[str, Any]]] = {}
+    for ln in quote_lines:
+        lines_by_prod.setdefault(str(ln["productCode"]), []).append(ln)
+
     evaluated: list[dict[str, Any]] = []
+    for off in offers:
+        if off.city_codes and city_code not in off.city_codes:
+            continue
+        code = off.offer_code
+        matching = lines_by_prod.get(off.product_code, [])
+        stock_ok = off.stock_limit is None or off.claimed_count < off.stock_limit
 
-    for promo in promos:
-        code = str(promo["code"]).upper()
-        min_paise = int(promo.get("minOrderPaise", 0))
-        disc_paise = int(promo.get("discountPaise", 0))
-        first_only = bool(promo.get("firstOrderOnly", False))
-        eligible = True
+        saving_paise = 0
+        if matching and stock_ok:
+            for ln in matching:
+                base_unit = int(ln["unitPricePaise"])
+                disc_unit = apply_discount_pct(base_unit, off.discount_pct)
+                if is_member and off.member_extra_pct > 0:
+                    disc_unit = apply_discount_pct(disc_unit, off.member_extra_pct)
+                unit_save = max(0, base_unit - disc_unit)
+                if ln.get("soldByWeight") and ln.get("weightGrams"):
+                    saving_paise += round(unit_save * (int(ln["weightGrams"]) / 1000.0))
+                else:
+                    saving_paise += unit_save * int(ln["qty"])
+
+        eligible = bool(matching) and stock_ok and saving_paise > 0
         reason: str | None = None
-        if first_only and prior_orders > 0:
-            eligible = False
-            reason = "Valid on first order only"
-        elif items_total_paise < min_paise:
-            eligible = False
-            gap_rs = max(1, (min_paise - items_total_paise + 99) // 100)
-            reason = f"Add ₹{gap_rs} more to unlock {code}"
+        if not stock_ok:
+            reason = "Offer limit reached"
+        elif not matching:
+            reason = f"Applies to product {off.product_code}"
+        elif saving_paise <= 0:
+            reason = "No additional discount on this item"
 
-        actual_saving = min(disc_paise, items_total_paise) if eligible else 0
         evaluated.append(
             {
                 "code": code,
-                "title": str(promo.get("title", code)),
-                "description": str(promo.get("description", "")),
+                "title": off.label,
+                "description": f"{off.discount_pct}% off"
+                + (f" (+{off.member_extra_pct}% member)" if off.member_extra_pct > 0 else ""),
                 "eligible": eligible,
-                "savingPaise": actual_saving,
-                "potentialSavingPaise": disc_paise,
+                "savingPaise": saving_paise if eligible else 0,
+                "potentialSavingPaise": saving_paise,
                 "reason": reason,
             }
         )
@@ -324,24 +313,29 @@ async def evaluate_best_offers(
         key=lambda o: (-int(o["savingPaise"]), o["code"]),
     )
     best_offer = eligible_sorted[0] if eligible_sorted else None
+    best_saving = int(best_offer["savingPaise"]) if best_offer else 0
 
     applied_code: str | None = None
     applied_saving = 0
     if manual_choice:
         if selected_code:
             match = next(
-                (o for o in evaluated if o["code"] == selected_code.upper() and o["eligible"]),
+                (
+                    o
+                    for o in evaluated
+                    if o["code"].lower() == selected_code.lower() and o["eligible"]
+                ),
                 None,
             )
             if match is not None:
-                applied_code = match["code"]
+                applied_code = str(match["code"])
                 applied_saving = int(match["savingPaise"])
     else:
         if best_offer is not None:
             applied_code = str(best_offer["code"])
-            applied_saving = int(best_offer["savingPaise"])
+            applied_saving = best_saving
 
-    return applied_code, applied_saving, best_offer, evaluated
+    return applied_code, applied_saving, best_saving, best_offer, evaluated
 
 
 def _diff_quotes(prev_quote: dict[str, Any] | None, new_quote: dict[str, Any]) -> list[str]:
@@ -406,7 +400,6 @@ async def _build_session_quote(
     prev_quote: dict[str, Any] | None = None,
     at: datetime | None = None,
 ) -> tuple[dict[str, Any], str | None, int, list[str]]:
-    settings_map = await get_effective_settings(db, redis)
     q_lines = [
         {
             "skuCode": item["skuCode"],
@@ -428,19 +421,28 @@ async def _build_session_quote(
         at=at,
     )
     summary = dict(raw_quote["summary"])
-    items_total = int(summary["itemsTotalPaise"])
 
-    applied_code, offer_discount, best_offer, other_offers = await evaluate_best_offers(
+    (
+        applied_code,
+        offer_discount,
+        best_saving,
+        best_offer,
+        other_offers,
+    ) = await evaluate_best_offers(
         db,
-        customer_id=customer.id,
-        items_total_paise=items_total,
-        settings_map=settings_map,
+        quote_lines=raw_quote["lines"],
+        city_code=str(raw_quote.get("cityCode", "cbe")),
+        is_member=customer.is_member,
         selected_code=selected_offer_code,
         manual_choice=manual_offer_choice,
+        at=at,
     )
 
     wallet_avail = await _wallet_balance_paise(db, customer.id)
-    pre_credit_payable = max(0, int(summary["totalPaise"]) - offer_discount)
+    # quote_cart already applied the winning Offer discount into lineTotalPaise/totalPaise;
+    # only adjust if the customer manually switched to a different offer saving.
+    offer_delta = (best_saving - offer_discount) if manual_offer_choice else 0
+    pre_credit_payable = max(0, int(summary["totalPaise"]) + offer_delta)
     credits_applied = min(max(0, requested_credits_paise), wallet_avail, pre_credit_payable)
     final_total = max(0, pre_credit_payable - credits_applied)
 
@@ -1192,7 +1194,7 @@ async def pay_checkout_session(
             payment_method=method,
             payment_status="pending" if method == "cod" else "initiated",
             items_total_paise=int(summary["itemsTotalPaise"]),
-            discount_paise=int(summary["discountPaise"]) + int(summary["offerDiscountPaise"]),
+            discount_paise=int(summary["discountPaise"]),
             delivery_fee_paise=int(summary["deliveryFeePaise"]),
             cold_chain_fee_paise=int(summary["coldChainFeePaise"]),
             heavy_fee_paise=int(summary["heavyFeePaise"]),

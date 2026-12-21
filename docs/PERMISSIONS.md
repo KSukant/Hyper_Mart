@@ -74,6 +74,7 @@ Legend: `All` = entire platform · `WH` = own warehouse (`wh-cbe-01`) · `Own` =
 | `subscriptions.view` | Own *(fixed)* | All | — | — | — | — | — | All | — | — | — | — | — | — | No |
 | `cod.protection.manage` | — | All | — | — | — | — | — | All | — | — | — | — | — | — | No |
 | `damage.decide` | — | All | — | All | — | — | — | All | — | — | — | — | — | — | No |
+| `warranty.manage` | Own *(fixed)* | All | — | All | All | — | — | — | — | — | — | — | — | — | No |
 | `customer.view_contact` | Own *(fixed)* | — | — | All (unmasked) | All (unmasked) | — | — | — *(masked default)* | — *(masked default)* | — | — | — | — | Asgn (active order) | **Yes** (unmasked) |
 | `samples.manage` | — | All (non-prod only) | — | — | — | — | — | — | — | — | — | — | — | — | **Yes** |
 | `activity.reset` | — | All (non-prod only) | — | — | — | — | — | — | — | — | — | — | — | — | **Yes** |

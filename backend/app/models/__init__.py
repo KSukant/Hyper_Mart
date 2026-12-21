@@ -94,6 +94,12 @@ from app.models.subscriptions import (
 from app.models.support import CaseMessage, SupportCase
 from app.models.trust import CodConfirmToken, CustomerTrust, TrustEvent
 from app.models.wallet import WalletLedger
+from app.models.warranty import (
+    WarrantyClaim,
+    WarrantyClaimEvent,
+    WarrantyRecord,
+    WarrantyTemplate,
+)
 
 __all__ = [
     "AuditLog",
@@ -187,6 +193,10 @@ __all__ = [
     "WalletLedger",
     "WalletTopup",
     "Warehouse",
+    "WarrantyClaim",
+    "WarrantyClaimEvent",
+    "WarrantyRecord",
+    "WarrantyTemplate",
     "WebhookEvent",
     "Wishlist",
 ]

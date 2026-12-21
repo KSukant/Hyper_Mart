@@ -36,6 +36,7 @@ from app.api.v1.subscriptions import router as subscriptions_router
 from app.api.v1.support import router as support_router
 from app.api.v1.support_contact import router as support_contact_router
 from app.api.v1.uploads import router as uploads_router
+from app.api.v1.warranty import router as warranty_router
 
 api_router = APIRouter()
 api_router.include_router(health_router)
@@ -74,3 +75,4 @@ api_router.include_router(batch4_router)
 api_router.include_router(subscriptions_router)
 api_router.include_router(cod_protection_router)
 api_router.include_router(custody_router)
+api_router.include_router(warranty_router)

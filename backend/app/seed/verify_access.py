@@ -158,6 +158,16 @@ ENDPOINTS: list[EndpointDef] = [
     ("c3_custody_me", "GET", "/api/v1/me/orders/HM-000000-0000/custody", "customer", None),
     ("c3_damage_list", "GET", "/api/v1/support/damage-cases", ["case.reply"], None),
     ("c3_inv_serials", "GET", "/api/v1/inventory/serials", ["stock.receive"], None),
+    # Critical Part 4: Warranty
+    ("c4_warranties_me", "GET", "/api/v1/me/warranties", "customer", None),
+    ("c4_warranty_claims", "GET", "/api/v1/support/warranty-claims", ["warranty.manage"], None),
+    (
+        "c4_warranty_tmpls",
+        "GET",
+        "/api/v1/admin/warranty-templates",
+        ["catalogue.edit"],
+        None,
+    ),
 ]
 
 

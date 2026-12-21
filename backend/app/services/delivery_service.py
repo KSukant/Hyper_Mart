@@ -887,6 +887,9 @@ async def complete_partner_delivery(
     asg.status = "delivered"
     asg.completed_at = now
     order.status = "delivered"
+    from app.services.warranty_service import auto_create_warranties_for_order
+
+    await auto_create_warranties_for_order(db, order=order, at=now)
     if order.source == "subscription":
         from app.services.subscription_service import on_subscription_order_delivered
 

@@ -58,3 +58,9 @@ Before adding new tables or services, the following existing modules and tables 
 - **Backend:** `app/models/custody.py`, `app/services/custody_service.py`, `app/api/v1/custody.py` (pack proof, rider pickup proof, open-box decision, 24h customer damage claim with serial mismatch detection, support custody timeline & decision, inventory serial registration).
 - **Permissions:** `damage.decide` (`super_admin`, `support_lead`, `operations_manager`).
 - **Frontend:** `src/lib/api/custody.ts`, Support Transit Damage Cases portal (`src/pages/portal/damage-cases/page.tsx`).
+
+## Part 4 — Warranty & Brand Claims
+- **Migration:** `0032_part4_warranty` (`warranty_templates`, `warranty_records`, `warranty_claims`, `warranty_claim_events` [append-only]).
+- **Backend:** `app/models/warranty.py`, `app/services/warranty_service.py`, `app/api/v1/warranty.py`, auto-create on `delivered` in `delivery_service.py`, daily expiry/reminder ARQ job `daily_warranty_reminders`, ReportLab claim pack PDF (`/me/claims/{code}/pack.pdf`).
+- **Permissions:** `warranty.manage` (`super_admin`, `support_lead`, `support_agent`).
+- **Frontend:** `src/lib/api/warranty.ts`, `/account/devices` (`src/pages/account/devices/page.tsx`), Support Warranty Claims Queue (`src/pages/portal/warranty-repair/page.tsx`).

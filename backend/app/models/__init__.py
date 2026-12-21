@@ -88,6 +88,7 @@ from app.models.orders import DeliveryCode, Order, OrderItem, OrderStatusHistory
 from app.models.payments import Payment, PaymentAttempt, WebhookEvent
 from app.models.refunds import Refund
 from app.models.returns import Return, ReturnInspection, ReturnItem
+from app.models.shipments import CourierRule, OrderShipment
 from app.models.shopping import Cart, CartItem, Wishlist
 from app.models.subscriptions import (
     Subscription,
@@ -123,6 +124,7 @@ __all__ = [
     "CodConfirmToken",
     "CodDeposit",
     "CodDepositOrder",
+    "CourierRule",
     "Customer",
     "CustomerAddress",
     "CustomerProfile",
@@ -151,6 +153,7 @@ __all__ = [
     "Offer",
     "Order",
     "OrderItem",
+    "OrderShipment",
     "OrderStatusHistory",
     "OtpCode",
     "Package",

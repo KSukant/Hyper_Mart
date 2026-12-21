@@ -129,6 +129,7 @@ class Staff(Base, UUIDTimestampMixin):
     )
     portal: Mapped[str] = mapped_column(String(32), nullable=False)
     warehouse_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    vehicle_type: Mapped[str] = mapped_column(String(16), nullable=False, default="bike")
     password_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
     pin_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
     totp_secret_enc: Mapped[str | None] = mapped_column(Text, nullable=True)

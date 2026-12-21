@@ -69,3 +69,8 @@ Before adding new tables or services, the following existing modules and tables 
 - **Migration:** `0033_part5_phone_exchange` (`exchange_rate_cards`, `exchange_deductions`, `exchange_quotes`, `exchange_handover_receipts`, `checkout_sessions.exchange_quote_code` & `exchange_credit_paise`).
 - **Backend:** `app/models/exchange.py`, `app/services/exchange_service.py` (Luhn IMEI check, 5-question deduction quote, 48h expiry, rider inspect + SSE `exchange.revised`, customer accept/reject, reset checklist + handover receipt PDF), `app/api/v1/exchange.py`, wired into `checkout_v2_service.py` and `worker.py` (`expire_exchange_quotes`).
 - **Frontend:** `src/lib/api/exchange.ts`.
+
+## Part 6 — Restricted Goods & Split Shipments (Bikes + Vans)
+- **Migration:** `0034_part6_shipments` (`delivery_slots.vehicle_type`, `s-van-10` & `s-van-16` van slots, `staff.vehicle_type`, `courier_rules`, `order_shipments`).
+- **Backend:** `app/models/shipments.py`, `app/services/shipment_service.py` (bike/van split planner, 12–4 PM heat block, separate-bag flag, vehicle-validated assignment), `app/api/v1/shipments.py`, wired into `checkout_v2_service.py`.
+- **Frontend:** `src/lib/api/shipments.ts`, split shipment badges & timeline on order detail.

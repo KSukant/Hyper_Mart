@@ -33,6 +33,7 @@ from app.api.v1.refunds import router as refunds_router
 from app.api.v1.reports import router as reports_router
 from app.api.v1.returns import router as returns_router
 from app.api.v1.samples import router as samples_router
+from app.api.v1.shipments import router as shipments_router
 from app.api.v1.subscriptions import router as subscriptions_router
 from app.api.v1.support import router as support_router
 from app.api.v1.support_contact import router as support_contact_router
@@ -78,3 +79,4 @@ api_router.include_router(cod_protection_router)
 api_router.include_router(custody_router)
 api_router.include_router(warranty_router)
 api_router.include_router(exchange_router)
+api_router.include_router(shipments_router)

@@ -467,6 +467,9 @@ async def _build_session_quote(
             cod_eligible = bool(pin_row.cod_eligible)
             cod_blocked_reason = pin_row.cod_blocked_reason
 
+    from app.services.shipment_service import plan_shipments_for_items
+
+    shipment_plan = await plan_shipments_for_items(db, items_snapshot=items_snapshot)
     full_quote: dict[str, Any] = {
         **raw_quote,
         "summary": summary,
@@ -475,6 +478,7 @@ async def _build_session_quote(
         "otherOffers": other_offers,
         "codEligible": cod_eligible,
         "codBlockedReason": cod_blocked_reason,
+        "shipmentPlan": shipment_plan,
     }
     changes = _diff_quotes(prev_quote, full_quote)
     full_quote["changes"] = changes
@@ -1391,6 +1395,9 @@ async def pay_checkout_session(
                 exq.order_code = order.order_code
                 exq.checkout_session_code = sess.session_code
                 exq.status = "applied"
+        from app.services.shipment_service import create_shipments_for_order
+
+        await create_shipments_for_order(db, order=order, items_snapshot=sess.items_json)
 
     if method == "cod" and not (cod_gate and cod_gate["require20PctAdvance"]):
         order.status = "confirmed"

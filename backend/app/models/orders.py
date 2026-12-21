@@ -173,6 +173,7 @@ class OrderItem(Base, UUIDTimestampMixin):
     packed_grade: Mapped[str | None] = mapped_column(String(8), nullable=True)
     packed_ripeness: Mapped[str | None] = mapped_column(String(32), nullable=True)
     packed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    open_box_status: Mapped[str | None] = mapped_column(String(24), nullable=True)
 
 
 class OrderStatusHistory(Base, UUIDTimestampMixin):

@@ -98,6 +98,7 @@ const SUPPORT_PAGES = [
   "/portal/complaints/**",
   "/portal/returns-refunds/**",
   "/portal/warranty-repair/**",
+  "/portal/damage-cases/**",
 ];
 const FINANCE_PAGES = [
   "/portal/payment-ledger/**",

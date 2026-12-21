@@ -23,6 +23,7 @@ from app.models.catalogue import (
 )
 from app.models.checkout_v2 import CheckoutEvent, CheckoutSession
 from app.models.cod import CodCollection, CodDeposit, CodDepositOrder
+from app.models.custody import CustodyCheckpoint, DamageCase, StockSerial
 from app.models.delivery import (
     DeliveryAssignment,
     DeliveryAttempt,
@@ -114,6 +115,8 @@ __all__ = [
     "CustomerAddress",
     "CustomerProfile",
     "CustomerTrust",
+    "CustodyCheckpoint",
+    "DamageCase",
     "DeliveryAssignment",
     "DeliveryAttempt",
     "DeliveryCode",
@@ -176,6 +179,7 @@ __all__ = [
     "StockLevel",
     "StockMovement",
     "StockReservation",
+    "StockSerial",
     "SupportCase",
     "TaxRate",
     "TrustEvent",

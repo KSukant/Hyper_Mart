@@ -154,6 +154,10 @@ ENDPOINTS: list[EndpointDef] = [
     # Critical Part 2: Fake COD protection
     ("c2_cod_trust", "GET", "/api/v1/me/cod-trust", "customer", None),
     ("c2_cod_ops", "GET", "/api/v1/operations/cod-protection", ["cod.protection.manage"], None),
+    # Critical Part 3: Transit damage proof
+    ("c3_custody_me", "GET", "/api/v1/me/orders/HM-000000-0000/custody", "customer", None),
+    ("c3_damage_list", "GET", "/api/v1/support/damage-cases", ["case.reply"], None),
+    ("c3_inv_serials", "GET", "/api/v1/inventory/serials", ["stock.receive"], None),
 ]
 
 

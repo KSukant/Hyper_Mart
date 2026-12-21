@@ -125,6 +125,7 @@ PERMISSION_DEFS: tuple[PermissionDef, ...] = (
     # Support
     PermissionDef("case.reply", "support", "Reply to support cases"),
     PermissionDef("case.escalate", "support", "Manage escalated support cases"),
+    PermissionDef("damage.decide", "support", "Decide transit damage and serial mismatch claims"),
     PermissionDef(
         "customer.view_contact", "support", "Reveal unmasked customer contact details (audited)"
     ),
@@ -211,6 +212,7 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "audit.view": "all",
         "subscriptions.view": "all",
         "cod.protection.manage": "all",
+        "damage.decide": "all",
         "samples.manage": "all",
         "activity.reset": "all",
     },
@@ -224,6 +226,7 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "return.approve": "all",
         "case.reply": "all",
         "case.escalate": "all",
+        "damage.decide": "all",
         "audit.view": "all",
         "customer.view_contact": "all",
     },
@@ -255,6 +258,7 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "delivery.fail_disposition": "all",
         "subscriptions.view": "all",
         "cod.protection.manage": "all",
+        "damage.decide": "all",
         "audit.view": "all",
     },
     "warehouse_manager": {

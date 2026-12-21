@@ -52,3 +52,9 @@ Before adding new tables or services, the following existing modules and tables 
 - **Backend:** `app/models/trust.py`, `app/services/cod_protection_service.py`, `app/api/v1/cod_protection.py`, hooks in `checkout_v2_service.py` (20% advance split on `caution` or > ₹3,000, `prepaid_only` block, COD confirm token on > ₹1,500) and `delivery_service.py` (+10 on COD delivered, -25 on `no_show` / `fake_refusal` / `cash_not_ready`), ARQ jobs in `app/jobs/worker.py` (`cancel_unconfirmed_cod_orders` every 5 min, `nightly_trust_recovery` daily).
 - **Permissions:** `cod.protection.manage` (`super_admin`, `operations_manager`).
 - **Frontend:** `src/lib/api/codProtection.ts`, Checkout v2 20% advance / prepaid-only banner (`src/pages/checkout/[code]/page.tsx`), Order detail COD confirm card (`src/pages/orders/[id]/page.tsx`), Rider no-show chip (`src/components/hub/HubPanels.tsx`), Operations COD Protection portal (`src/pages/portal/cod-protection/page.tsx`).
+
+## Part 3 — Transit Damage Proof (Chain of Proof)
+- **Migration:** `0031_part3_damage_proof` (`products.requires_serial`, `open_box_required`, `pack_photo_required`; `order_items.open_box_status`; `stock_serials`, `custody_checkpoints` [append-only], `damage_cases`).
+- **Backend:** `app/models/custody.py`, `app/services/custody_service.py`, `app/api/v1/custody.py` (pack proof, rider pickup proof, open-box decision, 24h customer damage claim with serial mismatch detection, support custody timeline & decision, inventory serial registration).
+- **Permissions:** `damage.decide` (`super_admin`, `support_lead`, `operations_manager`).
+- **Frontend:** `src/lib/api/custody.ts`, Support Transit Damage Cases portal (`src/pages/portal/damage-cases/page.tsx`).

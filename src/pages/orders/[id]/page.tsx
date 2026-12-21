@@ -39,6 +39,8 @@ import { OrderFreshnessCard } from "@/components/orders/OrderFreshnessCard";
 import { OrderArrivalBanner } from "@/components/orders/OrderArrivalBanner";
 import { OrderSlotNudgeCard } from "@/components/orders/OrderSlotNudgeCard";
 import { confirmCodOrderApi } from "@/lib/api/codProtection";
+import { fetchMyOrderCustodyApi, submitDamageClaimApi, type OrderCustodyTimeline } from "@/lib/api/custody";
+import { uploadImageApi } from "@/lib/api/http";
 import { TaskPage } from "@/components/layout/TaskPage";
 import { ProductArt } from "@/components/product/ProductArt";
 import {
@@ -597,6 +599,11 @@ function OrderDetail() {
                     </button>
                   )}
                 </div>
+
+                {/* Chain of Proof & Transit Damage */}
+                {isApiDataSource() && (
+                  <OrderCustodyCard orderCode={found.id} delivered={found.status === "delivered"} />
+                )}
 
                 {/* Compatibility */}
                 <div className="rounded-2xl border border-line/80 bg-white p-3.5 shadow-xs space-y-1">
@@ -1999,6 +2006,91 @@ function OrderDetail() {
         </div>
       </Dialog>
     </TaskPage>
+  );
+}
+
+function OrderCustodyCard({ orderCode, delivered }: { orderCode: string; delivered: boolean }) {
+  const [data, setData] = useState<OrderCustodyTimeline | null>(null);
+  const [claimOpen, setClaimOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [serial, setSerial] = useState("");
+  const [photoKey, setPhotoKey] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    void fetchMyOrderCustodyApi(orderCode).then((r) => {
+      if (r.ok) setData(r.data);
+    });
+  }, [orderCode]);
+
+  return (
+    <div className="rounded-2xl border border-line/80 bg-white p-3.5 shadow-xs space-y-2">
+      <h4 className="text-xs font-bold text-ink">Chain of Proof</h4>
+      <p className="text-[11px] text-muted">
+        {data && data.checkpoints.length > 0
+          ? `${data.checkpoints.length} verified checkpoint(s) recorded.`
+          : "Packing & handover proof will appear here."}
+      </p>
+      {delivered && (
+        <button
+          type="button"
+          onClick={() => setClaimOpen((v) => !v)}
+          className="text-[11px] font-bold text-rose-700 hover:underline block"
+        >
+          {claimOpen ? "Hide damage report" : "Report transit damage (24h) ›"}
+        </button>
+      )}
+      {claimOpen && (
+        <div className="space-y-2 pt-1 border-t border-stone-100">
+          <input
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="Describe damage..."
+            className="h-8 w-full rounded-lg border border-stone-200 px-2 text-xs"
+          />
+          <input
+            value={serial}
+            onChange={(e) => setSerial(e.target.value)}
+            placeholder="Serial/IMEI on box (if applicable)"
+            className="h-8 w-full rounded-lg border border-stone-200 px-2 text-xs font-mono"
+          />
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              const up = await uploadImageApi("support-photo", file);
+              if (up.ok) setPhotoKey(up.data.objectKey);
+              else toast(up.error.message);
+            }}
+            className="text-[11px]"
+          />
+          <button
+            type="button"
+            disabled={busy || !reason.trim() || !photoKey}
+            onClick={async () => {
+              setBusy(true);
+              const r = await submitDamageClaimApi(orderCode, {
+                reason: reason.trim(),
+                claimedSerial: serial.trim() || undefined,
+                photoKeys: [photoKey],
+              });
+              setBusy(false);
+              if (!r.ok) {
+                toast(r.error.message);
+                return;
+              }
+              toast(`Damage case ${r.data.damageCode} opened.`);
+              setClaimOpen(false);
+            }}
+            className="rounded-lg bg-rose-700 px-3 py-1.5 text-[11px] font-bold text-white disabled:opacity-50"
+          >
+            Submit Damage Claim
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 

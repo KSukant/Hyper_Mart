@@ -15,11 +15,13 @@ const apiProxy: Record<string, string | ProxyOptions> = {
     // A browser closing a live SSE stream resets the proxied socket; that must not stop the server.
     configure: (proxy) => {
       proxy.on("error", () => {});
-      proxy.on("proxyReq", (proxyReq, _req, res) => {
+      proxy.on("proxyReq", (proxyReq, req, res) => {
+        req.on("error", () => {});
         proxyReq.on("error", () => {});
         res.on("error", () => {});
       });
-      proxy.on("proxyRes", (proxyRes, _req, res) => {
+      proxy.on("proxyRes", (proxyRes, req, res) => {
+        req.on("error", () => {});
         proxyRes.on("error", () => {});
         res.on("error", () => {});
         res.on("close", () => {

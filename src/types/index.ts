@@ -373,9 +373,13 @@ export interface Order {
   status: OrderStatus;
   lines: {
     productId: ID;
+    name?: string;
     variantKey: string;
     qty: number;
     unitPrice: Rupees;
+    lineTotal?: Rupees;
+    soldByWeight?: boolean;
+    estimatedWeightGrams?: number;
     returnPolicyId: ID;
     returnPolicyVersion: number;
     batchNo?: string;
@@ -389,7 +393,7 @@ export interface Order {
   }[];
   charges: { itemsTotal: Rupees; delivery: Rupees; coldChain: Rupees; heavy: Rupees; cod: Rupees; discount: Rupees; total: Rupees };
   payment: { method: PaymentMethod["id"]; status: "pending" | "paid" | "failed" | "cod_due" | "cod_collected" | "refunded" | "partially_refunded"; reference?: string };
-  slot: { date: ISODate; slotId: ID };
+  slot: { date: ISODate; slotId: ID; slotLabel?: string };
   timeline: { status: OrderStatus; at: ISODate; note?: string }[];
 }
 

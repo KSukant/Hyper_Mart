@@ -4,7 +4,7 @@ import { TaskPage } from "@/components/layout/TaskPage";
 import { LinkButton } from "@/components/ui/primitives";
 import { useAuth, useCart } from "@/store";
 import { createCheckoutSessionApi } from "@/lib/api/checkoutV2";
-import { toSkuCode } from "@/lib/api/cart";
+import { fetchServerCartApi, toSkuCode } from "@/lib/api/cart";
 
 export default function CheckoutEntryRedirect() {
   const navigate = useNavigate();
@@ -15,31 +15,43 @@ export default function CheckoutEntryRedirect() {
 
   useEffect(() => {
     if (!sessionRestored) return;
-    if (cartItems.length === 0) {
-      navigate("/cart", { replace: true });
-      return;
-    }
-    if (!customerId) {
-      navigate("/checkout/new", { replace: true });
-      return;
-    }
     let alive = true;
-    const mappedItems = cartItems.map((ci) => ({
-      skuCode: toSkuCode(ci),
-      qty: ci.qty,
-      weightGrams: ci.weightGrams,
-    }));
-    void createCheckoutSessionApi({
-      source: "cart",
-      items: mappedItems,
-    }).then((res) => {
+
+    async function start() {
+      let activeItems = cartItems;
+      if (customerId && activeItems.length === 0) {
+        const refreshed = await fetchServerCartApi();
+        if (!alive) return;
+        if (refreshed.ok && refreshed.data.length > 0) {
+          activeItems = refreshed.data;
+        }
+      }
+      if (activeItems.length === 0) {
+        navigate("/cart", { replace: true });
+        return;
+      }
+      if (!customerId) {
+        navigate("/checkout/new", { replace: true });
+        return;
+      }
+      const mappedItems = activeItems.map((ci) => ({
+        skuCode: toSkuCode(ci),
+        qty: ci.qty,
+        weightGrams: ci.weightGrams,
+      }));
+      const res = await createCheckoutSessionApi({
+        source: "cart",
+        items: mappedItems,
+      });
       if (!alive) return;
       if (res.ok) {
         navigate(`/checkout/${res.data.sessionCode}`, { replace: true });
       } else {
         setErr(res.error.message);
       }
-    });
+    }
+
+    void start();
     return () => {
       alive = false;
     };

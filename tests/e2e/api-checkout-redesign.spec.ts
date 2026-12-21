@@ -71,9 +71,10 @@ test.describe.serial("Checkout redesign & sign-in popup (API mode)", () => {
     test.setTimeout(90_000);
     const phone = nextPhone();
 
-    await page.goto("/category/food", { waitUntil: "domcontentloaded" });
+    await page.goto("/category/food", { waitUntil: "load" });
     const addBtn = page.getByRole("button", { name: /Add to Cart/i }).first();
     await expect(addBtn).toBeVisible({ timeout: 20_000 });
+    await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => undefined);
     await addBtn.click();
 
     await signInViaModal(page, request, phone);

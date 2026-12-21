@@ -29,6 +29,7 @@ from app.services.inventory_service import release_reservation, reserve_stock
 from app.services.notification_service import enqueue_event, notification_target_for_customer
 from app.services.payment_service import (
     apply_webhook_event,
+    mark_payment_successful,
     start_online_payment,
     verify_browser_payment,
 )
@@ -451,12 +452,24 @@ async def _build_session_quote(
     summary["walletAvailablePaise"] = wallet_avail
     summary["totalPaise"] = final_total
 
+    cod_eligible = True
+    cod_blocked_reason: str | None = None
+    if address is not None:
+        from app.models.locations import Pincode
+
+        pin_row = await db.scalar(select(Pincode).where(Pincode.pincode == address.pincode))
+        if pin_row is not None:
+            cod_eligible = bool(pin_row.cod_eligible)
+            cod_blocked_reason = pin_row.cod_blocked_reason
+
     full_quote: dict[str, Any] = {
         **raw_quote,
         "summary": summary,
         "appliedOfferCode": applied_code,
         "bestOffer": best_offer,
         "otherOffers": other_offers,
+        "codEligible": cod_eligible,
+        "codBlockedReason": cod_blocked_reason,
     }
     changes = _diff_quotes(prev_quote, full_quote)
     full_quote["changes"] = changes
@@ -1107,6 +1120,12 @@ async def pay_checkout_session(
         sess.payment_submethod = payload.paymentSubmethod
 
     pin, wh, _ = await require_serviceable(db, address.pincode)
+    if method == "cod" and not pin.cod_eligible:
+        raise AppError(
+            "COD_NOT_AVAILABLE",
+            pin.cod_blocked_reason or "Cash on Delivery is not available for this pincode",
+            http_status=422,
+        )
     warehouse_code = wh.code if wh else "wh-cbe-01"
     summary = fresh_quote["summary"]
     payable_paise = int(summary["totalPaise"])
@@ -1418,7 +1437,32 @@ async def verify_checkout_session_payment(
                 payload.signature,
                 cfg.razorpay_key_secret,
             ):
-                result = {"orderCode": sess.order_code, "paymentStatus": "successful"}
+                order_row = await db.scalar(
+                    select(Order).where(Order.order_code == sess.order_code)
+                )
+                pay_row = (
+                    await db.scalar(
+                        select(Payment)
+                        .where(Payment.gateway_order_id == payload.gatewayOrderId)
+                        .order_by(Payment.created_at.desc())
+                    )
+                    if order_row is not None
+                    else None
+                )
+                if order_row is not None and pay_row is not None:
+                    result = await mark_payment_successful(
+                        db,
+                        order_id=order_row.id,
+                        payment_id=pay_row.id,
+                        gateway_payment_id=payload.gatewayPaymentId,
+                        actor_id=str(customer_id),
+                        actor_role="customer",
+                        gateway_method=str(captured.get("method") or "") or None,
+                        gateway=gw,
+                        at=now,
+                    )
+                else:
+                    result = {"orderCode": sess.order_code, "paymentStatus": "successful"}
             else:
                 sess.status = "failed"
                 await record_checkout_event(db, session_id=sess.id, event="payment_failed", at=now)

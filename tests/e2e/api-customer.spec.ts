@@ -151,7 +151,9 @@ test.describe.serial("Phase 9A: Customer Website on Real Backend (API mode)", ()
       .catch(() => null);
     await addTomatoBtn.click();
     await cartItemPosted;
-    await expect(page.getByText(/Added to cart/i).first()).toBeVisible({ timeout: 10_000 });
+    await expect(
+      page.getByRole("button", { name: /Shopping cart with [1-9]/i }).first()
+    ).toBeVisible({ timeout: 10_000 });
 
     await page.goto("/cart");
     await expect(page.locator("body")).toContainText(/tomato/i);
@@ -249,10 +251,9 @@ test.describe.serial("Phase 9A: Customer Website on Real Backend (API mode)", ()
     const phone = nextPhone();
     await loginCustomerUi(page, request, phone);
     await addProductAndFillCheckoutToPayment(page, phone);
-    await page.getByText(/UPI/i).first().click();
-    await page.getByPlaceholder(/yourname@bank/i).fill("e2e@okicici");
+    await page.getByRole("button", { name: /^UPI/i }).first().click();
     await page.getByRole("button", { name: /Pay ₹/i }).first().click();
-    const simBtn = page.getByRole("button", { name: /Simulate Payment Success/i });
+    const simBtn = page.getByRole("button", { name: /Simulate success/i });
     await expect(simBtn).toBeVisible({ timeout: 10000 });
     await simBtn.click();
     await expect(page.locator("body")).toContainText(/HM-\d{6}-\d{4}/i, { timeout: 15000 });
@@ -266,21 +267,19 @@ test.describe.serial("Phase 9A: Customer Website on Real Backend (API mode)", ()
     const phone = nextPhone();
     await loginCustomerUi(page, request, phone);
     await addProductAndFillCheckoutToPayment(page, phone);
-    await page.getByText(/UPI/i).first().click();
-    await page.getByPlaceholder(/yourname@bank/i).fill("e2e@okicici");
+    await page.getByRole("button", { name: /^UPI/i }).first().click();
     await page.getByRole("button", { name: /Pay ₹/i }).first().click();
 
-    const failBtn = page.getByRole("button", { name: /Simulate Payment Failure/i });
+    const failBtn = page.getByRole("button", { name: /Simulate fail/i });
     await expect(failBtn).toBeVisible({ timeout: 10000 });
     await failBtn.click();
 
-    const retryBtn = page.getByRole("button", { name: /Retry Payment/i }).first();
+    await expect(page.getByText(/Payment didn't go through/i)).toBeVisible({ timeout: 10000 });
+    const retryBtn = page.getByRole("button", { name: /Retry same method/i }).first();
     await expect(retryBtn).toBeVisible({ timeout: 10000 });
     await retryBtn.click();
-    // Wait for the retry to finish, as a shopper would, before paying again
-    await expect(page.getByText(/Payment attempt reset/i)).toBeVisible({ timeout: 10000 });
 
-    const simBtn = page.getByRole("button", { name: /Simulate Payment Success/i });
+    const simBtn = page.getByRole("button", { name: /Simulate success/i });
     await expect(simBtn).toBeVisible({ timeout: 10000 });
     await simBtn.click();
     await expect(page.locator("body")).toContainText(/HM-\d{6}-\d{4}/i, { timeout: 15000 });
@@ -310,10 +309,10 @@ test.describe.serial("Phase 9A: Customer Website on Real Backend (API mode)", ()
     });
     expect(priceRes.ok()).toBeTruthy();
 
-    const payBtn = page.getByRole("button", { name: /Pay ₹/i }).first();
+    const payBtn = page.getByRole("button", { name: /Pay ₹|Place order · Cash/i }).first();
     await payBtn.click();
-    await expect(page.locator("body")).toContainText(/Price updated to/i, { timeout: 10000 });
-    await payBtn.click();
+    await expect(page.locator("body")).toContainText(/Price updated/i, { timeout: 10000 });
+    await page.getByRole("button", { name: /Confirm & pay/i }).click();
     await expect(page.locator("body")).toContainText(/HM-\d{6}-\d{4}/i, { timeout: 15000 });
 
     // Restore original price for subsequent tests

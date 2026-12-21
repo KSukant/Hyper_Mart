@@ -28,10 +28,12 @@ const localFrontend = {
 // VITE_DEV_PAYMENT_SIM keeps the mock-payment buttons the suite clicks; the
 // backend endpoint behind them only exists in development.
 const apiFrontend = {
-  command: "npm run build && npm run preview",
+  command: "npm run build && node scripts/e2e-preview.mjs",
   url: BASE_URL,
   reuseExistingServer: false,
   timeout: 240_000,
+  stdout: "pipe" as const,
+  stderr: "pipe" as const,
   env: { ...process.env, VITE_DATA_SOURCE: "api", VITE_DEV_PAYMENT_SIM: "true" } as Record<string, string>,
 };
 

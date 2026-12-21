@@ -267,19 +267,29 @@ export function ExpressBuySheet({
     }
 
     const { status, orderCode, payment } = res.data;
-    if (status === "converted" || !payment) {
+    if (status === "converted" || status === "paid") {
       onClose();
-      navigate(`/orders/${orderCode}/confirmed?session=${session.sessionCode}`);
+      navigate(`/orders/${orderCode}/confirmed?session=${session.sessionCode}`, { replace: true });
+      return;
+    }
+    if (!payment) {
+      setError("Unable to start payment. Please try again.");
       return;
     }
 
-    if (payment.keyId?.startsWith("rzp_mock") || payment.gatewayOrderId.startsWith("order_mock")) {
-      setMockPopup({
-        sessionCode: session.sessionCode,
-        orderCode,
-        gatewayOrderId: payment.gatewayOrderId,
-        amountPaise: payment.amountPaise,
-      });
+    const isMockPay =
+      payment.keyId?.startsWith("rzp_mock") || payment.gatewayOrderId.startsWith("order_mock");
+    if (isMockPay) {
+      if (import.meta.env.VITE_DEV_PAYMENT_SIM === "true") {
+        setMockPopup({
+          sessionCode: session.sessionCode,
+          orderCode,
+          gatewayOrderId: payment.gatewayOrderId,
+          amountPaise: payment.amountPaise,
+        });
+        return;
+      }
+      setError("Payment gateway is in mock mode; Razorpay test keys are required.");
       return;
     }
 

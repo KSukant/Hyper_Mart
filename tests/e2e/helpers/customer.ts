@@ -71,11 +71,23 @@ export async function fillCheckoutToPayment(page: Page, phone: string, pincode =
 
   const whenSection = page.locator("section").filter({ hasText: "When" }).first();
   const tomorrowBtn = whenSection.getByRole("button", { name: "Tomorrow" });
-  if (await tomorrowBtn.isVisible().catch(() => false)) {
-    await tomorrowBtn.click();
-    const slotBtn = whenSection.locator("button:not([disabled])").filter({ hasText: /AM|PM/i }).first();
-    await expect(slotBtn).toBeVisible({ timeout: 10_000 });
-    await slotBtn.click();
+  const payReadyBtn = page.getByRole("button", { name: /Pay ₹|Place order/i }).first();
+  if (!(await payReadyBtn.isVisible().catch(() => false))) {
+    await tomorrowBtn.waitFor({ state: "visible", timeout: 10_000 }).catch(() => undefined);
+    if (await tomorrowBtn.isVisible().catch(() => false)) {
+      await tomorrowBtn.click();
+      const slotBtn = whenSection.locator("button:not([disabled])").filter({ hasText: /AM|PM/i }).first();
+      await expect(slotBtn).toBeVisible({ timeout: 10_000 });
+      await slotBtn.click();
+      await expect(page.getByRole("button", { name: /Choose a delivery slot/i })).toHaveCount(0, {
+        timeout: 10_000,
+      });
+    }
+  }
+  const choosePayBtn = page.getByRole("button", { name: /Choose a payment method/i }).first();
+  if (await choosePayBtn.isVisible().catch(() => false)) {
+    await page.getByRole("button", { name: /^UPI/i }).first().click();
+    await expect(payReadyBtn).toBeEnabled({ timeout: 10_000 });
   }
 }
 

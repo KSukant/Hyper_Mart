@@ -198,6 +198,22 @@ class Settings(BaseSettings):
                 except Exception as exc:
                     raise ValueError("TOTP_ENCRYPTION_KEY must be a valid Fernet key") from exc
 
+        if (
+            "PAYMENT_MODE" not in self.model_fields_set
+            and self.APP_ENV == "development"
+            and self.RAZORPAY_KEY_ID
+            and self.RAZORPAY_KEY_ID.get_secret_value().strip().startswith("rzp_")
+            and self.RAZORPAY_KEY_SECRET
+            and self.RAZORPAY_KEY_SECRET.get_secret_value().strip()
+            and self.RAZORPAY_WEBHOOK_SECRET
+            and self.RAZORPAY_WEBHOOK_SECRET.get_secret_value().strip()
+            and not (
+                self.DATABASE_URL.endswith("/hypermart_test")
+                or self.DATABASE_URL.endswith("/hypermart_e2e")
+            )
+        ):
+            self.PAYMENT_MODE = "razorpay"
+
         if self.APP_ENV == "production" and self.PAYMENT_MODE == "mock":
             raise ValueError("PAYMENT_MODE cannot be mock in production")
         if self.APP_ENV == "production" and self.EMAIL_DELIVERY_MODE == "dev_outbox":

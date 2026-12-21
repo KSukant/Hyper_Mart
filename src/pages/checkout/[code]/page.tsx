@@ -157,6 +157,15 @@ export default function SmartCheckoutPage() {
         setError(res.error.message);
         return;
       }
+      if (
+        (res.data.status === "paid" || res.data.status === "converted") &&
+        res.data.orderCode
+      ) {
+        navigate(`/orders/${res.data.orderCode}/confirmed?session=${res.data.sessionCode}`, {
+          replace: true,
+        });
+        return;
+      }
       setSession(res.data);
       if (res.data.status === "expired") {
         setOverlay({ kind: "expired" });
@@ -381,19 +390,29 @@ export default function SmartCheckoutPage() {
     }
 
     const { status, orderCode, payment } = res.data;
-    if (status === "converted" || !payment) {
+    if (status === "converted" || status === "paid") {
       if (session.source === "cart") clearCart();
-      navigate(`/orders/${orderCode}/confirmed?session=${session.sessionCode}`);
+      navigate(`/orders/${orderCode}/confirmed?session=${session.sessionCode}`, { replace: true });
+      return;
+    }
+    if (!payment) {
+      setError("Unable to start payment. Please try again.");
       return;
     }
 
-    if (payment.keyId?.startsWith("rzp_mock") || payment.gatewayOrderId.startsWith("order_mock")) {
-      setMockPopup({
-        sessionCode: session.sessionCode,
-        orderCode,
-        gatewayOrderId: payment.gatewayOrderId,
-        amountPaise: payment.amountPaise,
-      });
+    const isMockPay =
+      payment.keyId?.startsWith("rzp_mock") || payment.gatewayOrderId.startsWith("order_mock");
+    if (isMockPay) {
+      if (import.meta.env.VITE_DEV_PAYMENT_SIM === "true") {
+        setMockPopup({
+          sessionCode: session.sessionCode,
+          orderCode,
+          gatewayOrderId: payment.gatewayOrderId,
+          amountPaise: payment.amountPaise,
+        });
+        return;
+      }
+      setError("Payment gateway is in mock mode; Razorpay test keys are required.");
       return;
     }
 
@@ -1003,22 +1022,30 @@ export default function SmartCheckoutPage() {
                   <div className="mt-4 space-y-2.5 border-t border-stone-100 pt-4">
                     {PAY_METHODS.map((m) => {
                       const active = session.paymentMethod === m.id;
+                      const codBlocked = m.id === "cod" && session.quote.codEligible === false;
                       return (
                         <button
                           key={m.id}
                           type="button"
+                          disabled={codBlocked}
                           onClick={() => patchSession({ paymentMethod: m.id })}
                           className={`flex min-h-[52px] w-full items-center justify-between rounded-2xl border px-4 py-3 text-left transition ${
-                            active
+                            codBlocked
+                              ? "cursor-not-allowed border-stone-200 bg-stone-50 opacity-70"
+                              : active
                               ? "border-emerald-700 bg-emerald-50"
                               : "border-stone-200 hover:border-stone-300"
                           }`}
                         >
                           <div>
                             <span className="block text-sm font-bold text-ink">{m.label}</span>
-                            <span className="text-xs text-muted">{m.sub}</span>
+                            <span className={`text-xs ${codBlocked ? "font-semibold text-rose-700" : "text-muted"}`}>
+                              {codBlocked
+                                ? session.quote.codBlockedReason || "Cash on Delivery is not available for this pincode"
+                                : m.sub}
+                            </span>
                           </div>
-                          {active && <CheckCircle2 className="h-5 w-5 text-emerald-700" />}
+                          {active && !codBlocked && <CheckCircle2 className="h-5 w-5 text-emerald-700" />}
                         </button>
                       );
                     })}

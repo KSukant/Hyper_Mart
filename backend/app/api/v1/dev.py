@@ -86,7 +86,10 @@ async def simulate_dev_mock_payment(
 ) -> dict[str, Any]:
     """Development-only endpoint to simulate mock Razorpay payment success or failure."""
     _ensure_dev(settings)
-    if settings.PAYMENT_MODE != "mock":
+    if settings.PAYMENT_MODE != "mock" or not (
+        settings.DATABASE_URL.endswith("/hypermart_test")
+        or settings.DATABASE_URL.endswith("/hypermart_e2e")
+    ):
         raise AppError(code="NOT_FOUND", message="Not found", http_status=404)
 
     # Lock Order then Payment, the same order as retry and mark_payment_successful,

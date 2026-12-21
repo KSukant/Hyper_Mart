@@ -53,7 +53,11 @@ test("choose 1.5 kg on tomatoes -> product page, cart, and checkout show same we
   const pdpAmount = estMatch.match(/₹\s*([\d,]+)/)?.[1]?.replace(/,/g, "");
   expect(pdpAmount).toBeTruthy();
 
+  const addPosted = page
+    .waitForResponse((r) => r.url().includes("/api/v1/cart/items") && r.request().method() === "POST", { timeout: 8000 })
+    .catch(() => null);
   await page.getByRole("button", { name: /add to cart/i }).first().click();
+  await addPosted;
   await page.goto("/cart", { waitUntil: "domcontentloaded" });
   await expect(page.getByText("1.5 kg").first()).toBeVisible();
   await expect(page.getByText(new RegExp(`est\\.\\s*₹\\s*${pdpAmount}`)).first()).toBeVisible();

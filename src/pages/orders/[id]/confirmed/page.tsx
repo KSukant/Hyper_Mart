@@ -15,6 +15,7 @@ import {
 import { TaskPage } from "@/components/layout/TaskPage";
 import { btn, toast } from "@/components/ui/primitives";
 import { formatDay, formatINR } from "@/lib/format";
+import type { PlacedOrder } from "@/store";
 import { useAllOrders } from "@/lib/orders";
 import { fetchMyOrderDetailApi } from "@/lib/api/customerOrders";
 import { connectCustomerSse } from "@/lib/api/notifications";
@@ -44,20 +45,29 @@ export default function OrderConfirmedPage() {
   const [searchParams] = useSearchParams();
   const sessionCode = searchParams.get("session");
   const orders = useAllOrders();
-  const order = orders.find((o) => o.id === id);
+  const [detailedOrder, setDetailedOrder] = useState<PlacedOrder | null>(null);
+  const order = detailedOrder ?? orders.find((o) => o.id === id);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (!id) return;
-    void fetchMyOrderDetailApi(id);
+    let alive = true;
+    void fetchMyOrderDetailApi(id).then((res) => {
+      if (alive && res.ok) setDetailedOrder(res.data.legacy);
+    });
     if (sessionCode) void markConfirmedViewedApi(sessionCode);
     const disconnect = connectCustomerSse((_eventName, raw) => {
       const ev = (raw ?? {}) as { orderCode?: string };
       if (ev.orderCode === id) {
-        void fetchMyOrderDetailApi(id);
+        void fetchMyOrderDetailApi(id).then((res) => {
+          if (alive && res.ok) setDetailedOrder(res.data.legacy);
+        });
       }
     });
-    return () => disconnect();
+    return () => {
+      alive = false;
+      disconnect();
+    };
   }, [id, sessionCode]);
 
   const activeIdx = stepIndexForStatus(order?.status ?? "confirmed");
@@ -104,7 +114,8 @@ export default function OrderConfirmedPage() {
           </div>
           {order?.slot && (
             <p className="mt-2 text-sm font-medium text-emerald-900">
-              Arriving <strong>{formatDay(order.slot.date)}</strong> · {order.slot.slotId}
+              Arriving <strong>{formatDay(order.slot.date)}</strong> ·{" "}
+              {order.slot.slotLabel ?? order.shipments?.[0]?.slotLabel ?? order.slot.slotId}
             </p>
           )}
         </section>
@@ -169,13 +180,19 @@ export default function OrderConfirmedPage() {
             <div className="divide-y divide-stone-100">
               {order.lines.map((ln) => {
                 const prod = getProductById(ln.productId);
+                const weightLabel =
+                  ln.soldByWeight && ln.estimatedWeightGrams
+                    ? ln.estimatedWeightGrams >= 1000
+                      ? `${Number((ln.estimatedWeightGrams / 1000).toFixed(2))} kg`
+                      : `${ln.estimatedWeightGrams} g`
+                    : null;
                 return (
                   <div key={`${ln.productId}-${ln.variantKey}`} className="flex items-center justify-between py-2 text-sm">
                     <span className="font-medium text-ink">
-                      {prod?.name ?? ln.productId} × {ln.qty}
+                      {ln.name ?? prod?.name ?? ln.productId} {weightLabel ? `· ${weightLabel}` : `× ${ln.qty}`}
                     </span>
                     <span className="font-semibold text-ink">
-                      {formatINR(ln.unitPrice * ln.qty)}
+                      {formatINR(ln.lineTotal ?? ln.unitPrice * ln.qty)}
                     </span>
                   </div>
                 );

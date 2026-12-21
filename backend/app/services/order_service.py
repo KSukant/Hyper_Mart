@@ -17,6 +17,7 @@ from app.models.catalogue import Product, Sku
 from app.models.delivery import DeliveryAssignment, ProofOfDelivery
 from app.models.governance import AuditLog
 from app.models.identity import Customer, Staff
+from app.models.locations import DeliverySlot
 from app.models.orders import DeliveryCode, Order, OrderItem, OrderStatusHistory
 from app.models.payments import Payment
 from app.models.refunds import Refund
@@ -203,6 +204,9 @@ async def _build_order_detail(db: AsyncSession, order: Order, *, mask_pii: bool)
             "note": pod.note,
         }
 
+    slot_label = await db.scalar(
+        select(DeliverySlot.label).where(DeliverySlot.slot_code == order.slot_code)
+    )
     return {
         "orderCode": order.order_code,
         "status": order.status,
@@ -210,7 +214,12 @@ async def _build_order_detail(db: AsyncSession, order: Order, *, mask_pii: bool)
         "paymentStatus": order.payment_status,
         "cityCode": order.city_code,
         "warehouseCode": order.warehouse_code,
-        "slot": {"date": order.slot_date.isoformat(), "code": order.slot_code},
+        "slot": {
+            "date": order.slot_date.isoformat(),
+            "code": order.slot_code,
+            "label": slot_label or order.slot_code,
+        },
+        "slotLabel": slot_label or order.slot_code,
         "customer": customer_info,
         "address": addr_out,
         "pricing": {

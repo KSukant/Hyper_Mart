@@ -214,6 +214,7 @@ async def mark_payment_successful(
     gateway_payment_id: str,
     actor_id: str,
     actor_role: str,
+    gateway_method: str | None = None,
     gateway: RazorpayGateway | None = None,
     at: datetime | None = None,
 ) -> dict[str, Any]:
@@ -241,6 +242,9 @@ async def mark_payment_successful(
         }
 
     payment.gateway_payment_id = gateway_payment_id
+    if gateway_method and gateway_method in ("upi", "card", "netbanking", "wallet"):
+        payment.method = gateway_method
+        order.payment_method = gateway_method
 
     if order.status == "cancelled":
         # Late payment after reservation expiry: keep order cancelled, auto-refund & flag Support
@@ -482,6 +486,7 @@ async def verify_browser_payment(
         gateway_payment_id=gateway_payment_id,
         actor_id=actor_code,
         actor_role="customer",
+        gateway_method=str(gw_pay.get("method") or "") or None,
         gateway=gw,
         at=at,
     )
@@ -530,6 +535,7 @@ async def apply_webhook_event(
             gateway_payment_id=gw_payment_id,
             actor_id="razorpay_webhook",
             actor_role="system",
+            gateway_method=str(pay_entity.get("method") or "") or None,
             gateway=gateway,
             at=now,
         )

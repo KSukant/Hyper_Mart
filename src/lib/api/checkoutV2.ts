@@ -88,6 +88,8 @@ export interface CheckoutQuote {
   cityCode: string;
   warehouseCode: string;
   lines: CheckoutQuoteLine[];
+  codEligible?: boolean;
+  codBlockedReason?: string | null;
   summary: CheckoutQuoteSummary;
   appliedOfferCode: string | null;
   bestOffer: CheckoutQuoteOffer | null;

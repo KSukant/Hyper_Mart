@@ -214,9 +214,14 @@ test.describe("stock", () => {
     await off.page.goto("/warehouse/worker/inventory-officer/receiving");
     const select = off.page.getByLabel("Choose SKU");
     await expect(select).toBeVisible({ timeout: 20_000 });
+    await expect
+      .poll(
+        async () => (await select.locator("option").allTextContents()).findIndex((t) => /serum/i.test(t)),
+        { timeout: 15_000 },
+      )
+      .toBeGreaterThan(0);
     const options = await select.locator("option").allTextContents();
     const idx = options.findIndex((t) => /serum/i.test(t));
-    expect(idx).toBeGreaterThan(0);
     await select.selectOption({ index: idx });
     await off.page.locator('input[type="number"][min="1"]').fill("7");
     await off.page.getByRole("button", { name: "Receive", exact: true }).click();

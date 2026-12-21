@@ -299,9 +299,13 @@ export function mapBackendOrderToLegacy(raw: BackendOrderPayload, customerId = "
     const localProd = getProductById(prodId);
     return {
       productId: localProd?.id ?? prodId,
+      name: it.productTitle ?? it.name ?? localProd?.name ?? prodId,
       variantKey: orderLineVariantKey(it),
       qty: it.qtyOrdered ?? it.qty ?? 1,
       unitPrice: paiseToRupees(it.unitPricePaise ?? 0),
+      lineTotal: paiseToRupees(it.lineTotalPaise ?? (it.unitPricePaise ?? 0) * (it.qtyOrdered ?? it.qty ?? 1)),
+      soldByWeight: Boolean(it.isWeighted ?? it.soldByWeight),
+      estimatedWeightGrams: it.orderedWeightGrams ?? it.estimatedWeightGrams ?? undefined,
       returnPolicyId: localProd?.returnPolicyId ?? "rp-packed-food",
       returnPolicyVersion: 1,
       serialNo: it.serialNumber ?? undefined,
@@ -362,6 +366,7 @@ export function mapBackendOrderToLegacy(raw: BackendOrderPayload, customerId = "
     slot: {
       date: slotDate,
       slotId: slotCode,
+      slotLabel: raw.slotLabel ?? (raw as { slot?: { label?: string } }).slot?.label ?? slotCode,
     },
     timeline: (
       raw.timeline?.map((t) => ({

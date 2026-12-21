@@ -64,3 +64,8 @@ Before adding new tables or services, the following existing modules and tables 
 - **Backend:** `app/models/warranty.py`, `app/services/warranty_service.py`, `app/api/v1/warranty.py`, auto-create on `delivered` in `delivery_service.py`, daily expiry/reminder ARQ job `daily_warranty_reminders`, ReportLab claim pack PDF (`/me/claims/{code}/pack.pdf`).
 - **Permissions:** `warranty.manage` (`super_admin`, `support_lead`, `support_agent`).
 - **Frontend:** `src/lib/api/warranty.ts`, `/account/devices` (`src/pages/account/devices/page.tsx`), Support Warranty Claims Queue (`src/pages/portal/warranty-repair/page.tsx`).
+
+## Part 5 — Phone Exchange (Fair Price + Safe Handover)
+- **Migration:** `0033_part5_phone_exchange` (`exchange_rate_cards`, `exchange_deductions`, `exchange_quotes`, `exchange_handover_receipts`, `checkout_sessions.exchange_quote_code` & `exchange_credit_paise`).
+- **Backend:** `app/models/exchange.py`, `app/services/exchange_service.py` (Luhn IMEI check, 5-question deduction quote, 48h expiry, rider inspect + SSE `exchange.revised`, customer accept/reject, reset checklist + handover receipt PDF), `app/api/v1/exchange.py`, wired into `checkout_v2_service.py` and `worker.py` (`expire_exchange_quotes`).
+- **Frontend:** `src/lib/api/exchange.ts`.

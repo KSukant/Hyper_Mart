@@ -424,6 +424,19 @@ async def daily_warranty_reminders(
     return int(res) if res is not None else 0
 
 
+async def expire_exchange_quotes(
+    _ctx: dict[str, Any], *, at: datetime | None = None
+) -> int:
+    """ARQ cron task: expire unapplied phone exchange quotes past 48h."""
+    from app.services.exchange_service import expire_exchange_quotes_in_session
+
+    async def _job(db: AsyncSession, **_kw: Any) -> int:
+        return await expire_exchange_quotes_in_session(db, at=at)
+
+    res = await _run_locked_job("expire_exchange_quotes", _job, at=at)
+    return int(res) if res is not None else 0
+
+
 async def cleanup_expired_records(
     _ctx: dict[str, Any], *, at: datetime | None = None
 ) -> dict[str, int]:
@@ -459,6 +472,7 @@ class WorkerSettings:
         cron(cancel_unconfirmed_cod_orders, minute=set(range(0, 60, 5)), second=10),  # type: ignore[arg-type]
         cron(nightly_trust_recovery, hour=21, minute=15, second=0),  # type: ignore[arg-type]
         cron(daily_warranty_reminders, hour=3, minute=15, second=0),  # type: ignore[arg-type]
+        cron(expire_exchange_quotes, minute=25, second=0),  # type: ignore[arg-type]
         cron(cleanup_expired_records, hour=21, minute=0, second=0),  # type: ignore[arg-type]
         cron(scan_beauty_routine_low_stock, hour=3, minute=30, second=0),  # type: ignore[arg-type]
         cron(scan_freshness_spot_check, weekday=0, hour=4, minute=0, second=0),  # type: ignore[arg-type]

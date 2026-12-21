@@ -18,6 +18,7 @@ from app.api.v1.custody import router as custody_router
 from app.api.v1.customer import router as customer_router
 from app.api.v1.delivery import router as delivery_router
 from app.api.v1.events import router as events_router
+from app.api.v1.exchange import router as exchange_router
 from app.api.v1.fulfilment import router as fulfilment_router
 from app.api.v1.health import router as health_router
 from app.api.v1.help import router as help_router
@@ -76,3 +77,4 @@ api_router.include_router(subscriptions_router)
 api_router.include_router(cod_protection_router)
 api_router.include_router(custody_router)
 api_router.include_router(warranty_router)
+api_router.include_router(exchange_router)

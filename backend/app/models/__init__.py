@@ -30,6 +30,12 @@ from app.models.delivery import (
     HandoverLedger,
     ProofOfDelivery,
 )
+from app.models.exchange import (
+    ExchangeDeduction,
+    ExchangeHandoverReceipt,
+    ExchangeQuote,
+    ExchangeRateCard,
+)
 from app.models.fulfilment import (
     Package,
     PackageItem,
@@ -130,6 +136,10 @@ __all__ = [
     "Maker",
     "DeliverySlot",
     "ExceptionRecord",
+    "ExchangeDeduction",
+    "ExchangeHandoverReceipt",
+    "ExchangeQuote",
+    "ExchangeRateCard",
     "IdempotencyKey",
     "HandoverLedger",
     "IdSequence",

@@ -57,6 +57,8 @@ class CheckoutSession(Base, UUIDTimestampMixin):
     applied_offer_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
     manual_offer_choice: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     credits_applied_paise: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    exchange_quote_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    exchange_credit_paise: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
     gift_wrap: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     gift_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
     gift_message: Mapped[str | None] = mapped_column(String(300), nullable=True)

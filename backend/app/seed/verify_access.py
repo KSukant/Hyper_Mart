@@ -168,6 +168,9 @@ ENDPOINTS: list[EndpointDef] = [
         ["catalogue.edit"],
         None,
     ),
+    # Critical Part 5: Phone exchange
+    ("c5_exchange_cards", "GET", "/api/v1/exchange/rate-cards", "public", None),
+    ("c5_exchange_admin", "GET", "/api/v1/admin/exchange/log", ["catalogue.edit"], None),
 ]
 
 

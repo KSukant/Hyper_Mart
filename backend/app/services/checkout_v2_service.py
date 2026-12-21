@@ -77,6 +77,7 @@ class PatchCheckoutSessionIn(StrictRequestModel):
     offerCode: str | None = Field(default=None, max_length=32)
     useCredits: bool | None = None
     creditsAppliedPaise: int | None = Field(default=None, ge=0)
+    exchangeQuoteCode: str | None = None
     giftWrap: bool | None = None
     giftName: str | None = Field(default=None, max_length=120)
     giftMessage: str | None = Field(default=None, max_length=300)
@@ -398,6 +399,7 @@ async def _build_session_quote(
     selected_offer_code: str | None,
     manual_offer_choice: bool,
     requested_credits_paise: int,
+    exchange_credit_paise: int = 0,
     prev_quote: dict[str, Any] | None = None,
     at: datetime | None = None,
 ) -> tuple[dict[str, Any], str | None, int, list[str]]:
@@ -444,10 +446,13 @@ async def _build_session_quote(
     # only adjust if the customer manually switched to a different offer saving.
     offer_delta = (best_saving - offer_discount) if manual_offer_choice else 0
     pre_credit_payable = max(0, int(summary["totalPaise"]) + offer_delta)
-    credits_applied = min(max(0, requested_credits_paise), wallet_avail, pre_credit_payable)
-    final_total = max(0, pre_credit_payable - credits_applied)
+    exch_applied = min(max(0, exchange_credit_paise), pre_credit_payable)
+    after_exch = max(0, pre_credit_payable - exch_applied)
+    credits_applied = min(max(0, requested_credits_paise), wallet_avail, after_exch)
+    final_total = max(0, after_exch - credits_applied)
 
     summary["offerDiscountPaise"] = offer_discount
+    summary["exchangeCreditPaise"] = exch_applied
     summary["creditsAppliedPaise"] = credits_applied
     summary["walletAvailablePaise"] = wallet_avail
     summary["totalPaise"] = final_total
@@ -977,6 +982,25 @@ async def patch_checkout_session(
     if payload.creditsAppliedPaise is not None:
         req_credits = payload.creditsAppliedPaise
 
+    if payload.exchangeQuoteCode is not None:
+        q_code = payload.exchangeQuoteCode.strip()
+        if not q_code:
+            sess.exchange_quote_code = None
+            sess.exchange_credit_paise = 0
+        else:
+            from app.models.exchange import ExchangeQuote
+
+            exq = await db.scalar(
+                select(ExchangeQuote).where(
+                    ExchangeQuote.quote_code == q_code,
+                    ExchangeQuote.customer_id == customer_id,
+                )
+            )
+            if exq is None or exq.status in ("expired", "cancelled") or exq.expires_at <= now:
+                raise AppError("EXCHANGE_INVALID", "Exchange quote is invalid or expired.", 422)
+            sess.exchange_quote_code = exq.quote_code
+            sess.exchange_credit_paise = int(exq.quoted_paise)
+
     if payload.giftWrap is not None:
         sess.gift_wrap = payload.giftWrap
     if payload.giftName is not None:
@@ -1010,6 +1034,7 @@ async def patch_checkout_session(
         selected_offer_code=sess.applied_offer_code,
         manual_offer_choice=sess.manual_offer_choice,
         requested_credits_paise=req_credits,
+        exchange_credit_paise=sess.exchange_credit_paise,
         prev_quote=prev_quote,
         at=now,
     )
@@ -1093,6 +1118,7 @@ async def pay_checkout_session(
         selected_offer_code=sess.applied_offer_code,
         manual_offer_choice=sess.manual_offer_choice,
         requested_credits_paise=sess.credits_applied_paise,
+        exchange_credit_paise=sess.exchange_credit_paise,
         prev_quote=sess.quote_json,
         at=now,
     )
@@ -1355,6 +1381,16 @@ async def pay_checkout_session(
                 await db.execute(delete(CartItem).where(CartItem.cart_id == cart.id))
 
         sess.order_code = order.order_code
+        if sess.exchange_quote_code:
+            from app.models.exchange import ExchangeQuote
+
+            exq = await db.scalar(
+                select(ExchangeQuote).where(ExchangeQuote.quote_code == sess.exchange_quote_code)
+            )
+            if exq is not None:
+                exq.order_code = order.order_code
+                exq.checkout_session_code = sess.session_code
+                exq.status = "applied"
 
     if method == "cod" and not (cod_gate and cod_gate["require20PctAdvance"]):
         order.status = "confirmed"

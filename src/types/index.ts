@@ -136,6 +136,7 @@ export interface Product {
   maxQtyPerOrder: number;
   tags: string[]; // search keywords
   isNew?: boolean;
+  subscribable?: boolean;
   attrs: FoodAttrs | FashionAttrs | BeautyAttrs | ElectronicsAttrs;
 }
 

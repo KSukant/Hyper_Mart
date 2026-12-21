@@ -71,6 +71,7 @@ Legend: `All` = entire platform · `WH` = own warehouse (`wh-cbe-01`) · `Own` =
 | `staff.unlock` | — | All *(Locked)* | — | — | — | — | — | — | — | — | — | — | — | — | **Yes** |
 | `rbac.manage` | — | All *(Locked)* | — | — | — | — | — | — | — | — | — | — | — | — | **Yes** |
 | `audit.view` | — | All | — | All | — | All | — | All | — | — | — | — | — | — | No |
+| `subscriptions.view` | Own *(fixed)* | All | — | — | — | — | — | All | — | — | — | — | — | — | No |
 | `customer.view_contact` | Own *(fixed)* | — | — | All (unmasked) | All (unmasked) | — | — | — *(masked default)* | — *(masked default)* | — | — | — | — | Asgn (active order) | **Yes** (unmasked) |
 | `samples.manage` | — | All (non-prod only) | — | — | — | — | — | — | — | — | — | — | — | — | **Yes** |
 | `activity.reset` | — | All (non-prod only) | — | — | — | — | — | — | — | — | — | — | — | — | **Yes** |

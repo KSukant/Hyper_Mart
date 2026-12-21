@@ -1,0 +1,48 @@
+# HyperMart Critical Solutions (Parts 1–6)
+
+## §0 Reuse Inventory
+
+Before adding new tables or services, the following existing modules and tables are reused across Parts 1–6:
+
+- **Shared Time & Settings:**
+  - `app/core/time.py` (`IST`, `now_ist()`, `today_ist()`, `to_ist()`, `format_ist()`)
+  - `admin_settings` + `get_effective_settings()` (`app/services/pricing_engine.py`)
+  - `audit_log` + `next_business_code()` (`app/core/ids.py`)
+- **Part 1 (Morning Basket Subscriptions):**
+  - `wallet_ledger` (`app/models/wallet.py`) for prepaid wallet balance, top-up credits, and per-order delivery debits
+  - `RazorpayGateway` + `payment_service.py` (`start_online_payment`, `verify_browser_payment`, `apply_webhook_event`) for wallet top-ups
+  - `inventory_service.py` (`reserve_stock`, `release_reservation`, `restock_return`)
+  - `delivery_slots` & `slot_bookings` (`app/models/locations.py`) with a new `subscription_morning` slot type (`05:00–07:00`)
+  - `/api/v1/uploads/pod` & `ProofOfDelivery` for morning drop photos
+  - `invoice_pdf.py` for monthly subscription statements (`?format=pdf`)
+  - `notification_service.py` (`enqueue_event`) + ARQ worker (`app/jobs/worker.py`)
+- **Part 2 (Fake COD Protection):**
+  - `checkout_v2_service.py` + `payment_service.py` for 20% advance online split + COD remainder
+  - `delivery_attempts` (`app/models/delivery.py`) for failed-attempt reason chips
+  - `support_cases` (`app/models/support.py`) for `cod_appeal` cases
+  - Batch 4 COD→UPI switch (`pay-online` on order)
+  - `notification_service.py` + ARQ worker (`cron` every 5 min for auto-cancel)
+- **Part 3 (Transit Damage Proof):**
+  - `/api/v1/uploads/staff` & `/api/v1/uploads/support-photo` (magic bytes, EXIF strip, resize)
+  - `fulfilment_service.py` (`packages`, packing flow) & `delivery_service.py` (pickup, open-box at door, POD)
+  - `support_cases` (`transit_damage`) & `inventory_service.py` (`stock_movements`, `damaged` marking, `reserve_stock` for ₹0 replacement)
+- **Part 4 (Warranty & Brand Claims):**
+  - `invoice_pdf.py` for warranty claim pack PDF (`/me/claims/{wc}/pack.pdf`)
+  - `delivery_service.py` (`delivered` / `opened_ok` hook) to auto-create `warranty_records`
+  - `support_cases` / `/portal/warranty-repair` + `notification_service.py` + ARQ daily job
+- **Part 5 (Phone Exchange):**
+  - `checkout_v2_service.py` (`checkout_sessions` quote summary & `pay_checkout_session`)
+  - `delivery_service.py` + Batch 4 COD→UPI flow for doorstep revision difference collection
+  - `invoice_pdf.py` for handover receipt PDF + `notification_service.py`
+- **Part 6 (Restricted Goods & Split Shipments):**
+  - `products.handling` (`catalogue.py`), `delivery_slots` (`locations.py`), `delivery_partners` (`delivery.py`)
+  - `checkout_v2_service.py` (`_build_session_quote`, `patch_checkout_session`, `pay_checkout_session`)
+  - `fulfilment_service.py` (package grouping), `delivery_service.py` (vehicle-validated assignment)
+
+---
+
+## Part 1 — Morning Basket Subscriptions (5–7 AM Daily Essentials)
+- **Migration:** `0029_critical_part1_subscriptions` (`products.subscribable`, `delivery_slots.slot_type`, `s-sub-05` `5 AM – 7 AM`, `subscriptions`, `subscription_items`, `subscription_day_overrides`, `subscription_pauses`, `subscription_runs` [append-only], `wallet_topups`).
+- **Backend:** `app/models/subscriptions.py`, `app/services/subscription_service.py`, `app/api/v1/subscriptions.py`, `app/jobs/worker.py` (`run_subscription_cutoff` 22:00 IST, `run_low_balance_alerts` 18:00 IST), `app/services/delivery_service.py` (morning drop skips OTP, requires drop photo, smart-pause prompt after consecutive door-locked failures).
+- **Permissions:** `subscriptions.view` (`super_admin`, `operations_manager`).
+- **Frontend:** `src/lib/api/subscriptions.ts`, `src/components/product/SubscribeMorningSheet.tsx`, `src/pages/account/subscriptions/page.tsx` (`/account/subscriptions`), `src/pages/admin/subscriptions/page.tsx` (`/admin/subscriptions`), Morning Run section in `DeliveryHubPanel`, `subscribable` checkbox in Admin product editor, `SubscriptionGroup` in `AdminSettingsForm`.

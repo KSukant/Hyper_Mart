@@ -219,6 +219,87 @@ function FinanceGroup({ s }: { s: AdminSettings }) {
   );
 }
 
+function SubscriptionGroup({ s }: { s: AdminSettings }) {
+  const raw = s as unknown as Record<string, unknown>;
+  const [cutoff, setCutoff] = useState(String(raw["subscription.cutoffTime"] ?? "22:00"));
+  const [capacity, setCapacity] = useState(String(raw["subscription.slotCapacity"] ?? 200));
+  const [minWallet, setMinWallet] = useState(toRupees(raw["subscription.minWalletPaise"] ?? 10000));
+  const [freeAbove, setFreeAbove] = useState(toRupees(raw["subscription.freeDeliveryAbovePaise"] ?? 0));
+  const [fee, setFee] = useState(toRupees(raw["subscription.deliveryFeePaise"] ?? 0));
+  const [smartFails, setSmartFails] = useState(String(raw["subscription.smartPauseFailures"] ?? 2));
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const saveAll = async () => {
+    setMsg(null);
+    if (reason.trim().length < 3) {
+      setMsg({ ok: false, text: "Enter a reason (at least 3 characters)." });
+      return;
+    }
+    setBusy(true);
+    const updates: Array<[string, unknown]> = [
+      ["subscription.cutoffTime", cutoff.trim() || "22:00"],
+      ["subscription.slotCapacity", Number(capacity) || 200],
+      ["subscription.minWalletPaise", toPaise(minWallet || "100")],
+      ["subscription.freeDeliveryAbovePaise", toPaise(freeAbove || "0")],
+      ["subscription.deliveryFeePaise", toPaise(fee || "0")],
+      ["subscription.smartPauseFailures", Number(smartFails) || 2],
+    ];
+    for (const [k, v] of updates) {
+      const res = await saveSettingApi(k, v, reason.trim());
+      if (!res.ok) {
+        setBusy(false);
+        setMsg({ ok: false, text: describeApiError(res.error) });
+        return;
+      }
+    }
+    setBusy(false);
+    setMsg({ ok: true, text: "Saved Morning Basket subscription settings." });
+    setReason("");
+  };
+
+  return (
+    <section className="space-y-3 rounded-xl border border-[#E1E8E1] p-4" data-testid="setting-subscription">
+      <div>
+        <h3 className="text-sm font-black text-[#202A25]">Morning Basket subscriptions</h3>
+        <p className="text-xs text-[#616C65]">D-1 cutoff time (IST), 5–7 AM slot capacity, wallet minimum, and smart-pause threshold.</p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <label className="block space-y-1 text-xs">
+          <span className="font-bold text-[#202A25]">Cutoff time (IST HH:MM)</span>
+          <input aria-label="Subscription cutoff time" type="text" value={cutoff} onChange={(e) => setCutoff(e.target.value)} className={INPUT} />
+        </label>
+        <Num label="5–7 AM slot capacity" suffix="orders" value={capacity} onChange={setCapacity} />
+        <Num label="Min wallet balance" suffix="₹" value={minWallet} onChange={setMinWallet} />
+        <Num label="Free delivery above" suffix="₹" value={freeAbove} onChange={setFreeAbove} />
+        <Num label="Subscription delivery fee" suffix="₹" value={fee} onChange={setFee} />
+        <Num label="Smart-pause after failures" suffix="days" value={smartFails} onChange={setSmartFails} />
+      </div>
+      <div className="flex flex-wrap items-center gap-2 pt-1">
+        <input
+          aria-label="Reason for Morning Basket settings"
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          placeholder="Reason for this change (audited)…"
+          className="h-9 flex-1 min-w-[200px] rounded-xl border border-[#E1E8E1] bg-white px-3 text-xs"
+        />
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void saveAll()}
+          className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#07563B] px-4 text-xs font-bold text-white hover:bg-[#05442E] disabled:opacity-50"
+        >
+          <Save className="h-3.5 w-3.5" /> Save
+        </button>
+      </div>
+      {msg && (
+        <p className={`text-xs font-semibold ${msg.ok ? "text-emerald-700" : "text-rose-700"}`}>{msg.text}</p>
+      )}
+    </section>
+  );
+}
+
 /** Backend-driven rules. Shown in api mode in place of the local-only form. */
 export function AdminSettingsForm() {
   const res = useAdminResource("settings");
@@ -236,6 +317,7 @@ export function AdminSettingsForm() {
           <PricingGroup s={s} />
           <QuietGroup s={s} />
           <FinanceGroup s={s} />
+          <SubscriptionGroup s={s} />
         </>
       )}
     </div>

@@ -147,6 +147,10 @@ ENDPOINTS: list[EndpointDef] = [
         ["refund.prepare", "refund.approve", "refund.release", "cod.deposit.verify", "audit.view"],
         None,
     ),
+    # Critical Part 1: Morning Basket subscriptions
+    ("c1_sub_my", "GET", "/api/v1/me/subscriptions", "customer", None),
+    ("c1_sub_rider", "GET", "/api/v1/delivery/morning-run", ["delivery.complete"], None),
+    ("c1_sub_admin", "GET", "/api/v1/admin/subscriptions/overview", ["subscriptions.view"], None),
 ]
 
 

@@ -177,6 +177,7 @@ PERMISSION_DEFS: tuple[PermissionDef, ...] = (
         locked_reason="Super Admin only and must retain rbac.manage",
     ),
     PermissionDef("audit.view", "admin", "Read system audit logs"),
+    PermissionDef("subscriptions.view", "operations", "View Morning Basket subscriptions"),
     PermissionDef(
         "samples.manage",
         "system",
@@ -207,6 +208,7 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "staff.unlock": "all",
         "rbac.manage": "all",
         "audit.view": "all",
+        "subscriptions.view": "all",
         "samples.manage": "all",
         "activity.reset": "all",
     },
@@ -249,6 +251,7 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "exception.resolve": "all",
         "delivery.assign": "all",
         "delivery.fail_disposition": "all",
+        "subscriptions.view": "all",
         "audit.view": "all",
     },
     "warehouse_manager": {

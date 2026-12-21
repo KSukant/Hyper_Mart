@@ -199,6 +199,7 @@ function ProductEditor({ existing, backend }: { existing: AdminProduct; backend?
   const [hsn, setHsn] = useState(detail?.hsnCode ?? "");
   const [gst, setGst] = useState(detail?.gstRatePct ?? 18);
   const [unit, setUnit] = useState(detail?.unit ?? "");
+  const [subscribable, setSubscribable] = useState(Boolean(detail?.subscribable));
   const [imageSrc, setImageSrc] = useState(detail?.images.find((i) => i.isPrimary)?.src ?? detail?.images[0]?.src ?? "");
   const [imageThumb, setImageThumb] = useState("");
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -280,6 +281,7 @@ function ProductEditor({ existing, backend }: { existing: AdminProduct; backend?
         description,
         unit,
         status: nextStatus,
+        subscribable,
         imageSrc: imageSrc || undefined,
         skus: skuRows.map((r) => ({
           skuCode: r.skuCode,
@@ -305,7 +307,7 @@ function ProductEditor({ existing, backend }: { existing: AdminProduct; backend?
     const code = detail!.productCode;
     const patch = await updateProductAdminApi(
       code,
-      { name: name.trim(), description: description.trim() || name.trim(), brandCode, categoryCode, returnPolicyCode, hsnCode: hsn.trim(), gstRatePct: gst, unit: unit.trim(), status: nextStatus },
+      { name: name.trim(), description: description.trim() || name.trim(), brandCode, categoryCode, returnPolicyCode, hsnCode: hsn.trim(), gstRatePct: gst, unit: unit.trim(), status: nextStatus, subscribable },
       reason.trim(),
     );
     if (!patch.ok) {
@@ -693,6 +695,18 @@ function ProductEditor({ existing, backend }: { existing: AdminProduct; backend?
                     <label className="block text-xs font-bold text-neutral-700 mb-1">GST %</label>
                     <input aria-label="GST rate" type="number" min={0} max={28} value={gst} onChange={(e) => setGst(Number(e.target.value))} className="h-10 w-full rounded-xl border border-neutral-200 px-3 text-xs font-medium text-neutral-900 focus:border-emerald-700 focus:outline-none" />
                   </div>
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="flex items-center justify-between rounded-xl border border-neutral-200 bg-neutral-50/60 px-3 py-2.5 text-xs font-bold text-neutral-800">
+                    <span>Eligible for Morning Basket subscription (5–7 AM)</span>
+                    <input
+                      type="checkbox"
+                      aria-label="Eligible for Morning Basket subscription"
+                      checked={subscribable}
+                      onChange={(e) => setSubscribable(e.target.checked)}
+                      className="h-4 w-4 accent-emerald-800"
+                    />
+                  </label>
                 </div>
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-bold text-neutral-700 mb-1">Product image (existing image path)</label>

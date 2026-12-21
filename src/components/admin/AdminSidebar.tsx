@@ -19,6 +19,7 @@ import {
   Layers,
   MapPin,
   Bell,
+  Calendar,
 } from "lucide-react";
 import { useGateStaff } from "@/components/hub/StaffGate";
 import { StaffUserChip } from "@/components/hub/StaffUserChip";
@@ -71,6 +72,7 @@ const NAV_GROUPS: NavGroup[] = [
     groupTitle: "Business Rules",
     items: [
       { label: "Locations & Delivery", href: "/admin/locations", icon: MapPin, apiOnly: true },
+      { label: "Morning Subscriptions", href: "/admin/subscriptions", icon: Calendar, apiOnly: true },
     ],
   },
   {

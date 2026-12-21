@@ -45,6 +45,7 @@ class ProductCreateRequest(StrictRequestModel):
     gstRatePct: int = Field(default=0, ge=0, le=28)
     handling: list[str] = Field(default_factory=list)
     codAllowed: bool = True
+    subscribable: bool = False
     maxQtyPerOrder: int = Field(default=10, ge=1)
     tags: list[str] = Field(default_factory=list)
     attrs: dict[str, Any] = Field(default_factory=dict)
@@ -66,6 +67,7 @@ class ProductUpdateRequest(StrictRequestModel):
     gstRatePct: int | None = Field(default=None, ge=0, le=28)
     handling: list[str] | None = None
     codAllowed: bool | None = None
+    subscribable: bool | None = None
     maxQtyPerOrder: int | None = Field(default=None, ge=1)
     tags: list[str] | None = None
     attrs: dict[str, Any] | None = None

@@ -24,6 +24,7 @@ export interface AdminProductDetail extends AdminProductRow {
   highlights: string[];
   handling: string[];
   codAllowed: boolean;
+  subscribable?: boolean;
   maxQtyPerOrder: number;
   tags: string[];
   images: Array<{ src: string; alt: string; isPrimary: boolean }>;
@@ -81,6 +82,7 @@ export async function fetchProductDetailAdminApi(productCode: string): Promise<A
       highlights: (d.highlights as string[]) ?? [],
       handling: (d.handling as string[]) ?? [],
       codAllowed: d.codAllowed !== false,
+      subscribable: Boolean(d.subscribable),
       maxQtyPerOrder: Number(d.maxQtyPerOrder ?? 10),
       tags: (d.tags as string[]) ?? [],
       images: (d.images as AdminProductDetail["images"]) ?? [],
@@ -150,6 +152,7 @@ export interface NewProductInput {
   description: string;
   unit: string;
   status: "draft" | "active";
+  subscribable?: boolean;
   imageSrc?: string;
   skus: NewSkuInput[];
 }
@@ -168,6 +171,7 @@ export async function createProductAdminApi(input: NewProductInput): Promise<Api
     description: input.description.trim() || input.name.trim(),
     unit: input.unit.trim(),
     status: input.status,
+    subscribable: Boolean(input.subscribable),
     images: input.imageSrc ? [{ src: input.imageSrc, alt: input.name.trim(), isPrimary: true }] : [],
     skus: input.skus.map(skuBody),
     reason: "Created from the Admin portal",
@@ -188,6 +192,7 @@ export async function updateProductAdminApi(
     hsnCode: string;
     gstRatePct: number;
     unit: string;
+    subscribable: boolean;
   }>,
   reason: string,
 ): Promise<ApiResult<unknown>> {

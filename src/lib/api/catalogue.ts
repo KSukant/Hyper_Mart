@@ -42,6 +42,7 @@ export interface BackendProductSummary {
   brandCode: string;
   unit?: string;
   codAllowed: boolean;
+  subscribable?: boolean;
   handling?: string[];
   tags?: string[];
   primaryImage?: string | null;
@@ -269,6 +270,7 @@ function toFrontendProduct(
       ...existing,
       name: bp.name || existing.name,
       codAllowed: bp.codAllowed,
+      subscribable: bp.subscribable ?? existing.subscribable,
       price: basePrice || existing.price,
       mrp: baseMrp || existing.mrp,
       memberPrice: baseMember ?? existing.memberPrice,
@@ -303,6 +305,7 @@ function toFrontendProduct(
     packedDimensionsCm: { l: 15, w: 10, h: 10 },
     handling: (bp.handling as Product["handling"]) ?? ["standard"],
     codAllowed: bp.codAllowed,
+    subscribable: Boolean(bp.subscribable),
     maxQtyPerOrder: 10,
     tags: bp.tags ?? [],
     attrs: { department: dept } as unknown as Product["attrs"],

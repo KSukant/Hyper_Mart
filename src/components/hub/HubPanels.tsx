@@ -1,5 +1,6 @@
 import { isApiDataSource, uploadImageApi } from "@/lib/api/http";
 import { markRiderArrivedApi } from "@/lib/api/batch4";
+import { fetchRiderMorningRunApi, type MorningRunStop } from "@/lib/api/subscriptions";
 import { receiveRtoApi, unholdOrderApi, unlockDeliveryCodeApi } from "@/lib/api/staffActions";
 import { useCan } from "@/store/staffSession";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
@@ -582,6 +583,14 @@ export function DeliveryHubPanel() {
   const [podPhotos, setPodPhotos] = useState<Record<string, { objectKey: string; thumbUrl: string }>>({});
   const [podErrors, setPodErrors] = useState<Record<string, string>>({});
   const [podUploading, setPodUploading] = useState<Record<string, boolean>>({});
+  const [morningRun, setMorningRun] = useState<MorningRunStop[]>([]);
+
+  useEffect(() => {
+    if (!isApiDataSource()) return;
+    void fetchRiderMorningRunApi().then((res) => {
+      if (res.ok) setMorningRun(res.data.stops);
+    });
+  }, [assignments.length]);
 
   const actor = gate ? staffActor(gate.staff) : { id: "DL-501", name: "Delivery Partner", role: "delivery_partner" as StaffRole };
   const mine = useMemo(
@@ -791,6 +800,31 @@ export function DeliveryHubPanel() {
         </ul>
       )}
       <div className="mt-2"><ActionMessage msg={msg} /></div>
+      {isApiDataSource() && morningRun.length > 0 && (
+        <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3" data-testid="morning-run-section">
+          <div className="flex items-center justify-between">
+            <h4 className="text-xs font-extrabold uppercase tracking-wider text-emerald-900">
+              Morning Basket Run (5–7 AM · {morningRun.length} stops)
+            </h4>
+            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+              Drop Photo · No OTP
+            </span>
+          </div>
+          <ul className="mt-2 space-y-1.5">
+            {morningRun.map((stop) => (
+              <li key={stop.assignmentCode} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 text-xs border border-emerald-100">
+                <div>
+                  <strong className="font-mono">{stop.orderCode}</strong> · {stop.customerName} · {stop.area} ({stop.pincode})
+                  <p className="text-[11px] text-gray-500">{stop.line1}</p>
+                </div>
+                <span className="rounded-full bg-stone-100 px-2 py-0.5 font-semibold capitalize text-gray-700">
+                  {stop.status.replace(/_/g, " ")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {done.length > 0 && (
         <p className="mt-3 text-xs text-gray-600">Delivered ({done.length}): {done.slice(0, 5).map((d) => d.orderId).join(", ")}</p>
       )}

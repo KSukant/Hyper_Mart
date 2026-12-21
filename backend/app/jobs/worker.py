@@ -359,6 +359,32 @@ async def send_abandoned_checkout_reminders(
     return int(res) if res is not None else 0
 
 
+async def run_subscription_cutoff(
+    _ctx: dict[str, Any], *, at: datetime | None = None
+) -> dict[str, int]:
+    """ARQ cron task: build tomorrow's Morning Basket orders at 22:00 IST (16:30 UTC)."""
+    from app.services.subscription_service import run_subscription_cutoff_in_session
+
+    async def _job(db: AsyncSession, **_kw: Any) -> dict[str, int]:
+        return await run_subscription_cutoff_in_session(db, get_redis(), at=at)
+
+    res = await _run_locked_job("run_subscription_cutoff", _job, at=at)
+    return res or {"built": 0, "skipped_paused": 0, "skipped_low_balance": 0, "skipped_no_items": 0}
+
+
+async def run_subscription_low_balance_alerts(
+    _ctx: dict[str, Any], *, at: datetime | None = None
+) -> int:
+    """ARQ cron task: alert low-balance Morning Basket customers at 18:00 IST (12:30 UTC)."""
+    from app.services.subscription_service import run_low_balance_alerts_in_session
+
+    async def _job(db: AsyncSession, **_kw: Any) -> int:
+        return await run_low_balance_alerts_in_session(db, get_redis(), at=at)
+
+    res = await _run_locked_job("run_subscription_low_balance_alerts", _job, at=at)
+    return int(res) if res is not None else 0
+
+
 async def cleanup_expired_records(
     _ctx: dict[str, Any], *, at: datetime | None = None
 ) -> dict[str, int]:
@@ -397,6 +423,8 @@ class WorkerSettings:
         cron(send_smart_slot_nudges, minute=set(range(0, 60, 10)), second=10),  # type: ignore[arg-type]
         cron(reconcile_pending_checkout_payments, minute=set(range(0, 60, 5)), second=35),  # type: ignore[arg-type]
         cron(send_abandoned_checkout_reminders, minute={0, 15, 30, 45}, second=50),  # type: ignore[arg-type]
+        cron(run_subscription_cutoff, hour=16, minute=30, second=0),  # type: ignore[arg-type]
+        cron(run_subscription_low_balance_alerts, hour=12, minute=30, second=0),  # type: ignore[arg-type]
     ]
 
 

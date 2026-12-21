@@ -19,6 +19,7 @@ import {
   Info,
   CheckCircle2,
   RotateCcw,
+  Calendar,
 } from "lucide-react";
 import type { Product, CartItem } from "@/types";
 import { useNow, useShopper } from "@/lib/hooks";
@@ -47,6 +48,11 @@ import { ElectronicsMadeForDay } from "./ElectronicsMadeForDay";
 
 const ExpressBuySheet = lazy(() =>
   import("@/components/checkout/ExpressBuySheet").then((m) => ({ default: m.ExpressBuySheet }))
+);
+const SubscribeMorningSheet = lazy(() =>
+  import("@/components/product/SubscribeMorningSheet").then((m) => ({
+    default: m.SubscribeMorningSheet,
+  }))
 );
 import { TrueCostMeter } from "./TrueCostMeter";
 import {
@@ -306,6 +312,7 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
   };
 
   const [expressBuyOpen, setExpressBuyOpen] = useState(false);
+  const [subSheetOpen, setSubSheetOpen] = useState(false);
 
   const prefetchBuyNow = () => {
     void import("@/components/checkout/ExpressBuySheet");
@@ -1346,6 +1353,19 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
                 <span>{isOutOfStock ? "Out of Stock" : "Buy Now"}</span>
               </button>
             </div>
+            {product.department === "food" &&
+              (product.subscribable || (product.attrs.department === "food" && product.attrs.subscribable)) &&
+              isApiDataSource() && (
+                <button
+                  type="button"
+                  onClick={() => setSubSheetOpen(true)}
+                  data-testid="subscribe-morning-btn"
+                  className="mt-2.5 flex h-11 w-full items-center justify-center gap-2 rounded-full border-2 border-[#0E4627]/30 bg-emerald-50/70 text-sm font-bold text-[#0E4627] transition hover:bg-emerald-100"
+                >
+                  <Calendar className="h-4 w-4" strokeWidth={1.75} />
+                  <span>Subscribe · Morning Basket (5–7 AM)</span>
+                </button>
+              )}
 
             {/* 12. Short Policy Line */}
             <p className="text-[11px] text-muted text-center leading-relaxed">
@@ -1636,6 +1656,18 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
             pincode={area.pincode}
             serviceable={area.serviceable}
             isOutOfStock={isOutOfStock}
+          />
+        </Suspense>
+      )}
+      {subSheetOpen && (
+        <Suspense fallback={null}>
+          <SubscribeMorningSheet
+            open={subSheetOpen}
+            onClose={() => setSubSheetOpen(false)}
+            skuCode={toSkuCode(cartItem)}
+            productName={product.name}
+            unitPriceRs={priceInfo.finalPrice}
+            isProduce={product.attrs.department === "food" && product.attrs.soldByWeight}
           />
         </Suspense>
       )}

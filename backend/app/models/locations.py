@@ -82,6 +82,7 @@ class DeliverySlot(Base, UUIDTimestampMixin):
     )
     capacity_per_warehouse: Mapped[int] = mapped_column(Integer, nullable=False, default=200)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    slot_type: Mapped[str] = mapped_column(String(32), nullable=False, default="standard")
 
 
 class DeliveryHoliday(Base, UUIDTimestampMixin):

@@ -70,6 +70,13 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "beauty": 7,
         "electronics": 7,
     },
+    "subscription.cutoffTime": "22:00",
+    "subscription.lowBalanceAlertTime": "18:00",
+    "subscription.slotWindow": "05:00-07:00",
+    "subscription.slotCapacity": 200,
+    "subscription.minTopUp": 20000,
+    "subscription.maxQtyPerItemPerDay": 5,
+    "subscription.smartPauseEnabled": True,
 }
 
 

@@ -256,6 +256,7 @@ async def list_public_products(
                 "brandName": b_obj.name if b_obj else p.brand_code,
                 "unit": p.unit,
                 "codAllowed": p.cod_allowed,
+                "subscribable": p.subscribable,
                 "handling": p.handling,
                 "tags": p.tags,
                 "attrs": p.attrs_json,
@@ -455,6 +456,7 @@ async def get_public_product_by_slug(
         else None,
         "handling": product.handling,
         "codAllowed": product.cod_allowed,
+        "subscribable": product.subscribable,
         "maxQtyPerOrder": product.max_qty_per_order,
         "tags": product.tags,
         "attrs": product.attrs_json,
@@ -703,6 +705,8 @@ async def update_product(
         prod.handling = body.handling
     if body.codAllowed is not None:
         prod.cod_allowed = body.codAllowed
+    if body.subscribable is not None:
+        prod.subscribable = body.subscribable
     if body.maxQtyPerOrder is not None:
         prod.max_qty_per_order = body.maxQtyPerOrder
     if body.tags is not None:

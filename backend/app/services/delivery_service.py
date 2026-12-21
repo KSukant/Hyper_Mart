@@ -741,39 +741,47 @@ async def complete_partner_delivery(
             http_status=409,
         )
 
-    dc = await db.scalar(
-        select(DeliveryCode).where(DeliveryCode.order_id == order.id).with_for_update()
-    )
-    if dc is None:
-        raise AppError(
-            code="INVALID_STATE",
-            message="Delivery code has not been generated for this order",
-            http_status=409,
-        )
-    if dc.locked_at is not None:
-        raise AppError(
-            code="DELIVERY_LOCKED",
-            message="Delivery code is locked after 5 wrong attempts; Operations must unlock",
-            http_status=409,
-        )
-
-    if not hmac_verify(delivery_code, dc.code_hash, _hmac_key(cfg)):
-        dc.attempts += 1
-        now_err = datetime.now(UTC)
-        if dc.attempts >= 5:
-            dc.locked_at = now_err
-            await db.commit()
+    if order.source == "subscription":
+        if not photo_object_key:
             raise AppError(
-                code="DELIVERY_LOCKED",
-                message="Delivery code locked after 5 failed attempts; Operations must unlock",
+                code="DROP_PHOTO_REQUIRED",
+                message="A drop photo is required for Morning Basket delivery",
+                http_status=422,
+            )
+    else:
+        dc = await db.scalar(
+            select(DeliveryCode).where(DeliveryCode.order_id == order.id).with_for_update()
+        )
+        if dc is None:
+            raise AppError(
+                code="INVALID_STATE",
+                message="Delivery code has not been generated for this order",
                 http_status=409,
             )
-        await db.commit()
-        raise AppError(
-            code="INVALID_DELIVERY_CODE",
-            message=f"Invalid delivery code ({5 - dc.attempts} attempt(s) remaining)",
-            http_status=409,
-        )
+        if dc.locked_at is not None:
+            raise AppError(
+                code="DELIVERY_LOCKED",
+                message="Delivery code is locked after 5 wrong attempts; Operations must unlock",
+                http_status=409,
+            )
+
+        if not hmac_verify(delivery_code, dc.code_hash, _hmac_key(cfg)):
+            dc.attempts += 1
+            now_err = datetime.now(UTC)
+            if dc.attempts >= 5:
+                dc.locked_at = now_err
+                await db.commit()
+                raise AppError(
+                    code="DELIVERY_LOCKED",
+                    message="Delivery code locked after 5 failed attempts; Operations must unlock",
+                    http_status=409,
+                )
+            await db.commit()
+            raise AppError(
+                code="INVALID_DELIVERY_CODE",
+                message=f"Invalid delivery code ({5 - dc.attempts} attempt(s) remaining)",
+                http_status=409,
+            )
 
     if order.payment_method == "cod":
         if cod_collected_paise is None or cod_collected_paise != order.final_payable_paise:
@@ -793,7 +801,8 @@ async def complete_partner_delivery(
             )
 
     now = datetime.now(UTC)
-    dc.verified_at = now
+    if dc is not None:
+        dc.verified_at = now
 
     # Complete sale for every packed item on the order
     packed_rows = (
@@ -878,6 +887,10 @@ async def complete_partner_delivery(
     asg.status = "delivered"
     asg.completed_at = now
     order.status = "delivered"
+    if order.source == "subscription":
+        from app.services.subscription_service import on_subscription_order_delivered
+
+        await on_subscription_order_delivered(db, order=order, at=now)
 
     db.add(
         OrderStatusHistory(
@@ -1016,6 +1029,11 @@ async def fail_partner_delivery(
     asg.status = "failed"
     asg.completed_at = now
     order.status = "delivery_failed"
+    if order.source == "subscription":
+        from app.db.session import get_redis
+        from app.services.subscription_service import on_subscription_order_failed
+
+        await on_subscription_order_failed(db, get_redis(), order=order, reason=reason, at=now)
     db.add(
         OrderStatusHistory(
             order_id=order.id,

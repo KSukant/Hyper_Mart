@@ -82,6 +82,14 @@ from app.models.payments import Payment, PaymentAttempt, WebhookEvent
 from app.models.refunds import Refund
 from app.models.returns import Return, ReturnInspection, ReturnItem
 from app.models.shopping import Cart, CartItem, Wishlist
+from app.models.subscriptions import (
+    Subscription,
+    SubscriptionDayOverride,
+    SubscriptionItem,
+    SubscriptionPause,
+    SubscriptionRun,
+    WalletTopup,
+)
 from app.models.support import CaseMessage, SupportCase
 from app.models.wallet import WalletLedger
 
@@ -155,6 +163,11 @@ __all__ = [
     "SlotBooking",
     "Staff",
     "StaffPermissionOverride",
+    "Subscription",
+    "SubscriptionDayOverride",
+    "SubscriptionItem",
+    "SubscriptionPause",
+    "SubscriptionRun",
     "StockAdjustment",
     "StockBatch",
     "StockLevel",
@@ -164,6 +177,7 @@ __all__ = [
     "TaxRate",
     "UseCaseRule",
     "WalletLedger",
+    "WalletTopup",
     "Warehouse",
     "WebhookEvent",
     "Wishlist",

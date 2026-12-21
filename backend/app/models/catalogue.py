@@ -115,6 +115,7 @@ class Product(Base, UUIDTimestampMixin):
     gst_rate_pct: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     handling: Mapped[list[str]] = mapped_column(ARRAY(String(32)), nullable=False, default=list)
     cod_allowed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    subscribable: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     max_qty_per_order: Mapped[int] = mapped_column(Integer, nullable=False, default=10)
     tags: Mapped[list[str]] = mapped_column(ARRAY(String(48)), nullable=False, default=list)
     attrs_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)

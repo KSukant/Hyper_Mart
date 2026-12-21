@@ -30,6 +30,7 @@ from app.api.v1.refunds import router as refunds_router
 from app.api.v1.reports import router as reports_router
 from app.api.v1.returns import router as returns_router
 from app.api.v1.samples import router as samples_router
+from app.api.v1.subscriptions import router as subscriptions_router
 from app.api.v1.support import router as support_router
 from app.api.v1.support_contact import router as support_contact_router
 from app.api.v1.uploads import router as uploads_router
@@ -68,3 +69,4 @@ api_router.include_router(support_router)
 api_router.include_router(support_contact_router)
 api_router.include_router(uploads_router)
 api_router.include_router(batch4_router)
+api_router.include_router(subscriptions_router)

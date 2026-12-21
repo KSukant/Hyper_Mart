@@ -741,7 +741,7 @@ async def complete_partner_delivery(
             http_status=409,
         )
 
-    if order.source == "subscription":
+    if order.slot_code == "s-sub-05":
         if not photo_object_key:
             raise AppError(
                 code="DROP_PHOTO_REQUIRED",
@@ -890,7 +890,7 @@ async def complete_partner_delivery(
     from app.services.warranty_service import auto_create_warranties_for_order
 
     await auto_create_warranties_for_order(db, order=order, at=now)
-    if order.source == "subscription":
+    if order.slot_code == "s-sub-05":
         from app.services.subscription_service import on_subscription_order_delivered
 
         await on_subscription_order_delivered(db, order=order, at=now)
@@ -1064,7 +1064,7 @@ async def fail_partner_delivery(
     asg.status = "failed"
     asg.completed_at = now
     order.status = "delivery_failed"
-    if order.source == "subscription":
+    if order.slot_code == "s-sub-05":
         from app.db.session import get_redis
         from app.services.subscription_service import on_subscription_order_failed
 

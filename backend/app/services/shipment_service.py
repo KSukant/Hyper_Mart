@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
 from app.core.ids import next_business_code
-from app.models.audit import AuditLog
+from app.models.governance import AuditLog
 from app.models.identity import Staff
 from app.models.locations import DeliverySlot
 from app.models.orders import Order
@@ -25,9 +25,7 @@ async def plan_shipments_for_items(
     items_snapshot: list[dict[str, Any]],
     slot_code: str | None = None,
 ) -> dict[str, Any]:
-    rules = {
-        r.handling_tag: r for r in (await db.scalars(select(CourierRule))).all()
-    }
+    rules = {r.handling_tag: r for r in (await db.scalars(select(CourierRule))).all()}
     bike_tags: set[str] = set()
     van_tags: set[str] = set()
     has_bike = False
@@ -58,9 +56,7 @@ async def plan_shipments_for_items(
     heat_blocked = False
     if has_heat and slot_code:
         slot = await db.scalar(select(DeliverySlot).where(DeliverySlot.slot_code == slot_code))
-        if slot is not None and (
-            slot.from_time >= time(12, 0) and slot.from_time < time(16, 0)
-        ):
+        if slot is not None and (slot.from_time >= time(12, 0) and slot.from_time < time(16, 0)):
             heat_blocked = True
 
     shipments: list[dict[str, Any]] = []

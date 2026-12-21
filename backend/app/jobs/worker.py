@@ -385,9 +385,7 @@ async def run_subscription_low_balance_alerts(
     return int(res) if res is not None else 0
 
 
-async def cancel_unconfirmed_cod_orders(
-    _ctx: dict[str, Any], *, at: datetime | None = None
-) -> int:
+async def cancel_unconfirmed_cod_orders(_ctx: dict[str, Any], *, at: datetime | None = None) -> int:
     """ARQ cron task: auto-cancel unconfirmed COD orders every 5 minutes."""
     from app.services.cod_protection_service import cancel_unconfirmed_cod_orders_in_session
 
@@ -398,9 +396,7 @@ async def cancel_unconfirmed_cod_orders(
     return int(res) if res is not None else 0
 
 
-async def nightly_trust_recovery(
-    _ctx: dict[str, Any], *, at: datetime | None = None
-) -> int:
+async def nightly_trust_recovery(_ctx: dict[str, Any], *, at: datetime | None = None) -> int:
     """ARQ cron task: nightly COD trust score recovery for clean 30-day customers."""
     from app.services.cod_protection_service import nightly_trust_recovery_in_session
 
@@ -411,9 +407,7 @@ async def nightly_trust_recovery(
     return int(res) if res is not None else 0
 
 
-async def daily_warranty_reminders(
-    _ctx: dict[str, Any], *, at: datetime | None = None
-) -> int:
+async def daily_warranty_reminders(_ctx: dict[str, Any], *, at: datetime | None = None) -> int:
     """ARQ cron task: daily warranty expiry & reminder check."""
     from app.services.warranty_service import daily_warranty_reminders_in_session
 
@@ -424,9 +418,7 @@ async def daily_warranty_reminders(
     return int(res) if res is not None else 0
 
 
-async def expire_exchange_quotes(
-    _ctx: dict[str, Any], *, at: datetime | None = None
-) -> int:
+async def expire_exchange_quotes(_ctx: dict[str, Any], *, at: datetime | None = None) -> int:
     """ARQ cron task: expire unapplied phone exchange quotes past 48h."""
     from app.services.exchange_service import expire_exchange_quotes_in_session
 

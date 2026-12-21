@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.deps import CustomerActor
-from app.auth.permissions import PermissionActor, require_customer, require_permission
+from app.auth.permissions import PermissionActor, public, require_customer, require_permission
 from app.core.errors import AppError
 from app.db.session import get_redis, get_session
 from app.models.exchange import ExchangeQuote
@@ -63,6 +63,7 @@ class UpsertRateCardIn(StrictRequestModel):
 
 @router.get("/exchange/rate-cards")
 async def get_exchange_rate_cards(
+    _: None = public(),
     db: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     return ok_response(await list_rate_cards_and_deductions(db))

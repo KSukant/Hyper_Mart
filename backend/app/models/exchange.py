@@ -27,9 +27,7 @@ from app.db.base import Base
 
 class ExchangeRateCard(Base):
     __tablename__ = "exchange_rate_cards"
-    __table_args__ = (
-        UniqueConstraint("brand", "model", "storage", name="uq_exchange_rate_card"),
-    )
+    __table_args__ = (UniqueConstraint("brand", "model", "storage", name="uq_exchange_rate_card"),)
 
     id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True),

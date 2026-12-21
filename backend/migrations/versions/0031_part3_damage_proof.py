@@ -15,9 +15,7 @@ depends_on = None
 def upgrade() -> None:
     op.add_column(
         "products",
-        sa.Column(
-            "requires_serial", sa.Boolean(), nullable=False, server_default=sa.text("false")
-        ),
+        sa.Column("requires_serial", sa.Boolean(), nullable=False, server_default=sa.text("false")),
     )
     op.add_column(
         "products",
@@ -127,9 +125,7 @@ def upgrade() -> None:
             name="custody_checkpoints_stage_ck",
         ),
     )
-    op.create_index(
-        "ix_custody_order_created", "custody_checkpoints", ["order_id", "created_at"]
-    )
+    op.create_index("ix_custody_order_created", "custody_checkpoints", ["order_id", "created_at"])
 
     op.create_table(
         "damage_cases",
@@ -155,9 +151,7 @@ def upgrade() -> None:
         sa.Column("support_case_code", sa.String(32), nullable=True),
         sa.Column("claimed_serial", sa.String(64), nullable=True),
         sa.Column("packed_serial", sa.String(64), nullable=True),
-        sa.Column(
-            "serial_mismatch", sa.Boolean(), nullable=False, server_default=sa.text("false")
-        ),
+        sa.Column("serial_mismatch", sa.Boolean(), nullable=False, server_default=sa.text("false")),
         sa.Column("fault_stage", sa.String(32), nullable=True),
         sa.Column("resolution", sa.String(32), nullable=False, server_default=sa.text("'pending'")),
         sa.Column(

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import hashlib
-import io
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
@@ -21,7 +20,7 @@ from app.models.exchange import (
 from app.models.identity import Customer
 from app.models.orders import Order
 from app.services.notification_service import enqueue_event, notification_target_for_customer
-from app.services.realtime import publish_realtime_event
+from app.services.realtime_bus import publish_realtime_event
 
 EXCHANGE_QUOTE_TTL_HOURS = 48
 
@@ -52,9 +51,7 @@ async def list_rate_cards_and_deductions(db: AsyncSession) -> dict[str, Any]:
     )
     deds = list(
         (
-            await db.scalars(
-                select(ExchangeDeduction).where(ExchangeDeduction.active.is_(True))
-            )
+            await db.scalars(select(ExchangeDeduction).where(ExchangeDeduction.active.is_(True)))
         ).all()
     )
     return {
@@ -113,9 +110,7 @@ async def create_exchange_quote(
 
     ded_rows = list(
         (
-            await db.scalars(
-                select(ExchangeDeduction).where(ExchangeDeduction.active.is_(True))
-            )
+            await db.scalars(select(ExchangeDeduction).where(ExchangeDeduction.active.is_(True)))
         ).all()
     )
     ded_map = {(d.question_key, d.option_key): d for d in ded_rows}
@@ -184,9 +179,7 @@ async def rider_inspect_exchange(
 ) -> dict[str, Any]:
     now = at or datetime.now(UTC)
     q = await db.scalar(
-        select(ExchangeQuote)
-        .where(ExchangeQuote.order_code == order_code)
-        .with_for_update()
+        select(ExchangeQuote).where(ExchangeQuote.order_code == order_code).with_for_update()
     )
     if q is None:
         raise AppError("NOT_FOUND", "No exchange quote linked to this order", http_status=404)
@@ -330,18 +323,10 @@ async def complete_exchange_handover(
 def render_exchange_receipt_pdf(
     *, receipt: ExchangeHandoverReceipt, quote: ExchangeQuote, customer_name: str
 ) -> bytes:
-    from reportlab.lib.pagesizes import A4
-    from reportlab.pdfgen import canvas
+    from app.services.invoice_pdf import render_simple_pdf_bytes
 
-    buf = io.BytesIO()
-    c = canvas.Canvas(buf, pagesize=A4)
-    y = 800
-    c.setFont("Helvetica-Bold", 15)
-    c.drawString(48, y, f"HyperMart Phone Exchange Handover Receipt - {receipt.receipt_code}")
-    y -= 24
-    c.setFont("Helvetica", 10)
     val_rs = round((quote.revised_paise or quote.quoted_paise) / 100)
-    for line in [
+    lines = [
         f"Customer: {customer_name}",
         f"Order Code: {receipt.order_code}",
         f"Quote Code: {quote.quote_code}",
@@ -351,21 +336,17 @@ def render_exchange_receipt_pdf(
         "Factory Reset & Activation Lock Cleared: YES",
         f"Collected By Partner: {receipt.partner_id}",
         f"Signed At: {receipt.signed_at.isoformat()}",
-    ]:
-        c.drawString(48, y, line)
-        y -= 18
-    c.showPage()
-    c.save()
-    return buf.getvalue()
+    ]
+    return render_simple_pdf_bytes(
+        f"HyperMart Phone Exchange Handover Receipt - {receipt.receipt_code}", lines
+    )
 
 
 async def get_exchange_receipt_pdf_bytes(
     db: AsyncSession, *, customer_id: UUID, receipt_code: str, customer_name: str
 ) -> bytes:
     rec = await db.scalar(
-        select(ExchangeHandoverReceipt).where(
-            ExchangeHandoverReceipt.receipt_code == receipt_code
-        )
+        select(ExchangeHandoverReceipt).where(ExchangeHandoverReceipt.receipt_code == receipt_code)
     )
     if rec is None:
         raise AppError("NOT_FOUND", "Receipt not found", http_status=404)
@@ -379,9 +360,7 @@ async def get_exchange_receipt_pdf_bytes(
     return render_exchange_receipt_pdf(receipt=rec, quote=q, customer_name=customer_name)
 
 
-async def expire_exchange_quotes_in_session(
-    db: AsyncSession, *, at: datetime | None = None
-) -> int:
+async def expire_exchange_quotes_in_session(db: AsyncSession, *, at: datetime | None = None) -> int:
     now = at or datetime.now(UTC)
     rows = list(
         (

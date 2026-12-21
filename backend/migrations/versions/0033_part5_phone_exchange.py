@@ -25,7 +25,9 @@ def upgrade() -> None:
         sa.Column("model", sa.String(120), nullable=False),
         sa.Column("storage", sa.String(32), nullable=False),
         sa.Column("base_value_paise", sa.BigInteger(), nullable=False),
-        sa.Column("min_value_paise", sa.BigInteger(), nullable=False, server_default=sa.text("100000")),
+        sa.Column(
+            "min_value_paise", sa.BigInteger(), nullable=False, server_default=sa.text("100000")
+        ),
         sa.Column("active", sa.Boolean(), nullable=False, server_default=sa.text("true")),
         sa.Column(
             "created_at",
@@ -62,9 +64,7 @@ def upgrade() -> None:
         sa.Column("label", sa.String(160), nullable=False),
         sa.Column("deduction_pct", sa.Integer(), nullable=False, server_default=sa.text("0")),
         sa.Column("deduction_paise", sa.BigInteger(), nullable=False, server_default=sa.text("0")),
-        sa.Column(
-            "reject_trade_in", sa.Boolean(), nullable=False, server_default=sa.text("false")
-        ),
+        sa.Column("reject_trade_in", sa.Boolean(), nullable=False, server_default=sa.text("false")),
         sa.Column("active", sa.Boolean(), nullable=False, server_default=sa.text("true")),
     )
 
@@ -193,7 +193,9 @@ def upgrade() -> None:
     )
     op.add_column(
         "checkout_sessions",
-        sa.Column("exchange_credit_paise", sa.BigInteger(), nullable=False, server_default=sa.text("0")),
+        sa.Column(
+            "exchange_credit_paise", sa.BigInteger(), nullable=False, server_default=sa.text("0")
+        ),
     )
 
     op.execute(

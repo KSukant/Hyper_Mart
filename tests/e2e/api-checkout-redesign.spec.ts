@@ -33,9 +33,10 @@ async function addItemAndReachPayment(
   page: Page,
   request: APIRequestContext,
   phone: string,
-  name: string
+  name: string,
+  categoryPath = "/category/electronics"
 ) {
-  await page.goto("/category/electronics", { waitUntil: "domcontentloaded" });
+  await page.goto(categoryPath, { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: /Add to Cart/i }).first().click();
   await signInViaModal(page, request, phone);
 
@@ -136,7 +137,7 @@ test.describe.serial("Checkout redesign & sign-in popup (API mode)", () => {
   }) => {
     test.setTimeout(90_000);
     const phone = nextPhone();
-    await addItemAndReachPayment(page, request, phone, "Karthik COD");
+    await addItemAndReachPayment(page, request, phone, "Karthik COD", "/category/beauty");
 
     await page.getByRole("button", { name: /Cash on Delivery/i }).click();
     await page.getByRole("button", { name: /Place order · Cash|Pay ₹/i }).first().click();

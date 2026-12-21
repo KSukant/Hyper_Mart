@@ -1164,9 +1164,7 @@ async def pay_checkout_session(
     if method == "cod":
         from app.services.cod_protection_service import evaluate_cod_gate
 
-        cod_gate = await evaluate_cod_gate(
-            db, customer_id=customer_id, payable_paise=payable_paise
-        )
+        cod_gate = await evaluate_cod_gate(db, customer_id=customer_id, payable_paise=payable_paise)
         if not cod_gate["allowed"]:
             raise AppError(
                 "COD_NOT_ALLOWED",
@@ -1282,11 +1280,7 @@ async def pay_checkout_session(
                 if (method == "cod" and cod_gate and cod_gate["require20PctAdvance"])
                 else 0
             ),
-            cod_due_paise=(
-                int(cod_gate["codDuePaise"])
-                if (method == "cod" and cod_gate)
-                else 0
-            ),
+            cod_due_paise=(int(cod_gate["codDuePaise"]) if (method == "cod" and cod_gate) else 0),
             gift_json=(
                 {"giftWrap": True, "name": sess.gift_name, "message": sess.gift_message}
                 if sess.gift_wrap

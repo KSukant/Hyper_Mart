@@ -44,7 +44,15 @@ async def test_new_customer_profile_incomplete_blocks_checkout_until_completed(
     factory = get_session_factory()
     async with factory() as db:
         sku = await db.scalar(select(Sku).where(Sku.active.is_(True)).limit(1))
-        slot = await db.scalar(select(DeliverySlot).where(DeliverySlot.active.is_(True)).limit(1))
+        slot = await db.scalar(
+            select(DeliverySlot)
+            .where(
+                DeliverySlot.active.is_(True),
+                DeliverySlot.slot_type == "standard",
+                DeliverySlot.vehicle_type == "bike",
+            )
+            .limit(1)
+        )
         assert sku is not None and slot is not None
         sku_code = sku.sku_code
         slot_code = slot.slot_code

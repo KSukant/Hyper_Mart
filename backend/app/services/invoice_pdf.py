@@ -182,6 +182,58 @@ def render_invoice_pdf_bytes(invoice: dict[str, Any]) -> bytes:
     return bytes(out)
 
 
+def render_simple_pdf_bytes(title: str, body_lines: list[str]) -> bytes:
+    """Render a minimal single-page PDF using pure PDF-1.4 primitives."""
+    pdf_lines: list[tuple[bool, int, str]] = [(True, 13, title), (False, 9, "-" * 80)]
+    for ln in body_lines:
+        pdf_lines.append((False, 9, ln[:95]))
+
+    content_cmds = ["BT"]
+    y = 790
+    for bold, size, text in pdf_lines:
+        font = "/F2" if bold else "/F1"
+        content_cmds.append(f"{font} {size} Tf")
+        content_cmds.append(f"1 0 0 1 40 {y} Tm ({_pdf_escape(text)}) Tj")
+        y -= size + 7
+        if y < 45:
+            break
+    content_cmds.append("ET")
+    stream_bytes = "\n".join(content_cmds).encode("latin-1", errors="replace")
+
+    objects = [
+        b"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+        b"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
+        (
+            b"3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] "
+            b"/Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>\nendobj\n"
+        ),
+        b"4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>\nendobj\n",
+        b"5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold >>\nendobj\n",
+        (
+            f"6 0 obj\n<< /Length {len(stream_bytes)} >>\nstream\n".encode("ascii")
+            + stream_bytes
+            + b"\nendstream\nendobj\n"
+        ),
+    ]
+
+    out = bytearray(b"%PDF-1.4\n")
+    offsets: list[int] = [0]
+    for obj in objects:
+        offsets.append(len(out))
+        out.extend(obj)
+    xref_pos = len(out)
+    out.extend(f"xref\n0 {len(offsets)}\n".encode("ascii"))
+    out.extend(b"0000000000 65535 f \n")
+    for off in offsets[1:]:
+        out.extend(f"{off:010d} 00000 n \n".encode("ascii"))
+    out.extend(
+        (f"trailer\n<< /Size {len(offsets)} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n").encode(
+            "ascii"
+        )
+    )
+    return bytes(out)
+
+
 def get_or_create_invoice_pdf(invoice: dict[str, Any]) -> bytes:
     key = f"invoice/{invoice['orderCode']}_{invoice['invoiceNo']}.pdf"
     storage = get_storage()

@@ -1060,7 +1060,7 @@ export default function SmartCheckoutPage() {
                                 : codBlocked
                                 ? session.quote.codBlockedReason || "Cash on Delivery is not available for this pincode"
                                 : needsAdvance
-                                ? `Pay ${formatINR(advanceRs)} online now (20% advance) + ${formatINR(doorRs)} at door`
+                                ? `20% online advance (${formatINR(advanceRs)}) + ${formatINR(doorRs)} at door`
                                 : m.sub}
                             </span>
                           </div>

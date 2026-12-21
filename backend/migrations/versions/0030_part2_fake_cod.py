@@ -22,15 +22,11 @@ def upgrade() -> None:
             primary_key=True,
         ),
         sa.Column("score", sa.Integer(), nullable=False, server_default=sa.text("100")),
-        sa.Column(
-            "cod_tier", sa.String(16), nullable=False, server_default=sa.text("'trusted'")
-        ),
+        sa.Column("cod_tier", sa.String(16), nullable=False, server_default=sa.text("'trusted'")),
         sa.Column(
             "successful_cod_count", sa.Integer(), nullable=False, server_default=sa.text("0")
         ),
-        sa.Column(
-            "failed_cod_count", sa.Integer(), nullable=False, server_default=sa.text("0")
-        ),
+        sa.Column("failed_cod_count", sa.Integer(), nullable=False, server_default=sa.text("0")),
         sa.Column("no_show_30d", sa.Integer(), nullable=False, server_default=sa.text("0")),
         sa.Column("fake_refusal_30d", sa.Integer(), nullable=False, server_default=sa.text("0")),
         sa.Column("last_event_at", sa.DateTime(timezone=True), nullable=True),
@@ -73,9 +69,7 @@ def upgrade() -> None:
             server_default=sa.text("now()"),
         ),
     )
-    op.create_index(
-        "ix_trust_events_cust_created", "trust_events", ["customer_id", "created_at"]
-    )
+    op.create_index("ix_trust_events_cust_created", "trust_events", ["customer_id", "created_at"])
 
     op.create_table(
         "cod_confirm_tokens",
@@ -120,7 +114,9 @@ def upgrade() -> None:
     )
     op.add_column(
         "orders",
-        sa.Column("advance_paid_paise", sa.BigInteger(), nullable=False, server_default=sa.text("0")),
+        sa.Column(
+            "advance_paid_paise", sa.BigInteger(), nullable=False, server_default=sa.text("0")
+        ),
     )
     op.add_column(
         "orders",

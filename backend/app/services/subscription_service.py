@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import io
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 from uuid import UUID
@@ -1027,38 +1026,22 @@ async def get_subscription_statement(
 
 
 def render_statement_pdf(statement: dict[str, Any], *, customer_name: str) -> bytes:
-    """Render a clean Morning Basket monthly statement PDF using ReportLab."""
-    from reportlab.lib.pagesizes import A4
-    from reportlab.pdfgen import canvas
+    """Render a clean Morning Basket monthly statement PDF."""
+    from app.services.invoice_pdf import render_simple_pdf_bytes
 
-    buf = io.BytesIO()
-    c = canvas.Canvas(buf, pagesize=A4)
-    y = 800
-    c.setFont("Helvetica-Bold", 15)
-    c.drawString(48, y, f"HyperMart Morning Basket Statement - {statement['month']}")
-    y -= 22
-    c.setFont("Helvetica", 10)
     total_charged_rs = round(statement["totalChargedPaise"] / 100)
-    c.drawString(48, y, f"Customer: {customer_name} | Total charged: Rs.{total_charged_rs}")
-    y -= 24
-    c.setFont("Helvetica-Bold", 9)
-    c.drawString(48, y, "Date")
-    c.drawString(130, y, "Order")
-    c.drawString(240, y, "Status")
-    c.drawString(370, y, "Charged (Rs.)")
-    y -= 14
-    c.setFont("Helvetica", 9)
+    lines = [
+        f"Customer: {customer_name} | Total charged: Rs.{total_charged_rs}",
+        "Date        | Order            | Status              | Charged (Rs.)",
+    ]
     for row in statement["days"]:
-        if y < 60:
-            c.showPage()
-            y = 800
-        c.drawString(48, y, row["date"])
-        c.drawString(130, y, row["orderCode"] or "-")
-        c.drawString(240, y, row["status"])
-        c.drawString(370, y, f"{round(row['chargedPaise'] / 100)}")
-        y -= 14
-    c.save()
-    return buf.getvalue()
+        lines.append(
+            f"{row['date']}  | {(row['orderCode'] or '-'):<16} | "
+            f"{row['status']:<19} | Rs.{round(row['chargedPaise'] / 100)}"
+        )
+    return render_simple_pdf_bytes(
+        f"HyperMart Morning Basket Statement - {statement['month']}", lines
+    )
 
 
 async def run_subscription_cutoff_in_session(
@@ -1233,7 +1216,7 @@ async def run_subscription_cutoff_in_session(
 
         order = Order(
             order_code=order_code,
-            source="subscription",
+            source="real",
             customer_id=customer_id,
             customer_name=customer.full_name,
             customer_phone=customer.phone_e164,
@@ -1288,7 +1271,7 @@ async def run_subscription_cutoff_in_session(
             sid = UUID(ln["skuId"])
             db.add(
                 OrderItem(
-                    source="subscription",
+                    source="real",
                     order_id=order.id,
                     line_code=f"{order_code}-L{idx:02d}",
                     sku_id=sid,
@@ -1303,7 +1286,7 @@ async def run_subscription_cutoff_in_session(
             )
         db.add(
             OrderStatusHistory(
-                source="subscription",
+                source="real",
                 order_id=order.id,
                 from_status="",
                 to_status="confirmed",
@@ -1388,7 +1371,7 @@ async def on_subscription_order_delivered(
     at: datetime | None = None,
 ) -> int:
     """Debit customer wallet only for actually delivered lines on a Morning Basket order."""
-    if order.source != "subscription" and order.payment_method != "wallet":
+    if order.slot_code != MORNING_SLOT_CODE and order.payment_method != "wallet":
         return 0
     now = at or datetime.now(UTC)
 
@@ -1420,7 +1403,7 @@ async def on_subscription_order_delivered(
     if charged_paise > 0:
         db.add(
             WalletLedger(
-                source="subscription",
+                source="real",
                 customer_id=order.customer_id,
                 delta_paise=-charged_paise,
                 reason=f"Morning Basket delivered ({order.order_code})",
@@ -1472,7 +1455,7 @@ async def on_subscription_order_failed(
     at: datetime | None = None,
 ) -> None:
     """Handle failed Morning Basket drop: no charge, release/restock, optional smart pause."""
-    if order.source != "subscription" and order.payment_method != "wallet":
+    if order.slot_code != MORNING_SLOT_CODE and order.payment_method != "wallet":
         return
     now = at or datetime.now(UTC)
     order.payment_status = "failed"

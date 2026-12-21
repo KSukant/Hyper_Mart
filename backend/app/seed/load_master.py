@@ -279,6 +279,69 @@ async def load_master_data(
             ["label", "from_time", "to_time", "same_day_allowed", "allowed_handling"],
         )
 
+    for extra_slot in (
+        {
+            "slot_code": "s-sub-05",
+            "label": "5 AM – 7 AM",
+            "from_time": _parse_time("05:00"),
+            "to_time": _parse_time("07:00"),
+            "same_day_allowed": False,
+            "allowed_handling": ["ambient", "chilled", "fresh", "fragile"],
+            "capacity_per_warehouse": 200,
+            "slot_type": "subscription_morning",
+            "vehicle_type": "bike",
+        },
+        {
+            "slot_code": "s-van-10",
+            "label": "10 AM – 1 PM (Van)",
+            "from_time": _parse_time("10:00"),
+            "to_time": _parse_time("13:00"),
+            "same_day_allowed": True,
+            "allowed_handling": [
+                "heavy",
+                "two_person",
+                "restricted_flammable",
+                "standard",
+                "fragile",
+            ],
+            "capacity_per_warehouse": 40,
+            "slot_type": "standard",
+            "vehicle_type": "van",
+        },
+        {
+            "slot_code": "s-van-16",
+            "label": "4 PM – 7 PM (Van)",
+            "from_time": _parse_time("16:00"),
+            "to_time": _parse_time("19:00"),
+            "same_day_allowed": True,
+            "allowed_handling": [
+                "heavy",
+                "two_person",
+                "restricted_flammable",
+                "standard",
+                "fragile",
+            ],
+            "capacity_per_warehouse": 40,
+            "slot_type": "standard",
+            "vehicle_type": "van",
+        },
+    ):
+        await _upsert_returning_id(
+            session,
+            DeliverySlot,
+            extra_slot,
+            ["slot_code"],
+            [
+                "label",
+                "from_time",
+                "to_time",
+                "same_day_allowed",
+                "allowed_handling",
+                "slot_type",
+                "vehicle_type",
+            ],
+        )
+
     # 3. Return Policies, Tax Rates, Categories, Brands
     for rp in cat_block["returnPolicies"]:
         await _upsert_returning_id(
@@ -384,6 +447,27 @@ async def load_master_data(
                     "gst_rate_pct": int(p.get("gstRatePct", 0)),
                     "handling": p.get("handling", []),
                     "cod_allowed": bool(p.get("codAllowed", True)),
+                    "subscribable": bool(
+                        p.get("attrs", {}).get("subscribable", False)
+                        or (
+                            p.get("department") == "food"
+                            and p.get("attrs", {}).get("storage") in ("ambient", "chilled")
+                        )
+                    ),
+                    "requires_serial": bool(
+                        p.get("department") == "electronics"
+                        or "high_value" in (p.get("handling") or [])
+                    ),
+                    "open_box_required": bool(
+                        p.get("department") == "electronics"
+                        or "high_value" in (p.get("handling") or [])
+                    ),
+                    "pack_photo_required": bool(
+                        p.get("department") == "electronics"
+                        or "high_value" in (p.get("handling") or [])
+                        or "fragile" in (p.get("handling") or [])
+                        or "glass" in (p.get("handling") or [])
+                    ),
                     "max_qty_per_order": int(p.get("maxQtyPerOrder", 10)),
                     "tags": p.get("tags", []),
                     "attrs_json": p.get("attrs", {}),
@@ -404,6 +488,10 @@ async def load_master_data(
                     "gst_rate_pct",
                     "handling",
                     "cod_allowed",
+                    "subscribable",
+                    "requires_serial",
+                    "open_box_required",
+                    "pack_photo_required",
                     "max_qty_per_order",
                     "tags",
                     "attrs_json",

@@ -74,3 +74,11 @@ Before adding new tables or services, the following existing modules and tables 
 - **Migration:** `0034_part6_shipments` (`delivery_slots.vehicle_type`, `s-van-10` & `s-van-16` van slots, `staff.vehicle_type`, `courier_rules`, `order_shipments`).
 - **Backend:** `app/models/shipments.py`, `app/services/shipment_service.py` (bike/van split planner, 12–4 PM heat block, separate-bag flag, vehicle-validated assignment), `app/api/v1/shipments.py`, wired into `checkout_v2_service.py`.
 - **Frontend:** `src/lib/api/shipments.ts`, split shipment badges & timeline on order detail.
+
+## How to Demo (Parts 1–6)
+1. **Morning Basket Subscriptions (Part 1):** Open a subscribable food product (e.g. `/product/fresh-tomatoes`) → click **Subscribe · Morning Basket (5–7 AM)** → manage wallet, tomorrow's basket, calendar, and statement PDF at `/account/subscriptions`; Ops/Admin overview at `/admin/subscriptions`.
+2. **Fake COD Protection (Part 2):** `GET /api/v1/me/cod-trust` + Checkout v2 `/checkout/{code}` shows 20% advance split for `caution` / > ₹3,000 orders or prepaid-only block for `prepaid_only`; Ops override at `/portal/cod-protection`.
+3. **Transit Damage Proof (Part 3):** Pack photos + serial scan (`POST /fulfilment/packing/{code}/custody-proof`), customer 24h claim + serial mismatch check on `/orders/{id}`, Support decision at `/portal/damage-cases`.
+4. **Warranty & Brand Claims (Part 4):** Auto-created on electronics delivery; customer views cards, opens claims, and downloads Claim Pack PDF at `/account/devices`; Support queue at `/portal/warranty-repair`.
+5. **Phone Exchange (Part 5):** Rate cards & Luhn IMEI quote via `POST /me/exchange/quotes`, apply `exchangeQuoteCode` in Checkout v2, doorstep inspect/revise & handover receipt PDF.
+6. **Restricted Goods & Split Shipments (Part 6):** Checkout v2 `shipmentPlan` splits `heavy`/`restricted_flammable` items onto van slots (`s-van-10`, `s-van-16`) with single delivery fee; `POST /operations/shipments/{code}/assign` enforces `vehicle_type`.

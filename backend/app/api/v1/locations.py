@@ -61,7 +61,11 @@ async def list_slots(
     rows = (
         await db.scalars(
             select(DeliverySlot)
-            .where(DeliverySlot.active.is_(True))
+            .where(
+                DeliverySlot.active.is_(True),
+                DeliverySlot.slot_type == "standard",
+                DeliverySlot.vehicle_type == "bike",
+            )
             .order_by(DeliverySlot.from_time)
         )
     ).all()

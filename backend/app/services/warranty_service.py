@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import io
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
@@ -235,16 +234,8 @@ def render_claim_pack_pdf(
     customer_name: str,
     template: WarrantyTemplate | None,
 ) -> bytes:
-    from reportlab.lib.pagesizes import A4
-    from reportlab.pdfgen import canvas
+    from app.services.invoice_pdf import render_simple_pdf_bytes
 
-    buf = io.BytesIO()
-    c = canvas.Canvas(buf, pagesize=A4)
-    y = 800
-    c.setFont("Helvetica-Bold", 15)
-    c.drawString(48, y, f"HyperMart Warranty Claim Pack - {claim.claim_code}")
-    y -= 24
-    c.setFont("Helvetica", 10)
     rows = [
         f"Customer: {customer_name}",
         f"Order / Invoice Reference: {warranty.order_code}",
@@ -258,12 +249,7 @@ def render_claim_pack_pdf(
         f"{template.service_center_address if template else 'Coimbatore Service Desk'}",
         f"Service Phone: {template.service_center_phone if template else '+91 422 254 8800'}",
     ]
-    for line in rows:
-        c.drawString(48, y, line[:100])
-        y -= 18
-    c.showPage()
-    c.save()
-    return buf.getvalue()
+    return render_simple_pdf_bytes(f"HyperMart Warranty Claim Pack - {claim.claim_code}", rows)
 
 
 async def get_claim_pack_pdf_bytes(
@@ -277,9 +263,7 @@ async def get_claim_pack_pdf_bytes(
     )
     if claim is None:
         raise AppError("NOT_FOUND", "Warranty claim not found", http_status=404)
-    warranty = await db.scalar(
-        select(WarrantyRecord).where(WarrantyRecord.id == claim.warranty_id)
-    )
+    warranty = await db.scalar(select(WarrantyRecord).where(WarrantyRecord.id == claim.warranty_id))
     if warranty is None:
         raise AppError("NOT_FOUND", "Warranty record not found", http_status=404)
     tmpl = await db.scalar(
@@ -411,9 +395,7 @@ async def support_update_warranty_claim(
 async def admin_list_warranty_templates(db: AsyncSession) -> list[dict[str, Any]]:
     rows = list(
         (
-            await db.scalars(
-                select(WarrantyTemplate).order_by(WarrantyTemplate.created_at.desc())
-            )
+            await db.scalars(select(WarrantyTemplate).order_by(WarrantyTemplate.created_at.desc()))
         ).all()
     )
     return [

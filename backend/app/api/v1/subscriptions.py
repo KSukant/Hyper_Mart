@@ -143,9 +143,7 @@ async def get_my_tomorrow_basket(
     db: AsyncSession = Depends(get_session),
     redis: Redis = Depends(get_redis),
 ) -> dict[str, Any]:
-    return ok_response(
-        await get_tomorrow_basket(db, redis, customer_id=actor.customer.id)
-    )
+    return ok_response(await get_tomorrow_basket(db, redis, customer_id=actor.customer.id))
 
 
 @router.put("/me/subscriptions/days/{target_date}")
@@ -212,9 +210,7 @@ async def get_my_subscription_statement(
         return Response(
             content=pdf_bytes,
             media_type="application/pdf",
-            headers={
-                "Content-Disposition": f'attachment; filename="morning-basket-{m_str}.pdf"'
-            },
+            headers={"Content-Disposition": f'attachment; filename="morning-basket-{m_str}.pdf"'},
         )
     return ok_response(stmt)
 

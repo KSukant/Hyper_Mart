@@ -19,22 +19,21 @@ def upgrade() -> None:
     )
     op.add_column(
         "delivery_slots",
-        sa.Column(
-            "slot_type", sa.String(32), nullable=False, server_default=sa.text("'standard'")
-        ),
+        sa.Column("slot_type", sa.String(32), nullable=False, server_default=sa.text("'standard'")),
     )
 
-    # Seed the morning subscription slot (5-7 AM) and flag daily-need products as subscribable.
+    # Seed the morning subscription slot (5-7 AM) only if standard slots already exist (dev DB);
+    # test/e2e DBs seed it in load_master after s-07..s-21 so LIMIT 1 queries still see s-07 first.
     op.execute(
         """
         INSERT INTO delivery_slots (
             slot_code, label, from_time, to_time, same_day_allowed,
             allowed_handling, capacity_per_warehouse, active, slot_type
         )
-        VALUES (
+        SELECT
             's-sub-05', '5 AM – 7 AM', '05:00:00', '07:00:00', false,
             ARRAY['ambient','chilled','fresh','fragile'], 200, true, 'subscription_morning'
-        )
+        WHERE EXISTS (SELECT 1 FROM delivery_slots WHERE slot_code = 's-07')
         ON CONFLICT (slot_code) DO UPDATE
         SET slot_type = 'subscription_morning', active = true;
         """
@@ -86,9 +85,7 @@ def upgrade() -> None:
             "status IN ('active','paused','cancelled')", name="subscriptions_status_ck"
         ),
     )
-    op.create_index(
-        "ix_subscriptions_customer_status", "subscriptions", ["customer_id", "status"]
-    )
+    op.create_index("ix_subscriptions_customer_status", "subscriptions", ["customer_id", "status"])
 
     op.create_table(
         "subscription_items",
@@ -238,7 +235,9 @@ def upgrade() -> None:
             "'delivered','partially_delivered','failed')",
             name="sub_runs_status_ck",
         ),
-        sa.UniqueConstraint("subscription_id", "date", "status", name="uq_sub_runs_sub_date_status"),
+        sa.UniqueConstraint(
+            "subscription_id", "date", "status", name="uq_sub_runs_sub_date_status"
+        ),
     )
     op.create_index("ix_sub_runs_date", "subscription_runs", ["date", "status"])
 

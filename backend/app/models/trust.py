@@ -50,9 +50,7 @@ class TrustEvent(Base):
     """Append-only log of COD trust score adjustments."""
 
     __tablename__ = "trust_events"
-    __table_args__ = (
-        Index("ix_trust_events_cust_created", "customer_id", "created_at"),
-    )
+    __table_args__ = (Index("ix_trust_events_cust_created", "customer_id", "created_at"),)
 
     id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True),

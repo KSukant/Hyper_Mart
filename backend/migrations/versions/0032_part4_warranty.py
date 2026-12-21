@@ -24,7 +24,9 @@ def upgrade() -> None:
         sa.Column("template_code", sa.String(32), nullable=False, unique=True),
         sa.Column("brand_code", sa.String(32), nullable=True),
         sa.Column("category_code", sa.String(32), nullable=True),
-        sa.Column("department", sa.String(24), nullable=False, server_default=sa.text("'electronics'")),
+        sa.Column(
+            "department", sa.String(24), nullable=False, server_default=sa.text("'electronics'")
+        ),
         sa.Column("months", sa.Integer(), nullable=False, server_default=sa.text("12")),
         sa.Column("doa_days", sa.Integer(), nullable=False, server_default=sa.text("7")),
         sa.Column("coverage_text", sa.Text(), nullable=False),

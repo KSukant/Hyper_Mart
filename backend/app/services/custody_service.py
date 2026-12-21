@@ -10,14 +10,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
 from app.core.ids import next_business_code
-from app.models.audit import AuditLog
 from app.models.catalogue import Product, Sku
 from app.models.custody import CustodyCheckpoint, DamageCase, StockSerial
+from app.models.governance import AuditLog
 from app.models.identity import Customer
 from app.models.orders import Order, OrderItem
 from app.models.support import CaseMessage, SupportCase
 from app.services.notification_service import enqueue_event, notification_target_for_customer
-from app.services.realtime import publish_realtime_event
+from app.services.realtime_bus import publish_realtime_event
 
 DAMAGE_WINDOW_HOURS = 24
 
@@ -235,9 +235,7 @@ async def record_open_box_decision(
     if not accepted:
         damage_code = await next_business_code(db, "DMG", pad=5)
         first_oi = items[0] if items else None
-        packed_serial = (
-            first_oi.serial_numbers[0] if first_oi and first_oi.serial_numbers else None
-        )
+        packed_serial = first_oi.serial_numbers[0] if first_oi and first_oi.serial_numbers else None
         dc = DamageCase(
             damage_code=damage_code,
             order_id=order.id,
@@ -286,9 +284,7 @@ async def submit_customer_damage_claim(
             "INVALID_STATE", "Damage claims can only be raised for delivered orders", 409
         )
     if not photo_keys:
-        raise AppError(
-            "PHOTO_REQUIRED", "Please attach at least 1 photo of the damaged item.", 422
-        )
+        raise AppError("PHOTO_REQUIRED", "Please attach at least 1 photo of the damaged item.", 422)
 
     # Check 24-hour window from delivery checkpoint or order.updated_at
     del_cp = await db.scalar(
@@ -341,8 +337,7 @@ async def submit_customer_damage_claim(
             author_id=str(customer_id),
             author_role="customer",
             internal=False,
-            body=reason.strip(),
-            attachments=photo_keys,
+            body=f"{reason.strip()} [Photos: {', '.join(photo_keys)}]",
         )
     )
 

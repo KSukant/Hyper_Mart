@@ -456,3 +456,14 @@ Groups where the earlier sheet claimed **"yes / Included"** (`Old claim: yes`), 
 
 ## 6. Batch 4 Experience Polish Status Update
 - **Implemented (`REAL`):** Group 3 (Product Video, Makers, Q&A + Support publish-QA), Group 6 (Beauty "People like you" + `Me` Profile), Group 29 (Fashion Fit Twin + Colour Truth + Admin quality flags), Group 30 (Electronics "Made for your day" + Use-Case Rules), Group 36 (True Cost Meter + Unit Price / Cost per use), Group 37 (Beauty Routine Builder + clash warnings + daily low-stock job), Group 38 (Produce Freshness Promise + grade photo + 35% grade-C cap + 24h claim), Group 14 (Rider Arrival Handshake + public Guard Pass `/pass/:token` + Coimbatore address map pin), Group 17 (Smart Slot Nudge + COD-to-UPI switch), Group 27 (Heavy Load Card + Partner Earnings ledger).
+
+---
+
+## Critical Solutions Update (Parts 1–6)
+All 6 Critical Solutions are now implemented (`REAL` end-to-end with migrations `0029`–`0034`):
+- **Part 1 (Morning Basket Subscriptions):** `/api/v1/me/subscriptions*`, `/me/wallet*`, `/delivery/morning-run`, `/admin/subscriptions*`
+- **Part 2 (Fake COD Protection):** `/api/v1/me/cod-trust`, `/me/orders/{code}/confirm-cod`, `/me/cod-appeal`, `/operations/cod-protection*`
+- **Part 3 (Transit Damage Proof):** `/api/v1/me/orders/{code}/custody`, `/me/orders/{code}/damage-claim`, `/fulfilment/packing/{code}/custody-proof`, `/delivery/{code}/pickup-proof`, `/delivery/{code}/open-box`, `/support/damage-cases*`, `/inventory/serials`
+- **Part 4 (Warranty & Brand Claims):** `/api/v1/me/warranties*`, `/me/claims/{code}/pack.pdf`, `/support/warranty-claims*`, `/admin/warranty-templates`
+- **Part 5 (Phone Exchange):** `/api/v1/exchange/rate-cards`, `/me/exchange/quotes*`, `/me/exchange/receipts/{code}.pdf`, `/delivery/{code}/exchange/*`, `/admin/exchange/*`
+- **Part 6 (Restricted Goods & Shipments):** `/api/v1/me/orders/{code}/shipments`, `/operations/shipments/{code}/assign`, `/admin/courier-rules`

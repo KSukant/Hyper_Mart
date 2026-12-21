@@ -543,6 +543,37 @@ async def remove_sample_orders(
                 await conn.execute(text(f"ALTER TABLE {append_tbl} DISABLE TRIGGER USER"))
 
             for stmt in (
+                (
+                    "DELETE FROM warranty_claim_events WHERE claim_id IN "
+                    "(SELECT id FROM warranty_claims WHERE warranty_id IN "
+                    "(SELECT id FROM warranty_records WHERE order_id IN "
+                    "(SELECT id FROM orders WHERE source = 'sample')))"
+                ),
+                (
+                    "DELETE FROM warranty_claims WHERE warranty_id IN "
+                    "(SELECT id FROM warranty_records WHERE order_id IN "
+                    "(SELECT id FROM orders WHERE source = 'sample'))"
+                ),
+                (
+                    "DELETE FROM warranty_records WHERE order_id IN "
+                    "(SELECT id FROM orders WHERE source = 'sample')"
+                ),
+                (
+                    "DELETE FROM damage_cases WHERE order_id IN "
+                    "(SELECT id FROM orders WHERE source = 'sample')"
+                ),
+                (
+                    "DELETE FROM custody_checkpoints WHERE order_id IN "
+                    "(SELECT id FROM orders WHERE source = 'sample')"
+                ),
+                (
+                    "DELETE FROM order_shipments WHERE order_id IN "
+                    "(SELECT id FROM orders WHERE source = 'sample')"
+                ),
+                (
+                    "DELETE FROM cod_confirm_tokens WHERE order_id IN "
+                    "(SELECT id FROM orders WHERE source = 'sample')"
+                ),
                 "DELETE FROM case_messages WHERE source = 'sample'",
                 "DELETE FROM support_cases WHERE source = 'sample'",
                 "DELETE FROM return_inspections WHERE source = 'sample'",
@@ -666,6 +697,23 @@ async def reset_all_activity(
 
             try:
                 for tbl in (
+                    "custody_checkpoints",
+                    "damage_cases",
+                    "warranty_claim_events",
+                    "warranty_claims",
+                    "warranty_records",
+                    "exchange_handover_receipts",
+                    "exchange_quotes",
+                    "order_shipments",
+                    "cod_confirm_tokens",
+                    "trust_events",
+                    "customer_trust",
+                    "subscription_runs",
+                    "subscription_pauses",
+                    "subscription_day_overrides",
+                    "subscription_items",
+                    "subscriptions",
+                    "wallet_topups",
                     "checkout_events",
                     "checkout_sessions",
                     "partner_earning_entries",

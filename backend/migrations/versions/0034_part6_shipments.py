@@ -27,17 +27,20 @@ def upgrade() -> None:
         INSERT INTO delivery_slots (
           slot_code, label, from_time, to_time, same_day_allowed,
           allowed_handling, capacity_per_warehouse, active, slot_type, vehicle_type
-        ) VALUES
+        )
+        SELECT * FROM (VALUES
           (
-            's-van-10', '10 AM – 1 PM (Van)', '10:00:00', '13:00:00', true,
+            's-van-10', '10 AM – 1 PM (Van)', '10:00:00'::time, '13:00:00'::time, true,
             ARRAY['heavy','two_person','restricted_flammable','standard','fragile']::varchar[],
             40, true, 'standard', 'van'
           ),
           (
-            's-van-16', '4 PM – 7 PM (Van)', '16:00:00', '19:00:00', true,
+            's-van-16', '4 PM – 7 PM (Van)', '16:00:00'::time, '19:00:00'::time, true,
             ARRAY['heavy','two_person','restricted_flammable','standard','fragile']::varchar[],
             40, true, 'standard', 'van'
           )
+        ) AS v(slot_code, label, from_time, to_time, same_day_allowed, allowed_handling, capacity_per_warehouse, active, slot_type, vehicle_type)
+        WHERE EXISTS (SELECT 1 FROM delivery_slots WHERE slot_code = 's-07')
         ON CONFLICT (slot_code) DO NOTHING
         """
     )
@@ -61,7 +64,9 @@ def upgrade() -> None:
         sa.Column("allow_air", sa.Boolean(), nullable=False, server_default=sa.text("true")),
         sa.Column("allow_bike", sa.Boolean(), nullable=False, server_default=sa.text("true")),
         sa.Column("allow_van", sa.Boolean(), nullable=False, server_default=sa.text("true")),
-        sa.Column("block_heat_hours", sa.Boolean(), nullable=False, server_default=sa.text("false")),
+        sa.Column(
+            "block_heat_hours", sa.Boolean(), nullable=False, server_default=sa.text("false")
+        ),
         sa.Column(
             "separate_bag_required", sa.Boolean(), nullable=False, server_default=sa.text("false")
         ),
@@ -114,7 +119,9 @@ def upgrade() -> None:
             nullable=False,
             server_default=sa.text("'{}'::varchar[]"),
         ),
-        sa.Column("separate_bag_required", sa.Boolean(), nullable=False, server_default=sa.text("false")),
+        sa.Column(
+            "separate_bag_required", sa.Boolean(), nullable=False, server_default=sa.text("false")
+        ),
         sa.Column("tracking_code", sa.String(64), nullable=True),
         sa.Column(
             "created_at",

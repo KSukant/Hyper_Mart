@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
 from app.core.ids import next_business_code
-from app.models.audit import AuditLog
+from app.models.governance import AuditLog
 from app.models.identity import Customer
 from app.models.orders import Order, OrderStatusHistory
 from app.models.support import CaseMessage, SupportCase
@@ -44,9 +44,7 @@ def compute_cod_tier(score: int) -> str:
 
 
 async def get_or_create_trust(db: AsyncSession, customer_id: UUID) -> CustomerTrust:
-    row = await db.scalar(
-        select(CustomerTrust).where(CustomerTrust.customer_id == customer_id)
-    )
+    row = await db.scalar(select(CustomerTrust).where(CustomerTrust.customer_id == customer_id))
     if row is None:
         row = CustomerTrust(customer_id=customer_id, score=100, cod_tier="trusted")
         db.add(row)
@@ -67,9 +65,7 @@ async def record_trust_event(
 ) -> CustomerTrust:
     now = at or datetime.now(UTC)
     trust = await db.scalar(
-        select(CustomerTrust)
-        .where(CustomerTrust.customer_id == customer_id)
-        .with_for_update()
+        select(CustomerTrust).where(CustomerTrust.customer_id == customer_id).with_for_update()
     )
     if trust is None:
         trust = CustomerTrust(customer_id=customer_id, score=100, cod_tier="trusted")
@@ -169,9 +165,7 @@ async def issue_cod_confirm_token(
     deadline = order.cod_confirm_deadline or (now + timedelta(minutes=COD_CONFIRM_WINDOW_MINUTES))
     order.cod_confirm_required = True
     order.cod_confirm_deadline = deadline
-    existing = await db.scalar(
-        select(CodConfirmToken).where(CodConfirmToken.order_id == order.id)
-    )
+    existing = await db.scalar(select(CodConfirmToken).where(CodConfirmToken.order_id == order.id))
     if existing is None:
         db.add(
             CodConfirmToken(
@@ -224,9 +218,7 @@ async def confirm_cod_order(
         raise AppError("INVALID_STATE", "Order is already cancelled", http_status=409)
     if order.cod_confirmed_at is None:
         order.cod_confirmed_at = now
-        tok = await db.scalar(
-            select(CodConfirmToken).where(CodConfirmToken.order_id == order.id)
-        )
+        tok = await db.scalar(select(CodConfirmToken).where(CodConfirmToken.order_id == order.id))
         if tok is not None:
             tok.confirmed_at = now
     await db.flush()
@@ -265,9 +257,7 @@ async def cancel_unconfirmed_cod_orders_in_session(
             "at": now.isoformat(),
         }
         await release_reservation(db, order_code=order.order_code)
-        tok = await db.scalar(
-            select(CodConfirmToken).where(CodConfirmToken.order_id == order.id)
-        )
+        tok = await db.scalar(select(CodConfirmToken).where(CodConfirmToken.order_id == order.id))
         if tok is not None:
             tok.cancelled_at = now
         db.add(
@@ -306,9 +296,7 @@ async def cancel_unconfirmed_cod_orders_in_session(
     return cancelled
 
 
-async def nightly_trust_recovery_in_session(
-    db: AsyncSession, *, at: datetime | None = None
-) -> int:
+async def nightly_trust_recovery_in_session(db: AsyncSession, *, at: datetime | None = None) -> int:
     now = at or datetime.now(UTC)
     cutoff = now - timedelta(days=30)
     rows = list(

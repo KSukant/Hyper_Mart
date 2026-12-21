@@ -196,7 +196,11 @@ async def check_pincode_serviceability(
     slots = (
         await db.scalars(
             select(DeliverySlot)
-            .where(DeliverySlot.active.is_(True), DeliverySlot.slot_type == "standard")
+            .where(
+                DeliverySlot.active.is_(True),
+                DeliverySlot.slot_type == "standard",
+                DeliverySlot.vehicle_type == "bike",
+            )
             .order_by(DeliverySlot.from_time)
         )
     ).all()

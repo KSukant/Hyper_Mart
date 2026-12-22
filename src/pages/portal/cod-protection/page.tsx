@@ -72,7 +72,7 @@ export default function OpsCodProtectionPage() {
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap gap-1">
-                        {(["trusted", "caution", "prepaid_only"] as const).map((tier) => (
+                        {(["trusted", "new", "risky"] as const).map((tier) => (
                           <button
                             key={tier}
                             type="button"

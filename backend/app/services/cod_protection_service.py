@@ -7,7 +7,8 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from redis.asyncio import Redis
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
@@ -19,34 +20,61 @@ from app.models.support import CaseMessage, SupportCase
 from app.models.trust import CodConfirmToken, CustomerTrust, TrustEvent
 from app.services.inventory_service import release_reservation
 from app.services.notification_service import enqueue_event, notification_target_for_customer
+from app.services.pricing_engine import get_effective_settings
 
-COD_ADVANCE_THRESHOLD_PAISE = 300_000  # Rs.3,000
-COD_CONFIRM_THRESHOLD_PAISE = 150_000  # Rs.1,500
+COD_ADVANCE_THRESHOLD_PAISE = 300_000  # Rs.3,000 (only if cod.highValueAdvanceEnabled=true)
 COD_CONFIRM_WINDOW_MINUTES = 20
+COUNTED_REFUSAL_CODES = ("changed_mind", "refused_no_reason", "fake_address")
 
 RIDER_FAIL_REASON_MAP: dict[str, str] = {
+    "Changed mind": "changed_mind",
+    "Refused without reason": "refused_no_reason",
+    "Fake / wrong address": "fake_address",
+    "Customer refused": "refused_no_reason",
+    "Refused at doorstep": "refused_no_reason",
     "Customer no-show": "no_show",
     "Customer unavailable": "no_show",
-    "Customer refused": "fake_refusal",
-    "Refused at doorstep": "fake_refusal",
     "COD cash not ready": "cash_not_ready",
-    "Address not found": "address_not_found",
+    "Address not found": "fake_address",
     "Phone unreachable": "unreachable",
 }
 
 
-def compute_cod_tier(score: int) -> str:
-    if score >= 70:
+async def _counted_refusals_90d(
+    db: AsyncSession, customer_id: UUID, *, at: datetime | None = None
+) -> int:
+    now = at or datetime.now(UTC)
+    cutoff = now - timedelta(days=90)
+    cnt = await db.scalar(
+        select(func.count())
+        .select_from(TrustEvent)
+        .where(
+            TrustEvent.customer_id == customer_id,
+            TrustEvent.event_type.in_(COUNTED_REFUSAL_CODES),
+            TrustEvent.created_at >= cutoff,
+        )
+    )
+    return int(cnt or 0)
+
+
+def compute_cod_tier_from_stats(
+    *,
+    successful_cod_count: int,
+    counted_refusals_90d: int,
+) -> str:
+    if counted_refusals_90d >= 2:
+        return "risky"
+    if successful_cod_count >= 3 and counted_refusals_90d == 0:
         return "trusted"
-    if score >= 40:
-        return "caution"
-    return "prepaid_only"
+    return "new"
 
 
 async def get_or_create_trust(db: AsyncSession, customer_id: UUID) -> CustomerTrust:
     row = await db.scalar(select(CustomerTrust).where(CustomerTrust.customer_id == customer_id))
     if row is None:
-        row = CustomerTrust(customer_id=customer_id, score=100, cod_tier="trusted")
+        row = CustomerTrust(
+            customer_id=customer_id, score=100, cod_tier="new", manual_override=False
+        )
         db.add(row)
         await db.flush()
     return row
@@ -57,7 +85,7 @@ async def record_trust_event(
     *,
     customer_id: UUID,
     event_type: str,
-    delta: int,
+    delta: int = 0,
     reason: str,
     order_code: str | None = None,
     actor_id: str = "system",
@@ -68,21 +96,20 @@ async def record_trust_event(
         select(CustomerTrust).where(CustomerTrust.customer_id == customer_id).with_for_update()
     )
     if trust is None:
-        trust = CustomerTrust(customer_id=customer_id, score=100, cod_tier="trusted")
+        trust = CustomerTrust(
+            customer_id=customer_id, score=100, cod_tier="new", manual_override=False
+        )
         db.add(trust)
         await db.flush()
 
-    new_score = max(0, min(100, int(trust.score) + int(delta)))
-    trust.score = new_score
-    trust.cod_tier = compute_cod_tier(new_score)
     trust.last_event_at = now
     if event_type == "cod_delivered":
         trust.successful_cod_count += 1
-    elif event_type in ("no_show", "fake_refusal", "cash_not_ready", "unconfirmed_cod"):
+    elif event_type in COUNTED_REFUSAL_CODES:
         trust.failed_cod_count += 1
-        if event_type == "no_show":
+        if event_type == "fake_address":
             trust.no_show_30d += 1
-        elif event_type == "fake_refusal":
+        else:
             trust.fake_refusal_30d += 1
 
     db.add(
@@ -90,12 +117,20 @@ async def record_trust_event(
             customer_id=customer_id,
             order_code=order_code,
             event_type=event_type,
-            delta=delta,
+            delta=0,
             reason=reason[:240],
             actor_id=actor_id,
             created_at=now,
         )
     )
+    await db.flush()
+
+    if not trust.manual_override:
+        refusals_90d = await _counted_refusals_90d(db, customer_id, at=now)
+        trust.cod_tier = compute_cod_tier_from_stats(
+            successful_cod_count=trust.successful_cod_count,
+            counted_refusals_90d=refusals_90d,
+        )
     await db.flush()
     return trust
 
@@ -105,25 +140,18 @@ async def evaluate_cod_gate(
     *,
     customer_id: UUID,
     payable_paise: int,
+    redis: Redis | None = None,
 ) -> dict[str, Any]:
     trust = await get_or_create_trust(db, customer_id)
     tier = trust.cod_tier
-    if tier == "prepaid_only":
-        return {
-            "allowed": False,
-            "tier": tier,
-            "score": trust.score,
-            "require20PctAdvance": False,
-            "advancePaise": 0,
-            "codDuePaise": 0,
-            "requireConfirm": False,
-            "reason": (
-                "Cash on Delivery is unavailable for your account due to repeated missed COD "
-                "deliveries. Please pay online or submit an appeal."
-            ),
-        }
+    high_value_enabled = False
+    if redis is not None:
+        eff = await get_effective_settings(db, redis)
+        high_value_enabled = bool(eff.get("cod.highValueAdvanceEnabled", False))
 
-    require_advance = tier == "caution" or payable_paise > COD_ADVANCE_THRESHOLD_PAISE
+    require_advance = (tier == "risky") or (
+        high_value_enabled and payable_paise > COD_ADVANCE_THRESHOLD_PAISE
+    )
     advance_paise = (
         int(
             (Decimal(payable_paise) * Decimal("0.20")).quantize(
@@ -134,13 +162,12 @@ async def evaluate_cod_gate(
         else 0
     )
     cod_due_paise = payable_paise - advance_paise
-    require_confirm = (not require_advance) and (
-        tier == "caution" or payable_paise > COD_CONFIRM_THRESHOLD_PAISE
-    )
+    require_confirm = (tier == "new") and (not require_advance)
     return {
         "allowed": True,
         "tier": tier,
         "score": trust.score,
+        "manualOverride": trust.manual_override,
         "require20PctAdvance": require_advance,
         "advancePaise": advance_paise,
         "codDuePaise": cod_due_paise,
@@ -297,30 +324,28 @@ async def cancel_unconfirmed_cod_orders_in_session(
 
 
 async def nightly_trust_recovery_in_session(db: AsyncSession, *, at: datetime | None = None) -> int:
+    """Re-evaluate non-manually-overridden risky customers whose 90-day refusal window cleared."""
     now = at or datetime.now(UTC)
-    cutoff = now - timedelta(days=30)
     rows = list(
         (
             await db.scalars(
                 select(CustomerTrust).where(
-                    CustomerTrust.score < 100,
-                    (CustomerTrust.last_event_at.is_(None))
-                    | (CustomerTrust.last_event_at <= cutoff),
+                    CustomerTrust.cod_tier == "risky",
+                    CustomerTrust.manual_override.is_(False),
                 )
             )
         ).all()
     )
     recovered = 0
     for tr in rows:
-        await record_trust_event(
-            db,
-            customer_id=tr.customer_id,
-            event_type="recovery",
-            delta=5,
-            reason="30-day clean delivery trust recovery",
-            at=now,
-        )
-        recovered += 1
+        cnt = await _counted_refusals_90d(db, tr.customer_id, at=now)
+        if cnt < 2:
+            tr.cod_tier = compute_cod_tier_from_stats(
+                successful_cod_count=tr.successful_cod_count,
+                counted_refusals_90d=cnt,
+            )
+            recovered += 1
+    await db.flush()
     return recovered
 
 
@@ -384,7 +409,7 @@ async def ops_cod_protection_overview(db: AsyncSession) -> dict[str, Any]:
         await db.execute(
             select(CustomerTrust, Customer)
             .join(Customer, Customer.id == CustomerTrust.customer_id)
-            .order_by(CustomerTrust.score.asc())
+            .order_by(CustomerTrust.failed_cod_count.desc(), CustomerTrust.updated_at.desc())
             .limit(100)
         )
     ).all()
@@ -394,6 +419,7 @@ async def ops_cod_protection_overview(db: AsyncSession) -> dict[str, Any]:
             "name": c.full_name,
             "score": tr.score,
             "codTier": tr.cod_tier,
+            "manualOverride": tr.manual_override,
             "successfulCodCount": tr.successful_cod_count,
             "failedCodCount": tr.failed_cod_count,
             "noShow30d": tr.no_show_30d,
@@ -433,24 +459,25 @@ async def ops_override_customer_trust(
     actor_id: str,
     at: datetime | None = None,
 ) -> dict[str, Any]:
-    if tier not in ("trusted", "caution", "prepaid_only"):
-        raise AppError("VALIDATION_ERROR", "Invalid COD tier", http_status=422)
+    if tier not in ("trusted", "new", "risky"):
+        raise AppError(
+            "VALIDATION_ERROR", "Invalid COD tier (trusted, new, risky)", http_status=422
+        )
     cust = await db.scalar(select(Customer).where(Customer.customer_code == customer_code))
     if cust is None:
         raise AppError("NOT_FOUND", "Customer not found", http_status=404)
-    target_score = 85 if tier == "trusted" else (55 if tier == "caution" else 20)
     tr = await get_or_create_trust(db, cust.id)
-    delta = target_score - tr.score
+    tr.manual_override = True
+    tr.cod_tier = tier
     await record_trust_event(
         db,
         customer_id=cust.id,
         event_type="ops_override",
-        delta=delta,
+        delta=0,
         reason=f"Ops override to {tier}: {reason.strip()}",
         actor_id=actor_id,
         at=at,
     )
-    tr.cod_tier = tier
     aud_code = await next_business_code(db, "AUD", pad=5)
     db.add(
         AuditLog(
@@ -460,7 +487,7 @@ async def ops_override_customer_trust(
             action="cod.trust_override",
             entity="customer",
             entity_code=cust.customer_code,
-            after_state=f'{{"tier":"{tier}","score":{target_score}}}',
+            after_state=f'{{"tier":"{tier}","manualOverride":true}}',
             reason=reason.strip(),
         )
     )
@@ -469,4 +496,5 @@ async def ops_override_customer_trust(
         "customerCode": cust.customer_code,
         "score": tr.score,
         "codTier": tr.cod_tier,
+        "manualOverride": tr.manual_override,
     }

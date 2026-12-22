@@ -1,6 +1,8 @@
 import { isApiDataSource, uploadImageApi } from "@/lib/api/http";
 import { markRiderArrivedApi } from "@/lib/api/batch4";
 import { fetchRiderMorningRunApi, type MorningRunStop } from "@/lib/api/subscriptions";
+import { recordOpenBoxDecisionApi, recordRiderPickupProofApi } from "@/lib/api/custody";
+import { riderHandoverExchangeApi, riderInspectExchangeApi } from "@/lib/api/exchange";
 import { receiveRtoApi, unholdOrderApi, unlockDeliveryCodeApi } from "@/lib/api/staffActions";
 import { useCan } from "@/store/staffSession";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
@@ -73,6 +75,7 @@ export function OpsReleasePanel() {
   const [unlockReason, setUnlockReason] = useState<Record<string, string>>({});
 
   const apiMode = isApiDataSource();
+  const [vehicleFilter, setVehicleFilter] = useState<"all" | "bike" | "van">("all");
   const canRelease = useCan("operations", "order.release");
   const canHold = useCan("operations", "order.hold");
   // api mode: an unpaid online order ("placed") is listed too, with its PAYMENT_PENDING note.
@@ -168,9 +171,33 @@ export function OpsReleasePanel() {
 
       {readyForDispatch.length > 0 && (
         <div className="mt-4 border-t border-gray-200 pt-3">
-          <h3 className="mb-2 text-xs font-black uppercase tracking-wider text-gray-500">Ready for Delivery Partner Assignment ({readyForDispatch.length})</h3>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-xs font-black uppercase tracking-wider text-gray-500">Ready for Delivery Partner Assignment ({readyForDispatch.length})</h3>
+            <div className="flex gap-1">
+              {(["all", "bike", "van"] as const).map((vf) => (
+                <button
+                  key={vf}
+                  type="button"
+                  onClick={() => setVehicleFilter(vf)}
+                  className={`rounded-lg border px-2 py-0.5 text-[10px] font-bold uppercase ${
+                    vehicleFilter === vf
+                      ? "border-[#085A2E] bg-[#085A2E] text-white"
+                      : "border-gray-200 bg-white text-gray-600"
+                  }`}
+                >
+                  {vf}
+                </button>
+              ))}
+            </div>
+          </div>
           <ul className="divide-y divide-gray-100">
-            {readyForDispatch.map((o) => {
+            {readyForDispatch
+              .filter((o) => {
+                if (vehicleFilter === "all") return true;
+                const isVan = o.amounts.heavy > 0;
+                return vehicleFilter === "van" ? isVan : !isVan;
+              })
+              .map((o) => {
               const assigned = deliveryAssignments.find((d) => d.orderId === o.id && d.status !== "rejected");
               const sel = partnerChoice[o.id] ?? o.assignedPartnerId ?? partners[0]?.employeeId ?? "";
               return (
@@ -584,6 +611,10 @@ export function DeliveryHubPanel() {
   const [podErrors, setPodErrors] = useState<Record<string, string>>({});
   const [podUploading, setPodUploading] = useState<Record<string, boolean>>({});
   const [morningRun, setMorningRun] = useState<MorningRunStop[]>([]);
+  const [exOpen, setExOpen] = useState<Record<string, boolean>>({});
+  const [exImei, setExImei] = useState<Record<string, string>>({});
+  const [exRevised, setExRevised] = useState<Record<string, string>>({});
+  const [exResetOk, setExResetOk] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (!isApiDataSource()) return;
@@ -618,6 +649,11 @@ export function DeliveryHubPanel() {
                         Heavy Load · +₹50 bonus
                       </span>
                     )}
+                    {(o.items ?? []).some((it) => it.department === "beauty" || it.department === "food") && (
+                      <span className="ml-1.5 rounded-full bg-sky-50 border border-sky-200 px-2 py-0.5 text-[10px] font-semibold text-sky-800">
+                        Handle Upright / Heat-Safe
+                      </span>
+                    )}
                     <p className="text-xs text-gray-500">
                       Packages: {d.packageIds.join(", ")} · {isCod ? `COD Collect: ${formatINR(o.amounts.finalPayable)}` : "Prepaid"}
                     </p>
@@ -640,26 +676,150 @@ export function DeliveryHubPanel() {
                 )}
 
                 {(o.status === "handed_over" || o.status === "reattempt_scheduled") && (
-                  <BigButton onClick={() => runAsync(() => startDelivery(actor, d.id), `Started delivery for ${o.id}. Customer can view 4-digit code.`)}>
-                    <Truck className="h-4 w-4" aria-hidden /> Start Delivery
-                  </BigButton>
+                  <div className="space-y-2">
+                    {isApiDataSource() && (
+                      <div className="flex flex-wrap gap-2">
+                        <SmallButton
+                          tone="plain"
+                          onClick={() =>
+                            runAsync(
+                              () => recordRiderPickupProofApi(o.id, { conditionOk: true }),
+                              `Pickup proof recorded: Box OK for ${o.id}.`
+                            )
+                          }
+                        >
+                          Pickup: Box OK
+                        </SmallButton>
+                        <SmallButton
+                          tone="danger"
+                          onClick={() =>
+                            runAsync(
+                              () => recordRiderPickupProofApi(o.id, { conditionOk: false, notes: "Box damaged at pickup" }),
+                              `Pickup proof recorded: Box Damaged for ${o.id}.`
+                            )
+                          }
+                        >
+                          Pickup: Box Damaged
+                        </SmallButton>
+                      </div>
+                    )}
+                    <BigButton onClick={() => runAsync(() => startDelivery(actor, d.id), `Started delivery for ${o.id}. Customer can view 4-digit code.`)}>
+                      <Truck className="h-4 w-4" aria-hidden /> Start Delivery
+                    </BigButton>
+                  </div>
                 )}
 
                 {o.status === "out_for_delivery" && (
                   <div className="space-y-2 rounded-xl bg-gray-50 p-2.5">
                     {isApiDataSource() && (
                       <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
-                        <SmallButton
-                          tone="plain"
-                          onClick={() =>
-                            runAsync(
-                              () => markRiderArrivedApi(o.id),
-                              `Marked arrived at gate for ${o.id}. Customer notified.`
-                            )
-                          }
-                        >
-                          I&apos;m at the gate
-                        </SmallButton>
+                        <div className="flex flex-wrap gap-1.5">
+                          <SmallButton
+                            tone="plain"
+                            onClick={() =>
+                              runAsync(
+                                () => markRiderArrivedApi(o.id),
+                                `Marked arrived at gate for ${o.id}. Customer notified.`
+                              )
+                            }
+                          >
+                            I&apos;m at the gate
+                          </SmallButton>
+                          <SmallButton
+                            tone="plain"
+                            onClick={() =>
+                              runAsync(
+                                () => recordOpenBoxDecisionApi(o.id, { accepted: true }),
+                                `Open-box accepted for ${o.id}.`
+                              )
+                            }
+                          >
+                            Open-Box: Accept
+                          </SmallButton>
+                          <SmallButton
+                            tone="danger"
+                            onClick={() =>
+                              runAsync(
+                                () => recordOpenBoxDecisionApi(o.id, { accepted: false, notes: "Damaged during open-box check" }),
+                                `Open-box rejected at door for ${o.id}.`
+                              )
+                            }
+                          >
+                            Open-Box: Reject
+                          </SmallButton>
+                          <SmallButton
+                            tone="plain"
+                            onClick={() => setExOpen((prev) => ({ ...prev, [o.id]: !prev[o.id] }))}
+                          >
+                            {exOpen[o.id] ? "Hide Exchange" : "Phone Exchange"}
+                          </SmallButton>
+                        </div>
+                      </div>
+                    )}
+                    {isApiDataSource() && exOpen[o.id] && (
+                      <div className="rounded-lg border border-emerald-200 bg-white p-2.5 space-y-2 text-xs">
+                        <div className="font-bold text-[#085A2E]">Doorstep Phone Exchange Inspection</div>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          <input
+                            value={exImei[o.id] ?? ""}
+                            onChange={(e) => setExImei({ ...exImei, [o.id]: e.target.value.replace(/\D/g, "").slice(0, 4) })}
+                            placeholder="IMEI last 4 digits"
+                            maxLength={4}
+                            className="h-8 rounded-lg border border-gray-300 px-2 font-mono text-xs"
+                          />
+                          <input
+                            type="number"
+                            value={exRevised[o.id] ?? ""}
+                            onChange={(e) => setExRevised({ ...exRevised, [o.id]: e.target.value })}
+                            placeholder="Revised ₹ (optional)"
+                            className="h-8 rounded-lg border border-gray-300 px-2 text-xs"
+                          />
+                        </div>
+                        <label className="flex items-center gap-2 text-[11px] text-gray-700">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(exResetOk[o.id])}
+                            onChange={(e) => setExResetOk({ ...exResetOk, [o.id]: e.target.checked })}
+                          />
+                          <span>Factory reset, Find My/Google signed out, SIM removed</span>
+                        </label>
+                        <div className="flex flex-wrap gap-2">
+                          <SmallButton
+                            onClick={() =>
+                              runAsync(
+                                () =>
+                                  riderInspectExchangeApi(o.id, {
+                                    conditionMatch: !exRevised[o.id],
+                                    revisedPaise: exRevised[o.id] ? Number(exRevised[o.id]) * 100 : null,
+                                    reason: exRevised[o.id] ? "Condition mismatch at doorstep" : null,
+                                    imeiLast4: exImei[o.id] ?? "0000",
+                                  }),
+                                `Exchange inspection submitted for ${o.id}.`
+                              )
+                            }
+                          >
+                            Submit Inspection
+                          </SmallButton>
+                          <SmallButton
+                            tone="plain"
+                            disabled={!exResetOk[o.id]}
+                            onClick={() =>
+                              runAsync(
+                                () =>
+                                  riderHandoverExchangeApi(o.id, {
+                                    resetChecklist: {
+                                      factoryReset: Boolean(exResetOk[o.id]),
+                                      accountsRemoved: Boolean(exResetOk[o.id]),
+                                    },
+                                    photoKeys: [],
+                                  }),
+                                `Old phone handover completed for ${o.id}.`
+                              )
+                            }
+                          >
+                            Complete Handover
+                          </SmallButton>
+                        </div>
                       </div>
                     )}
                     <div className="grid gap-2 sm:grid-cols-2">

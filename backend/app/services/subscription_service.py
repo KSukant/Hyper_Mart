@@ -853,7 +853,7 @@ async def get_tomorrow_basket(
 ) -> dict[str, Any]:
     eff = await get_effective_settings(db, redis)
     cutoff_str = str(eff.get("subscription.cutoffTime", "22:00"))
-    d = target_date or (today_ist(at) + timedelta(days=1))
+    d = target_date or next_unlocked_date(cutoff_time_str=cutoff_str, at=at)
     customer = await db.scalar(select(Customer).where(Customer.id == customer_id))
     is_member = bool(customer.is_member) if customer else False
     subs = list(

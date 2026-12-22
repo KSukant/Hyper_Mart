@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   X,
   ArrowLeft,
@@ -19,6 +19,9 @@ import { toast } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 import type { PdpSelection } from "../types";
 import { brandName } from "@/lib/catalog";
+import { fetchExchangeRateCardsApi } from "@/lib/api/exchange";
+import { formatINR } from "@/lib/format";
+import { PhoneExchangeWizard } from "@/components/pdp/PhoneExchangeWizard";
 
 interface RepairAndExchangeModalProps {
   open: boolean;
@@ -53,6 +56,21 @@ export function RepairAndExchangeModal({
   };
 
   const [category, setCategory] = useState(getCategoryTitle());
+  const [maxExchangeRupees, setMaxExchangeRupees] = useState<number | null>(null);
+  const [showExchangeWizard, setShowExchangeWizard] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    fetchExchangeRateCardsApi().then((res) => {
+      if (!active || !res.ok || res.data.rateCards.length === 0) return;
+      const maxPaise = Math.max(...res.data.rateCards.map((c) => c.baseValuePaise));
+      setMaxExchangeRupees(Math.round(maxPaise / 100));
+    });
+    return () => {
+      active = false;
+    };
+  }, [open]);
 
   if (!open) return null;
 
@@ -70,12 +88,8 @@ export function RepairAndExchangeModal({
   };
 
   const getExchangeMaxVal = () => {
-    if (p.categoryId === "elec-appliances") return "₹12,000";
-    if (p.categoryId === "elec-tv") return "₹8,500";
-    if (p.categoryId === "elec-mobiles" || p.categoryId === "elec-refurbished")
-      return "₹18,000";
-    if (p.categoryId === "elec-audio") return "₹2,500";
-    return "₹22,000";
+    if (maxExchangeRupees === null) return "Live trade-in";
+    return formatINR(maxExchangeRupees);
   };
 
   return (
@@ -315,7 +329,15 @@ export function RepairAndExchangeModal({
                 </div>
               </div>
 
-              <div className="pt-2">
+              <div className="pt-2 space-y-2">
+                <button
+                  type="button"
+                  onClick={() => setShowExchangeWizard((v) => !v)}
+                  className="w-full rounded-xl border border-[#085A2E] bg-white hover:bg-[#F0F8EC] text-[#085A2E] py-2 text-xs font-extrabold transition flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  <span>{showExchangeWizard ? "Hide Exchange Quote" : "Get 7-Day Exchange Quote"}</span>
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
                 <button
                   type="button"
                   onClick={() => {
@@ -330,6 +352,12 @@ export function RepairAndExchangeModal({
               </div>
             </div>
           </div>
+
+          {showExchangeWizard && (
+            <div className="rounded-2xl border border-[#DCEDD2] bg-white p-4">
+              <PhoneExchangeWizard compact onApplied={() => onClose()} />
+            </div>
+          )}
 
           {/* Service Availability Footer */}
           <div className="rounded-2xl border border-line bg-bg p-4 space-y-3">

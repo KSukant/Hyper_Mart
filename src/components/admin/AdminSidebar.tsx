@@ -73,6 +73,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: "Locations & Delivery", href: "/admin/locations", icon: MapPin, apiOnly: true },
       { label: "Morning Subscriptions", href: "/admin/subscriptions", icon: Calendar, apiOnly: true },
+      { label: "Phone Exchange", href: "/admin/exchange", icon: Layers, apiOnly: true },
     ],
   },
   {

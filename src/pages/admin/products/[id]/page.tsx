@@ -210,6 +210,9 @@ function ProductEditor({ existing, backend }: { existing: AdminProduct; backend?
   const [makers, setMakers] = useState<MakerItem[]>([]);
   const [selectedMakerId, setSelectedMakerId] = useState<string>("");
   const [productVideos, setProductVideos] = useState<ProductMediaItem[]>([]);
+  const [handlingTags, setHandlingTags] = useState<string[]>(() =>
+    ((detail as unknown as { handling?: string[] } | undefined)?.handling ?? [])
+  );
 
   useEffect(() => {
     if (!backend) return;
@@ -307,7 +310,7 @@ function ProductEditor({ existing, backend }: { existing: AdminProduct; backend?
     const code = detail!.productCode;
     const patch = await updateProductAdminApi(
       code,
-      { name: name.trim(), description: description.trim() || name.trim(), brandCode, categoryCode, returnPolicyCode, hsnCode: hsn.trim(), gstRatePct: gst, unit: unit.trim(), status: nextStatus, subscribable },
+      { name: name.trim(), description: description.trim() || name.trim(), brandCode, categoryCode, returnPolicyCode, hsnCode: hsn.trim(), gstRatePct: gst, unit: unit.trim(), status: nextStatus, subscribable, handling: handlingTags } as never,
       reason.trim(),
     );
     if (!patch.ok) {
@@ -998,6 +1001,28 @@ function ProductEditor({ existing, backend }: { existing: AdminProduct; backend?
                 <div>
                   <p className="font-bold text-neutral-800">Return window: 30 days</p>
                   <p className="text-[11px] text-neutral-500">Doorstep return pickup in original condition</p>
+                </div>
+              </div>
+              <div className="pt-2 border-t border-neutral-100 space-y-1.5">
+                <p className="font-bold text-neutral-800">Handling &amp; split-shipment tags</p>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {["heavy", "two_person", "restricted_flammable", "heat_sensitive", "leak_prone"].map((tag) => {
+                    const checked = handlingTags.includes(tag);
+                    return (
+                      <label key={tag} className="flex items-center gap-1.5 text-[11px] text-neutral-700 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) =>
+                            setHandlingTags((prev) =>
+                              e.target.checked ? [...prev, tag] : prev.filter((t) => t !== tag)
+                            )
+                          }
+                        />
+                        <span>{tag.replace(/_/g, " ")}</span>
+                      </label>
+                    );
+                  })}
                 </div>
               </div>
             </div>

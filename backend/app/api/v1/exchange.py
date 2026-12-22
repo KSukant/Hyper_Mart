@@ -74,6 +74,7 @@ async def post_exchange_quote(
     body: CreateQuoteIn,
     actor: CustomerActor = require_customer(),
     db: AsyncSession = Depends(get_session),
+    redis: Redis = Depends(get_redis),
 ) -> dict[str, Any]:
     res = await create_exchange_quote(
         db,
@@ -83,6 +84,7 @@ async def post_exchange_quote(
         storage=body.storage,
         imei=body.imei,
         answers=body.answers,
+        redis=redis,
     )
     await db.commit()
     return ok_response(res)

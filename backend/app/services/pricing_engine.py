@@ -77,6 +77,8 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "subscription.minTopUp": 20000,
     "subscription.maxQtyPerItemPerDay": 5,
     "subscription.smartPauseEnabled": True,
+    "exchange.quoteValidDays": 7,
+    "cod.highValueAdvanceEnabled": False,
 }
 
 

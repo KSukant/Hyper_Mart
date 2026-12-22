@@ -211,7 +211,14 @@ export function AdminStaffPanel() {
                     <div className="font-bold text-[#202A25]">{s.name}</div>
                     <div className="text-[11px] text-[#6B756F] font-mono">{s.employeeId}</div>
                   </td>
-                  <td className="py-3 px-4 font-semibold text-[#07563B]">{roleLabel(s.roleCode)}</td>
+                  <td className="py-3 px-4 font-semibold text-[#07563B]">
+                    {roleLabel(s.roleCode)}
+                    {s.roleCode === "delivery_partner" && (
+                      <span className="ml-1.5 rounded bg-stone-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-stone-700">
+                        {(s as { vehicleType?: string }).vehicleType === "van" ? "Van" : "Bike"}
+                      </span>
+                    )}
+                  </td>
                   <td className="py-3 px-4 text-[#6B756F]">{s.warehouseCode ?? "—"}</td>
                   <td className="py-3 px-4">{s.totpEnabled ? "Enabled" : "—"}</td>
                   <td className="py-3 px-4">

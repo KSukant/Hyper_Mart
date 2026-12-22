@@ -901,7 +901,7 @@ async def complete_partner_delivery(
             db,
             customer_id=order.customer_id,
             event_type="cod_delivered",
-            delta=10,
+            delta=0,
             reason=f"Successful COD delivery for {order.order_code}",
             order_code=order.order_code,
             actor_id=actor.employee_id,
@@ -1045,16 +1045,12 @@ async def fail_partner_delivery(
             attempted_at=now,
         )
     )
-    if order.payment_method == "cod" and reason_code in (
-        "no_show",
-        "fake_refusal",
-        "cash_not_ready",
-    ):
+    if order.payment_method == "cod":
         await record_trust_event(
             db,
             customer_id=order.customer_id,
             event_type=reason_code,
-            delta=-25,
+            delta=0,
             reason=f"Failed COD delivery ({reason_code}) on {order.order_code}",
             order_code=order.order_code,
             actor_id=actor.employee_id,

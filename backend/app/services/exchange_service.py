@@ -20,9 +20,10 @@ from app.models.exchange import (
 from app.models.identity import Customer
 from app.models.orders import Order
 from app.services.notification_service import enqueue_event, notification_target_for_customer
+from app.services.pricing_engine import get_effective_settings
 from app.services.realtime_bus import publish_realtime_event
 
-EXCHANGE_QUOTE_TTL_HOURS = 48
+DEFAULT_EXCHANGE_QUOTE_VALID_DAYS = 7
 
 
 def luhn_valid_imei(imei: str) -> bool:
@@ -90,6 +91,7 @@ async def create_exchange_quote(
     storage: str,
     imei: str,
     answers: dict[str, str],
+    redis: Redis | None = None,
     at: datetime | None = None,
 ) -> dict[str, Any]:
     now = at or datetime.now(UTC)
@@ -134,7 +136,13 @@ async def create_exchange_quote(
     quoted = max(int(card.min_value_paise), int(card.base_value_paise) - total_ded)
     quote_code = await next_business_code(db, "EXQ", pad=5)
     imei_hash = hashlib.sha256(clean_imei.encode("utf-8")).hexdigest()
-    expires_at = now + timedelta(hours=EXCHANGE_QUOTE_TTL_HOURS)
+    valid_days = DEFAULT_EXCHANGE_QUOTE_VALID_DAYS
+    if redis is not None:
+        eff = await get_effective_settings(db, redis)
+        valid_days = max(
+            1, int(eff.get("exchange.quoteValidDays", DEFAULT_EXCHANGE_QUOTE_VALID_DAYS))
+        )
+    expires_at = now + timedelta(days=valid_days)
 
     row = ExchangeQuote(
         quote_code=quote_code,

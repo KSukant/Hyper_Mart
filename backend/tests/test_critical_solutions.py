@@ -189,21 +189,37 @@ async def test_c2_cod_gate_tiers_and_advance_split(client: AsyncClient) -> None:
     async with get_session_factory()() as db:
         cust = await db.scalar(select(Customer).where(Customer.phone_e164 == phone))
         assert cust is not None
+        # Default new customer: COD allowed, confirm required, no 20% advance even > Rs.3,000
         g1 = await evaluate_cod_gate(db, customer_id=cust.id, payable_paise=400_000)
         assert g1["allowed"] is True
-        assert g1["require20PctAdvance"] is True
-        assert g1["advancePaise"] == 80_000
+        assert g1["tier"] == "new"
+        assert g1["requireConfirm"] is True
+        assert g1["require20PctAdvance"] is False
 
+        # Non-counted failure (no_show) + 3 successful COD deliveries -> trusted (skip confirm)
         await record_trust_event(
-            db,
-            customer_id=cust.id,
-            event_type="no_show",
-            delta=-75,
-            reason="Repeated test no-shows",
+            db, customer_id=cust.id, event_type="no_show", reason="Gate locked"
         )
-        g2 = await evaluate_cod_gate(db, customer_id=cust.id, payable_paise=50_000)
-        assert g2["allowed"] is False
-        assert g2["tier"] == "prepaid_only"
+        for _ in range(3):
+            await record_trust_event(
+                db, customer_id=cust.id, event_type="cod_delivered", reason="Delivered"
+            )
+        g_trusted = await evaluate_cod_gate(db, customer_id=cust.id, payable_paise=400_000)
+        assert g_trusted["tier"] == "trusted"
+        assert g_trusted["requireConfirm"] is False
+
+        # 2 counted refusals in 90d -> risky (20% advance)
+        await record_trust_event(
+            db, customer_id=cust.id, event_type="changed_mind", reason="Changed mind"
+        )
+        await record_trust_event(
+            db, customer_id=cust.id, event_type="fake_address", reason="Fake address"
+        )
+        g2 = await evaluate_cod_gate(db, customer_id=cust.id, payable_paise=400_000)
+        assert g2["allowed"] is True
+        assert g2["tier"] == "risky"
+        assert g2["require20PctAdvance"] is True
+        assert g2["advancePaise"] == 80_000
         await db.commit()
 
 

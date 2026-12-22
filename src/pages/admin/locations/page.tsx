@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { ArrowLeft } from "lucide-react";
 import { isApiDataSource } from "@/lib/api/http";
@@ -11,6 +11,11 @@ import {
   updateWarehouseApi,
 } from "@/lib/api/adminSettings";
 import { AdminLoadState } from "@/components/admin/AdminLoadState";
+import {
+  adminListCourierRulesApi,
+  adminUpsertCourierRuleApi,
+  type CourierRuleData,
+} from "@/lib/api/shipments";
 
 const CARD = "p-6 rounded-2xl bg-white border border-[#E1E8E1] shadow-xs space-y-4 text-xs";
 const INPUT = "p-2 rounded-xl bg-[#F7F7F0] border border-[#E1E8E1] text-xs font-semibold text-[#202A25] focus:outline-none focus:border-[#07563B]";
@@ -38,6 +43,19 @@ export default function LocationsPage() {
   const [holiday, setHoliday] = useState({ date: "", reason: "" });
   const wh = (warehouses.data ?? [])[0];
   const [whForm, setWhForm] = useState<{ cutoff?: string; docks?: string; aisles?: string }>({});
+  const [courierRules, setCourierRules] = useState<CourierRuleData[]>([]);
+  const [newRuleTag, setNewRuleTag] = useState("restricted_flammable");
+  const [newRuleBike, setNewRuleBike] = useState(true);
+  const [newRuleVan, setNewRuleVan] = useState(true);
+  const [newRuleAir, setNewRuleAir] = useState(false);
+  const [newRuleSeparate, setNewRuleSeparate] = useState(true);
+
+  useEffect(() => {
+    if (!api) return;
+    void adminListCourierRulesApi().then((r) => {
+      if (r.ok) setCourierRules(r.data.items);
+    });
+  }, [api]);
 
   const shown = useMemo(
     () => (pincodes.data ?? []).filter((p) => !q.trim() || p.pincode.includes(q.trim()) || p.area.toLowerCase().includes(q.trim().toLowerCase())),
@@ -252,6 +270,78 @@ export default function LocationsPage() {
             </li>
           ))}
         </ul>
+      </div>
+
+      <div className={CARD} data-testid="courier-rules">
+        <h3 className="text-base font-bold text-[#202A25]">Van slots &amp; courier handling rules</h3>
+        <p className="text-[#6B756F]">
+          Heavy / two-person items automatically route to van slots; restricted or leak-prone tags enforce separate packaging and transport rules.
+        </p>
+        <div className="flex flex-wrap items-end gap-3">
+          <label>
+            <span className="block font-bold mb-1">Handling tag</span>
+            <select value={newRuleTag} onChange={(e) => setNewRuleTag(e.target.value)} className={INPUT}>
+              <option value="heavy">heavy</option>
+              <option value="two_person">two_person</option>
+              <option value="restricted_flammable">restricted_flammable</option>
+              <option value="heat_sensitive">heat_sensitive</option>
+              <option value="leak_prone">leak_prone</option>
+            </select>
+          </label>
+          <label className="flex items-center gap-1.5 font-semibold">
+            <input type="checkbox" checked={newRuleBike} onChange={(e) => setNewRuleBike(e.target.checked)} /> Bike
+          </label>
+          <label className="flex items-center gap-1.5 font-semibold">
+            <input type="checkbox" checked={newRuleVan} onChange={(e) => setNewRuleVan(e.target.checked)} /> Van
+          </label>
+          <label className="flex items-center gap-1.5 font-semibold">
+            <input type="checkbox" checked={newRuleAir} onChange={(e) => setNewRuleAir(e.target.checked)} /> Air
+          </label>
+          <label className="flex items-center gap-1.5 font-semibold">
+            <input type="checkbox" checked={newRuleSeparate} onChange={(e) => setNewRuleSeparate(e.target.checked)} /> Separate bag
+          </label>
+          <button
+            type="button"
+            className={BTN}
+            onClick={async () => {
+              const res = await adminUpsertCourierRuleApi({
+                handlingTag: newRuleTag,
+                allowBike: newRuleBike,
+                allowVan: newRuleVan,
+                allowAir: newRuleAir,
+                separateBagRequired: newRuleSeparate,
+              });
+              if (res.ok) {
+                setMsg({ ok: true, text: `Courier rule for ${newRuleTag} saved.` });
+                const refreshed = await adminListCourierRulesApi();
+                if (refreshed.ok) setCourierRules(refreshed.data.items);
+              } else {
+                setMsg({ ok: false, text: describeApiError(res.error) });
+              }
+            }}
+          >
+            Save rule
+          </button>
+        </div>
+        {courierRules.length > 0 && (
+          <table className="w-full text-left">
+            <thead className="text-[#6B756F]">
+              <tr><th className="py-1">Rule</th><th>Tag</th><th>Bike</th><th>Van</th><th>Air</th><th>Separate bag</th></tr>
+            </thead>
+            <tbody className="divide-y divide-[#E1E8E1]">
+              {courierRules.map((cr) => (
+                <tr key={cr.ruleCode}>
+                  <td className="py-1.5 font-mono">{cr.ruleCode}</td>
+                  <td className="font-semibold">{cr.handlingTag}</td>
+                  <td>{cr.allowBike ? "Yes" : "No"}</td>
+                  <td>{cr.allowVan ? "Yes" : "No"}</td>
+                  <td>{cr.allowAir ? "Yes" : "No"}</td>
+                  <td>{cr.separateBagRequired ? "Yes" : "No"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
     </div>
   );

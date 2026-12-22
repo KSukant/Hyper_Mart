@@ -91,3 +91,68 @@ export async function decideDamageCaseApi(
     { faultStage, resolution }
   );
 }
+
+export async function submitPackCustodyProofApi(
+  orderCode: string,
+  body: {
+    photoKeys: string[];
+    sealCode?: string | null;
+    serialsByLine?: Record<string, string>;
+    notes?: string | null;
+  }
+): Promise<ApiResult<{ checkpointId: string }>> {
+  return apiRequest(
+    "POST",
+    `/fulfilment/packing/${encodeURIComponent(orderCode)}/custody-proof`,
+    body
+  );
+}
+
+export async function recordRiderPickupProofApi(
+  orderCode: string,
+  body: { conditionOk: boolean; photoKeys?: string[]; notes?: string | null }
+): Promise<ApiResult<{ checkpointId: string }>> {
+  return apiRequest(
+    "POST",
+    `/delivery/${encodeURIComponent(orderCode)}/pickup-proof`,
+    body
+  );
+}
+
+export async function recordOpenBoxDecisionApi(
+  orderCode: string,
+  body: {
+    accepted: boolean;
+    photoKeys?: string[];
+    serialScanned?: string | null;
+    notes?: string | null;
+  }
+): Promise<ApiResult<{ accepted: boolean; supportCaseCode?: string | null }>> {
+  return apiRequest(
+    "POST",
+    `/delivery/${encodeURIComponent(orderCode)}/open-box`,
+    body
+  );
+}
+
+export interface InventorySerialItem {
+  id: string;
+  skuCode: string;
+  serialNumber: string;
+  status: string;
+  orderCode?: string | null;
+}
+
+export async function listInventorySerialsApi(
+  skuCode?: string
+): Promise<ApiResult<{ items: InventorySerialItem[] }>> {
+  const qs = skuCode ? `?skuCode=${encodeURIComponent(skuCode)}` : "";
+  return apiRequest("GET", `/inventory/serials${qs}`);
+}
+
+export async function registerInventorySerialsApi(
+  skuCode: string,
+  serials: string[]
+): Promise<ApiResult<{ added: number; skuCode: string }>> {
+  return apiRequest("POST", "/inventory/serials", { skuCode, serials });
+}

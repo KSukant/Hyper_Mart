@@ -4,6 +4,7 @@ from datetime import datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -24,7 +25,7 @@ class CustomerTrust(Base):
     __table_args__ = (
         CheckConstraint("score >= 0 AND score <= 100", name="customer_trust_score_range"),
         CheckConstraint(
-            "cod_tier IN ('trusted','caution','prepaid_only')",
+            "cod_tier IN ('trusted','new','risky')",
             name="customer_trust_tier_ck",
         ),
     )
@@ -35,7 +36,8 @@ class CustomerTrust(Base):
         primary_key=True,
     )
     score: Mapped[int] = mapped_column(Integer, nullable=False, default=100)
-    cod_tier: Mapped[str] = mapped_column(String(16), nullable=False, default="trusted")
+    cod_tier: Mapped[str] = mapped_column(String(16), nullable=False, default="new")
+    manual_override: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     successful_cod_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     failed_cod_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     no_show_30d: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

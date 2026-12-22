@@ -3,7 +3,7 @@ import type { ApiResult } from "./types";
 
 export interface CodGateData {
   allowed: boolean;
-  tier: "trusted" | "caution" | "prepaid_only";
+  tier: "trusted" | "new" | "risky";
   score: number;
   require20PctAdvance: boolean;
   advancePaise: number;
@@ -14,7 +14,7 @@ export interface CodGateData {
 
 export interface CodTrustSummary {
   score: number;
-  codTier: "trusted" | "caution" | "prepaid_only";
+  codTier: "trusted" | "new" | "risky";
   successfulCodCount: number;
   failedCodCount: number;
   noShow30d: number;

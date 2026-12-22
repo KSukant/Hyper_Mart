@@ -40,6 +40,13 @@ import { OrderArrivalBanner } from "@/components/orders/OrderArrivalBanner";
 import { OrderSlotNudgeCard } from "@/components/orders/OrderSlotNudgeCard";
 import { confirmCodOrderApi } from "@/lib/api/codProtection";
 import { fetchMyOrderCustodyApi, submitDamageClaimApi, type OrderCustodyTimeline } from "@/lib/api/custody";
+import { fetchMyOrderShipmentsApi, type OrderShipmentData } from "@/lib/api/shipments";
+import {
+  decideExchangeQuoteApi,
+  getExchangeReceiptPdfUrl,
+  getMyExchangeQuoteApi,
+  type ExchangeQuoteDetail,
+} from "@/lib/api/exchange";
 import { uploadImageApi } from "@/lib/api/http";
 import { TaskPage } from "@/components/layout/TaskPage";
 import { ProductArt } from "@/components/product/ProductArt";
@@ -602,7 +609,11 @@ function OrderDetail() {
 
                 {/* Chain of Proof & Transit Damage */}
                 {isApiDataSource() && (
-                  <OrderCustodyCard orderCode={found.id} delivered={found.status === "delivered"} />
+                  <>
+                    <OrderShipmentsCard orderCode={found.id} />
+                    <OrderExchangeCard order={found as unknown as Record<string, unknown>} />
+                    <OrderCustodyCard orderCode={found.id} delivered={found.status === "delivered"} />
+                  </>
                 )}
 
                 {/* Compatibility */}
@@ -2009,6 +2020,161 @@ function OrderDetail() {
   );
 }
 
+function OrderShipmentsCard({ orderCode }: { orderCode: string }) {
+  const [shipments, setShipments] = useState<OrderShipmentData[]>([]);
+
+  useEffect(() => {
+    void fetchMyOrderShipmentsApi(orderCode).then((r) => {
+      if (r.ok) setShipments(r.data.shipments);
+    });
+  }, [orderCode]);
+
+  if (shipments.length === 0) return null;
+
+  return (
+    <div className="rounded-2xl border border-line/80 bg-white p-3.5 shadow-xs space-y-2">
+      <div className="flex items-center justify-between">
+        <h4 className="text-xs font-bold text-ink flex items-center gap-1.5">
+          <Truck className="h-3.5 w-3.5 text-[#085A2E]" />
+          <span>Deliveries ({shipments.length})</span>
+        </h4>
+      </div>
+      <div className="space-y-1.5">
+        {shipments.map((sh) => (
+          <div
+            key={sh.shipmentCode}
+            className="rounded-xl border border-stone-100 bg-stone-50/70 px-2.5 py-2 text-[11px]"
+          >
+            <div className="flex items-center justify-between font-bold text-ink">
+              <span>
+                {sh.shipmentType === "van" ? "Van Delivery" : sh.shipmentType === "courier" ? "Courier" : "Bike Delivery"} &bull; {sh.shipmentCode}
+              </span>
+              <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold uppercase text-[#085A2E] border border-emerald-200">
+                {sh.status.replace(/_/g, " ")}
+              </span>
+            </div>
+            <div className="text-muted mt-0.5">
+              {sh.slotDate ? `${sh.slotDate} (${sh.slotCode ?? "Standard"})` : "Scheduled slot"}
+              {sh.separateBagRequired ? " • Separate bag" : ""}
+              {sh.handlingTags.length > 0 ? ` • ${sh.handlingTags.join(", ")}` : ""}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function OrderExchangeCard({ order }: { order: Record<string, unknown> }) {
+  const quoteCode =
+    typeof order.exchangeQuoteCode === "string" ? order.exchangeQuoteCode : null;
+  const receiptCode =
+    typeof order.exchangeReceiptCode === "string" ? order.exchangeReceiptCode : null;
+  const [quote, setQuote] = useState<ExchangeQuoteDetail | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!quoteCode) return;
+    void getMyExchangeQuoteApi(quoteCode).then((r) => {
+      if (r.ok) setQuote(r.data);
+    });
+  }, [quoteCode]);
+
+  if (!quoteCode || !quote) return null;
+
+  return (
+    <div className="rounded-2xl border border-[#DCEDD2] bg-[#F8FAF6] p-3.5 shadow-xs space-y-2.5">
+      <div className="flex items-center justify-between">
+        <h4 className="text-xs font-bold text-[#085A2E] flex items-center gap-1.5">
+          <Repeat className="h-3.5 w-3.5" />
+          <span>Phone Exchange ({quote.quoteCode})</span>
+        </h4>
+        <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold uppercase text-ink border border-[#DCEDD2]">
+          {quote.status.replace(/_/g, " ")}
+        </span>
+      </div>
+      <div className="text-[11px] text-ink space-y-0.5">
+        <div>
+          {quote.brand} {quote.model} ({quote.storage}) &bull; IMEI ****{quote.imeiLast4}
+        </div>
+        <div>
+          Quoted credit:{" "}
+          <strong>{formatINR(Math.round(quote.quotedPaise / 100))}</strong>
+          {quote.revisedPaise != null && (
+            <span className="ml-2 text-amber-800 font-bold">
+              Revised: {formatINR(Math.round(quote.revisedPaise / 100))}
+            </span>
+          )}
+        </div>
+        {quote.revisionReason && (
+          <div className="text-amber-800">Reason: {quote.revisionReason}</div>
+        )}
+      </div>
+
+      {quote.status === "revised_pending_customer" && (
+        <div className="flex gap-2">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              const r = await decideExchangeQuoteApi(quote.quoteCode, true);
+              setBusy(false);
+              if (r.ok) {
+                setQuote((q) => (q ? { ...q, status: r.data.status } : q));
+                toast("Accepted revised exchange value");
+              } else {
+                toast(r.error.message);
+              }
+            }}
+            className="rounded-lg bg-[#085A2E] px-2.5 py-1 text-[11px] font-bold text-white"
+          >
+            Accept Revised Value
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              const r = await decideExchangeQuoteApi(quote.quoteCode, false);
+              setBusy(false);
+              if (r.ok) {
+                setQuote((q) => (q ? { ...q, status: r.data.status } : q));
+                toast("Rejected revised quote");
+              } else {
+                toast(r.error.message);
+              }
+            }}
+            className="rounded-lg border border-rose-300 bg-white px-2.5 py-1 text-[11px] font-bold text-rose-700"
+          >
+            Reject
+          </button>
+        </div>
+      )}
+
+      <div className="rounded-xl bg-white p-2.5 border border-[#DCEDD2] space-y-1 text-[11px]">
+        <div className="font-bold text-ink">Prepare your phone before rider arrives:</div>
+        <ul className="list-disc pl-4 text-muted space-y-0.5">
+          <li>Back up your photos &amp; contacts</li>
+          <li>Sign out of iCloud / Google account</li>
+          <li>Factory reset &amp; remove SIM / SD card</li>
+        </ul>
+      </div>
+
+      {receiptCode && (
+        <a
+          href={getExchangeReceiptPdfUrl(receiptCode)}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1 text-[11px] font-bold text-[#085A2E] hover:underline"
+        >
+          <Download className="h-3 w-3" /> Download handover receipt (PDF)
+        </a>
+      )}
+    </div>
+  );
+}
+
 function OrderCustodyCard({ orderCode, delivered }: { orderCode: string; delivered: boolean }) {
   const [data, setData] = useState<OrderCustodyTimeline | null>(null);
   const [claimOpen, setClaimOpen] = useState(false);
@@ -2023,9 +2189,26 @@ function OrderCustodyCard({ orderCode, delivered }: { orderCode: string; deliver
     });
   }, [orderCode]);
 
+  const openBoxCheckpoint = data?.checkpoints.find((c) => c.stage === "open_box");
+  const openBoxItemStatus = data?.items.find((i) => i.openBoxStatus)?.openBoxStatus;
+  const openBoxLabel = openBoxItemStatus
+    ? openBoxItemStatus.replace(/_/g, " ")
+    : openBoxCheckpoint
+      ? openBoxCheckpoint.conditionOk
+        ? "Accepted at door"
+        : "Rejected at door"
+      : null;
+
   return (
     <div className="rounded-2xl border border-line/80 bg-white p-3.5 shadow-xs space-y-2">
-      <h4 className="text-xs font-bold text-ink">Chain of Proof</h4>
+      <div className="flex items-center justify-between gap-2">
+        <h4 className="text-xs font-bold text-ink">Chain of Proof</h4>
+        {openBoxLabel && (
+          <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-800">
+            Open-box: {openBoxLabel}
+          </span>
+        )}
+      </div>
       <p className="text-[11px] text-muted">
         {data && data.checkpoints.length > 0
           ? `${data.checkpoints.length} verified checkpoint(s) recorded.`

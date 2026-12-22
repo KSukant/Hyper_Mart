@@ -1164,7 +1164,9 @@ async def pay_checkout_session(
     if method == "cod":
         from app.services.cod_protection_service import evaluate_cod_gate
 
-        cod_gate = await evaluate_cod_gate(db, customer_id=customer_id, payable_paise=payable_paise)
+        cod_gate = await evaluate_cod_gate(
+            db, customer_id=customer_id, payable_paise=payable_paise, redis=redis
+        )
         if not cod_gate["allowed"]:
             raise AppError(
                 "COD_NOT_ALLOWED",

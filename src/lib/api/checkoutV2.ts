@@ -77,11 +77,22 @@ export interface CheckoutQuoteSummary {
   taxInclusivePaise: number;
   offerDiscountPaise: number;
   creditsAppliedPaise: number;
+  exchangeCreditPaise?: number;
   walletAvailablePaise: number;
   totalPaise: number;
   freeDeliveryThresholdPaise: number;
   freeDeliveryGapPaise: number;
   belowMinimumPaise: number;
+}
+
+export interface CheckoutShipmentPlanSlot {
+  shipmentCode?: string;
+  vehicleType: "bike" | "van";
+  label?: string;
+  skus: string[];
+  handlingTags?: string[];
+  slotDate?: string | null;
+  slotCode?: string | null;
 }
 
 export interface CheckoutQuote {
@@ -90,6 +101,11 @@ export interface CheckoutQuote {
   lines: CheckoutQuoteLine[];
   codEligible?: boolean;
   codBlockedReason?: string | null;
+  shipmentPlan?: {
+    splitRequired: boolean;
+    shipments: CheckoutShipmentPlanSlot[];
+    singleDeliveryFeePaise?: number;
+  };
   summary: CheckoutQuoteSummary;
   appliedOfferCode: string | null;
   bestOffer: CheckoutQuoteOffer | null;
@@ -148,6 +164,8 @@ export interface CheckoutSessionData {
   appliedOfferCode: string | null;
   manualOfferChoice: boolean;
   creditsAppliedPaise: number;
+  exchangeQuoteCode?: string | null;
+  shipmentSlots?: Array<{ vehicleType: string; slotDate: string; slotCode: string }> | null;
   giftWrap: boolean;
   giftName: string | null;
   giftMessage: string | null;

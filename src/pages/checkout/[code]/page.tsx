@@ -172,6 +172,22 @@ export default function SmartCheckoutPage() {
         return;
       }
       setSession(res.data);
+      if (res.data.status === "open" && !res.data.exchangeQuoteCode) {
+        try {
+          const pendingQuote = sessionStorage.getItem("hm_exchange_quote");
+          if (pendingQuote) {
+            void patchCheckoutSessionApi(res.data.sessionCode, {
+              exchangeQuoteCode: pendingQuote,
+            }).then((patched) => {
+              if (alive && patched.ok) {
+                setSession(patched.data);
+              }
+            });
+          }
+        } catch {
+          // ignore storage errors
+        }
+      }
       if (res.data.status === "expired") {
         setOverlay({ kind: "expired" });
       }
@@ -954,6 +970,79 @@ export default function SmartCheckoutPage() {
                         ))}
                       </div>
 
+                      {/* Split Shipment Plan (Item 5) */}
+                      {session.quote.shipmentPlan?.splitRequired && (
+                        <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3 space-y-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-extrabold text-amber-900">
+                              Arrives in {session.quote.shipmentPlan.shipments.length} deliveries (Bike + Van)
+                            </span>
+                            <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-emerald-800 border border-emerald-200">
+                              Single delivery fee charged
+                            </span>
+                          </div>
+                          <div className="grid gap-2 sm:grid-cols-2">
+                            {session.quote.shipmentPlan.shipments.map((sh) => {
+                              const currentSlots = session.shipmentSlots ?? [];
+                              const chosen = currentSlots.find(
+                                (s) => s.vehicleType === sh.vehicleType
+                              );
+                              const activeDate = selectedDay ?? slotsByDay[0]?.date;
+                              const daySlots =
+                                slotsByDay.find((d) => d.date === activeDate)?.slots ?? [];
+                              return (
+                                <div
+                                  key={sh.vehicleType}
+                                  className="rounded-xl border border-amber-200/80 bg-white p-2.5 space-y-1.5"
+                                >
+                                  <div className="flex items-center justify-between text-[11px] font-bold text-ink">
+                                    <span className="uppercase">
+                                      {sh.vehicleType === "van" ? "Van Delivery" : "Bike Delivery"}
+                                    </span>
+                                    <span className="text-muted font-normal">
+                                      {sh.skus.length} item{sh.skus.length === 1 ? "" : "s"}
+                                    </span>
+                                  </div>
+                                  <div className="flex flex-wrap gap-1">
+                                    {daySlots.slice(0, 3).map((sl) => {
+                                      const isPicked =
+                                        chosen?.slotCode === sl.slotCode &&
+                                        chosen?.slotDate === activeDate;
+                                      return (
+                                        <button
+                                          key={`${sh.vehicleType}-${sl.slotCode}`}
+                                          type="button"
+                                          onClick={() => {
+                                            const nextSlots = [
+                                              ...currentSlots.filter(
+                                                (s) => s.vehicleType !== sh.vehicleType
+                                              ),
+                                              {
+                                                vehicleType: sh.vehicleType,
+                                                slotDate: activeDate ?? "",
+                                                slotCode: sl.slotCode,
+                                              },
+                                            ];
+                                            void patchSession({ shipmentSlots: nextSlots });
+                                          }}
+                                          className={`rounded-lg border px-2 py-1 text-[10px] font-semibold ${
+                                            isPicked
+                                              ? "border-emerald-700 bg-emerald-50 text-emerald-900"
+                                              : "border-stone-200 text-muted hover:border-stone-300"
+                                          }`}
+                                        >
+                                          {sl.label}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
                       {/* Slot chips */}
                       <div className="grid gap-2 sm:grid-cols-2">
                         {(
@@ -1030,12 +1119,8 @@ export default function SmartCheckoutPage() {
                   <div className="mt-4 space-y-2.5 border-t border-stone-100 pt-4">
                     {PAY_METHODS.map((m) => {
                       const active = session.paymentMethod === m.id;
-                      const trustBlocked = m.id === "cod" && codTrust?.codTier === "prepaid_only";
-                      const codBlocked = (m.id === "cod" && session.quote.codEligible === false) || trustBlocked;
-                      const needsAdvance =
-                        m.id === "cod" &&
-                        !codBlocked &&
-                        (codTrust?.codTier === "caution" || (summary?.totalPaise ?? 0) > 300_000);
+                      const codBlocked = m.id === "cod" && session.quote.codEligible === false;
+                      const needsAdvance = m.id === "cod" && !codBlocked && codTrust?.codTier === "risky";
                       const advanceRs = needsAdvance ? Math.round(((summary?.totalPaise ?? 0) * 0.2) / 100) : 0;
                       const doorRs = needsAdvance ? Math.round((summary?.totalPaise ?? 0) / 100) - advanceRs : 0;
                       return (
@@ -1055,9 +1140,7 @@ export default function SmartCheckoutPage() {
                           <div>
                             <span className="block text-sm font-bold text-ink">{m.label}</span>
                             <span className={`text-xs ${codBlocked ? "font-semibold text-rose-700" : "text-muted"}`}>
-                              {trustBlocked
-                                ? codTrust?.gate?.reason || "Prepaid only due to repeated missed COD deliveries"
-                                : codBlocked
+                              {codBlocked
                                 ? session.quote.codBlockedReason || "Cash on Delivery is not available for this pincode"
                                 : needsAdvance
                                 ? `20% online advance (${formatINR(advanceRs)}) + ${formatINR(doorRs)} at door`
@@ -1261,6 +1344,31 @@ export default function SmartCheckoutPage() {
                         <div className="flex justify-between text-emerald-700">
                           <dt>Wallet credits</dt>
                           <dd>−{formatINR(Math.round(summary.creditsAppliedPaise / 100))}</dd>
+                        </div>
+                      )}
+                      {((summary.exchangeCreditPaise ?? 0) > 0 || session.exchangeQuoteCode) && (
+                        <div className="flex items-center justify-between text-emerald-700">
+                          <dt className="flex items-center gap-1.5">
+                            <span>Phone exchange credit</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                try {
+                                  sessionStorage.removeItem("hm_exchange_quote");
+                                  sessionStorage.removeItem("hm_exchange_quote_amount");
+                                } catch {
+                                  // ignore
+                                }
+                                void patchSession({ exchangeQuoteCode: null });
+                              }}
+                              className="text-[10px] font-bold underline text-rose-700 hover:text-rose-800"
+                            >
+                              Remove
+                            </button>
+                          </dt>
+                          <dd>
+                            −{formatINR(Math.round((summary.exchangeCreditPaise ?? 0) / 100))}
+                          </dd>
                         </div>
                       )}
                     </dl>

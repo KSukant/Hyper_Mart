@@ -184,6 +184,7 @@ export const router = createBrowserRouter([
           { path: "use-case-rules", element: lazyRoute(() => import("@/pages/admin/use-case-rules/page")) },
           { path: "reports", element: lazyRoute(() => import("@/pages/admin/reports/page")) },
           { path: "subscriptions", element: lazyRoute(() => import("@/pages/admin/subscriptions/page")) },
+          { path: "exchange", element: lazyRoute(() => import("@/pages/admin/exchange/page")) },
           { path: "settings", element: lazyRoute(() => import("@/pages/admin/settings/page")) },
           { path: "customers", element: lazyRoute(() => import("@/pages/admin/customers/page")) },
           { path: "outbox", element: lazyRoute(() => import("@/pages/admin/outbox/page")) },

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { PackageCheck, Printer, ScanLine, Scale, AlertTriangle, Plus, RotateCcw } from "lucide-react";
 import { WarehouseWorkerShell } from "@/components/warehouse/WarehouseWorkerShell";
@@ -29,6 +29,13 @@ import {
 import { requestStockAdjustment, receiveGoods } from "@/lib/api/inventory";
 import { inspectReturn } from "@/lib/api/returns";
 import { saveItemGradePhotoApi, uploadGradePhotoApi } from "@/lib/api/batch4";
+import { isApiDataSource, uploadImageApi } from "@/lib/api/http";
+import {
+  listInventorySerialsApi,
+  registerInventorySerialsApi,
+  submitPackCustodyProofApi,
+  type InventorySerialItem,
+} from "@/lib/api/custody";
 import { toast } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 import { useGateStaff } from "./StaffGate";
@@ -374,14 +381,29 @@ export function PackCard({
   const [previewLabelPkgId, setPreviewLabelPkgId] = useState<string | null>(null);
   const [gradeByLine, setGradeByLine] = useState<Record<string, "A" | "B" | "C">>({});
   const [ripenessByLine, setRipenessByLine] = useState<Record<string, string>>({});
+  const [serialsByLine, setSerialsByLine] = useState<Record<string, string>>({});
+  const [beforeSealKey, setBeforeSealKey] = useState<string>("");
+  const [sealedBoxKey, setSealedBoxKey] = useState<string>("");
+  const [proofSubmitted, setProofSubmitted] = useState(false);
 
   const readOnly = taskStatus === "completed" || taskStatus === "sent_back";
   const expectedLines = o.items.filter((l) => l.itemStatus !== "cancelled" && l.pickedQty > 0);
+  const separatePackLines = expectedLines.filter((l) =>
+    (l.handling ?? []).some((h) => h === "leak_prone" || h === "restricted_flammable")
+  );
+  const needsCustodyProof =
+    isApiDataSource() && expectedLines.some((l) => l.department === "electronics");
   const allScanned = expectedLines.every((l) => l.scannedAtPackQty >= l.pickedQty);
   const allAssigned = packages.length > 0 && expectedLines.every((l) => Boolean(l.packageId && packages.some((p) => p.id === l.packageId)));
   const allChecklist = packages.length > 0 && packages.every((p) => p.checklist.every((c) => c.checked));
   const allPrinted = packages.length > 0 && packages.every((p) => p.labelPrinted);
-  const canComplete = taskStatus === "in_progress" && allScanned && allAssigned && allChecklist && allPrinted;
+  const canComplete =
+    taskStatus === "in_progress" &&
+    allScanned &&
+    allAssigned &&
+    allChecklist &&
+    allPrinted &&
+    (!needsCustodyProof || proofSubmitted);
 
   return (
     <article className="rounded-xl border border-gray-200 p-3 space-y-3" data-testid="pack-card">
@@ -397,6 +419,13 @@ export function PackCard({
         <p className="rounded-lg bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800">
           Packed by {completedBy ?? me.name} (read-only) · {packages.length} package(s)
         </p>
+      )}
+
+      {separatePackLines.length > 0 && (
+        <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+          <strong>Pack separately:</strong>{" "}
+          {separatePackLines.map((l) => l.name).join(", ")} (leak-prone / flammable — use dedicated outer bag).
+        </div>
       )}
 
       {/* 1. Scan verification */}
@@ -560,6 +589,92 @@ export function PackCard({
             </div>
           ))}
 
+          {!readOnly && taskStatus === "in_progress" && isApiDataSource() && (
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50/40 p-2.5 space-y-2 text-xs">
+              <div className="flex items-center justify-between">
+                <strong className="text-[#085A2E]">Packer Damage &amp; Serial Proof</strong>
+                {proofSubmitted && (
+                  <span className="rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                    ✓ Proof Submitted
+                  </span>
+                )}
+              </div>
+              {expectedLines
+                .filter((l) => l.department === "electronics")
+                .map((l) => (
+                  <div key={l.lineId} className="flex items-center gap-2">
+                    <span className="w-36 truncate font-medium">{l.name}</span>
+                    <input
+                      value={serialsByLine[l.lineId] ?? ""}
+                      onChange={(e) =>
+                        setSerialsByLine({ ...serialsByLine, [l.lineId]: e.target.value })
+                      }
+                      placeholder="Scan serial / IMEI"
+                      className="h-8 flex-1 rounded border border-gray-300 bg-white px-2 font-mono text-xs"
+                    />
+                    <span className="text-[11px] font-bold">
+                      {serialsByLine[l.lineId]?.trim() ? "✓" : "✗"}
+                    </span>
+                  </div>
+                ))}
+              <div className="grid gap-2 sm:grid-cols-2">
+                <label className="rounded border border-dashed border-gray-300 bg-white px-2 py-1.5 text-[11px] cursor-pointer">
+                  <span>Before Seal Photo {beforeSealKey ? "✓" : ""}</span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = "";
+                      if (!f) return;
+                      const up = await uploadImageApi("pod", f);
+                      if (up.ok) setBeforeSealKey(up.data.objectKey);
+                      else toast(up.error.message);
+                    }}
+                  />
+                </label>
+                <label className="rounded border border-dashed border-gray-300 bg-white px-2 py-1.5 text-[11px] cursor-pointer">
+                  <span>Sealed Box Photo {sealedBoxKey ? "✓" : ""}</span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = "";
+                      if (!f) return;
+                      const up = await uploadImageApi("pod", f);
+                      if (up.ok) setSealedBoxKey(up.data.objectKey);
+                      else toast(up.error.message);
+                    }}
+                  />
+                </label>
+              </div>
+              <SmallButton
+                disabled={!beforeSealKey || !sealedBoxKey}
+                onClick={() =>
+                  runAsync(async () => {
+                    const r = await submitPackCustodyProofApi(o.id, {
+                      photoKeys: [beforeSealKey, sealedBoxKey].filter(Boolean),
+                      sealCode: packages[0]?.id ?? null,
+                      serialsByLine,
+                    });
+                    if (r.ok) setProofSubmitted(true);
+                    return r;
+                  }, `Packing custody proof saved for ${o.id}.`)
+                }
+              >
+                Save Custody Proof
+              </SmallButton>
+              {needsCustodyProof && !proofSubmitted && (
+                <p className="text-[11px] text-amber-800">
+                  Submit Before Seal + Sealed Box photos to unlock Complete Packing.
+                </p>
+              )}
+            </div>
+          )}
+
           <div className="flex flex-wrap gap-2 pt-1">
             <BigButton className="flex-1" disabled={!canComplete} onClick={() => runAsync(() => completePacking(actor, o.id), `Packing completed for ${o.id}. Sent to QC.`).then((ok) => { if (ok) onComplete?.(); })}>
               <PackageCheck className="h-4 w-4" aria-hidden /> Complete Packing
@@ -711,7 +826,16 @@ export function InventoryReceivingAndAdjustmentsPanel({ me }: { me: StaffMember 
   const [reason, setReason] = useState("");
   const [receiveQty, setReceiveQty] = useState("10");
   const [receiveBatch, setReceiveBatch] = useState("");
+  const [serialInput, setSerialInput] = useState("");
+  const [serials, setSerials] = useState<InventorySerialItem[]>([]);
   const cbeRows = useMemo(() => stock.filter((r) => r.warehouseId === "wh-cbe-01").slice(0, 35), [stock]);
+
+  useEffect(() => {
+    if (!isApiDataSource()) return;
+    void listInventorySerialsApi(selectedKey || undefined).then((r) => {
+      if (r.ok) setSerials(r.data.items);
+    });
+  }, [selectedKey]);
 
   return (
     <Panel title="Goods Receiving & Adjustment Request" subtitle="Receiving adds to On-hand immediately; adjustments require Warehouse Manager approval."
@@ -742,6 +866,51 @@ export function InventoryReceivingAndAdjustmentsPanel({ me }: { me: StaffMember 
             </li>
           ))}
         </ul>
+      )}
+      {isApiDataSource() && (
+        <div className="mt-4 border-t border-gray-200 pt-3 space-y-2">
+          <h4 className="text-xs font-black uppercase tracking-wider text-gray-500">
+            Serial Number Registry ({serials.length})
+          </h4>
+          <div className="flex gap-2">
+            <input
+              value={serialInput}
+              onChange={(e) => setSerialInput(e.target.value)}
+              placeholder="Comma-separated serials / IMEIs for selected SKU…"
+              className="h-9 flex-1 rounded-lg border border-gray-300 px-2 font-mono text-xs"
+            />
+            <SmallButton
+              disabled={!selectedKey || !serialInput.trim()}
+              onClick={() =>
+                runAsync(async () => {
+                  const list = serialInput
+                    .split(/[,\n]+/)
+                    .map((s) => s.trim())
+                    .filter(Boolean);
+                  const r = await registerInventorySerialsApi(selectedKey, list);
+                  if (r.ok) {
+                    setSerialInput("");
+                    const refreshed = await listInventorySerialsApi(selectedKey);
+                    if (refreshed.ok) setSerials(refreshed.data.items);
+                  }
+                  return r;
+                }, "Serials registered.")
+              }
+            >
+              Register Serials
+            </SmallButton>
+          </div>
+          {serials.length > 0 && (
+            <ul className="max-h-36 overflow-y-auto divide-y divide-gray-100 text-xs">
+              {serials.slice(0, 20).map((sr) => (
+                <li key={sr.id} className="flex justify-between py-1">
+                  <span className="font-mono">{sr.serialNumber} ({sr.skuCode})</span>
+                  <span className="font-semibold text-gray-600">{sr.status}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
     </Panel>
   );

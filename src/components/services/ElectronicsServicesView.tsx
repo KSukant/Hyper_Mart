@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import {
   Wrench,
@@ -32,6 +32,8 @@ import { formatINR } from "@/lib/format";
 import { toast } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 import { useShopper } from "@/lib/hooks";
+import { fetchExchangeRateCardsApi, type ExchangeRateCardItem } from "@/lib/api/exchange";
+import { PhoneExchangeWizard } from "@/components/pdp/PhoneExchangeWizard";
 
 interface ElectronicsServicesViewProps {
   initialTab?: "exchange" | "repair" | "installation" | "refurbished";
@@ -59,14 +61,29 @@ export function ElectronicsServicesView({
   const [repairIssue, setRepairIssue] = useState("Display / No Picture");
   const [repairPincode, setRepairPincode] = useState(area.pincode || "560001");
   const [repairDate, setRepairDate] = useState("Tomorrow, 10:00 AM – 1:00 PM");
+  const [rateCards, setRateCards] = useState<ExchangeRateCardItem[]>([]);
 
-  // Calculate dynamic exchange estimate
+  useEffect(() => {
+    let active = true;
+    fetchExchangeRateCardsApi().then((res) => {
+      if (active && res.ok) setRateCards(res.data.rateCards);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Derive dynamic exchange estimate from live rate cards (no hardcoded 18000/11000 fallback)
   const calculateExchangeVal = () => {
-    let base = 12000;
-    if (exchangeCategory === "mobile") base = exchangeBrand === "Apple" ? 18000 : 11000;
-    if (exchangeCategory === "laptop") base = 16000;
-    if (exchangeCategory === "tv") base = 7500;
-    if (exchangeCategory === "appliance") base = 9000;
+    const brandMatches = rateCards.filter(
+      (c) => c.brand.toLowerCase() === exchangeBrand.toLowerCase()
+    );
+    const pool = brandMatches.length > 0 ? brandMatches : rateCards;
+    if (pool.length === 0) {
+      return { min: 0, max: 0, bonus: 0 };
+    }
+    const base = Math.round(Math.max(...pool.map((c) => c.baseValuePaise)) / 100);
+    const minFloor = Math.round(Math.min(...pool.map((c) => c.minValuePaise)) / 100);
 
     let multiplier = 1.0;
     if (!devicePowersOn) multiplier *= 0.3;
@@ -75,11 +92,11 @@ export function ElectronicsServicesView({
     if (bodyCondition === "dents") multiplier *= 0.8;
     if (hasAccessories) multiplier *= 1.08;
 
-    const finalVal = Math.round((base * multiplier) / 100) * 100;
+    const finalVal = Math.max(minFloor, Math.round((base * multiplier) / 100) * 100);
     return {
-      min: Math.round(finalVal * 0.9),
+      min: Math.max(minFloor, Math.round(finalVal * 0.9)),
       max: Math.round(finalVal * 1.1),
-      bonus: 1500,
+      bonus: Math.round(base * 0.08),
     };
   };
 
@@ -171,6 +188,13 @@ export function ElectronicsServicesView({
                 <p className="text-xs text-muted">
                   Answer 4 quick checks. The estimated deduction applies instantly to your new HyperMart electronics purchase.
                 </p>
+              </div>
+
+              <div className="pt-2">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#085A2E] mb-3">
+                  Lock a 7-Day Live Phone Exchange Quote
+                </h3>
+                <PhoneExchangeWizard />
               </div>
 
               {/* Category Picker */}

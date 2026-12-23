@@ -306,6 +306,14 @@ async def _build_order_detail(db: AsyncSession, order: Order, *, mask_pii: bool)
         "proofOfDelivery": pod_out,
         "cancellation": order.cancellation_json,
         "canCancel": order.status in await customer_cancel_statuses(db),
+        "actions": await __import__(
+            "app.services.order_actions_service", fromlist=["compute_order_actions"]
+        ).compute_order_actions(
+            db,
+            order=order,
+            items=[oi for oi, _, _ in items],
+            cancel_statuses=await customer_cancel_statuses(db),
+        ),
         "placedAt": order.created_at.isoformat(),
         "placedAtIst": _format_ist(order.created_at),
         "reservationExpiresAt": (
@@ -380,6 +388,7 @@ async def cancel_customer_order(
     customer_id: UUID,
     order_code: str,
     reason: str,
+    idempotency_key: str | None = None,
     at: datetime | None = None,
 ) -> dict[str, Any]:
     now = at or datetime.now(UTC)
@@ -390,6 +399,19 @@ async def cancel_customer_order(
             "Cancellation reason must be at least 3 characters",
             http_status=422,
         )
+
+    from app.services.order_actions_service import (
+        _check_or_replay_idempotency,
+        _save_idempotency,
+    )
+
+    scope = f"order_cancel:{customer_id}:{order_code}"
+    idem_payload = {"reason": clean_reason}
+    replay = await _check_or_replay_idempotency(
+        db, scope_key=scope, idempotency_key=idempotency_key, payload=idem_payload, now=now
+    )
+    if replay is not None:
+        return replay
 
     order = (
         await db.execute(
@@ -492,7 +514,7 @@ async def cancel_customer_order(
         )
     )
 
-    return {
+    result = {
         "orderCode": order.order_code,
         "status": "cancelled",
         "cancelledAt": now.isoformat(),
@@ -500,6 +522,15 @@ async def cancel_customer_order(
         "refundCode": refund_code,
         "refundStatus": refund_status,
     }
+    await _save_idempotency(
+        db,
+        scope_key=scope,
+        idempotency_key=idempotency_key,
+        payload=idem_payload,
+        response_json=result,
+        now=now,
+    )
+    return result
 
 
 async def search_staff_orders(

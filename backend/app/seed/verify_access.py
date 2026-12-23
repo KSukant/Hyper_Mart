@@ -173,6 +173,8 @@ ENDPOINTS: list[EndpointDef] = [
     ("c5_exchange_admin", "GET", "/api/v1/admin/exchange/log", ["catalogue.edit"], None),
     # Critical Part 6: Restricted goods & shipments
     ("c6_shipments_me", "GET", "/api/v1/me/orders/HM-000000-0000/shipments", "customer", None),
+    # Order actions
+    ("oa_track_public", "GET", "/api/v1/track/nonexistent-token-0000", "public", None),
     ("c6_courier_rules", "GET", "/api/v1/admin/courier-rules", ["settings.manage"], None),
 ]
 

@@ -144,7 +144,6 @@ async def create_customer_case(
             select(SupportCase).where(
                 SupportCase.customer_id == customer_id,
                 SupportCase.order_id == order.id,
-                SupportCase.category == category,
                 SupportCase.status.in_(("open", "in_progress", "routed")),
             )
         )

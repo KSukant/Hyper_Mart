@@ -192,11 +192,12 @@ async def order_invoice_pdf_route(
             db, order_code=order_code, customer_id=None, mask_pii=True
         )
     pdf_bytes = get_or_create_invoice_pdf(data)
+    filename = f"{order_code}-invoice.pdf"
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
         headers={
-            "Content-Disposition": f'attachment; filename="{data["invoiceNo"]}.pdf"',
+            "Content-Disposition": f'attachment; filename="{filename}"',
             "X-Content-Type-Options": "nosniff",
         },
     )

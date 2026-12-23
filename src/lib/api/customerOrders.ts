@@ -30,7 +30,13 @@ export async function fetchMyOrdersApi(
 export async function fetchMyOrderDetailApi(
   orderCode: string,
   customerId = ""
-): Promise<ApiResult<{ legacy: PlacedOrder; hm: ReturnType<typeof mapBackendOrderToHm> }>> {
+): Promise<
+  ApiResult<{
+    legacy: PlacedOrder;
+    hm: ReturnType<typeof mapBackendOrderToHm>;
+    actions?: import("./orderActions").OrderActionsMap;
+  }>
+> {
   const res = await apiRequest<BackendOrderPayload>(
     "GET",
     `/orders/${encodeURIComponent(orderCode)}`
@@ -41,6 +47,7 @@ export async function fetchMyOrderDetailApi(
     data: {
       legacy: mapBackendOrderToLegacy(res.data, customerId),
       hm: mapBackendOrderToHm(res.data, customerId),
+      actions: res.data.actions,
     },
   };
 }
@@ -114,7 +121,8 @@ export async function createSupportCaseApi(input: {
   orderCode?: string;
   category: string;
   message: string;
-}): Promise<ApiResult<{ caseCode: string; status: string }>> {
+  photoObjectKey?: string;
+}): Promise<ApiResult<{ caseCode: string; status: string; duplicate?: boolean }>> {
   return apiRequest("POST", "/support/cases", input);
 }
 

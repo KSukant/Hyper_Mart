@@ -79,6 +79,8 @@ import { cancelOrder } from "@/lib/api/orders";
 import { requestReturn } from "@/lib/api/returns";
 import { createSupportCase } from "@/lib/api/support";
 import { fetchMyOrderDetailApi, syncMySupportCasesApi } from "@/lib/api/customerOrders";
+import type { OrderActionsMap } from "@/lib/api/orderActions";
+import { OrderActionsBar } from "@/components/orders/OrderActionsBar";
 import { isApiDataSource } from "@/lib/api/http";
 import { useAuth } from "@/store";
 import { customerActor } from "@/lib/api/types";
@@ -138,7 +140,25 @@ function OrderDetail() {
   const orders = useAllOrders();
   const updateOrder = useOrders((s) => s.updateOrder);
   const [demoPatch, setDemoPatch] = useState<Partial<PlacedOrder>>({});
+  const [orderActions, setOrderActions] = useState<OrderActionsMap | null>(null);
   const found = orders.find((o) => o.id === id);
+
+  const reloadOrderDetail = () => {
+    if (!isApiDataSource() || !id) return;
+    const cid = useAuth.getState().customerId ?? "";
+    void fetchMyOrderDetailApi(id, cid).then((res) => {
+      if (res.ok) {
+        if (res.data.actions) setOrderActions(res.data.actions);
+        useOrders.setState((s) => ({
+          orders: [res.data.legacy, ...s.orders.filter((o) => o.id !== res.data.legacy.id)],
+        }));
+      }
+    });
+  };
+
+  useEffect(() => {
+    reloadOrderDetail();
+  }, [id]);
 
   const [cancel, setCancel] = useState(false);
   const [ret, setRet] = useState<string | null>(null);
@@ -610,6 +630,12 @@ function OrderDetail() {
                 {/* Chain of Proof & Transit Damage */}
                 {isApiDataSource() && (
                   <>
+                    <OrderActionsBar
+                      orderId={found.id}
+                      order={found}
+                      actions={orderActions}
+                      onUpdated={reloadOrderDetail}
+                    />
                     <OrderShipmentsCard orderCode={found.id} />
                     <OrderExchangeCard order={found as unknown as Record<string, unknown>} />
                     <OrderCustodyCard orderCode={found.id} delivered={found.status === "delivered"} />

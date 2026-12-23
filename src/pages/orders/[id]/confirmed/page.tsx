@@ -1,16 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import {
-  Calendar,
   Check,
   CheckCircle2,
   Copy,
-  Download,
-  HelpCircle,
   MapPin,
-  Share2,
   Sparkles,
-  Truck,
 } from "lucide-react";
 import { TaskPage } from "@/components/layout/TaskPage";
 import { btn, toast } from "@/components/ui/primitives";
@@ -18,11 +13,13 @@ import { formatDay, formatINR } from "@/lib/format";
 import type { PlacedOrder } from "@/store";
 import { useAllOrders } from "@/lib/orders";
 import { fetchMyOrderDetailApi } from "@/lib/api/customerOrders";
+import type { OrderActionsMap } from "@/lib/api/orderActions";
 import { connectCustomerSse } from "@/lib/api/notifications";
 import { markConfirmedViewedApi } from "@/lib/api/checkoutV2";
 import { getProductById, productsInCity } from "@/lib/catalog";
 import { getPrice } from "@/lib/pricing";
 import { ProductArt } from "@/components/product/ProductArt";
+import { OrderActionsBar } from "@/components/orders/OrderActionsBar";
 
 const TIMELINE_STEPS = [
   { key: "confirmed", label: "Confirmed" },
@@ -46,21 +43,38 @@ export default function OrderConfirmedPage() {
   const sessionCode = searchParams.get("session");
   const orders = useAllOrders();
   const [detailedOrder, setDetailedOrder] = useState<PlacedOrder | null>(null);
+  const [actions, setActions] = useState<OrderActionsMap | null>(null);
   const order = detailedOrder ?? orders.find((o) => o.id === id);
   const [copied, setCopied] = useState(false);
+
+  const reloadDetail = () => {
+    if (!id) return;
+    void fetchMyOrderDetailApi(id).then((res) => {
+      if (res.ok) {
+        setDetailedOrder(res.data.legacy);
+        if (res.data.actions) setActions(res.data.actions);
+      }
+    });
+  };
 
   useEffect(() => {
     if (!id) return;
     let alive = true;
     void fetchMyOrderDetailApi(id).then((res) => {
-      if (alive && res.ok) setDetailedOrder(res.data.legacy);
+      if (alive && res.ok) {
+        setDetailedOrder(res.data.legacy);
+        if (res.data.actions) setActions(res.data.actions);
+      }
     });
     if (sessionCode) void markConfirmedViewedApi(sessionCode);
     const disconnect = connectCustomerSse((_eventName, raw) => {
       const ev = (raw ?? {}) as { orderCode?: string };
       if (ev.orderCode === id) {
         void fetchMyOrderDetailApi(id).then((res) => {
-          if (alive && res.ok) setDetailedOrder(res.data.legacy);
+          if (alive && res.ok) {
+            setDetailedOrder(res.data.legacy);
+            if (res.data.actions) setActions(res.data.actions);
+          }
         });
       }
     });
@@ -81,16 +95,6 @@ export default function OrderConfirmedPage() {
     setCopied(true);
     toast("Order code copied");
     window.setTimeout(() => setCopied(false), 2000);
-  };
-
-  const handleShare = async () => {
-    const shareUrl = `${window.location.origin}/orders/${id}`;
-    if (navigator.share) {
-      await navigator.share({ title: `HyperMart Order ${id}`, url: shareUrl }).catch(() => {});
-    } else {
-      await navigator.clipboard?.writeText(shareUrl);
-      toast("Tracking link copied for family");
-    }
   };
 
   return (
@@ -121,7 +125,7 @@ export default function OrderConfirmedPage() {
         </section>
 
         {/* Live SSE timeline */}
-        <section className="rounded-3xl border border-stone-200 bg-white p-5">
+        <section id="order-live-timeline" className="rounded-3xl border border-stone-200 bg-white p-5">
           <h2 className="text-sm font-bold text-ink">Live order progress</h2>
           <ol className="mt-4 grid grid-cols-5 gap-2 text-center text-xs">
             {TIMELINE_STEPS.map((st, idx) => {
@@ -202,42 +206,17 @@ export default function OrderConfirmedPage() {
         )}
 
         {/* Action row */}
-        <section className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
-          <a
-            href={`/api/v1/orders/${id}/calendar.ics`}
-            download={`${id}-delivery.ics`}
-            className={`${btn("secondary", "sm", "justify-center text-xs")} min-h-[44px]`}
-          >
-            <Calendar className="h-4 w-4" /> Add to calendar
-          </a>
-          <button
-            type="button"
-            onClick={handleShare}
-            className={`${btn("secondary", "sm", "justify-center text-xs")} min-h-[44px]`}
-          >
-            <Share2 className="h-4 w-4" /> Share tracking
-          </button>
-          <Link
-            to={`/orders/${id}`}
-            className={`${btn("secondary", "sm", "justify-center text-xs")} min-h-[44px]`}
-          >
-            <Truck className="h-4 w-4" /> Change / cancel
-          </Link>
-          <a
-            href={`/api/v1/orders/${id}/invoice.pdf`}
-            target="_blank"
-            rel="noreferrer"
-            className={`${btn("secondary", "sm", "justify-center text-xs")} min-h-[44px]`}
-          >
-            <Download className="h-4 w-4" /> Invoice PDF
-          </a>
-          <Link
-            to={`/help/complaint?order=${id}`}
-            className={`${btn("secondary", "sm", "justify-center text-xs")} min-h-[44px]`}
-          >
-            <HelpCircle className="h-4 w-4" /> Need help
-          </Link>
-        </section>
+        {id && (
+          <OrderActionsBar
+            orderId={id}
+            order={order}
+            actions={actions}
+            onUpdated={reloadDetail}
+            onScrollToTimeline={() =>
+              document.getElementById("order-live-timeline")?.scrollIntoView({ behavior: "smooth" })
+            }
+          />
+        )}
 
         {/* While you wait */}
         {suggestions.length > 0 && (

@@ -39,6 +39,7 @@ def _classify_route(path: str) -> tuple[str, int]:
         or path.startswith("/api/v1/locations/")
         or path.startswith("/api/v1/inventory/availability")
         or path.startswith("/api/v1/pricing/")
+        or path.startswith("/api/v1/track/")
     ):
         return ("public", 2)
     if (

@@ -216,3 +216,19 @@ class DeliveryCode(Base, UUIDTimestampMixin):
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     locked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class OrderShareLink(Base, UUIDTimestampMixin):
+    """Public tracking share link for an order (no PII exposed)."""
+
+    __tablename__ = "order_share_links"
+    __table_args__ = (Index("ix_order_share_links_order_active", "order_id", "revoked_at"),)
+
+    token: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    order_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("orders.id", ondelete="CASCADE"), nullable=False
+    )
+    created_by: Mapped[str] = mapped_column(String(64), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    view_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

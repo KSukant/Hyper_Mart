@@ -210,6 +210,8 @@ export interface BackendOrderPayload {
   invoiceNo?: string | null;
   deliveryCode?: string | null;
   substitutionPref?: string | null;
+  canCancel?: boolean;
+  actions?: import("./orderActions").OrderActionsMap;
   createdAt: string;
   deliveredAt?: string | null;
   paymentExpiresAt?: string | null;
@@ -541,6 +543,8 @@ export function mapBackendReturn(raw: {
   status: string;
   reason: string;
   refundAmountPaise?: number;
+  canCancel?: boolean;
+  actions?: import("./orderActions").OrderActionsMap;
   createdAt: string;
   items?: Array<{ lineCode: string; skuCode: string; qty: number }>;
 }): HmReturn {
@@ -573,6 +577,8 @@ export function mapBackendSupportCase(raw: {
   orderCode?: string | null;
   category: string;
   status: string;
+  canCancel?: boolean;
+  actions?: import("./orderActions").OrderActionsMap;
   createdAt: string;
   messages?: Array<{
     messageCode?: string;

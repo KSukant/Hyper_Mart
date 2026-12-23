@@ -18,7 +18,6 @@ from app.services.checkout_v2_service import (
     PaySessionIn,
     VerifySessionPaymentIn,
     create_checkout_session,
-    generate_order_ics,
     get_checkout_funnel_report,
     get_checkout_session,
     get_checkout_session_status,
@@ -190,7 +189,9 @@ async def order_calendar_ics_route(
     actor: Annotated[CustomerActor, require_customer()],
     db: Annotated[AsyncSession, Depends(get_session)],
 ) -> Response:
-    ics_text = await generate_order_ics(db, customer_id=actor.customer.id, order_code=order_code)
+    from app.services.order_actions_service import generate_order_ics_v2
+
+    ics_text = await generate_order_ics_v2(db, customer_id=actor.customer.id, order_code=order_code)
     return Response(
         content=ics_text,
         media_type="text/calendar; charset=utf-8",

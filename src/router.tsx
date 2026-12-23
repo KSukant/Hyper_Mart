@@ -89,6 +89,7 @@ function RouteErrorBoundary() {
 }
 
 export const router = createBrowserRouter([
+  { path: "/track/:token", element: lazyRoute(() => import("@/pages/track/[token]/page")) },
   {
     element: <RootLayout />,
     errorElement: <RouteErrorBoundary />,

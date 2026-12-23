@@ -84,7 +84,13 @@ from app.models.locations import (
     Warehouse,
 )
 from app.models.operations import ExceptionRecord
-from app.models.orders import DeliveryCode, Order, OrderItem, OrderStatusHistory
+from app.models.orders import (  # noqa: F401
+    DeliveryCode,
+    Order,
+    OrderItem,
+    OrderShareLink,
+    OrderStatusHistory,
+)
 from app.models.payments import Payment, PaymentAttempt, WebhookEvent
 from app.models.refunds import Refund
 from app.models.returns import Return, ReturnInspection, ReturnItem

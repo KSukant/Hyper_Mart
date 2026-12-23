@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Header, Query
 from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -100,12 +100,14 @@ async def cancel_my_order(
     body: CancelOrderRequest,
     actor: Annotated[CustomerActor, require_customer()],
     db: Annotated[AsyncSession, Depends(get_session)],
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ) -> dict[str, Any]:
     data = await cancel_customer_order(
         db,
         customer_id=actor.customer.id,
         order_code=order_code,
         reason=body.reason,
+        idempotency_key=idempotency_key,
     )
     await db.commit()
     return ok_response(data)

@@ -120,18 +120,11 @@ async def _upsert_returning_id(
     return UUID(str(res.scalar_one()))
 
 
-async def load_master_data(
-    session: AsyncSession,
-    master_path: Path = MASTER_JSON_PATH,
-) -> dict[str, int]:
-    """Load seed/master-data.json into PostgreSQL inside the caller's active transaction."""
-    data = json.loads(master_path.read_text(encoding="utf-8"))
-    cat_block = data["catalogue"]
-    loc_block = data["locations"]
-    acct_block = data["accounts"]
-    settings_block = data["settings"]
+async def sync_permissions(session: AsyncSession) -> dict[str, int]:
+    """Upsert roles, permissions and role grants from permission_matrix.py only.
 
-    # 1. Roles & Permissions (from single machine-readable source permission_matrix.py)
+    Touches no catalogue, price, stock, order or customer data.
+    """
     role_ids: dict[str, UUID] = {}
     for rdef in ROLE_DEFS:
         rid = await _upsert_returning_id(
@@ -190,6 +183,22 @@ async def load_master_data(
     ]
     if stale_ids:
         await session.execute(delete(RolePermission).where(RolePermission.id.in_(stale_ids)))
+    return {"roles": len(role_ids), "permissions": len(perm_ids), "grants": len(expected_pairs)}
+
+
+async def load_master_data(
+    session: AsyncSession,
+    master_path: Path = MASTER_JSON_PATH,
+) -> dict[str, int]:
+    """Load seed/master-data.json into PostgreSQL inside the caller's active transaction."""
+    data = json.loads(master_path.read_text(encoding="utf-8"))
+    cat_block = data["catalogue"]
+    loc_block = data["locations"]
+    acct_block = data["accounts"]
+    settings_block = data["settings"]
+
+    # 1. Roles & Permissions (from single machine-readable source permission_matrix.py)
+    await sync_permissions(session)
 
     # 2. Cities, Warehouses, Pincodes, Delivery Slots
     for c in loc_block["cities"]:
@@ -949,6 +958,11 @@ async def verify_permissions_matrix(session: AsyncSession) -> tuple[bool, dict[s
             "errors": errors,
         },
     )
+
+
+async def run_sync_permissions() -> dict[str, int]:
+    async with get_session_factory()() as session, session.begin():
+        return await sync_permissions(session)
 
 
 async def run_load_master() -> dict[str, int]:

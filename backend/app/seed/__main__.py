@@ -4,7 +4,12 @@ import sys
 
 from app.db.session import close_connections, get_session_factory
 from app.seed.dev_credentials import run_dev_credentials
-from app.seed.load_master import run_load_master, run_verify, run_verify_permissions
+from app.seed.load_master import (
+    run_load_master,
+    run_sync_permissions,
+    run_verify,
+    run_verify_permissions,
+)
 from app.seed.reset_dev import reset_dev_database, reset_e2e_database
 from app.services.samples_service import verify_sample_consistency
 
@@ -19,6 +24,9 @@ async def _main(cmd: str) -> int:
             ok, report = await run_verify()
             print(json.dumps(report, indent=2))
             return 0 if ok else 1
+        if cmd == "sync-permissions":
+            print(json.dumps(await run_sync_permissions(), indent=2))
+            return 0
         if cmd == "verify-permissions":
             ok, report = await run_verify_permissions()
             print(json.dumps(report, indent=2))

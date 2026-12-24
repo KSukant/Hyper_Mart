@@ -390,7 +390,13 @@ async def run_verify_access() -> int:
                 else:
                     csrf = client.cookies.get("hm_csrf") or ""
                     resp = await client.request(
-                        method, path, headers={"X-CSRF-Token": csrf}, json=body
+                        method,
+                        path,
+                        headers={
+                            "X-CSRF-Token": csrf,
+                            "Idempotency-Key": f"verify-access-{ep_name}",
+                        },
+                        json=body,
                     )
                 actual = resp.status_code
                 # For authorized calls to dummy IDs (404), passing auth/RBAC is what matters

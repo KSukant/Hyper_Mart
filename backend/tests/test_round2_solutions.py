@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import select, update
+from sqlalchemy import select, text, update
 
 from app.core.config import get_settings
 from app.core.time import today_ist
@@ -22,6 +22,7 @@ from app.models.order_edits import OrderEdit, OrderPaymentAdjustment, Substituti
 from app.models.orders import Order, OrderItem
 from app.services import substitution_service as subs
 from app.services.order_edit_service import revert_unpaid_order_edits_in_session
+from app.services.samples_service import _owner_engine
 
 
 async def _login(client: AsyncClient, phone: str) -> dict[str, str]:
@@ -763,7 +764,6 @@ async def test_r2_9_size_exchange_reserves_and_releases_on_failed_check(
 
 
 # ───────────────────────────── Part 3: accessory fit ─────────────────────────────
-from app.models.compat import AccessoryCompatibility, DeviceModel  # noqa: E402
 from app.services import compat_service as compat  # noqa: E402
 
 
@@ -774,13 +774,19 @@ async def test_r2_10_compat_unknown_ack_and_ownership(client: AsyncClient) -> No
         prod = await db.scalar(select(Product).where(Product.product_code == "p-elec-005"))
         assert prod is not None
         sku_code = str(await db.scalar(select(Sku.sku_code).where(Sku.product_id == prod.id)))
+        prior_type = prod.accessory_type
         prod.accessory_type = "charger"
         await db.commit()
         slug = prod.slug
         model = await compat.admin_create_model(
             db,
             actor=admin,
-            body={"type": "phone", "brand": "Samsung", "model": "Galaxy S23", "aliases": ["s23"]},
+            body={
+                "type": "phone",
+                "brand": "R2Test",
+                "model": "Galaxy S23 R2",
+                "aliases": ["r2s23"],
+            },
         )
     dev = model["id"]
     try:
@@ -882,12 +888,39 @@ async def test_r2_10_compat_unknown_ack_and_ownership(client: AsyncClient) -> No
             await db.execute(
                 update(Product)
                 .where(Product.product_code == "p-elec-005")
-                .values(accessory_type=None)
+                .values(accessory_type=prior_type)
             )
-            for tbl in (AccessoryCompatibility,):
-                await db.execute(tbl.__table__.delete())  # type: ignore[attr-defined]
-            await db.execute(DeviceModel.__table__.update().values(active=False))  # type: ignore[attr-defined]
             await db.commit()
+        # Remove only what this test created, by id. The app role cannot delete these
+        # tables, so the owner connection does it.
+        eng = _owner_engine(get_settings())
+        try:
+            async with eng.begin() as conn:
+                dm_id = await conn.scalar(
+                    text("SELECT id FROM device_models WHERE device_code = :c"), {"c": dev}
+                )
+                if dm_id is not None:
+                    for tbl in (
+                        "accessory_compatibility",
+                        "customer_fit_devices",
+                        "compat_requests",
+                    ):
+                        await conn.execute(
+                            text(f"DELETE FROM {tbl} WHERE device_model_id = :d"),  # noqa: S608
+                            {"d": dm_id},
+                        )
+                    await conn.execute(
+                        text(
+                            "UPDATE order_items SET compat_device_model_id = NULL "
+                            "WHERE compat_device_model_id = :d"
+                        ),
+                        {"d": dm_id},
+                    )
+                    await conn.execute(
+                        text("DELETE FROM device_models WHERE id = :d"), {"d": dm_id}
+                    )
+        finally:
+            await eng.dispose()
 
 
 async def _csrf(client: AsyncClient) -> dict[str, str]:

@@ -192,3 +192,18 @@ No saved device: badges hidden and a prompt chip says "Add your phone to see wha
 4. Product page: the **Does it fit?** card. Try "Check another model" and **Ask us to confirm**. Then set a rule in Admin and watch the notification arrive.
 5. Add a "Doesn't fit" item to the cart: the amber row offers **Remove** or **It's for another device**. Checkout then allows payment.
 6. Admin → **Fit: Asked For** shows the counts and a **Set rule** shortcut.
+
+## Part W. Demo data and cleanup
+
+`npm run backend:seed:round2-demo` (idempotent; **refuses to run on any database except `hypermart_test` and `hypermart_e2e`** unless `--allow-dev` is passed with approval). It creates:
+- **Part 1:** a prepaid order inside the add window, a COD order inside its 5-minute window, and an order mid-picking with a `waiting` substitution request (up to 3 candidates). The three orders use different substitution preferences.
+- **Part 2:** a second version for the fashion, beauty, electronics and packaged-food policies, a delivered fashion order for a size exchange, and a return at `qc_pending` with a pickup check, 2 photos and a mismatch flag.
+- **Part 3:** 40 device models, fit rules for 15 accessory products (some SKU-level, some "not compatible"; demo accessory products are added when the catalogue has fewer than 15), 3 "asked for" requests and a customer with 2 saved devices.
+- Everything belongs to the demo customer `+919876509900`. Orders use `source = 'real'` so `verify-samples` (5 sample orders, 37 checks) is untouched.
+
+`samples_service.reset_all_activity` and `remove_sample_orders` now also clear `ops_call_tasks`, `substitution_requests`, `order_payment_adjustments`, `order_edits`, `return_pickup_checks`, `return_pickup_codes`, `compat_requests` and `customer_fit_devices` in foreign-key-safe order (the circular `order_edits` ↔ `order_payment_adjustments` link is cleared first).
+
+### How to demo (by part)
+- **Part 1:** sign in as the demo customer → **Orders** → the newest order → **Edit order** / **Add items**. Warehouse picker: short a line to create the substitution; the customer sees the three options in the app.
+- **Part 2:** Admin → **Return Policies** → a policy → **New version**. Customer → delivered order → **Return or exchange**. Rider → **Return pickups** → scan the QR. Warehouse → **Returns QC**.
+- **Part 3:** see the Part 3 steps above.

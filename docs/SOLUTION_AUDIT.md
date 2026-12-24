@@ -467,3 +467,13 @@ All 6 Critical Solutions are now implemented (`REAL` end-to-end with migrations 
 - **Part 4 (Warranty & Brand Claims):** `/api/v1/me/warranties*`, `/me/claims/{code}/pack.pdf`, `/support/warranty-claims*`, `/admin/warranty-templates`
 - **Part 5 (Phone Exchange):** `/api/v1/exchange/rate-cards`, `/me/exchange/quotes*`, `/me/exchange/receipts/{code}.pdf`, `/delivery/{code}/exchange/*`, `/admin/exchange/*`
 - **Part 6 (Restricted Goods & Shipments):** `/api/v1/me/orders/{code}/shipments`, `/operations/shipments/{code}/assign`, `/admin/courier-rules`
+
+## Round 2 Solutions Update (groups 10, 20, 22, 35)
+| Group | Was | Now | Where |
+|---|---|---|---|
+| 10 Return pickup verification | PARTIAL | `REAL` | Pickup QR + 6-digit code, rider checklist with photos and serial check, customer handover tap or OTP, mismatch flag, QC queue (migration `0038`) |
+| 20 Cancel/modify & substitution | PARTIAL | `REAL` | Edit window (prepaid 90 min, COD 5 min), add to open delivery, live 3-option substitution with price difference settled by refund or pay-now (migration `0037`) |
+| 22 Return policy matrix | PARTIAL | `REAL` | Versioned policies per category, snapshot on each order line, checkout acknowledgement, size exchange (migration `0038`) |
+| 35 Accessory compatibility | FRONTEND-ONLY | `REAL` | Device models, saved devices, compatibility matrix with SKU rules, "Ask us to confirm", fit badges and cart/checkout acknowledgement (migration `0039`) |
+
+Remaining limits are listed per part in `ROUND2_SOLUTIONS.md`.

@@ -574,6 +574,34 @@ async def remove_sample_orders(
                     "DELETE FROM cod_confirm_tokens WHERE order_id IN "
                     "(SELECT id FROM orders WHERE source = 'sample')"
                 ),
+                (
+                    "UPDATE order_edits SET payment_adjustment_id = NULL WHERE order_id IN "
+                    "(SELECT id FROM orders WHERE source = 'sample')"
+                ),
+                (
+                    "DELETE FROM ops_call_tasks WHERE order_id IN "
+                    "(SELECT id FROM orders WHERE source = 'sample')"
+                ),
+                (
+                    "DELETE FROM substitution_requests WHERE order_id IN "
+                    "(SELECT id FROM orders WHERE source = 'sample')"
+                ),
+                (
+                    "DELETE FROM order_payment_adjustments WHERE order_id IN "
+                    "(SELECT id FROM orders WHERE source = 'sample')"
+                ),
+                (
+                    "DELETE FROM order_edits WHERE order_id IN "
+                    "(SELECT id FROM orders WHERE source = 'sample')"
+                ),
+                (
+                    "DELETE FROM return_pickup_checks WHERE return_id IN "
+                    "(SELECT id FROM returns WHERE source = 'sample')"
+                ),
+                (
+                    "DELETE FROM return_pickup_codes WHERE return_id IN "
+                    "(SELECT id FROM returns WHERE source = 'sample')"
+                ),
                 "DELETE FROM case_messages WHERE source = 'sample'",
                 "DELETE FROM support_cases WHERE source = 'sample'",
                 "DELETE FROM return_inspections WHERE source = 'sample'",
@@ -696,6 +724,8 @@ async def reset_all_activity(
                 await conn.execute(text(f"ALTER TABLE {append_tbl} DISABLE TRIGGER USER"))
 
             try:
+                # order_edits <-> order_payment_adjustments reference each other.
+                await conn.execute(text("UPDATE order_edits SET payment_adjustment_id = NULL"))
                 for tbl in (
                     "custody_checkpoints",
                     "damage_cases",
@@ -720,6 +750,14 @@ async def reset_all_activity(
                     "product_feedback",
                     "case_messages",
                     "support_cases",
+                    "ops_call_tasks",
+                    "substitution_requests",
+                    "order_payment_adjustments",
+                    "order_edits",
+                    "return_pickup_checks",
+                    "return_pickup_codes",
+                    "compat_requests",
+                    "customer_fit_devices",
                     "refunds",
                     "return_inspections",
                     "return_items",

@@ -172,7 +172,7 @@ function mapHttpStatusToErrorCode(status: number): ActionErrorCode | string {
 }
 
 export async function uploadImageApi(
-  kind: "product-image" | "pod" | "support-photo" | "feedback-photo",
+  kind: "product-image" | "pod" | "support-photo" | "feedback-photo" | "grade-photo",
   file: File
 ): Promise<ApiResult<{ objectKey: string; thumbKey: string; url: string; thumbUrl: string }>> {
   const formData = new FormData();

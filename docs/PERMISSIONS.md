@@ -61,6 +61,11 @@ Legend: `All` = entire platform · `WH` = own warehouse (`wh-cbe-01`) · `Own` =
 | `return.approve` | — | — | — | All | All | — | — | — | — | — | — | — | — | — | **Yes** |
 | `return.pickup` | — | — | — | — | — | — | — | — | — | — | — | — | — | Asgn | **Yes** |
 | `return.inspect` | — | — | — | — | — | — | — | — | — | — | — | WH | — | — | **Yes** |
+| `returns.request.self` | Own | — | — | — | — | — | — | — | — | — | — | — | — | — | **Yes** |
+| `returns.pickup.check` | — | — | — | — | — | — | — | — | — | — | — | — | — | Asgn | **Yes** |
+| `returns.qc` | — | — | — | — | — | — | — | — | WH | — | — | WH | — | — | **Yes** |
+| `returns.partial_refund` | — | — | — | All | — | All | — | — | — | — | — | — | — | — | **Yes** |
+| `returns.policy.manage` | — | All | All | — | — | — | — | — | — | — | — | — | — | — | **Yes** |
 | `case.reply` | Own | — | — | All | All | — | — | — | — | — | — | — | — | — | **Yes** (staff) |
 | `case.escalate` | — | — | — | All | — | — | — | — | — | — | — | — | — | — | **Yes** |
 | `stock.receive` | — | — | — | — | — | — | — | — | — | — | — | — | WH | — | **Yes** |

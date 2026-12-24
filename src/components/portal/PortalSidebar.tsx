@@ -61,6 +61,7 @@ const SUPPORT_NAV_GROUPS: NavGroup[] = [
     items: [
       { id: 'complaints', label: 'Complaints', href: '/portal/complaints', icon: FileWarning, permission: 'support.complaint.read' },
       { id: 'damage-cases', label: 'Transit Damage Cases', href: '/portal/damage-cases', icon: AlertTriangle, permission: 'support.case.read' },
+      { id: 'returns-desk', label: 'Returns Desk', href: '/portal/returns-desk', icon: RotateCcw, permission: 'support.return_refund.read' },
       { id: 'returns-refunds', label: 'Returns & Refund Support', href: '/portal/returns-refunds', icon: RotateCcw, permission: 'support.return_refund.read' },
       { id: 'warranty-repairs', label: 'Warranty & Repairs', href: '/portal/warranty-repair', icon: Wrench, permission: 'support.warranty.read' },
       { id: 'escalations', label: 'Support Escalations', href: '/portal/escalations', icon: AlertTriangle, permission: 'support.escalation.read' },

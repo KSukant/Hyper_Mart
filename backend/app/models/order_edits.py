@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Numeric, String, Text
+from sqlalchemy import BigInteger, DateTime, ForeignKey, Index, Numeric, String, Text, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -16,8 +16,13 @@ from app.db.base import Base, UUIDTimestampMixin
 
 class OrderPaymentAdjustment(Base, UUIDTimestampMixin):
     __tablename__ = "order_payment_adjustments"
+    __table_args__ = (
+        Index("ix_opa_code", "adjustment_code", unique=True),
+        Index("ix_opa_order", "order_id"),
+        Index("ix_opa_rzp", "razorpay_order_id"),
+    )
 
-    adjustment_code: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
+    adjustment_code: Mapped[str] = mapped_column(String(32), nullable=False)
     order_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("orders.id", ondelete="RESTRICT"), nullable=False
     )
@@ -39,8 +44,18 @@ class OrderPaymentAdjustment(Base, UUIDTimestampMixin):
 
 class OrderEdit(Base, UUIDTimestampMixin):
     __tablename__ = "order_edits"
+    __table_args__ = (
+        Index("ix_order_edits_code", "edit_code", unique=True),
+        Index("ix_order_edits_order_created", "order_id", "created_at"),
+        Index(
+            "uq_order_edits_one_pending",
+            "order_id",
+            unique=True,
+            postgresql_where=text("status = 'pending_payment'"),
+        ),
+    )
 
-    edit_code: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
+    edit_code: Mapped[str] = mapped_column(String(32), nullable=False)
     order_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("orders.id", ondelete="RESTRICT"), nullable=False
     )
@@ -51,7 +66,9 @@ class OrderEdit(Base, UUIDTimestampMixin):
     delta_paise: Mapped[int] = mapped_column(BigInteger, nullable=False)
     status: Mapped[str] = mapped_column(String(24), nullable=False)
     payment_adjustment_id: Mapped[UUID | None] = mapped_column(
-        PG_UUID(as_uuid=True), ForeignKey("order_payment_adjustments.id"), nullable=True
+        PG_UUID(as_uuid=True),
+        ForeignKey("order_payment_adjustments.id", ondelete="RESTRICT"),
+        nullable=True,
     )
     created_by: Mapped[str] = mapped_column(String(64), nullable=False)
     applied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -60,8 +77,18 @@ class OrderEdit(Base, UUIDTimestampMixin):
 
 class SubstitutionRequest(Base, UUIDTimestampMixin):
     __tablename__ = "substitution_requests"
+    __table_args__ = (
+        Index("ix_subst_code", "request_code", unique=True),
+        Index("ix_subst_status_exp", "status", "expires_at"),
+        Index(
+            "uq_subst_one_waiting_per_item",
+            "order_item_id",
+            unique=True,
+            postgresql_where=text("status = 'waiting'"),
+        ),
+    )
 
-    request_code: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
+    request_code: Mapped[str] = mapped_column(String(32), nullable=False)
     order_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("orders.id", ondelete="RESTRICT"), nullable=False
     )
@@ -86,8 +113,12 @@ class SubstitutionRequest(Base, UUIDTimestampMixin):
 
 class OpsCallTask(Base, UUIDTimestampMixin):
     __tablename__ = "ops_call_tasks"
+    __table_args__ = (
+        Index("ix_ops_call_code", "task_code", unique=True),
+        Index("ix_ops_call_status", "status"),
+    )
 
-    task_code: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
+    task_code: Mapped[str] = mapped_column(String(32), nullable=False)
     order_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("orders.id", ondelete="RESTRICT"), nullable=False
     )

@@ -81,6 +81,7 @@ import { createSupportCase } from "@/lib/api/support";
 import { fetchMyOrderDetailApi, syncMySupportCasesApi } from "@/lib/api/customerOrders";
 import type { OrderActionsMap } from "@/lib/api/orderActions";
 import { OrderChangesCard } from "@/components/orders/OrderChangesCard";
+import { ReturnsV2Card } from "@/components/orders/ReturnsV2Card";
 import { SubstitutionCard } from "@/components/orders/SubstitutionCard";
 import { useActiveSubstitutions } from "@/components/orders/SubstitutionBanner";
 import { OrderActionsBar } from "@/components/orders/OrderActionsBar";
@@ -652,6 +653,9 @@ function OrderDetail() {
                       actions={orderActions}
                       onUpdated={reloadOrderDetail}
                     />
+                    {isApiDataSource() && (
+                      <ReturnsV2Card orderCode={found.id} delivered={found.status === "delivered"} />
+                    )}
                     <OrderShipmentsCard orderCode={found.id} />
                     <OrderExchangeCard order={found as unknown as Record<string, unknown>} />
                     <OrderCustodyCard orderCode={found.id} delivered={found.status === "delivered"} />

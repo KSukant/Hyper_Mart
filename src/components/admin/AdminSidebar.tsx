@@ -60,6 +60,7 @@ const NAV_GROUPS: NavGroup[] = [
       { label: "Brands & Procurement", href: "/admin/brands", icon: Building2 },
       { label: "Makers & Artisans", href: "/admin/makers", icon: Building2 },
       { label: "Electronics Use Cases", href: "/admin/use-case-rules", icon: FolderKanban },
+      { label: "Return Policies", href: "/admin/return-policies", icon: FolderKanban },
     ],
   },
   {

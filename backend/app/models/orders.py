@@ -103,6 +103,10 @@ class Order(Base, UUIDTimestampMixin):
     advance_paid_paise: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
     cod_due_paise: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
     installation_slot: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    return_rules_ack_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    return_rules_ack_lines: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
     substitution_pref: Mapped[str] = mapped_column(
         String(24), nullable=False, default="cancel_item"
     )
@@ -152,6 +156,12 @@ class OrderItem(Base, UUIDTimestampMixin):
     batch_no: Mapped[str | None] = mapped_column(String(64), nullable=True)
     return_policy_code: Mapped[str] = mapped_column(String(32), nullable=False)
     return_policy_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    return_policy_version_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("return_policy_versions.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    return_policy_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     qty_ordered: Mapped[int] = mapped_column(Integer, nullable=False)
     unit_price_paise: Mapped[int] = mapped_column(BigInteger, nullable=False)
     line_total_paise: Mapped[int] = mapped_column(BigInteger, nullable=False)

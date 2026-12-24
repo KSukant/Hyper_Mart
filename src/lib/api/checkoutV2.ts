@@ -185,6 +185,10 @@ export interface CheckoutSessionData {
   holdExpiresAt: string | null;
   holdExtended: boolean;
   stockIssues: CheckoutStockIssue[];
+  returnRules?: Array<{ lineId: string; name: string | null; summary: string; type: string }>;
+  ackRequired?: boolean;
+  ackLines?: Array<{ lineId: string; name: string | null; summary: string; type: string }>;
+  returnRulesAcked?: boolean;
 }
 
 export interface PaySessionResult {

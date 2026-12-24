@@ -622,7 +622,7 @@ async def assign_return_pickup(
     ret = await db.scalar(select(Return).where(Return.return_code == return_code).with_for_update())
     if ret is None:
         raise AppError(code="NOT_FOUND", message="Return not found", http_status=404)
-    if ret.status not in ("approved", "pickup_assigned"):
+    if ret.status not in ("approved", "pickup_assigned", "pickup_scheduled"):
         raise AppError(
             code="INVALID_STATE",
             message=f"Pickup can only be assigned for approved returns (got {ret.status})",
@@ -641,7 +641,8 @@ async def assign_return_pickup(
         )
     prev = ret.status
     ret.pickup_partner_id = partner.employee_id
-    ret.status = "pickup_assigned"
+    if ret.flow != "v2":
+        ret.status = "pickup_assigned"
     await _add_audit(
         db,
         source=ret.source,

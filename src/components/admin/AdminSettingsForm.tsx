@@ -280,6 +280,33 @@ function SubstitutionGroup({ s }: { s: AdminSettings }) {
   );
 }
 
+function ReturnsGroup({ s }: { s: AdminSettings }) {
+  const raw = s as unknown as Record<string, Record<string, unknown> | undefined>;
+  const e = raw.returns ?? {};
+  const [photoAbove, setPhotoAbove] = useState(toRupees(e.photoRequiredAbovePaise ?? 200000));
+  const [sla, setSla] = useState(String(e.qcSlaHours ?? 48));
+  const [ttl, setTtl] = useState(String(e.pickupCodeTtlHours ?? 72));
+  const [maxPhotos, setMaxPhotos] = useState(String(e.maxPhotos ?? 5));
+  return (
+    <Group
+      settingKey="returns"
+      title="Returns"
+      hint="Photo rule, warehouse QC time limit, pickup code validity and photo count."
+      build={() => ({
+        photoRequiredAbovePaise: Math.round(Number(photoAbove) * 100),
+        qcSlaHours: Number(sla),
+        pickupCodeTtlHours: Number(ttl),
+        maxPhotos: Number(maxPhotos),
+      })}
+    >
+      <Num label="Photos always needed above" suffix="₹" value={photoAbove} onChange={setPhotoAbove} />
+      <Num label="QC time limit" suffix="hours" value={sla} onChange={setSla} />
+      <Num label="Pickup code valid for" suffix="hours" value={ttl} onChange={setTtl} />
+      <Num label="Max photos per item" value={maxPhotos} onChange={setMaxPhotos} />
+    </Group>
+  );
+}
+
 function SubscriptionGroup({ s }: { s: AdminSettings }) {
   const raw = s as unknown as Record<string, unknown>;
   const [cutoff, setCutoff] = useState(String(raw["subscription.cutoffTime"] ?? "22:00"));
@@ -380,6 +407,7 @@ export function AdminSettingsForm() {
           <FinanceGroup s={s} />
           <OrderEditGroup s={s} />
           <SubstitutionGroup s={s} />
+          <ReturnsGroup s={s} />
           <SubscriptionGroup s={s} />
         </>
       )}

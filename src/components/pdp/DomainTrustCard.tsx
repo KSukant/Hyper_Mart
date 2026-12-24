@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { isApiDataSource } from "@/lib/api/http";
+import { fetchProductReturnRuleApi, type ReturnRule } from "@/lib/api/returnsV2";
 import {
   ShieldCheck,
   Check,
@@ -102,6 +104,17 @@ export function DomainTrustCard({
   onOpenRepairModal,
 }: DomainTrustCardProps) {
   const [policyOpen, setPolicyOpen] = useState(false);
+  const [returnRule, setReturnRule] = useState<ReturnRule | null>(null);
+  useEffect(() => {
+    if (!isApiDataSource()) return;
+    let live = true;
+    void fetchProductReturnRuleApi(product.slug).then((r) => {
+      if (live && r.ok) setReturnRule(r.data);
+    });
+    return () => {
+      live = false;
+    };
+  }, [product.slug]);
   const a = product.attrs;
 
   if (domain === "electronics" || product.department === "electronics") {
@@ -618,7 +631,7 @@ export function DomainTrustCard({
               </span>
               <div className="text-xs">
                 <strong className="block font-bold text-ink text-sm">Easy Returns &amp; Exchanges</strong>
-                <span className="text-xs text-muted">Hassle-free returns within 7 days.</span>
+                <span className="text-xs text-muted">{returnRule?.summary ?? "Hassle-free returns within 7 days."}</span>
               </div>
             </div>
             <button
@@ -633,9 +646,9 @@ export function DomainTrustCard({
 
         {policyOpen && (
           <div className="rounded-2xl bg-bg p-4 text-xs text-muted space-y-1.5 border border-line">
-            <p className="font-bold text-ink">{policy.label}</p>
+            <p className="font-bold text-ink">{returnRule?.summary ?? policy.label}</p>
             <ul className="space-y-1 pl-4 list-disc text-[11px]">
-              {policy.conditions.map((c, i) => (
+              {(returnRule ? returnRule.requirements.map((q) => q.label) : policy.conditions).map((c, i) => (
                 <li key={i}>{c}</li>
               ))}
             </ul>

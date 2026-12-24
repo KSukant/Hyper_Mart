@@ -30,6 +30,7 @@ from app.models.refunds import Refund
 from app.models.wallet import WalletLedger
 from app.services.inventory_service import reserve_stock
 from app.services.pricing_engine import get_effective_settings, quote_cart
+from app.services.returns_policy_service import stamp_for
 
 EDITABLE_STATUSES = ("placed", "confirmed", "on_hold", "released")
 PICKING_STARTED_STATUSES = ("in_progress", "completed", "blocked")
@@ -1565,6 +1566,7 @@ async def _finalize_add(
             name=ql["name"],
             bin_code=bin_code or "UNASSIGNED",
             return_policy_code=prod.return_policy_code if prod else "rp-food-01",
+            **await stamp_for(db, prod.return_policy_code if prod else "rp-food-01"),
             qty_ordered=qty,
             unit_price_paise=int(ql["unitFinalPricePaise"]),
             line_total_paise=int(ql["lineTotalPaise"]),

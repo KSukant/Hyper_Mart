@@ -126,6 +126,11 @@ PERMISSION_DEFS: tuple[PermissionDef, ...] = (
         locked_reason="Finance Manager only (locked separation of duties)",
     ),
     # Returns
+    PermissionDef("returns.request.self", "returns", "Request returns and exchanges on own orders"),
+    PermissionDef("returns.pickup.check", "returns", "Scan return QR and run the pickup checklist"),
+    PermissionDef("returns.qc", "returns", "Quality-check returned items and decide pass or fail"),
+    PermissionDef("returns.partial_refund", "returns", "Offer a partial refund after a failed QC"),
+    PermissionDef("returns.policy.manage", "returns", "Create return policies and new versions"),
     PermissionDef("return.approve", "returns", "Approve or reject customer return requests"),
     PermissionDef("return.pickup", "returns", "Collect and handover reverse pickups"),
     PermissionDef("return.inspect", "returns", "Inspect returned items for restock or damage"),
@@ -208,6 +213,7 @@ PERMISSION_BY_CODE: dict[str, PermissionDef] = {p.code: p for p in PERMISSION_DE
 
 ROLE_GRANTS: dict[str, dict[str, Scope]] = {
     "super_admin": {
+        "returns.policy.manage": "all",
         "catalogue.edit": "all",
         "price.edit": "all",
         "price.approve": "all",
@@ -228,11 +234,13 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "activity.reset": "all",
     },
     "catalogue_manager": {
+        "returns.policy.manage": "all",
         "catalogue.edit": "all",
         "price.edit": "all",
         "price.approve": "all",
     },
     "support_lead": {
+        "returns.partial_refund": "all",
         "ops.calltask.manage": "all",
         "order.cancel.pre_pack": "all",
         "return.approve": "all",
@@ -251,6 +259,7 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "customer.view_contact": "all",
     },
     "finance_manager": {
+        "returns.partial_refund": "all",
         "cod.deposit.verify": "all",
         "cod.settlement.approve": "all",
         "refund.prepare": "all",
@@ -279,6 +288,7 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "audit.view": "all",
     },
     "warehouse_manager": {
+        "returns.qc": "own_warehouse",
         "fulfilment.substitution.offer": "own_warehouse",
         "task.pick.assign": "own_warehouse",
         "exception.resolve": "own_warehouse",
@@ -293,6 +303,7 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "task.pack.complete": "assigned_only",
     },
     "quality_checker": {
+        "returns.qc": "own_warehouse",
         "qc.decide": "assigned_only",
         "return.inspect": "own_warehouse",
     },
@@ -301,6 +312,7 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "stock.adjust.request": "own_warehouse",
     },
     "delivery_partner": {
+        "returns.pickup.check": "assigned_only",
         "delivery.complete": "assigned_only",
         "cod.collect": "assigned_only",
         "cod.deposit.submit": "own_records",

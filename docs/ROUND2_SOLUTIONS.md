@@ -84,3 +84,60 @@ The window ends while the sheet is open: save returns 423 and the sheet shows it
 5. Customer: a banner appears on any page and a card on the order page. Pick a swap or **Skip & refund**.
 6. Operations Manager: **Portal → Substitutions** (Waiting / Auto-applied / Call tasks).
 7. Admin → Settings → **Order edits** and **Substitutions**.
+
+## Part 2. Versioned return policy, pickup QR checklist, size exchange
+
+Migration `0038_round2_returns`. New returns carry `returns.flow = 'v2'`. The older request → approve → assign → inspect flow is untouched and still works for its own rows.
+
+### Tables
+| Table / column | Purpose |
+|---|---|
+| `return_policy_versions` | Append-only versions (`RPV-xxxxx`): `rules` JSON, customer summary text, `effective_from`. Grants `SELECT, INSERT` only. |
+| `return_policies.current_version_id` | Current version. Every existing policy was backfilled as version 1. The master seed also creates version 1 for any new policy. |
+| `order_items.return_policy_version_id`, `return_policy_snapshot` | The rules the customer bought under. Eligibility and QC always read this snapshot. |
+| `orders.return_rules_ack_at`, `return_rules_ack_lines`, `checkout_sessions.return_rules_ack_lines` | The checkout tick for special-rule items. |
+| `returns` (new columns) | `flow`, reason, resolution, refund method, exchange SKU / reservation / state, `mismatch`, `swap_suspected`, `refund_hold`, QC result, notes, photos, due and alert times, pickup slot, refund link, partial refund. |
+| `return_items.reason_code`, `evidence_keys` | Per-line reason and photos. |
+| `return_pickup_codes` | Only hashes of the QR token and 6-digit code. The raw values are re-derived by HMAC from the return code and a nonce, so the customer can see them again. |
+| `return_pickup_checks` | Append-only (`INSERT, SELECT`). The newest row is the current checklist. The handover writes a new row. |
+
+### Routes
+- **Customer:** `GET /me/orders/{code}/returns/eligibility`, `POST /me/orders/{code}/returns` (Idempotency-Key), `GET /me/returns`, `GET /me/returns/{id}`, `GET /me/returns/{id}/pickup-code?refresh=`, `POST /me/returns/{id}/handover-confirm`, `GET /me/returns/{id}/receipt.pdf`, `POST /me/returns/{id}/cancel`, `POST /me/returns/{id}/qc-choice`.
+- **Rider** (`returns.pickup.check`, assigned only): `GET /delivery/returns/mine`, `POST /delivery/returns/scan`, `POST .../{id}/check`, `.../handover-otp`, `.../exchange-handover`, `.../complete`.
+- **Warehouse QC** (`returns.qc`, own warehouse): `GET /warehouse/returns/qc-queue`, `POST /warehouse/returns/{id}/qc`.
+- **Support** (`returns.partial_refund`): `GET /support/returns-v2[/{id}]`, `POST /support/returns/{id}/partial-refund`.
+- **Admin** (`returns.policy.manage`): `GET/POST /admin/return-policies`, `GET/POST /admin/return-policies/{id}/versions`.
+- The product detail response now carries `returnRule`, and the checkout session carries `returnRules`, `ackRequired`, `ackLines` and `returnRulesAcked`. `PATCH` takes `returnRulesAck`.
+
+### Jobs
+`expire_return_pickup_codes` (hourly, :05) and `qc_sla_alerts` (hourly, :35).
+
+### Settings (Admin → Settings → Returns)
+`returns.photoRequiredAbovePaise` (₹2,000), `qcSlaHours` (48), `pickupCodeTtlHours` (72), `maxPhotos` (5).
+
+### Rules as built
+- A new policy version never touches an existing order. Eligibility, QC and the support desk read the order line's snapshot.
+- Checkout asks for a tick only when the cart holds a not-returnable or exchange-only item. Pay returns 422 `RETURN_ACK_REQUIRED` until the tick is saved.
+- A not-returnable item with a defect reason opens a quality complaint instead of a return.
+- A size exchange reserves the new size under `{return_code}-EX`. A failed checklist or a mismatch releases it and refuses the new-size handover. If the size just sold out, the error carries `offerRefund` so the sheet can switch to refund.
+- A pickup with a mismatch is still collected, but with `refund_hold`. QC pass restocks the item and creates a refund (original payment, or wallet when there was no online payment). QC fail needs notes and a photo and creates no refund.
+- After a QC fail the customer can have the item sent back or accept a partial refund offered by support.
+- Quiet hours are skipped for the handover prompt.
+
+### Edge cases handled
+Customer offline during handover: the rider uses the OTP. Code expired or already used: the customer gets a new code with "Get a new code". Cancel is allowed only before the rider has started the check. A rider who isn't assigned gets 404 on scan. Another customer's return gives 404.
+
+### Known limits
+- Pickup slots are not booked against delivery capacity.
+- Exchange options are same-price variants of the same product only.
+- There is no separate `picked_up` status. `picked_up_at` is set and **Complete** moves straight to `qc_pending`. Sending an item back is the status `returned_to_customer`.
+- Custody checkpoints are simplified to expected and seen serial numbers.
+- The screens use the existing design tokens but have not been checked visually, per the no-screenshots rule.
+
+### How to demo
+1. Admin → **Return Policies**: open Fashion, change the window and save a new version. Older orders keep their old text.
+2. Customer: add a packaged-food item and check out. The amber rules card has to be ticked before **Pay**.
+3. Customer: on a delivered fashion order, **Return / exchange** → reason → resolution (**Exchange size**) → slot → confirm. The order shows the timeline and the **Return QR** card.
+4. Rider: **Delivery → Return pickups (QR)**. Enter the 6-digit code, tick the checklist (try **Not as described**), save the check. The customer sees "… is checking your item" and taps **Confirm handover**. The rider taps **Complete pickup**.
+5. Warehouse: **Returns → Return QC queue** → Pass or Fail (fail needs notes and a photo).
+6. Portal → **Returns Desk**: see the snapshot and checklist, and offer a partial refund on a failed return.

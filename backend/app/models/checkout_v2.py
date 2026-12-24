@@ -67,6 +67,7 @@ class CheckoutSession(Base, UUIDTimestampMixin):
     substitution_pref: Mapped[str] = mapped_column(
         String(32), nullable=False, default="cancel_item"
     )
+    return_rules_ack_lines: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
     notes: Mapped[str | None] = mapped_column(String(500), nullable=True)
     quote_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
     quote_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)

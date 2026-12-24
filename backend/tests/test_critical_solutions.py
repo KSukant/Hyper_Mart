@@ -261,6 +261,11 @@ async def test_c2_cod_confirm_and_autocancel(client: AsyncClient) -> None:
         },
     )
     assert p.status_code == 200, p.text
+    if p.json()["data"].get("ackRequired"):
+        p = await client.patch(
+            f"/api/v1/checkout/sessions/{scode}", headers=headers, json={"returnRulesAck": True}
+        )
+        assert p.status_code == 200, p.text
     qv = p.json()["data"]["quoteVersion"]
     pay = await client.post(
         f"/api/v1/checkout/sessions/{scode}/pay",

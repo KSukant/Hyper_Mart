@@ -31,6 +31,12 @@ async def _login(client: AsyncClient, phone: str) -> dict[str, str]:
     r1 = await client.post(
         "/api/v1/auth/customer/otp/send", headers={"X-CSRF-Token": csrf}, json={"phone": phone}
     )
+    if r1.status_code == 429:
+        wait = int(r1.json()["error"]["details"].get("retryAfterSeconds", 3))
+        await asyncio.sleep(wait + 0.5)
+        r1 = await client.post(
+            "/api/v1/auth/customer/otp/send", headers={"X-CSRF-Token": csrf}, json={"phone": phone}
+        )
     assert r1.status_code == 200, r1.text
     otp = (await client.get(f"/api/v1/dev/otp-inbox?phone={phone}")).json()["data"]["code"]
     r2 = await client.post(
@@ -108,6 +114,14 @@ async def _paid_order(
     )
     assert s1.status_code in (200, 201), s1.text
     sd = s1.json()["data"]
+    if sd.get("ackRequired"):
+        ack = await client.patch(
+            f"/api/v1/checkout/sessions/{sd['sessionCode']}",
+            headers=headers,
+            json={"returnRulesAck": True},
+        )
+        assert ack.status_code == 200, ack.text
+        sd = ack.json()["data"]
     pay = await client.post(
         f"/api/v1/checkout/sessions/{sd['sessionCode']}/pay",
         headers={**headers, "Idempotency-Key": f"pay-{phone}"},
@@ -433,3 +447,316 @@ async def test_r2_5_substitution_candidates_and_expiry(client: AsyncClient) -> N
         ).all()
         assert refunds and sum(r.amount_paise for r in refunds) == oi.unit_price_paise
         await db.rollback()
+
+
+# ───────────────────────────── Part 2: returns ─────────────────────────────
+from types import SimpleNamespace  # noqa: E402
+
+from app.models.catalogue import Price, ReturnPolicy  # noqa: E402
+from app.models.inventory import StockReservation  # noqa: E402
+from app.models.refunds import Refund  # noqa: E402
+from app.models.returns import Return  # noqa: E402
+from app.services import returns_policy_service as rps  # noqa: E402
+from app.services import returns_v2_service as rv2  # noqa: E402
+
+RIDER: Any = SimpleNamespace(
+    employee_id="DL-501", role_code="delivery_partner", scope="assigned_only", warehouse_code=None
+)
+
+
+def _qc_actor(warehouse: str) -> Any:
+    return SimpleNamespace(
+        employee_id="WH-411",
+        role_code="warehouse_manager",
+        scope="own_warehouse",
+        warehouse_code=warehouse,
+    )
+
+
+async def _fashion_pair() -> tuple[str, str]:
+    """Two sizes of one fashion product: same price, plenty of stock."""
+    async with get_session_factory()() as db:
+        prods = (
+            await db.scalars(
+                select(Product).where(
+                    Product.department == "fashion", Product.return_policy_code == "rp-fashion"
+                )
+            )
+        ).all()
+        for p in prods:
+            skus = (
+                await db.scalars(select(Sku).where(Sku.product_id == p.id, Sku.active.is_(True)))
+            ).all()
+            good: list[tuple[int, str]] = []
+            for s in skus:
+                price = await db.scalar(
+                    select(Price.price_paise)
+                    .where(Price.sku_id == s.id)
+                    .order_by(Price.effective_from.desc())
+                )
+                st = await db.scalar(
+                    select(StockLevel).where(
+                        StockLevel.sku_id == s.id, StockLevel.warehouse_code == "wh-cbe-01"
+                    )
+                )
+                if st and st.on_hand - st.reserved - st.picked - st.packed >= 5 and price:
+                    good.append((int(price), s.sku_code))
+            for a in good:
+                for b in good:
+                    if a[0] == b[0] and a[1] != b[1] and a[0] < 200000:
+                        return a[1], b[1]
+    raise AssertionError("no fashion size pair with stock")
+
+
+async def _deliver(order_code: str, days_ago: float = 1) -> None:
+    async with get_session_factory()() as db:
+        await db.execute(
+            update(Order)
+            .where(Order.order_code == order_code)
+            .values(status="delivered", updated_at=datetime.now(UTC) - timedelta(days=days_ago))
+        )
+        await db.commit()
+
+
+async def _request_return(
+    client: AsyncClient, headers: dict[str, str], order_code: str, key: str, **extra: Any
+) -> Any:
+    line = await _line_code(order_code)
+    body = {
+        "lines": [{"lineId": line, "qty": 1, "reason": "changed_mind", "evidenceKeys": []}],
+        "resolution": "refund",
+        "refundMethod": "original",
+        "pickupSlotId": "s-09",
+        "pickupDate": (today_ist() + timedelta(days=1)).isoformat(),
+        **extra,
+    }
+    return await client.post(
+        f"/api/v1/me/orders/{order_code}/returns",
+        headers={**headers, "Idempotency-Key": key},
+        json=body,
+    )
+
+
+async def _pickup_to_qc(
+    client: AsyncClient, headers: dict[str, str], rid: str, *, mismatch: bool
+) -> None:
+    async with get_session_factory()() as db:
+        await db.execute(
+            update(Return).where(Return.return_code == rid).values(pickup_partner_id="DL-501")
+        )
+        await db.commit()
+    code = (await client.get(f"/api/v1/me/returns/{rid}/pickup-code")).json()["data"]
+    async with get_session_factory()() as db:
+        scan = await rv2.scan(db, None, actor=RIDER, token=code["qrPayload"], short_code=None)
+        checklist = [{"key": c["key"], "pass": True} for c in scan["checklist"]]
+        out = await rv2.record_check(
+            db, None, actor=RIDER, return_code=rid, checklist=checklist,
+            photos=["ret/photo1.jpg"] if mismatch else [], serial_seen=None,
+            mismatch=mismatch, note="Looks different from the listing" if mismatch else None,
+        )  # fmt: skip
+        assert out["mismatch"] is mismatch
+    hc = await client.post(
+        f"/api/v1/me/returns/{rid}/handover-confirm", headers=headers, json={"kind": "handover"}
+    )
+    assert hc.status_code == 200, hc.text
+    async with get_session_factory()() as db:
+        done = await rv2.complete_pickup(db, None, actor=RIDER, return_code=rid)
+        assert done["status"] == "qc_pending"
+
+
+@pytest.mark.asyncio
+async def test_r2_6_eligibility_uses_order_snapshot(client: AsyncClient) -> None:
+    sku_a, _ = await _fashion_pair()
+    code, h = await _paid_order(client, "+919876600006", sku_code=sku_a)
+    await _deliver(code, days_ago=3)
+    el = (await client.get(f"/api/v1/me/orders/{code}/returns/eligibility")).json()["data"]
+    line = el["lines"][0]
+    assert line["eligible"] is True and line["type"] == "returnable"
+    until_before = line["returnUntil"]
+
+    # Admin tightens the policy to 1 day. The order was placed under version 1.
+    actor: Any = SimpleNamespace(employee_id="ADM-001", role_code="super_admin")
+    async with get_session_factory()() as db:
+        pol = await db.scalar(select(ReturnPolicy).where(ReturnPolicy.policy_code == "rp-fashion"))
+        assert pol is not None
+        orig = (await rps.list_versions(db, pol.id))[0]["rules"]
+        await rps.create_version(
+            db,
+            policy_id=pol.id,
+            rules=rps.RulesIn(type="returnable", windowDays=1),
+            summary=None,
+            actor=actor,
+        )
+    try:
+        el2 = (await client.get(f"/api/v1/me/orders/{code}/returns/eligibility")).json()["data"]
+        assert el2["lines"][0]["eligible"] is True
+        assert el2["lines"][0]["returnUntil"] == until_before
+        res = await _request_return(client, h, code, "r6-create")
+        assert res.status_code == 201, res.text
+        assert res.json()["data"]["status"] == "pickup_scheduled"
+    finally:
+        async with get_session_factory()() as db:
+            pol = await db.scalar(
+                select(ReturnPolicy).where(ReturnPolicy.policy_code == "rp-fashion")
+            )
+            assert pol is not None
+            await rps.create_version(
+                db, policy_id=pol.id, rules=rps.RulesIn(**orig), summary=None, actor=actor
+            )
+
+
+@pytest.mark.asyncio
+async def test_r2_7_checkout_ack_only_for_special_rules(client: AsyncClient) -> None:
+    phone = "+919876600007"
+    headers = await _login(client, phone)
+    addr = await _address(client, headers, phone)
+    async with get_session_factory()() as db:
+        special = await db.scalar(
+            select(Sku.sku_code)
+            .join(Product, Product.id == Sku.product_id)
+            .where(Product.return_policy_code == "rp-packaged-food", Sku.active.is_(True))
+            .order_by(Sku.sku_code)
+        )
+    normal_a, _ = await _fashion_pair()
+    tomorrow = (today_ist() + timedelta(days=1)).isoformat()
+
+    async def _session(sku: str) -> dict[str, Any]:
+        r = await client.post(
+            "/api/v1/checkout/sessions",
+            headers=headers,
+            json={
+                "source": "buy_now",
+                "items": [{"skuCode": sku, "qty": 1}],
+                "addressId": addr,
+                "slotDate": tomorrow,
+                "slotCode": "s-09",
+                "paymentMethod": "upi",
+            },
+        )
+        assert r.status_code in (200, 201), r.text
+        return dict(r.json()["data"])
+
+    plain = await _session(normal_a)
+    assert plain["ackRequired"] is False and plain["returnRules"]
+
+    sd = await _session(str(special))
+    assert sd["ackRequired"] is True and len(sd["ackLines"]) == 1
+    pay = await client.post(
+        f"/api/v1/checkout/sessions/{sd['sessionCode']}/pay",
+        headers={**headers, "Idempotency-Key": "r7-pay-1"},
+        json={"paymentMethod": "upi", "expectedQuoteVersion": sd["quoteVersion"]},
+    )
+    assert pay.status_code == 422 and pay.json()["error"]["code"] == "RETURN_ACK_REQUIRED"
+
+    pr = await client.patch(
+        f"/api/v1/checkout/sessions/{sd['sessionCode']}",
+        headers=headers,
+        json={"returnRulesAck": True},
+    )
+    assert pr.status_code == 200, pr.text
+    d2 = pr.json()["data"]
+    assert d2["ackRequired"] is False
+    pay2 = await client.post(
+        f"/api/v1/checkout/sessions/{sd['sessionCode']}/pay",
+        headers={**headers, "Idempotency-Key": "r7-pay-2"},
+        json={"paymentMethod": "upi", "expectedQuoteVersion": d2["quoteVersion"]},
+    )
+    assert pay2.status_code == 200, pay2.text
+    async with get_session_factory()() as db:
+        o = await db.scalar(
+            select(Order).where(Order.order_code == pay2.json()["data"]["orderCode"])
+        )
+        assert o is not None and o.return_rules_ack_at is not None
+        assert len(o.return_rules_ack_lines or []) == 1
+
+
+@pytest.mark.asyncio
+async def test_r2_8_pickup_mismatch_holds_refund_qc_decides(client: AsyncClient) -> None:
+    sku_a, _ = await _fashion_pair()
+    code, h = await _paid_order(client, "+919876600008", sku_code=sku_a)
+    await _deliver(code)
+    rid = (await _request_return(client, h, code, "r8-a")).json()["data"]["returnId"]
+    await _pickup_to_qc(client, h, rid, mismatch=True)
+    async with get_session_factory()() as db:
+        ret = await db.scalar(select(Return).where(Return.return_code == rid))
+        assert ret is not None and ret.refund_hold is True and ret.mismatch is True
+        wh = (await db.scalar(select(Order.warehouse_code).where(Order.order_code == code))) or ""
+        assert (await db.scalar(select(Refund).where(Refund.order_id == ret.order_id))) is None
+        out = await rv2.qc_decide(
+            db, None, actor=_qc_actor(wh), return_code=rid, result="passed", notes=None, photos=[]
+        )
+        assert out["status"] == "refunded" and out["refundCode"]
+        refund = await db.scalar(select(Refund).where(Refund.refund_code == out["refundCode"]))
+        assert refund is not None and refund.refund_source == "return" and refund.amount_paise > 0
+
+    # Second return: QC fails, so no refund is created.
+    code2, h2 = await _paid_order(client, "+919876600018", sku_code=sku_a)
+    await _deliver(code2)
+    rid2 = (await _request_return(client, h2, code2, "r8-b")).json()["data"]["returnId"]
+    await _pickup_to_qc(client, h2, rid2, mismatch=False)
+    async with get_session_factory()() as db:
+        wh2 = (await db.scalar(select(Order.warehouse_code).where(Order.order_code == code2))) or ""
+        out2 = await rv2.qc_decide(
+            db, None, actor=_qc_actor(wh2), return_code=rid2, result="failed",
+            notes="Item is worn", photos=["qc/p1.jpg"],
+        )  # fmt: skip
+        assert out2["status"] == "qc_failed" and out2["refundCode"] is None
+        ret2 = await db.scalar(select(Return).where(Return.return_code == rid2))
+        assert ret2 is not None
+        assert (await db.scalar(select(Refund).where(Refund.order_id == ret2.order_id))) is None
+
+
+@pytest.mark.asyncio
+async def test_r2_9_size_exchange_reserves_and_releases_on_failed_check(
+    client: AsyncClient,
+) -> None:
+    sku_a, sku_b = await _fashion_pair()
+    code, h = await _paid_order(client, "+919876600009", sku_code=sku_a)
+    await _deliver(code)
+
+    async def _reserved(sku_code: str) -> int:
+        async with get_session_factory()() as db:
+            sid = await db.scalar(select(Sku.id).where(Sku.sku_code == sku_code))
+            st = await db.scalar(
+                select(StockLevel).where(
+                    StockLevel.sku_id == sid, StockLevel.warehouse_code == "wh-cbe-01"
+                )
+            )
+            return int(st.reserved) if st else 0
+
+    before = await _reserved(sku_b)
+    res = await _request_return(
+        client, h, code, "r9-ex", resolution="size_exchange", exchangeSkuId=sku_b, refundMethod=None
+    )
+    assert res.status_code == 201, res.text
+    rid = res.json()["data"]["returnId"]
+    assert await _reserved(sku_b) == before + 1
+
+    async with get_session_factory()() as db:
+        await db.execute(
+            update(Return).where(Return.return_code == rid).values(pickup_partner_id="DL-501")
+        )
+        await db.commit()
+    tok = (await client.get(f"/api/v1/me/returns/{rid}/pickup-code")).json()["data"]["qrPayload"]
+    async with get_session_factory()() as db:
+        scan = await rv2.scan(db, None, actor=RIDER, token=tok, short_code=None)
+        assert scan["exchange"] is not None
+        checklist = [{"key": c["key"], "pass": False} for c in scan["checklist"]]
+        out = await rv2.record_check(
+            db, None, actor=RIDER, return_code=rid, checklist=checklist,
+            photos=["ret/worn.jpg"], serial_seen=None, mismatch=False, note=None,
+        )  # fmt: skip
+        assert out["exchangeBlocked"] is True
+        with pytest.raises(Exception) as exc:
+            await rv2.exchange_handover(db, None, actor=RIDER, return_code=rid)
+        assert "new item" in str(exc.value) or getattr(exc.value, "code", "") == "INVALID_STATE"
+    assert await _reserved(sku_b) == before
+    async with get_session_factory()() as db:
+        ret = await db.scalar(select(Return).where(Return.return_code == rid))
+        assert ret is not None and ret.exchange_state == "released"
+        active = await db.scalar(
+            select(StockReservation).where(
+                StockReservation.order_code == f"{rid}-EX", StockReservation.released_at.is_(None)
+            )
+        )
+        assert active is None

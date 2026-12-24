@@ -93,6 +93,12 @@ async def _create_paid_order(client: AsyncClient, phone: str) -> tuple[str, dict
     assert s1.status_code in (200, 201), s1.text
     sess_data = s1.json()["data"]
     sess_code = sess_data["sessionCode"]
+    if sess_data.get("ackRequired"):
+        ack = await client.patch(
+            f"/api/v1/checkout/sessions/{sess_code}", headers=headers, json={"returnRulesAck": True}
+        )
+        assert ack.status_code == 200, ack.text
+        sess_data = ack.json()["data"]
     pay = await client.post(
         f"/api/v1/checkout/sessions/{sess_code}/pay",
         headers={**headers, "Idempotency-Key": f"pay-{sess_code}"},

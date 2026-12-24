@@ -71,6 +71,21 @@ async def _create_address(client: AsyncClient, headers: dict[str, str], phone: s
     return str(r.json()["data"]["id"])
 
 
+async def _ack_rules(
+    client: AsyncClient, headers: dict[str, str], sess: dict[str, object]
+) -> dict[str, object]:
+    """Special-rule items (not returnable, exchange only) need the return-rules tick."""
+    if not sess.get("ackRequired"):
+        return sess
+    r = await client.patch(
+        f"/api/v1/checkout/sessions/{sess['sessionCode']}",
+        headers=headers,
+        json={"returnRulesAck": True},
+    )
+    assert r.status_code == 200, r.text
+    return dict(r.json()["data"])
+
+
 def _tomorrow_ist() -> str:
     ist = timezone(timedelta(hours=5, minutes=30))
     return (datetime.now(ist) + timedelta(days=1)).date().isoformat()
@@ -253,7 +268,7 @@ async def test_checkout_v2_verify_bad_signature_retry_reuses_order_and_ics_owner
         },
     )
     assert bn.status_code == 201, bn.text
-    sess = bn.json()["data"]
+    sess = await _ack_rules(client, headers1, bn.json()["data"])
 
     pay1 = await client.post(
         f"/api/v1/checkout/sessions/{sess['sessionCode']}/pay",
@@ -355,7 +370,7 @@ async def test_checkout_v2_reconciliation_and_expired_hold_rehold_or_unavailable
             },
         )
         assert bn.status_code == 201, bn.text
-        sess = bn.json()["data"]
+        sess = await _ack_rules(client, headers, bn.json()["data"])
 
         pay = await client.post(
             f"/api/v1/checkout/sessions/{sess['sessionCode']}/pay",

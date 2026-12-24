@@ -82,6 +82,17 @@ RETURN_STATUSES = (
     "handed_to_warehouse",
     "inspected_accepted",
     "inspected_damaged",
+    "pickup_scheduled",
+    "picked_up",
+    "qc_pending",
+    "qc_passed",
+    "refunded",
+    "exchanged",
+    "qc_failed",
+    "returned_to_customer",
+    "partial_refund_offered",
+    "closed",
+    "cancelled",
 )
 
 REFUND_STATUSES = (

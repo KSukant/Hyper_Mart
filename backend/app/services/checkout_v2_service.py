@@ -36,6 +36,12 @@ from app.services.payment_service import (
 from app.services.pricing_engine import apply_discount_pct, quote_cart
 from app.services.realtime_bus import publish_realtime_event
 from app.services.refund_service import create_refund
+from app.services.returns_policy_service import (
+    assert_checkout_ack,
+    checkout_return_rules,
+    set_checkout_ack,
+    stamp_for,
+)
 from app.services.serviceability import (
     check_pincode_serviceability,
     require_serviceable,
@@ -89,6 +95,7 @@ class PatchCheckoutSessionIn(StrictRequestModel):
         | None
     ) = None
     substitutionPrefs: dict[str, Literal["remove_refund", "best_match", "call_me"]] | None = None
+    returnRulesAck: bool | None = None
     notes: str | None = Field(default=None, max_length=500)
     extendHold: bool = False
     rehold: bool = False
@@ -631,6 +638,13 @@ async def get_smart_defaults(
     }
 
 
+async def _with_returns(
+    db: AsyncSession, sess: CheckoutSession, data: dict[str, Any]
+) -> dict[str, Any]:
+    data.update(await checkout_return_rules(db, sess))
+    return data
+
+
 def _serialize_session(
     sess: CheckoutSession,
     *,
@@ -849,7 +863,9 @@ async def create_checkout_session(
         meta={"source": payload.source, "itemCount": len(items_snapshot)},
         at=now,
     )
-    return _serialize_session(sess, address=address, stock_issues=stock_issues)
+    return await _with_returns(
+        db, sess, _serialize_session(sess, address=address, stock_issues=stock_issues)
+    )
 
 
 async def _load_owned_session(
@@ -887,7 +903,7 @@ async def get_checkout_session(
         if sess.address_id
         else None
     )
-    return _serialize_session(sess, address=address)
+    return await _with_returns(db, sess, _serialize_session(sess, address=address))
 
 
 async def patch_checkout_session(
@@ -1038,6 +1054,11 @@ async def patch_checkout_session(
             }
             for it in sess.items_json
         ]
+    if payload.returnRulesAck is not None:
+        if payload.returnRulesAck:
+            await set_checkout_ack(db, sess)
+        else:
+            sess.return_rules_ack_lines = []
     if payload.notes is not None:
         sess.notes = payload.notes
 
@@ -1071,7 +1092,11 @@ async def patch_checkout_session(
         sess.quote_version += 1
     sess.quote_json = new_quote
     await db.flush()
-    return _serialize_session(sess, address=address, stock_issues=stock_issues, changes=changes)
+    return await _with_returns(
+        db,
+        sess,
+        _serialize_session(sess, address=address, stock_issues=stock_issues, changes=changes),
+    )
 
 
 async def pay_checkout_session(
@@ -1121,7 +1146,6 @@ async def pay_checkout_session(
         raise AppError("ADDRESS_REQUIRED", "Choose a delivery address", http_status=422)
     if sess.slot_date is None or not sess.slot_code:
         raise AppError("SLOT_REQUIRED", "Choose a delivery slot", http_status=422)
-
     method = payload.paymentMethod or sess.payment_method
     if not method:
         raise AppError("PAYMENT_METHOD_REQUIRED", "Choose a payment method", http_status=422)
@@ -1165,6 +1189,8 @@ async def pay_checkout_session(
                 "changes": changes,
             },
         )
+
+    ack_info = await assert_checkout_ack(db, sess)
 
     sess.payment_method = method
     if payload.paymentSubmethod is not None:
@@ -1311,6 +1337,10 @@ async def pay_checkout_session(
             ),
             installation_slot=sess.installation_slot,
             substitution_pref=sess.substitution_pref,
+            return_rules_ack_at=now if ack_info["ackLines"] else None,
+            return_rules_ack_lines=(
+                [r["lineId"] for r in ack_info["ackLines"]] if ack_info["ackLines"] else None
+            ),
             notes=[sess.notes] if sess.notes else [],
             reservation_expires_at=None if method == "cod" else res_expires,
         )
@@ -1362,6 +1392,9 @@ async def pay_checkout_session(
                     name=snap["name"],
                     bin_code=bin_by_sku.get(sid, "UNASSIGNED"),
                     return_policy_code=prod_row.return_policy_code if prod_row else "rp-food-01",
+                    **await stamp_for(
+                        db, prod_row.return_policy_code if prod_row else "rp-food-01"
+                    ),
                     substitution_pref=normalize_pref(
                         snap.get("substitutionPref") or sess.substitution_pref, "remove_refund"
                     ),

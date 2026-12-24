@@ -250,6 +250,30 @@ async def expire_substitution_requests(_ctx: dict[str, Any], *, at: datetime | N
     return int(res or 0)
 
 
+async def expire_return_pickup_codes(_ctx: dict[str, Any], *, at: datetime | None = None) -> int:
+    """ARQ cron task: invalidate return pickup codes past their TTL (hourly)."""
+
+    async def _job(db: AsyncSession, **_kw: Any) -> int:
+        from app.services.returns_v2_service import expire_pickup_codes_in_session
+
+        return await expire_pickup_codes_in_session(db, at)
+
+    res = await _run_locked_job("expire_return_pickup_codes", _job, at=at)
+    return int(res or 0)
+
+
+async def qc_sla_alerts(_ctx: dict[str, Any], *, at: datetime | None = None) -> int:
+    """ARQ cron task: alert the warehouse manager when a return is past its QC deadline."""
+
+    async def _job(db: AsyncSession, **_kw: Any) -> int:
+        from app.services.returns_v2_service import qc_sla_alerts_in_session
+
+        return await qc_sla_alerts_in_session(db, at)
+
+    res = await _run_locked_job("qc_sla_alerts", _job, at=at)
+    return int(res or 0)
+
+
 async def retry_failed_webhooks(_ctx: dict[str, Any], *, at: datetime | None = None) -> int:
     """ARQ cron task: retry failed webhook events every 2 minutes."""
 
@@ -481,6 +505,8 @@ class WorkerSettings:
         cron(expire_unpaid_reservations, minute=set(range(60)), second=15),  # type: ignore[arg-type]
         cron(revert_unpaid_order_edits, minute=set(range(60)), second=20),  # type: ignore[arg-type]
         cron(expire_substitution_requests, minute=set(range(60)), second=25),  # type: ignore[arg-type]
+        cron(expire_return_pickup_codes, minute=5, second=0),  # type: ignore[arg-type]
+        cron(qc_sla_alerts, minute=35, second=0),  # type: ignore[arg-type]
         cron(retry_failed_webhooks, minute=set(range(0, 60, 2)), second=30),  # type: ignore[arg-type]
         cron(retry_failed_refunds, minute=set(range(0, 60, 2)), second=45),  # type: ignore[arg-type]
         cron(monitor_sla_breaches, minute=set(range(0, 60, 5)), second=20),  # type: ignore[arg-type]

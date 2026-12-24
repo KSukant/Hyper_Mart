@@ -47,6 +47,7 @@ from app.models import (
     TaxRate,
     Warehouse,
 )
+from app.services.returns_policy_service import ensure_policy_versions
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 MASTER_JSON_PATH = _REPO_ROOT / "seed" / "master-data.json"
@@ -379,6 +380,8 @@ async def load_master_data(
                 "version",
             ],
         )
+
+    await ensure_policy_versions(session)
 
     seen_hsn: dict[str, int] = {}
     for p in cat_block["products"]:

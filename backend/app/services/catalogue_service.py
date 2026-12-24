@@ -38,6 +38,7 @@ from app.schemas.catalogue import (
 )
 from app.services.notification_service import enqueue_event
 from app.services.pricing_engine import compute_sku_price, get_effective_settings
+from app.services.returns_policy_service import product_return_rule
 
 
 def _stock_badge(available: int) -> dict[str, Any]:
@@ -454,6 +455,7 @@ async def get_public_product_by_slug(
         }
         if policy
         else None,
+        "returnRule": await product_return_rule(db, product.return_policy_code),
         "handling": product.handling,
         "codAllowed": product.cod_allowed,
         "subscribable": product.subscribable,

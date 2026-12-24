@@ -37,6 +37,7 @@ from app.services.order_edit_service import (
     wallet_balance,
 )
 from app.services.pricing_engine import get_effective_settings
+from app.services.returns_policy_service import stamp_for
 
 SUBST_DEFAULTS: dict[str, Any] = {
     "replyMinutes": 10,
@@ -455,6 +456,7 @@ async def _apply_swap(
         name=cand["productName"],
         bin_code=bin_code or "UNASSIGNED",
         return_policy_code=prod.return_policy_code if prod else oi.return_policy_code,
+        **await stamp_for(db, prod.return_policy_code if prod else oi.return_policy_code),
         qty_ordered=qty,
         unit_price_paise=int(cand["pricePaise"]),
         line_total_paise=new_amt,

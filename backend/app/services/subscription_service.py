@@ -30,6 +30,7 @@ from app.models.wallet import WalletLedger
 from app.services.inventory_service import release_reservation, reserve_stock, restock_return
 from app.services.notification_service import enqueue_event, notification_target_for_customer
 from app.services.pricing_engine import compute_sku_price, get_effective_settings
+from app.services.returns_policy_service import stamp_for
 from app.services.serviceability import require_serviceable
 
 WEEKDAY_KEYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
@@ -1279,6 +1280,7 @@ async def run_subscription_cutoff_in_session(
                     name=ln["name"],
                     bin_code=bin_by_sku.get(sid, "UNASSIGNED"),
                     return_policy_code=ln["returnPolicyCode"],
+                    **await stamp_for(db, ln["returnPolicyCode"]),
                     qty_ordered=int(ln["qty"]),
                     unit_price_paise=int(ln["unitPricePaise"]),
                     line_total_paise=int(ln["lineTotalPaise"]),

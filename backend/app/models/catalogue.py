@@ -41,6 +41,30 @@ class ReturnPolicy(Base, UUIDTimestampMixin):
     )
     refund_method: Mapped[str] = mapped_column(String(64), nullable=False)
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    current_version_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("return_policy_versions.id", ondelete="SET NULL", use_alter=True),
+        nullable=True,
+    )
+
+
+class ReturnPolicyVersion(Base, UUIDTimestampMixin):
+    """Append-only: a policy's rules never change, a new version is added instead."""
+
+    __tablename__ = "return_policy_versions"
+    __table_args__ = (
+        UniqueConstraint("policy_id", "version", name="uq_return_policy_versions_pv"),
+    )
+
+    version_code: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
+    policy_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("return_policies.id", ondelete="RESTRICT"), nullable=False
+    )
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    rules: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    summary_text: Mapped[str] = mapped_column(Text, nullable=False)
+    effective_from: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_by: Mapped[str] = mapped_column(String(64), nullable=False)
 
 
 class TaxRate(Base, UUIDTimestampMixin):

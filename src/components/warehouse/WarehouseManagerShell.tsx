@@ -105,6 +105,7 @@ const NAV_SECTIONS: NavSection[] = [
     label: "Returns",
     icon: RotateCcw,
     subItems: [
+      { label: "Return QC queue", href: "/warehouse/returns/qc" },
       { label: "Inspect & Approve", href: "/warehouse/returns/inspect-approve" },
       { label: "Refund & Replacement", href: "/warehouse/returns/refund-replacement" },
       { label: "Return Reports", href: "/warehouse/returns/reports" },

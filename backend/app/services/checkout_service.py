@@ -25,6 +25,7 @@ from app.schemas.common import StrictRequestModel
 from app.services.inventory_service import reserve_stock
 from app.services.payment_service import start_online_payment
 from app.services.pricing_engine import get_effective_settings, quote_cart
+from app.services.returns_policy_service import stamp_for
 from app.services.serviceability import require_serviceable, reserve_slot_capacity
 
 IST = timedelta(hours=5, minutes=30)
@@ -374,6 +375,7 @@ async def execute_checkout(
                 name=prod.name,
                 bin_code=bin_by_sku.get(sku.id, "UNASSIGNED"),
                 return_policy_code=prod.return_policy_code,
+                **await stamp_for(db, prod.return_policy_code),
                 qty_ordered=1 if sku.sold_by_weight else int(ql["qty"]),
                 unit_price_paise=int(ql["unitFinalPricePaise"]),
                 line_total_paise=int(ql["lineTotalPaise"]),

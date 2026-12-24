@@ -97,6 +97,7 @@ const SUPPORT_PAGES = [
   "/portal/customers/**",
   "/portal/complaints/**",
   "/portal/returns-refunds/**",
+  "/portal/returns-desk/**",
   "/portal/warranty-repair/**",
   "/portal/damage-cases/**",
 ];

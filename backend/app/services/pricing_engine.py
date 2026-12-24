@@ -61,6 +61,12 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "candidates": 3,
         "defaultPref": "remove_refund",
     },
+    "returns": {
+        "photoRequiredAbovePaise": 200000,
+        "qcSlaHours": 48,
+        "pickupCodeTtlHours": 72,
+        "maxPhotos": 5,
+    },
     "pricingRules": {
         "priceApprovalEnabled": False,
         "priceChangeApprovalThresholdPct": 30,

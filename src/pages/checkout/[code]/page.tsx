@@ -538,6 +538,8 @@ export default function SmartCheckoutPage() {
     ? "Choose a delivery slot"
     : !session?.paymentMethod
     ? "Choose a payment method"
+    : session?.ackRequired
+    ? "Please confirm the return rules"
     : null;
 
   return (
@@ -1397,6 +1399,42 @@ export default function SmartCheckoutPage() {
                       <span className="text-2xl font-extrabold text-ink">{formatINR(totalRs)}</span>
                     </div>
                   </div>
+
+                  {/* Return rules */}
+                  {session.returnRules && session.returnRules.length > 0 && (
+                    <ul className="mt-4 space-y-1 text-[11px] text-muted" aria-label="Return rule per item">
+                      {session.returnRules.map((l) => (
+                        <li key={l.lineId}>
+                          <span className="font-semibold text-ink">{l.name ?? "Item"}</span> · {l.summary}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {session.ackLines && session.ackLines.length > 0 && (
+                    <div
+                      role="group"
+                      aria-label="Return rules"
+                      className="mt-4 space-y-2 rounded-2xl border border-amber-300 bg-amber-50 p-3.5"
+                    >
+                      <p className="text-sm font-bold text-amber-950">Please note the return rules</p>
+                      <ul className="space-y-1 text-xs text-amber-950">
+                        {session.ackLines.map((l) => (
+                          <li key={l.lineId}>
+                            <span className="font-semibold">{l.name ?? "Item"}:</span> {l.summary}
+                          </li>
+                        ))}
+                      </ul>
+                      <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm font-semibold text-amber-950">
+                        <input
+                          type="checkbox"
+                          className="h-5 w-5 accent-[#085A2E]"
+                          checked={Boolean(session.returnRulesAcked)}
+                          onChange={(e) => void patchSession({ returnRulesAck: e.target.checked })}
+                        />
+                        I understand the return rules for these items
+                      </label>
+                    </div>
+                  )}
 
                   {/* Mock payment prompt */}
                   {mockPopup && (

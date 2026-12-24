@@ -34,6 +34,7 @@ from app.api.v1.pricing import router as pricing_router
 from app.api.v1.refunds import router as refunds_router
 from app.api.v1.reports import router as reports_router
 from app.api.v1.returns import router as returns_router
+from app.api.v1.returns_v2 import router as returns_v2_router
 from app.api.v1.samples import router as samples_router
 from app.api.v1.shipments import router as shipments_router
 from app.api.v1.subscriptions import router as subscriptions_router
@@ -67,6 +68,7 @@ api_router.include_router(pricing_router)
 api_router.include_router(refunds_router)
 api_router.include_router(reports_router)
 api_router.include_router(returns_router)
+api_router.include_router(returns_v2_router)
 api_router.include_router(samples_router)
 api_router.include_router(admin_auth_router)
 api_router.include_router(admin_catalogue_router)

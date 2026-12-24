@@ -204,6 +204,183 @@ ENDPOINTS: list[EndpointDef] = [
     ),
     ("r2_admin_subst", "GET", "/api/v1/admin/substitutions", ["substitution.monitor"], None),
     ("r2_admin_calls", "GET", "/api/v1/admin/ops-call-tasks", ["ops.calltask.manage"], None),
+    # Round 2 Part 2 endpoints
+    (
+        "r2b_elig",
+        "GET",
+        "/api/v1/me/orders/HM-000000-0000/returns/eligibility",
+        "customer",
+        None,
+    ),
+    (
+        "r2b_create",
+        "POST",
+        "/api/v1/me/orders/HM-000000-0000/returns",
+        "customer",
+        {
+            "lines": [{"lineId": "HM-000000-0000-L01", "qty": 1, "reason": "doesnt_fit"}],
+            "resolution": "refund",
+            "pickupSlotId": "s-09",
+        },
+    ),
+    (
+        "r2b_mine",
+        "GET",
+        "/api/v1/me/returns",
+        "customer",
+        None,
+    ),
+    (
+        "r2b_detail",
+        "GET",
+        "/api/v1/me/returns/RT-0000",
+        "customer",
+        None,
+    ),
+    (
+        "r2b_code",
+        "GET",
+        "/api/v1/me/returns/RT-0000/pickup-code",
+        "customer",
+        None,
+    ),
+    (
+        "r2b_handover",
+        "POST",
+        "/api/v1/me/returns/RT-0000/handover-confirm",
+        "customer",
+        {"kind": "handover"},
+    ),
+    (
+        "r2b_receipt",
+        "GET",
+        "/api/v1/me/returns/RT-0000/receipt.pdf",
+        "customer",
+        None,
+    ),
+    (
+        "r2b_cancel",
+        "POST",
+        "/api/v1/me/returns/RT-0000/cancel",
+        "customer",
+        {},
+    ),
+    (
+        "r2b_qcchoice",
+        "POST",
+        "/api/v1/me/returns/RT-0000/qc-choice",
+        "customer",
+        {"choice": "send_back"},
+    ),
+    (
+        "r2b_rider_list",
+        "GET",
+        "/api/v1/delivery/returns/mine",
+        ["returns.pickup.check"],
+        None,
+    ),
+    (
+        "r2b_scan",
+        "POST",
+        "/api/v1/delivery/returns/scan",
+        ["returns.pickup.check"],
+        {"shortCode": "000000"},
+    ),
+    (
+        "r2b_check",
+        "POST",
+        "/api/v1/delivery/returns/RT-0000/check",
+        ["returns.pickup.check"],
+        {"checklist": [{"key": "unworn", "pass": True}]},
+    ),
+    (
+        "r2b_otp",
+        "POST",
+        "/api/v1/delivery/returns/RT-0000/handover-otp",
+        ["returns.pickup.check"],
+        {"otp": "000000"},
+    ),
+    (
+        "r2b_exch",
+        "POST",
+        "/api/v1/delivery/returns/RT-0000/exchange-handover",
+        ["returns.pickup.check"],
+        {},
+    ),
+    (
+        "r2b_complete",
+        "POST",
+        "/api/v1/delivery/returns/RT-0000/complete",
+        ["returns.pickup.check"],
+        {},
+    ),
+    (
+        "r2b_qcq",
+        "GET",
+        "/api/v1/warehouse/returns/qc-queue",
+        ["returns.qc"],
+        None,
+    ),
+    (
+        "r2b_qc",
+        "POST",
+        "/api/v1/warehouse/returns/RT-0000/qc",
+        ["returns.qc"],
+        {"result": "passed"},
+    ),
+    (
+        "r2b_sup_list",
+        "GET",
+        "/api/v1/support/returns-v2",
+        ["return.approve", "returns.partial_refund"],
+        None,
+    ),
+    (
+        "r2b_sup_one",
+        "GET",
+        "/api/v1/support/returns-v2/RT-0000",
+        ["return.approve", "returns.partial_refund"],
+        None,
+    ),
+    (
+        "r2b_partial",
+        "POST",
+        "/api/v1/support/returns/RT-0000/partial-refund",
+        ["returns.partial_refund"],
+        {"amountPaise": 100, "note": "check"},
+    ),
+    (
+        "r2b_pol_list",
+        "GET",
+        "/api/v1/admin/return-policies",
+        ["returns.policy.manage"],
+        None,
+    ),
+    (
+        "r2b_pol_create",
+        "POST",
+        "/api/v1/admin/return-policies",
+        ["returns.policy.manage"],
+        {
+            "policyCode": "rp-fashion",
+            "label": "Access probe",
+            "rules": {"type": "returnable", "windowDays": 7},
+        },
+    ),
+    (
+        "r2b_ver_list",
+        "GET",
+        "/api/v1/admin/return-policies/00000000-0000-0000-0000-000000000000/versions",
+        ["returns.policy.manage"],
+        None,
+    ),
+    (
+        "r2b_ver_new",
+        "POST",
+        "/api/v1/admin/return-policies/00000000-0000-0000-0000-000000000000/versions",
+        ["returns.policy.manage"],
+        {"rules": {"type": "returnable", "windowDays": 7}},
+    ),
     # Checkout v2 endpoints
     ("cv2_smart_defaults", "GET", "/api/v1/checkout/smart-defaults", "customer", None),
     ("cv2_session_get", "GET", "/api/v1/checkout/sessions/CS-000000", "customer", None),
@@ -400,7 +577,7 @@ async def run_verify_access() -> int:
                     )
                 actual = resp.status_code
                 # For authorized calls to dummy IDs (404), passing auth/RBAC is what matters
-                ok = (actual in (200, 201, 404)) if expected == 200 else (actual == expected)
+                ok = (actual in (200, 201, 404, 409)) if expected == 200 else (actual == expected)
                 if not ok:
                     mismatches += 1
                 mark = "OK" if ok else "MISMATCH"

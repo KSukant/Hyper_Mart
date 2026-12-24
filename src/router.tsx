@@ -208,6 +208,7 @@ export const router = createBrowserRouter([
           { path: "escalations", element: lazyRoute(() => import("@/pages/portal/escalations/page")) },
           { path: "exceptions", element: lazyRoute(() => import("@/pages/portal/exceptions/page")) },
           { path: "cod-protection", element: lazyRoute(() => import("@/pages/portal/cod-protection/page")) },
+          { path: "substitutions", element: lazyRoute(() => import("@/pages/portal/substitutions/page")) },
           { path: "damage-cases", element: lazyRoute(() => import("@/pages/portal/damage-cases/page")) },
           { path: "fulfilment", element: lazyRoute(() => import("@/pages/portal/fulfilment/page")) },
           { path: "inventory", element: lazyRoute(() => import("@/pages/portal/inventory/page")) },

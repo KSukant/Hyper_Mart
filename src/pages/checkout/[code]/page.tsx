@@ -1,3 +1,4 @@
+import { SubstitutionChooser } from "@/components/checkout/SubstitutionChooser";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import {
@@ -879,6 +880,16 @@ export default function SmartCheckoutPage() {
                           )}
                         </div>
                       )}
+
+                      <SubstitutionChooser
+                        value={session.substitutionPref}
+                        items={session.items.map((it) => ({
+                          skuCode: it.skuCode,
+                          name: it.name,
+                        }))}
+                        perItem={session.substitutionPrefs}
+                        onChange={(patch) => patchSession(patch)}
+                      />
 
                       {/* Gift / Deliver to someone else */}
                       <div className="border-t border-stone-100 pt-3">

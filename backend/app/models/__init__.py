@@ -84,6 +84,12 @@ from app.models.locations import (
     Warehouse,
 )
 from app.models.operations import ExceptionRecord
+from app.models.order_edits import (
+    OpsCallTask,
+    OrderEdit,
+    OrderPaymentAdjustment,
+    SubstitutionRequest,
+)
 from app.models.orders import (  # noqa: F401
     DeliveryCode,
     Order,
@@ -115,6 +121,10 @@ from app.models.warranty import (
 )
 
 __all__ = [
+    "OpsCallTask",
+    "OrderEdit",
+    "OrderPaymentAdjustment",
+    "SubstitutionRequest",
     "AuditLog",
     "BeautyRoutine",
     "Bin",

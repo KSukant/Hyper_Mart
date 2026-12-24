@@ -219,6 +219,67 @@ function FinanceGroup({ s }: { s: AdminSettings }) {
   );
 }
 
+function OrderEditGroup({ s }: { s: AdminSettings }) {
+  const raw = s as unknown as Record<string, Record<string, unknown> | undefined>;
+  const e = raw.orderEdit ?? {};
+  const [win, setWin] = useState(String(e.windowMinutes ?? 5));
+  const [prepaid, setPrepaid] = useState(String(e.addItemsPrepaidMinutes ?? 90));
+  const [cod, setCod] = useState(String(e.addItemsCodMinutes ?? 5));
+  const [extra, setExtra] = useState(String(e.extraPaymentMinutes ?? 10));
+  return (
+    <Group
+      settingKey="orderEdit"
+      title="Order edits"
+      hint="How long customers can edit, cancel or add items to an order (before picking starts)."
+      build={() => ({
+        windowMinutes: Number(win),
+        addItemsPrepaidMinutes: Number(prepaid),
+        addItemsCodMinutes: Number(cod),
+        extraPaymentMinutes: Number(extra),
+      })}
+    >
+      <Num label="Edit / cancel / slot / address window" suffix="minutes" value={win} onChange={setWin} />
+      <Num label="Add items window, prepaid" suffix="minutes" value={prepaid} onChange={setPrepaid} />
+      <Num label="Add items window, COD" suffix="minutes" value={cod} onChange={setCod} />
+      <Num label="Time to pay an extra amount" suffix="minutes" value={extra} onChange={setExtra} />
+    </Group>
+  );
+}
+
+function SubstitutionGroup({ s }: { s: AdminSettings }) {
+  const raw = s as unknown as Record<string, Record<string, unknown> | undefined>;
+  const e = raw.substitution ?? {};
+  const [reply, setReply] = useState(String(e.replyMinutes ?? 10));
+  const [band, setBand] = useState(String(e.priceBandPct ?? 15));
+  const [count, setCount] = useState(String(e.candidates ?? 3));
+  const [pref, setPref] = useState(String(e.defaultPref ?? "remove_refund"));
+  return (
+    <Group
+      settingKey="substitution"
+      title="Substitutions"
+      hint="Live swap timer, how many swaps to offer, price band and the default choice."
+      build={() => ({
+        replyMinutes: Number(reply),
+        priceBandPct: Number(band),
+        candidates: Number(count),
+        defaultPref: pref,
+      })}
+    >
+      <Num label="Customer reply time" suffix="minutes" value={reply} onChange={setReply} />
+      <Num label="Swap price band" suffix="± %" value={band} onChange={setBand} />
+      <Num label="Swaps to offer" value={count} onChange={setCount} />
+      <label className="block space-y-1">
+        <span className="font-bold text-[#202A25]">Default if customer does not choose</span>
+        <select aria-label="Default substitution preference" value={pref} onChange={(ev) => setPref(ev.target.value)} className={INPUT}>
+          <option value="remove_refund">Remove &amp; refund</option>
+          <option value="best_match">Best match</option>
+          <option value="call_me">Call me</option>
+        </select>
+      </label>
+    </Group>
+  );
+}
+
 function SubscriptionGroup({ s }: { s: AdminSettings }) {
   const raw = s as unknown as Record<string, unknown>;
   const [cutoff, setCutoff] = useState(String(raw["subscription.cutoffTime"] ?? "22:00"));
@@ -317,6 +378,8 @@ export function AdminSettingsForm() {
           <PricingGroup s={s} />
           <QuietGroup s={s} />
           <FinanceGroup s={s} />
+          <OrderEditGroup s={s} />
+          <SubstitutionGroup s={s} />
           <SubscriptionGroup s={s} />
         </>
       )}

@@ -65,6 +65,13 @@ PERMISSION_DEFS: tuple[PermissionDef, ...] = (
     # Orders
     PermissionDef("order.place", "orders", "Place customer checkout orders"),
     PermissionDef("order.cancel.own", "orders", "Cancel own pre-release order"),
+    PermissionDef("order.edit.self", "orders", "Edit own order or add items within the window"),
+    PermissionDef("substitution.decide.self", "orders", "Decide live substitutions on own orders"),
+    PermissionDef(
+        "fulfilment.substitution.offer", "fulfilment", "Mark short and offer substitutions"
+    ),
+    PermissionDef("substitution.monitor", "orders", "Monitor substitution requests"),
+    PermissionDef("ops.calltask.manage", "orders", "Manage operations call tasks"),
     PermissionDef("order.cancel.pre_pack", "orders", "Cancel pre-pack orders with reason"),
     PermissionDef(
         "order.cancel.post_pack", "orders", "Cancel packed/dispatched orders with reason"
@@ -215,6 +222,8 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "cod.protection.manage": "all",
         "damage.decide": "all",
         "warranty.manage": "all",
+        "substitution.monitor": "all",
+        "ops.calltask.manage": "all",
         "samples.manage": "all",
         "activity.reset": "all",
     },
@@ -224,6 +233,7 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "price.approve": "all",
     },
     "support_lead": {
+        "ops.calltask.manage": "all",
         "order.cancel.pre_pack": "all",
         "return.approve": "all",
         "case.reply": "all",
@@ -253,6 +263,8 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "refund.prepare": "all",
     },
     "operations_manager": {
+        "substitution.monitor": "all",
+        "ops.calltask.manage": "all",
         "order.cancel.pre_pack": "all",
         "order.cancel.post_pack": "all",
         "order.release": "all",
@@ -267,12 +279,14 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "audit.view": "all",
     },
     "warehouse_manager": {
+        "fulfilment.substitution.offer": "own_warehouse",
         "task.pick.assign": "own_warehouse",
         "exception.resolve": "own_warehouse",
         "dispatch.handover": "own_warehouse",
         "stock.adjust.approve": "own_warehouse",
     },
     "picker": {
+        "fulfilment.substitution.offer": "own_warehouse",
         "task.pick.complete": "assigned_only",
     },
     "packer": {

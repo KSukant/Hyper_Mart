@@ -207,6 +207,54 @@ async def _build_order_detail(db: AsyncSession, order: Order, *, mask_pii: bool)
     slot_label = await db.scalar(
         select(DeliverySlot.label).where(DeliverySlot.slot_code == order.slot_code)
     )
+    from app.models.inventory import StockLevel
+    from app.models.order_edits import OrderEdit, OrderPaymentAdjustment
+
+    prod_ids = list({prod.id for _, _, prod in items})
+    variants_by_product: dict[Any, list[dict[str, Any]]] = {}
+    if prod_ids:
+        vrows = (
+            await db.execute(
+                select(Sku, StockLevel)
+                .outerjoin(
+                    StockLevel,
+                    (StockLevel.sku_id == Sku.id)
+                    & (StockLevel.warehouse_code == order.warehouse_code),
+                )
+                .where(Sku.product_id.in_(prod_ids), Sku.active.is_(True))
+                .order_by(Sku.variant_key)
+            )
+        ).all()
+        for vs, st in vrows:
+            avail = (
+                0 if st is None else st.on_hand - st.reserved - st.picked - st.packed - st.damaged
+            )
+            variants_by_product.setdefault(vs.product_id, []).append(
+                {
+                    "skuCode": vs.sku_code,
+                    "label": vs.variant_key if vs.variant_key != "default" else vs.sku_name,
+                    "inStock": avail > 0,
+                }
+            )
+    pending_edit: dict[str, Any] | None = None
+    pe = await db.scalar(
+        select(OrderEdit).where(
+            OrderEdit.order_id == order.id, OrderEdit.status == "pending_payment"
+        )
+    )
+    if pe is not None and pe.payment_adjustment_id is not None:
+        pa = await db.scalar(
+            select(OrderPaymentAdjustment).where(
+                OrderPaymentAdjustment.id == pe.payment_adjustment_id
+            )
+        )
+        if pa is not None:
+            pending_edit = {
+                "editCode": pe.edit_code,
+                "amountPaise": pa.amount_paise,
+                "razorpayOrderId": pa.razorpay_order_id,
+                "expiresAt": pa.expires_at.isoformat() if pa.expires_at else None,
+            }
     return {
         "orderCode": order.order_code,
         "status": order.status,
@@ -248,6 +296,8 @@ async def _build_order_detail(db: AsyncSession, order: Order, *, mask_pii: bool)
                 "actualWeightGrams": oi.actual_weight_grams,
                 "returnPolicyCode": oi.return_policy_code,
                 "itemStatus": oi.item_status,
+                "substitutionPref": oi.substitution_pref,
+                "variants": variants_by_product.get(prod.id, []),
                 # Warehouse progress is for staff screens only.
                 **(
                     {
@@ -264,6 +314,7 @@ async def _build_order_detail(db: AsyncSession, order: Order, *, mask_pii: bool)
             }
             for oi, sku, prod in items
         ],
+        "pendingEdit": pending_edit,
         "timeline": [
             {
                 "fromStatus": h.from_status,
@@ -274,6 +325,7 @@ async def _build_order_detail(db: AsyncSession, order: Order, *, mask_pii: bool)
                 "atIst": _format_ist(h.at),
             }
             for h in history
+            if h.from_status != h.to_status
         ],
         "payments": [
             {
@@ -425,6 +477,10 @@ async def cancel_customer_order(
 
     if order.status == "cancelled":
         raise AppError("ORDER_ALREADY_CANCELLED", "Order is already cancelled", http_status=409)
+
+    from app.services.order_edit_service import assert_edit_window
+
+    await assert_edit_window(db, order, now=now)
 
     if order.status not in await customer_cancel_statuses(db):
         raise AppError(

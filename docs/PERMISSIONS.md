@@ -33,6 +33,11 @@ Legend: `All` = entire platform · `WH` = own warehouse (`wh-cbe-01`) · `Own` =
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | `order.place` | Own | — | — | — | — | — | — | — | — | — | — | — | — | — | No |
 | `order.cancel.own` | Own (pre-release) | — | — | — | — | — | — | — | — | — | — | — | — | — | No |
+| `order.edit.self` | Own (5-min window; add-items 90 min prepaid / 5 min COD) | — | — | — | — | — | — | — | — | — | — | — | — | — | **Yes** |
+| `substitution.decide.self` | Own | — | — | — | — | — | — | — | — | — | — | — | — | — | **Yes** |
+| `fulfilment.substitution.offer` | — | — | — | — | — | — | — | — | WH | WH (own task) | — | — | — | — | No |
+| `substitution.monitor` | — | All | — | — | — | — | — | All | — | — | — | — | — | — | **Yes** |
+| `ops.calltask.manage` | — | All | — | All | — | — | — | All | — | — | — | — | — | — | No |
 | `order.cancel.pre_pack` | — | — | — | All | All | — | — | All | — | — | — | — | — | — | **Yes** |
 | `order.cancel.post_pack` | — | — | — | — | — | — | — | All | — | — | — | — | — | — | **Yes** |
 | `order.release` | — | — | — | — | — | — | — | All | — | — | — | — | — | — | **Yes** |

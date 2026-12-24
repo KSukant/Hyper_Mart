@@ -191,7 +191,7 @@ async def test_order_actions_matrix_ics_share_change_cancel_and_help(client: Asy
     assert c2.json()["data"]["caseCode"] == case_code
     assert c2.json()["data"].get("duplicate") is True
 
-    # 6. Change-slot after packed -> 409, and actions matrix reflects packed state
+    # 6. Change-slot after packed -> 423 EDIT_WINDOW_CLOSED; the actions matrix agrees
     async with get_session_factory()() as db:
         await db.execute(
             update(Order).where(Order.order_code == order_code).values(status="packing")
@@ -207,7 +207,7 @@ async def test_order_actions_matrix_ics_share_change_cancel_and_help(client: Asy
         headers={**headers, "Idempotency-Key": "slot-packed-1"},
         json={"slotDate": day2, "slotCode": "s-09"},
     )
-    assert cs_409.status_code == 409
+    assert cs_409.status_code == 423
 
     # 7. Cancel prepaid creates refund + releases stock, and is idempotent
     async with get_session_factory()() as db:

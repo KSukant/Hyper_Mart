@@ -5,11 +5,14 @@ export interface OrderActionPermission {
   allowed: boolean;
   reason?: string;
   isSubscription?: boolean;
+  until?: string | null;
 }
 
 export interface OrderActionsMap {
   calendar: OrderActionPermission;
   share: OrderActionPermission;
+  edit?: OrderActionPermission;
+  addItems?: OrderActionPermission;
   change: OrderActionPermission;
   cancel: OrderActionPermission;
   invoice: OrderActionPermission;

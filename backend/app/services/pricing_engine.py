@@ -49,6 +49,18 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "nearExpiryThresholdDays": 7,
         "lowStockFallback": 10,
     },
+    "orderEdit": {
+        "windowMinutes": 5,
+        "addItemsPrepaidMinutes": 90,
+        "addItemsCodMinutes": 5,
+        "extraPaymentMinutes": 10,
+    },
+    "substitution": {
+        "replyMinutes": 10,
+        "priceBandPct": 15,
+        "candidates": 3,
+        "defaultPref": "remove_refund",
+    },
     "pricingRules": {
         "priceApprovalEnabled": False,
         "priceChangeApprovalThresholdPct": 30,

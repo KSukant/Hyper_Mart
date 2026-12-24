@@ -37,6 +37,7 @@ import {
   type InventorySerialItem,
 } from "@/lib/api/custody";
 import { toast } from "@/components/ui/primitives";
+import { SubstitutionOffer } from "./SubstitutionOffer";
 import { cn } from "@/lib/cn";
 import { useGateStaff } from "./StaffGate";
 import { ActionMessage, BigButton, EmptyNote, Panel, SmallButton, StatusPill, fmtTime, useHubAction } from "./ui";
@@ -257,6 +258,14 @@ export function PickCard({
                       Report shortage
                     </SmallButton>
                   </div>
+
+                  {isApiDataSource() && !l.soldByWeight && l.qtyOrdered > l.shortQty && (
+                    <SubstitutionOffer
+                      lineRef={l.lineId}
+                      lineName={l.name}
+                      maxQty={Math.max(1, l.qtyOrdered - l.shortQty)}
+                    />
+                  )}
 
                   {l.soldByWeight && (
                     <div className="flex flex-wrap items-center gap-2">

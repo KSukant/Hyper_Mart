@@ -102,6 +102,7 @@ REFUND_SOURCES = (
     "goodwill",
     "complaint",
     "late_payment",
+    "order_edit",
 )
 
 SUPPORT_CASE_STATUSES = (

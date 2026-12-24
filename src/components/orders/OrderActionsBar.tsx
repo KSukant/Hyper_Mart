@@ -29,6 +29,8 @@ import {
   type OrderActionsMap,
 } from "@/lib/api/orderActions";
 import type { PlacedOrder } from "@/store";
+import { EditOrderSheet } from "@/components/orders/EditOrderSheet";
+import { formatCountdown, useSecondsLeft } from "@/lib/useCountdown";
 
 const DEFAULT_ACTIONS: OrderActionsMap = {
   calendar: { allowed: false, reason: "Loading..." },
@@ -144,6 +146,9 @@ export function OrderActionsBar({
   const [helpPhotoUploading, setHelpPhotoUploading] = useState(false);
 
   const changeAllowed = actions.change.allowed || actions.cancel.allowed;
+  const [editOpen, setEditOpen] = useState(false);
+  const editAction = actions.edit;
+  const editSecondsLeft = useSecondsLeft(editAction?.allowed ? editAction.until : null);
 
   useEffect(() => {
     if (!changeOpen || !order) return;
@@ -290,9 +295,45 @@ export function OrderActionsBar({
     <>
       <section
         aria-label="Order actions"
-        className="grid grid-cols-2 gap-2.5 lg:grid-cols-5"
+        className="grid grid-cols-2 gap-2.5 lg:grid-cols-6"
         data-testid="order-actions-bar"
       >
+        {/* 0. Edit order (5-minute window) */}
+        {editAction && (
+          <div className="flex flex-col">
+            <button
+              type="button"
+              disabled={!editAction.allowed}
+              aria-label="Edit your order"
+              onClick={() => setEditOpen(true)}
+              className={`${btn("primary", "sm", "w-full justify-center text-xs")} min-h-[44px] disabled:opacity-50`}
+            >
+              <span>Edit order</span>
+              {editAction.allowed && editAction.until && (
+                <span
+                  aria-live="off"
+                  className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-bold"
+                >
+                  {formatCountdown(editAction.until, editSecondsLeft)}
+                  {editSecondsLeft !== null && editSecondsLeft < 600 ? " left" : ""}
+                </span>
+              )}
+            </button>
+            {!editAction.allowed && editAction.reason && (
+              <span className="mt-1 text-center text-[10px] text-muted">
+                {editAction.reason}{" "}
+                <button
+                  type="button"
+                  onClick={() => setHelpOpen(true)}
+                  className="font-bold text-[#085A2E] underline"
+                >
+                  Need help
+                </button>
+              </span>
+            )}
+          </div>
+        )}
+
         {/* 1. Add to calendar */}
         <div className="relative flex flex-col">
           <button
@@ -425,6 +466,14 @@ export function OrderActionsBar({
           </button>
         </div>
       </section>
+
+      <EditOrderSheet
+        orderId={orderId}
+        open={editOpen}
+        onClose={() => setEditOpen(false)}
+        onUpdated={onUpdated}
+        onHelp={() => setHelpOpen(true)}
+      />
 
       {/* Share Tracking Sheet */}
       {shareSheet && (

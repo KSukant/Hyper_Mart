@@ -119,6 +119,9 @@ export function connectCustomerSse(onEvent: (eventName: string, data: unknown) =
         }
       };
       es.addEventListener("order.status_changed", (ev) => onEvent("order", ev));
+      es.addEventListener("order.updated", (ev) => onEvent("order", ev));
+      es.addEventListener("substitution.requested", (ev) => onEvent("substitution", ev));
+      es.addEventListener("substitution.decided", (ev) => onEvent("substitution", ev));
       es.addEventListener("notification.order.confirmed", (ev) => onEvent("order", ev));
       es.addEventListener("notification.delivery.update", (ev) => onEvent("delivery", ev));
       es.addEventListener("notification.support.update", (ev) => onEvent("support", ev));

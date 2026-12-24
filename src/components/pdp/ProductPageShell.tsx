@@ -39,6 +39,7 @@ import { ProductMediaGallery } from "./ProductMediaGallery";
 import { DomainPanel } from "./DomainPanel";
 import { MobilePurchaseBar } from "./MobilePurchaseBar";
 import { StickyBuyBar } from "./StickyBuyBar";
+import { AddToDeliveryButton } from "@/components/orders/AddToDelivery";
 import { SpecificationAccordion } from "./SpecificationAccordion";
 import { ReviewsPanel } from "./ReviewsPanel";
 import { ProductMakerAndQa } from "./ProductMakerAndQa";
@@ -1353,6 +1354,13 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
                 <span>{isOutOfStock ? "Out of Stock" : "Buy Now"}</span>
               </button>
             </div>
+            {isApiDataSource() && !isOutOfStock && !isSoldByWeight && (
+              <AddToDeliveryButton
+                skuCode={toSkuCode({ productId: product.id, variantKey: variantKey ?? "default" })}
+                name={product.name}
+                variant="pdp"
+              />
+            )}
             {product.department === "food" &&
               (product.subscribable || (product.attrs.department === "food" && product.attrs.subscribable)) &&
               isApiDataSource() && (

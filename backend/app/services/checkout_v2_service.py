@@ -41,6 +41,7 @@ from app.services.serviceability import (
     require_serviceable,
     reserve_slot_capacity,
 )
+from app.services.substitution_service import normalize_pref
 
 logger = logging.getLogger("hypermart.checkout_v2")
 _IST = timezone(timedelta(hours=5, minutes=30))
@@ -83,7 +84,11 @@ class PatchCheckoutSessionIn(StrictRequestModel):
     giftMessage: str | None = Field(default=None, max_length=300)
     giftHidePrice: bool | None = None
     installationSlot: str | None = Field(default=None, max_length=64)
-    substitutionPref: Literal["substitute_similar", "call_me", "cancel_item"] | None = None
+    substitutionPref: (
+        Literal["substitute_similar", "call_me", "cancel_item", "remove_refund", "best_match"]
+        | None
+    ) = None
+    substitutionPrefs: dict[str, Literal["remove_refund", "best_match", "call_me"]] | None = None
     notes: str | None = Field(default=None, max_length=500)
     extendHold: bool = False
     rehold: bool = False
@@ -674,6 +679,11 @@ def _serialize_session(
         "giftHidePrice": sess.gift_hide_price,
         "installationSlot": sess.installation_slot,
         "substitutionPref": sess.substitution_pref,
+        "substitutionPrefs": {
+            str(it.get("skuCode")): it.get("substitutionPref")
+            for it in sess.items_json
+            if it.get("substitutionPref")
+        },
         "notes": sess.notes,
         "quote": sess.quote_json,
         "quoteVersion": sess.quote_version,
@@ -1017,6 +1027,17 @@ async def patch_checkout_session(
         sess.installation_slot = payload.installationSlot
     if payload.substitutionPref is not None:
         sess.substitution_pref = payload.substitutionPref
+    if payload.substitutionPrefs is not None:
+        per_line = payload.substitutionPrefs
+        sess.items_json = [
+            {
+                **it,
+                "substitutionPref": per_line.get(
+                    str(it.get("skuCode")), it.get("substitutionPref")
+                ),
+            }
+            for it in sess.items_json
+        ]
     if payload.notes is not None:
         sess.notes = payload.notes
 
@@ -1341,6 +1362,9 @@ async def pay_checkout_session(
                     name=snap["name"],
                     bin_code=bin_by_sku.get(sid, "UNASSIGNED"),
                     return_policy_code=prod_row.return_policy_code if prod_row else "rp-food-01",
+                    substitution_pref=normalize_pref(
+                        snap.get("substitutionPref") or sess.substitution_pref, "remove_refund"
+                    ),
                     qty_ordered=1 if snap["soldByWeight"] else int(line["qty"]),
                     unit_price_paise=int(line["unitFinalPricePaise"]),
                     line_total_paise=int(line["lineTotalPaise"]),

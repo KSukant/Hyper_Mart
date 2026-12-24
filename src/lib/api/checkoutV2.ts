@@ -171,7 +171,13 @@ export interface CheckoutSessionData {
   giftMessage: string | null;
   giftHidePrice: boolean;
   installationSlot: string | null;
-  substitutionPref: "substitute_similar" | "call_me" | "cancel_item";
+  substitutionPref:
+    | "substitute_similar"
+    | "call_me"
+    | "cancel_item"
+    | "remove_refund"
+    | "best_match";
+  substitutionPrefs?: Record<string, string>;
   notes: string | null;
   quote: CheckoutQuote;
   quoteVersion: number;

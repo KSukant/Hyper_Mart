@@ -80,6 +80,9 @@ import { requestReturn } from "@/lib/api/returns";
 import { createSupportCase } from "@/lib/api/support";
 import { fetchMyOrderDetailApi, syncMySupportCasesApi } from "@/lib/api/customerOrders";
 import type { OrderActionsMap } from "@/lib/api/orderActions";
+import { OrderChangesCard } from "@/components/orders/OrderChangesCard";
+import { SubstitutionCard } from "@/components/orders/SubstitutionCard";
+import { useActiveSubstitutions } from "@/components/orders/SubstitutionBanner";
 import { OrderActionsBar } from "@/components/orders/OrderActionsBar";
 import { isApiDataSource } from "@/lib/api/http";
 import { useAuth } from "@/store";
@@ -160,6 +163,8 @@ function OrderDetail() {
     reloadOrderDetail();
   }, [id]);
 
+  const { items: activeSubs, refresh: refreshSubstitutions } = useActiveSubstitutions();
+  const orderSubstitutions = activeSubs.filter((r) => r.orderCode === id);
   const [cancel, setCancel] = useState(false);
   const [ret, setRet] = useState<string | null>(null);
   const [sub, setSub] = useState<string | null>(null);
@@ -630,6 +635,17 @@ function OrderDetail() {
                 {/* Chain of Proof & Transit Damage */}
                 {isApiDataSource() && (
                   <>
+                    {orderSubstitutions.map((req) => (
+                      <SubstitutionCard
+                        key={req.requestId}
+                        request={req}
+                        onDone={() => {
+                          refreshSubstitutions();
+                          reloadOrderDetail();
+                        }}
+                      />
+                    ))}
+                    <OrderChangesCard orderCode={found.id} refreshKey={`${found.status}-${found.lines.map((l) => l.qty).join(",")}`} />
                     <OrderActionsBar
                       orderId={found.id}
                       order={found}

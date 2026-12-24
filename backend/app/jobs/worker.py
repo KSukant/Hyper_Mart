@@ -226,6 +226,30 @@ async def expire_unpaid_reservations(_ctx: dict[str, Any], *, at: datetime | Non
     return int(res or 0)
 
 
+async def revert_unpaid_order_edits(_ctx: dict[str, Any], *, at: datetime | None = None) -> int:
+    """ARQ cron task: revert order edits whose extra payment never arrived (every minute)."""
+
+    async def _job(db: AsyncSession, *, redis: Any = None, **_kw: Any) -> int:
+        from app.services.order_edit_service import revert_unpaid_order_edits_in_session
+
+        return await revert_unpaid_order_edits_in_session(db, redis, at=at)
+
+    res = await _run_locked_job("revert_unpaid_order_edits", _job, at=at)
+    return int(res or 0)
+
+
+async def expire_substitution_requests(_ctx: dict[str, Any], *, at: datetime | None = None) -> int:
+    """ARQ cron task: apply the customer's preference to unanswered swaps (every minute)."""
+
+    async def _job(db: AsyncSession, *, redis: Any = None, **_kw: Any) -> int:
+        from app.services.substitution_service import expire_substitution_requests_in_session
+
+        return await expire_substitution_requests_in_session(db, redis, at=at)
+
+    res = await _run_locked_job("expire_substitution_requests", _job, at=at)
+    return int(res or 0)
+
+
 async def retry_failed_webhooks(_ctx: dict[str, Any], *, at: datetime | None = None) -> int:
     """ARQ cron task: retry failed webhook events every 2 minutes."""
 
@@ -455,6 +479,8 @@ class WorkerSettings:
         cron(heartbeat, minute=set(range(60)), second=0),  # type: ignore[arg-type]
         cron(dispatch_notification_outbox, minute=set(range(60)), second={5, 15, 25, 35, 45, 55}),  # type: ignore[arg-type]
         cron(expire_unpaid_reservations, minute=set(range(60)), second=15),  # type: ignore[arg-type]
+        cron(revert_unpaid_order_edits, minute=set(range(60)), second=20),  # type: ignore[arg-type]
+        cron(expire_substitution_requests, minute=set(range(60)), second=25),  # type: ignore[arg-type]
         cron(retry_failed_webhooks, minute=set(range(0, 60, 2)), second=30),  # type: ignore[arg-type]
         cron(retry_failed_refunds, minute=set(range(0, 60, 2)), second=45),  # type: ignore[arg-type]
         cron(monitor_sla_breaches, minute=set(range(0, 60, 5)), second=20),  # type: ignore[arg-type]

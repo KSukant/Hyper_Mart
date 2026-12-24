@@ -8,7 +8,6 @@ from datetime import UTC, date, datetime, time, timedelta
 from hashlib import sha256
 from typing import Any
 from uuid import UUID
-from app.core.time import IST as _IST
 
 from redis.asyncio import Redis
 from sqlalchemy import select
@@ -16,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
 from app.core.ids import next_business_code
+from app.core.time import IST as _IST
 from app.models.catalogue import Product, Sku
 from app.models.delivery import DeliveryAssignment
 from app.models.governance import AuditLog
@@ -88,25 +88,23 @@ async def compute_order_actions(
     else:
         share = {"allowed": True}
 
-    # 3. Change slot/address
-    if order.status == "cancelled":
-        change = {"allowed": False, "reason": "Order is cancelled"}
-    elif order.status == "delivered":
-        change = {"allowed": False, "reason": "Already delivered"}
-    elif order.status in PRE_PACK_CHANGE_STATUSES:
-        change = {"allowed": True, "isSubscription": is_subscription}
-    else:
-        change = {"allowed": False, "reason": "Your order is packed – contact us for changes"}
+    # 3-4. Edit / change slot+address / cancel / add items share the Round 2 windows
+    from app.services.order_edit_service import compute_edit_windows
 
-    # 4. Cancel
-    if order.status == "cancelled":
-        cancel = {"allowed": False, "reason": "Order is already cancelled"}
-    elif order.status == "delivered":
-        cancel = {"allowed": False, "reason": "Already delivered"}
-    elif order.status in cancel_statuses:
-        cancel = {"allowed": True, "isSubscription": is_subscription}
+    wins = await compute_edit_windows(db, order)
+    edit_win = wins["edit"]
+    edit = dict(edit_win)
+    add_items = dict(wins["addItems"])
+    if edit_win["allowed"]:
+        change = {"allowed": True, "isSubscription": is_subscription, "until": edit_win["until"]}
     else:
-        cancel = {"allowed": False, "reason": "Your order is packed – contact us for changes"}
+        change = {"allowed": False, "reason": edit_win["reason"], "until": edit_win.get("until")}
+    if edit_win["allowed"] and order.status in cancel_statuses:
+        cancel = {"allowed": True, "isSubscription": is_subscription, "until": edit_win["until"]}
+    elif edit_win["allowed"]:
+        cancel = {"allowed": False, "reason": "Order can no longer be cancelled"}
+    else:
+        cancel = {"allowed": False, "reason": edit_win["reason"], "until": edit_win.get("until")}
 
     # 5. Invoice PDF
     if order.status == "cancelled":
@@ -136,6 +134,10 @@ async def compute_order_actions(
     return {
         "calendar": cal,
         "share": share,
+        "edit": edit,
+        "addItems": add_items,
+        "slot": dict(change),
+        "address": dict(change),
         "change": change,
         "cancel": cancel,
         "invoice": invoice,
@@ -553,12 +555,9 @@ async def change_order_slot(
     if order is None:
         raise AppError("NOT_FOUND", "Order not found", http_status=404)
 
-    if order.status not in PRE_PACK_CHANGE_STATUSES:
-        raise AppError(
-            "CHANGE_NOT_ALLOWED",
-            "Your order is packed – contact us for changes",
-            http_status=409,
-        )
+    from app.services.order_edit_service import assert_edit_window
+
+    await assert_edit_window(db, order, redis=redis, now=now)
 
     items_rows = (
         await db.execute(
@@ -716,12 +715,9 @@ async def change_order_address(
     if order is None:
         raise AppError("NOT_FOUND", "Order not found", http_status=404)
 
-    if order.status not in PRE_PACK_CHANGE_STATUSES:
-        raise AppError(
-            "CHANGE_NOT_ALLOWED",
-            "Your order is packed – contact us for changes",
-            http_status=409,
-        )
+    from app.services.order_edit_service import assert_edit_window
+
+    await assert_edit_window(db, order, redis=redis, now=now)
 
     addr = await db.scalar(
         select(CustomerAddress).where(

@@ -11,6 +11,7 @@ import { Header } from "./Header";
 import { MobileNav } from "./MobileNav";
 import { CustomerSignInModal } from "@/components/auth/CustomerSignInModal";
 import { Toaster } from "@/components/ui/primitives";
+import { SubstitutionBanner } from "@/components/orders/SubstitutionBanner";
 
 /** Restores saved cart/location/member state, then renders the page. Isolates /admin and /portal from customer storefront chrome. */
 export function AppShell({ children }: { children: ReactNode }) {
@@ -109,6 +110,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           location etc. arrive a moment later via rehydrateAll(). Gating on `ready`
           used to hold the whole page behind a splash until JS ran, which hurt LCP. */}
       <Header />
+      <SubstitutionBanner />
       <main id="main" className="min-w-0 max-w-full overflow-x-clip pb-16 lg:pb-0">
         <motion.div
           key={pathname}

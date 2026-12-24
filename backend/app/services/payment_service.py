@@ -521,7 +521,18 @@ async def apply_webhook_event(
             )
         ).first()
         if row is None:
-            return "ignored"
+            from app.services.order_edit_service import apply_adjustment_payment_from_gateway
+
+            amt = pay_entity.get("amount")
+            handled = await apply_adjustment_payment_from_gateway(
+                db,
+                None,
+                gateway_order_id=gw_order_id,
+                gateway_payment_id=gw_payment_id,
+                amount_paise=int(amt) if amt is not None else None,
+                now=now,
+            )
+            return "processed" if handled else "ignored"
         payment, order = row
 
         gw_amount = pay_entity.get("amount")

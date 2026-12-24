@@ -6,6 +6,9 @@ import { brandName, getStock } from "@/lib/catalog";
 import { useNow, useShopper } from "@/lib/hooks";
 import { useWish } from "@/store";
 import { ProductArt } from "./ProductArt";
+import { AddToDeliveryButton } from "@/components/orders/AddToDelivery";
+import { toSkuCode } from "@/lib/api/cart";
+import { isApiDataSource } from "@/lib/api/http";
 import { PriceBlock, DeliveryLine, AddToCart } from "./parts";
 import { formatDay } from "@/lib/format";
 import { getDeliveryPromise } from "@/lib/delivery";
@@ -125,6 +128,15 @@ export function ProductCard({
             item={variantKey ? { variantKey } : undefined}
             className="rounded-xl font-bold"
           />
+          {isApiDataSource() && !(product.attrs.department === "food" && product.attrs.soldByWeight) && (
+            <div className="mt-1 text-center">
+              <AddToDeliveryButton
+                skuCode={toSkuCode({ productId: product.id, variantKey: variantKey ?? "default" })}
+                name={product.name}
+                variant="card"
+              />
+            </div>
+          )}
         </div>
       </div>
     </article>

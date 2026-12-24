@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Protocol
 from uuid import uuid4
 
+# Do not use PIL.ImageMath (open CVE-2026-137940, see docs/KNOWN_ISSUES.md).
 from PIL import Image, ImageOps
 
 from app.core.config import get_settings

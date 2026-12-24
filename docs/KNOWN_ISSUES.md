@@ -13,3 +13,9 @@
 - **MSG91 SMS & DLT Templates**: `OTP_DELIVERY_MODE=msg91` requires production MSG91 API credentials and DLT-approved template IDs.
 - **Razorpay Live KYC & Keys**: Razorpay currently runs in TEST/mock mode (`rzp_test_*`); live keys and webhook secret must be provisioned after Razorpay KYC approval.
 - **Production Email (`EMAIL_DELIVERY_MODE`)**: Configure production SMTP / Resend credentials and verified sender domain (`EMAIL_FROM`).
+
+## Pillow CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9) — open, accepted for the Round 2 tag
+- `pillow 13.0.0` is the latest release and has no fixed version yet.
+- It affects `ImageMath` divide/modulo only (a crafted TIFF can crash the process). HyperMart never calls `ImageMath`; Pillow is used only for resize, thumbnail and EXIF strip in `storage_service`.
+- `backend:security` (`pip_audit`) keeps reporting it on purpose. There is no ignore entry.
+- Recheck before every deploy and upgrade Pillow as soon as a fixed release ships.

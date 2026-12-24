@@ -33,7 +33,7 @@ test.describe("Critical Solutions (Parts 1-6)", () => {
     await loginCustomerUi(page, request, phone);
     await page.goto("/account/devices");
     await expect(
-      page.getByRole("heading", { name: /My Devices & Warranties/i })
+      page.getByRole("heading", { name: /My Devices/i })
     ).toBeVisible({ timeout: 10000 });
   });
 

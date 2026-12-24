@@ -1,3 +1,4 @@
+import { ackReturnRules } from "./helpers/customer";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
 const IS_API_MODE = true;
@@ -139,6 +140,7 @@ test.describe.serial("Checkout redesign & sign-in popup (API mode)", () => {
     await addItemAndReachPayment(page, request, phone, "Karthik COD");
 
     await page.getByRole("button", { name: /Cash on Delivery/i }).click();
+    await ackReturnRules(page);
     await page.getByRole("button", { name: /Place order · Cash|Pay ₹/i }).first().click();
 
     await expect(page).toHaveURL(/\/orders\/HM-\d{6}-\d{4}\/confirmed/, { timeout: 20_000 });
@@ -166,6 +168,7 @@ test.describe.serial("Checkout redesign & sign-in popup (API mode)", () => {
     await expect(page.getByText(/fail@upi/i)).toHaveCount(0);
 
     await page.getByRole("button", { name: /UPI/i }).first().click();
+    await ackReturnRules(page);
     await page.getByRole("button", { name: /Pay ₹/i }).first().click();
     await expect(page.getByText(/Test mode payment/i)).toBeVisible({ timeout: 15_000 });
 
@@ -183,6 +186,7 @@ test.describe.serial("Checkout redesign & sign-in popup (API mode)", () => {
     await addItemAndReachPayment(page, request, phone, "Rohan Retry");
 
     await page.getByRole("button", { name: /UPI/i }).first().click();
+    await ackReturnRules(page);
     await page.getByRole("button", { name: /Pay ₹/i }).first().click();
     await expect(page.getByText(/Test mode payment/i)).toBeVisible({ timeout: 15_000 });
 

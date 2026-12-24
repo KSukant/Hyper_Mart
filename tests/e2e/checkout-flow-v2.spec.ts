@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { nextPhone, seedCustomerOrder } from "./helpers/api";
-import { addProductToCart, loginCustomerUi } from "./helpers/customer";
+import { addProductToCart, loginCustomerUi, ackReturnRules } from "./helpers/customer";
 
 test.describe("Checkout v2 flows", () => {
   test("1. returning customer express Buy Now -> Pay -> Confirmed page", async ({ page, playwright }) => {
@@ -19,6 +19,7 @@ test.describe("Checkout v2 flows", () => {
     await expect(dialog).toBeVisible({ timeout: 10000 });
     await expect(dialog.getByText(/Deliver to/i)).toBeVisible({ timeout: 10000 });
 
+    await ackReturnRules(page);
     const payBtn = dialog.getByRole("button", { name: /Place order|Pay ₹/i });
     await expect(payBtn).toBeEnabled({ timeout: 10000 });
     await payBtn.click();
@@ -53,6 +54,7 @@ test.describe("Checkout v2 flows", () => {
 
     // Card 4: Choose COD & Place order
     await page.getByRole("button", { name: /Cash on Delivery/i }).click();
+    await ackReturnRules(page);
     await page.getByRole("button", { name: /Place order · Cash/i }).click();
 
     await expect(page).toHaveURL(/\/orders\/HM-\d{6}-\d{4}\/confirmed/, { timeout: 15000 });
@@ -75,6 +77,8 @@ test.describe("Checkout v2 flows", () => {
 
     const dialog = page.getByRole("dialog", { name: /Express Buy/i });
     await expect(dialog).toBeVisible({ timeout: 10000 });
+    await expect(dialog.getByRole("button", { name: /Pay ₹/i })).toBeVisible({ timeout: 15000 });
+    await ackReturnRules(page);
     await dialog.getByRole("button", { name: /Pay ₹/i }).click();
 
     // Simulate failure in test mode
@@ -83,6 +87,7 @@ test.describe("Checkout v2 flows", () => {
 
     // Switch to COD on retry
     await page.getByRole("button", { name: /Switch to Cash on delivery/i }).click();
+    await ackReturnRules(page);
     await dialog.getByRole("button", { name: /Place order · Cash/i }).click();
 
     await expect(page).toHaveURL(/\/orders\/HM-\d{6}-\d{4}\/confirmed/, { timeout: 15000 });

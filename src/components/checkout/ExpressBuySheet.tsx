@@ -802,11 +802,41 @@ export function ExpressBuySheet({
                   </div>
                 )}
 
+                {session.ackLines && session.ackLines.length > 0 && (
+                  <div
+                    role="group"
+                    aria-label="Return rules"
+                    className="space-y-2 rounded-2xl border border-amber-300 bg-amber-50 p-3.5"
+                  >
+                    <p className="text-sm font-bold text-amber-950">Please note the return rules</p>
+                    <ul className="space-y-1 text-xs text-amber-950">
+                      {session.ackLines.map((l) => (
+                        <li key={l.lineId}>
+                          <span className="font-semibold">{l.name ?? "Item"}:</span> {l.summary}
+                        </li>
+                      ))}
+                    </ul>
+                    <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm font-semibold text-amber-950">
+                      <input
+                        type="checkbox"
+                        className="h-5 w-5 accent-[#085A2E]"
+                        checked={Boolean(session.returnRulesAcked)}
+                        onChange={(e) => void patchSession({ returnRulesAck: e.target.checked })}
+                      />
+                      I understand the return rules for these items
+                    </label>
+                  </div>
+                )}
+
                 {/* Pay button */}
                 <button
                   type="button"
                   disabled={
-                    offline || !session.addressId || !session.slotCode || !session.paymentMethod
+                    offline ||
+                    !session.addressId ||
+                    !session.slotCode ||
+                    !session.paymentMethod ||
+                    Boolean(session.ackRequired && !session.returnRulesAcked)
                   }
                   onClick={() => handlePay()}
                   className={`${btn("primary", "lg", "w-full justify-center text-base")} min-h-[48px]`}

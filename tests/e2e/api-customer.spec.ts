@@ -63,6 +63,7 @@ function mainAddToCart(page: Page) {
 import {
   fillCheckoutToPayment,
   placeCheckoutExpectingOrder as placeCheckoutV2,
+  ackReturnRules,
 } from "./helpers/customer";
 
 async function addProductAndFillCheckoutToPayment(
@@ -252,6 +253,7 @@ test.describe.serial("Phase 9A: Customer Website on Real Backend (API mode)", ()
     await loginCustomerUi(page, request, phone);
     await addProductAndFillCheckoutToPayment(page, phone);
     await page.getByRole("button", { name: /^UPI/i }).first().click();
+    await ackReturnRules(page);
     await page.getByRole("button", { name: /Pay ₹/i }).first().click();
     const simBtn = page.getByRole("button", { name: /Simulate success/i });
     await expect(simBtn).toBeVisible({ timeout: 10000 });
@@ -268,6 +270,7 @@ test.describe.serial("Phase 9A: Customer Website on Real Backend (API mode)", ()
     await loginCustomerUi(page, request, phone);
     await addProductAndFillCheckoutToPayment(page, phone);
     await page.getByRole("button", { name: /^UPI/i }).first().click();
+    await ackReturnRules(page);
     await page.getByRole("button", { name: /Pay ₹/i }).first().click();
 
     const failBtn = page.getByRole("button", { name: /Simulate fail/i });
@@ -309,6 +312,7 @@ test.describe.serial("Phase 9A: Customer Website on Real Backend (API mode)", ()
     });
     expect(priceRes.ok()).toBeTruthy();
 
+    await ackReturnRules(page);
     const payBtn = page.getByRole("button", { name: /Pay ₹|Place order · Cash/i }).first();
     await payBtn.click();
     await expect(page.locator("body")).toContainText(/Price updated/i, { timeout: 10000 });

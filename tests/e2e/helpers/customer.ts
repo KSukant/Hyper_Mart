@@ -87,7 +87,21 @@ export async function fillCheckoutToPayment(page: Page, phone: string, pincode =
   const choosePayBtn = page.getByRole("button", { name: /Choose a payment method/i }).first();
   if (await choosePayBtn.isVisible().catch(() => false)) {
     await page.getByRole("button", { name: /^UPI/i }).first().click();
+    await ackReturnRules(page);
     await expect(payReadyBtn).toBeEnabled({ timeout: 10_000 });
+  }
+  await ackReturnRules(page);
+}
+
+/** Round 2: items with special return rules need the "I understand" box ticked before paying. */
+export async function ackReturnRules(page: Page) {
+  const box = page.getByRole("checkbox", { name: /I understand the return rules/i });
+  if (await box.isVisible({ timeout: 1500 }).catch(() => false)) {
+    if (!(await box.isChecked())) {
+      // The box follows the saved checkout session, so it ticks after the server answers.
+      await box.click();
+      await expect(box).toBeChecked({ timeout: 10_000 });
+    }
   }
 }
 
@@ -102,6 +116,7 @@ export async function addProductAndFillCheckoutToPayment(
 }
 
 export async function placeCheckoutExpectingOrder(page: Page): Promise<string> {
+  await ackReturnRules(page);
   const payBtn = page.getByRole("button", { name: /Pay ₹|Place order · Cash/i }).first();
   await expect(payBtn).toBeEnabled({ timeout: 15_000 });
   await payBtn.click();

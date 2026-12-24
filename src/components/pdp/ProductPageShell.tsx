@@ -37,6 +37,7 @@ import { DomainThemeProvider } from "./DomainThemeProvider";
 import { getProducePieceCount } from "@/lib/groceryDescriptions";
 import { ProductMediaGallery } from "./ProductMediaGallery";
 import { DomainPanel } from "./DomainPanel";
+import { FitPanel } from "@/components/fit/FitPanel";
 import { MobilePurchaseBar } from "./MobilePurchaseBar";
 import { StickyBuyBar } from "./StickyBuyBar";
 import { AddToDeliveryButton } from "@/components/orders/AddToDelivery";
@@ -1208,20 +1209,7 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
                         {a.warranty.months} Months {a.warranty.provider} Warranty ({a.warranty.coverage})
                       </p>
                     )}
-                    {a.compatibleModels && a.compatibleModels.length > 0 && (
-                      <div className="pt-1 flex items-center justify-between text-[11px]">
-                        <span className="text-muted">
-                          {a.compatibleModels.filter((m) => m.status === "compatible").length} verified compatible models
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setCompatibilityOpen(true)}
-                          className="font-bold text-brand-700 hover:underline"
-                        >
-                          Check compatibility
-                        </button>
-                      </div>
-                    )}
+                    <FitPanel slug={product.slug} />
                     <div className="pt-1.5 flex items-center justify-between text-[11px] border-t border-neutral-200/60 mt-1">
                       <span className="text-muted">
                         Looking for alternative models?

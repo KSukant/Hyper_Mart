@@ -36,6 +36,7 @@ from app.schemas.catalogue import (
     ProductUpdateRequest,
     SkuCreateInput,
 )
+from app.services.compat_service import listing_compat
 from app.services.notification_service import enqueue_event
 from app.services.pricing_engine import compute_sku_price, get_effective_settings
 from app.services.returns_policy_service import product_return_rule
@@ -103,6 +104,8 @@ async def list_public_products(
     limit: int = 24,
     offset: int = 0,
     at: datetime | None = None,
+    device: str | None = None,
+    fits_device: str | None = None,
 ) -> dict[str, Any]:
     now = at or datetime.now(UTC)
     stmt = select(Product).where(Product.active.is_(True), Product.status == "active")
@@ -279,9 +282,24 @@ async def list_public_products(
                     if price_res.winning_offer
                     else None,
                 },
+                "accessoryType": p.accessory_type,
                 "_createdAt": p.created_at,
+                "_pid": p.id,
+                "_sid": default_sku.id,
             }
         )
+
+    fit_hidden = 0
+    fit_code = fits_device or device
+    if fit_code:
+        fit = await listing_compat(db, [(i["_pid"], i["_sid"]) for i in items], fit_code)
+        for i in items:
+            if i["_pid"] in fit:
+                i["compat"] = fit[i["_pid"]]
+        if fits_device:
+            kept = [i for i in items if i.get("compat") == "compatible"]
+            fit_hidden = sum(1 for i in items if i.get("compat") in ("unknown", "not_compatible"))
+            items = kept
 
     if sort == "price_asc":
         items.sort(key=lambda x: x["priceInfo"]["finalPricePaise"])
@@ -296,8 +314,13 @@ async def list_public_products(
     sliced = items[offset : offset + limit]
     for it in sliced:
         it.pop("_createdAt", None)
+        it.pop("_pid", None)
+        it.pop("_sid", None)
     next_cursor = str(offset + limit) if offset + limit < total else None
-    return {"items": sliced, "nextCursor": next_cursor, "total": total}
+    out: dict[str, Any] = {"items": sliced, "nextCursor": next_cursor, "total": total}
+    if fits_device:
+        out["fitHidden"] = fit_hidden
+    return out
 
 
 async def get_public_product_by_slug(
@@ -456,6 +479,7 @@ async def get_public_product_by_slug(
         if policy
         else None,
         "returnRule": await product_return_rule(db, product.return_policy_code),
+        "accessoryType": product.accessory_type,
         "handling": product.handling,
         "codAllowed": product.cod_allowed,
         "subscribable": product.subscribable,

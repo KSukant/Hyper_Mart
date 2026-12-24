@@ -24,6 +24,12 @@ from app.models.catalogue import (
 )
 from app.models.checkout_v2 import CheckoutEvent, CheckoutSession
 from app.models.cod import CodCollection, CodDeposit, CodDepositOrder
+from app.models.compat import (
+    AccessoryCompatibility,
+    CompatRequest,
+    CustomerFitDevice,
+    DeviceModel,
+)
 from app.models.custody import CustodyCheckpoint, DamageCase, StockSerial
 from app.models.delivery import (
     DeliveryAssignment,
@@ -204,6 +210,10 @@ __all__ = [
     "ReturnItem",
     "ReturnPickupCheck",
     "ReturnPickupCode",
+    "AccessoryCompatibility",
+    "CompatRequest",
+    "CustomerFitDevice",
+    "DeviceModel",
     "ReturnPolicyVersion",
     "ReturnPolicy",
     "Role",

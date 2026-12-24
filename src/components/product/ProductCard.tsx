@@ -5,6 +5,7 @@ import { getPrice } from "@/lib/pricing";
 import { brandName, getStock } from "@/lib/catalog";
 import { useNow, useShopper } from "@/lib/hooks";
 import { useWish } from "@/store";
+import { FitBadge } from "@/components/fit/FitBadge";
 import { ProductArt } from "./ProductArt";
 import { AddToDeliveryButton } from "@/components/orders/AddToDelivery";
 import { toSkuCode } from "@/lib/api/cart";
@@ -61,6 +62,7 @@ export function ProductCard({
               : "h-[clamp(130px,20svh,200px)]"
           )}
         />
+        <FitBadge productId={product.id} />
       </Link>
 
       {/* Wishlist Button */}

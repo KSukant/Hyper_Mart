@@ -15,6 +15,7 @@ from app.models.identity import Customer, CustomerAddress
 from app.models.inventory import StockLevel
 from app.models.locations import Pincode, Warehouse
 from app.models.shopping import Cart, CartItem
+from app.services.compat_service import cart_compat
 from app.services.pricing_engine import (
     compute_sku_price,
     get_effective_settings,
@@ -215,6 +216,16 @@ async def build_cart_response(
             }
         )
 
+    acks = {
+        skus_by_id[i.sku_id].sku_code
+        for i in items
+        if i.compat_ack_other_device and i.sku_id in skus_by_id
+    }
+    fit = await cart_compat(db, customer, enriched_lines, acks)
+    for ln in enriched_lines:
+        if ln["skuCode"] in fit:
+            ln["compat"] = fit[ln["skuCode"]]
+
     return {
         "pincode": resolved_pin,
         "cityCode": city_code,
@@ -349,6 +360,8 @@ async def update_cart_item(
     weight_grams: int | None = None,
     grade: str = "A",
     pincode: str | None = None,
+    compat_ack: bool | None = None,
+    qty_given: bool = True,
 ) -> dict[str, Any]:
     if qty < 0 or (weight_grams is not None and weight_grams < 0):
         raise AppError(code="VALIDATION_ERROR", message="qty cannot be negative", http_status=422)
@@ -367,7 +380,11 @@ async def update_cart_item(
     if item is None:
         raise AppError(code="NOT_FOUND", message="Cart item not found", http_status=404)
 
-    if qty == 0 or weight_grams == 0:
+    if compat_ack is not None:
+        item.compat_ack_other_device = compat_ack
+    if not qty_given and weight_grams is None:
+        pass
+    elif qty == 0 or weight_grams == 0:
         await db.delete(item)
     elif sku.sold_by_weight:
         prod = await db.scalar(select(Product).where(Product.id == sku.product_id))

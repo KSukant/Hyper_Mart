@@ -22,6 +22,7 @@ import {
 import { TaskPage } from "@/components/layout/TaskPage";
 import { btn, inputCls, toast } from "@/components/ui/primitives";
 import { useAuth, useCart } from "@/store";
+import { useFit } from "@/lib/api/fit";
 import { createAddressApi, fetchAddressesApi, useCustomerAccountApi } from "@/lib/api/customer";
 import { checkPincodeApi, fetchDeliverySlotsApi } from "@/lib/api/catalogue";
 import { toSkuCode } from "@/lib/api/cart";
@@ -263,6 +264,21 @@ export default function SmartCheckoutPage() {
       ),
     [session?.items]
   );
+
+  const ackedProducts = useFit((s) => s.ackedProducts);
+  useEffect(() => {
+    // Acks given in the cart carry over to this session.
+    if (!session?.compat) return;
+    const todo: Record<string, boolean> = {};
+    for (const it of session.items) {
+      const c = session.compat[it.skuCode];
+      if (c?.status === "not_compatible" && !c.ackOtherDevice && ackedProducts.includes(it.productCode)) {
+        todo[it.skuCode] = true;
+      }
+    }
+    if (Object.keys(todo).length > 0) void patchSession({ compatAck: todo });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?.sessionCode, session?.compat, ackedProducts]);
 
   const patchSession = async (patch: Record<string, unknown>, nextCard?: "where" | "when" | "pay") => {
     if (!session) return;
@@ -540,6 +556,8 @@ export default function SmartCheckoutPage() {
     ? "Choose a payment method"
     : session?.ackRequired
     ? "Please confirm the return rules"
+    : session?.compatAckRequired
+    ? "Please confirm the item is for another device"
     : null;
 
   return (
@@ -1399,6 +1417,36 @@ export default function SmartCheckoutPage() {
                       <span className="text-2xl font-extrabold text-ink">{formatINR(totalRs)}</span>
                     </div>
                   </div>
+
+                  {/* Accessory fit */}
+                  {session.compat &&
+                    session.items
+                      .filter((it) => session.compat?.[it.skuCode]?.status === "not_compatible")
+                      .map((it) => {
+                        const c = session.compat![it.skuCode];
+                        return c.ackOtherDevice ? (
+                          <p key={it.skuCode} className="mt-3 text-xs text-muted">
+                            {it.name}: for another device
+                          </p>
+                        ) : (
+                          <div
+                            key={it.skuCode}
+                            role="alert"
+                            className="mt-3 space-y-2 rounded-2xl border border-amber-300 bg-amber-50 p-3.5"
+                          >
+                            <p className="text-sm font-semibold text-amber-950">
+                              {it.name} doesn't fit your <strong>{c.device?.label}</strong>
+                            </p>
+                            <button
+                              type="button"
+                              className={`${btn("primary", "md", "w-full justify-center")} min-h-[44px]`}
+                              onClick={() => void patchSession({ compatAck: { [it.skuCode]: true } })}
+                            >
+                              It's for another device
+                            </button>
+                          </div>
+                        );
+                      })}
 
                   {/* Return rules */}
                   {session.returnRules && session.returnRules.length > 0 && (

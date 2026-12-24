@@ -25,6 +25,14 @@ from app.models.payments import Payment, WebhookEvent
 from app.models.shopping import Cart, CartItem
 from app.models.wallet import WalletLedger
 from app.schemas.common import StrictRequestModel
+from app.services.compat_service import (
+    assert_compat_ack,
+    cart_acked_skus,
+    checkout_compat,
+    order_item_stamp,
+    primary_device,
+    set_session_acks,
+)
 from app.services.inventory_service import release_reservation, reserve_stock
 from app.services.notification_service import enqueue_event, notification_target_for_customer
 from app.services.payment_service import (
@@ -96,6 +104,7 @@ class PatchCheckoutSessionIn(StrictRequestModel):
     ) = None
     substitutionPrefs: dict[str, Literal["remove_refund", "best_match", "call_me"]] | None = None
     returnRulesAck: bool | None = None
+    compatAck: dict[str, bool] | None = None
     notes: str | None = Field(default=None, max_length=500)
     extendHold: bool = False
     rehold: bool = False
@@ -642,6 +651,7 @@ async def _with_returns(
     db: AsyncSession, sess: CheckoutSession, data: dict[str, Any]
 ) -> dict[str, Any]:
     data.update(await checkout_return_rules(db, sess))
+    data.update(await checkout_compat(db, sess))
     return data
 
 
@@ -853,6 +863,7 @@ async def create_checkout_session(
         quote_version=1,
         status="open",
         hold_expires_at=hold_expires_at,
+        compat_ack_skus=await cart_acked_skus(db, customer_id) if payload.source == "cart" else [],
     )
     db.add(sess)
     await db.flush()
@@ -1059,6 +1070,9 @@ async def patch_checkout_session(
             await set_checkout_ack(db, sess)
         else:
             sess.return_rules_ack_lines = []
+    if payload.compatAck:
+        for code, val in payload.compatAck.items():
+            await set_session_acks(db, sess, [code], bool(val))
     if payload.notes is not None:
         sess.notes = payload.notes
 
@@ -1191,6 +1205,8 @@ async def pay_checkout_session(
         )
 
     ack_info = await assert_checkout_ack(db, sess)
+    compat_info = await assert_compat_ack(db, sess)
+    fit_device = await primary_device(db, customer.id)
 
     sess.payment_method = method
     if payload.paymentSubmethod is not None:
@@ -1394,6 +1410,9 @@ async def pay_checkout_session(
                     return_policy_code=prod_row.return_policy_code if prod_row else "rp-food-01",
                     **await stamp_for(
                         db, prod_row.return_policy_code if prod_row else "rp-food-01"
+                    ),
+                    **order_item_stamp(
+                        compat_info, line["skuCode"], fit_device.id if fit_device else None
                     ),
                     substitution_pref=normalize_pref(
                         snap.get("substitutionPref") or sess.substitution_pref, "remove_refund"

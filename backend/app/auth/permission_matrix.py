@@ -131,6 +131,14 @@ PERMISSION_DEFS: tuple[PermissionDef, ...] = (
     PermissionDef("returns.qc", "returns", "Quality-check returned items and decide pass or fail"),
     PermissionDef("returns.partial_refund", "returns", "Offer a partial refund after a failed QC"),
     PermissionDef("returns.policy.manage", "returns", "Create return policies and new versions"),
+    # Accessory fit
+    PermissionDef(
+        "fitdevice.manage.self", "catalogue", "Manage own saved phones and laptops for fit checks"
+    ),
+    PermissionDef(
+        "compat.manage", "catalogue", "Edit device models and the accessory compatibility matrix"
+    ),
+    PermissionDef("compat.requests.view", "catalogue", "See which fit checks customers asked for"),
     PermissionDef("return.approve", "returns", "Approve or reject customer return requests"),
     PermissionDef("return.pickup", "returns", "Collect and handover reverse pickups"),
     PermissionDef("return.inspect", "returns", "Inspect returned items for restock or damage"),
@@ -213,6 +221,8 @@ PERMISSION_BY_CODE: dict[str, PermissionDef] = {p.code: p for p in PERMISSION_DE
 
 ROLE_GRANTS: dict[str, dict[str, Scope]] = {
     "super_admin": {
+        "compat.manage": "all",
+        "compat.requests.view": "all",
         "returns.policy.manage": "all",
         "catalogue.edit": "all",
         "price.edit": "all",
@@ -234,12 +244,15 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "activity.reset": "all",
     },
     "catalogue_manager": {
+        "compat.manage": "all",
+        "compat.requests.view": "all",
         "returns.policy.manage": "all",
         "catalogue.edit": "all",
         "price.edit": "all",
         "price.approve": "all",
     },
     "support_lead": {
+        "compat.requests.view": "all",
         "returns.partial_refund": "all",
         "ops.calltask.manage": "all",
         "order.cancel.pre_pack": "all",

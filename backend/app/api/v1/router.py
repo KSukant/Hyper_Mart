@@ -14,6 +14,7 @@ from app.api.v1.checkout import router as checkout_router
 from app.api.v1.checkout_v2 import router as checkout_v2_router
 from app.api.v1.cod import router as cod_router
 from app.api.v1.cod_protection import router as cod_protection_router
+from app.api.v1.compat import router as compat_router
 from app.api.v1.custody import router as custody_router
 from app.api.v1.customer import router as customer_router
 from app.api.v1.delivery import router as delivery_router
@@ -69,6 +70,7 @@ api_router.include_router(refunds_router)
 api_router.include_router(reports_router)
 api_router.include_router(returns_router)
 api_router.include_router(returns_v2_router)
+api_router.include_router(compat_router)
 api_router.include_router(samples_router)
 api_router.include_router(admin_auth_router)
 api_router.include_router(admin_catalogue_router)

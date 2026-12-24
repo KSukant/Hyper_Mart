@@ -760,3 +760,135 @@ async def test_r2_9_size_exchange_reserves_and_releases_on_failed_check(
             )
         )
         assert active is None
+
+
+# ───────────────────────────── Part 3: accessory fit ─────────────────────────────
+from app.models.compat import AccessoryCompatibility, DeviceModel  # noqa: E402
+from app.services import compat_service as compat  # noqa: E402
+
+
+@pytest.mark.asyncio
+async def test_r2_10_compat_unknown_ack_and_ownership(client: AsyncClient) -> None:
+    admin: Any = SimpleNamespace(employee_id="ADM-001", role_code="super_admin")
+    async with get_session_factory()() as db:
+        prod = await db.scalar(select(Product).where(Product.product_code == "p-elec-005"))
+        assert prod is not None
+        sku_code = str(await db.scalar(select(Sku.sku_code).where(Sku.product_id == prod.id)))
+        prod.accessory_type = "charger"
+        await db.commit()
+        slug = prod.slug
+        model = await compat.admin_create_model(
+            db,
+            actor=admin,
+            body={"type": "phone", "brand": "Samsung", "model": "Galaxy S23", "aliases": ["s23"]},
+        )
+    dev = model["id"]
+    try:
+        # The customer saves the phone as the main device.
+        headers = await _login(client, "+919876600010")
+        add = await client.post(
+            "/api/v1/me/fit-devices",
+            headers=headers,
+            json={"deviceModelId": dev, "isPrimary": True},
+        )
+        assert add.status_code == 201, add.text
+        fit_id = add.json()["data"]["id"]
+        assert add.json()["data"]["isPrimary"] is True
+
+        # No row = unknown. Never inferred.
+        r = await client.get(f"/api/v1/products/{slug}/compatibility?device={dev}")
+        assert r.json()["data"]["status"] == "unknown"
+
+        # Admin says it doesn't fit.
+        async with get_session_factory()() as db:
+            await compat.admin_put_compat(
+                db,
+                actor=admin,
+                rows=[
+                    {
+                        "productId": "p-elec-005",
+                        "deviceModelId": dev,
+                        "status": "not_compatible",
+                        "note": "Needs 45 W",
+                    }
+                ],
+            )
+        r = await client.get(f"/api/v1/products/{slug}/compatibility?device={dev}")
+        assert r.json()["data"]["status"] == "not_compatible"
+
+        # Checkout: the not_compatible line needs the ack before the order is placed.
+        addr = await _address(client, headers, "+919876600010")
+        s = await client.post(
+            "/api/v1/checkout/sessions",
+            headers=headers,
+            json={
+                "source": "buy_now",
+                "items": [{"skuCode": sku_code, "qty": 1}],
+                "addressId": addr,
+                "slotDate": (today_ist() + timedelta(days=1)).isoformat(),
+                "slotCode": "s-09",
+                "paymentMethod": "upi",
+            },
+        )
+        assert s.status_code in (200, 201), s.text
+        sd = s.json()["data"]
+        assert sd["compat"][sku_code]["status"] == "not_compatible"
+        assert sd["compatAckRequired"] is True
+
+        async def pay(data: dict[str, Any], key: str) -> Any:
+            return await client.post(
+                f"/api/v1/checkout/sessions/{data['sessionCode']}/pay",
+                headers={**headers, "Idempotency-Key": key},
+                json={"paymentMethod": "upi", "expectedQuoteVersion": data["quoteVersion"]},
+            )
+
+        if sd.get("ackRequired"):  # electronics return rules, unrelated to fit
+            sd = (
+                await client.patch(
+                    f"/api/v1/checkout/sessions/{sd['sessionCode']}",
+                    headers=headers,
+                    json={"returnRulesAck": True},
+                )
+            ).json()["data"]
+        blocked = await pay(sd, "r10-pay-1")
+        assert blocked.status_code == 422
+        assert blocked.json()["error"]["code"] == "COMPAT_ACK_REQUIRED"
+
+        ok = await client.patch(
+            f"/api/v1/checkout/sessions/{sd['sessionCode']}",
+            headers=headers,
+            json={"compatAck": {sku_code: True}},
+        )
+        assert ok.status_code == 200, ok.text
+        placed = await pay(ok.json()["data"], "r10-pay-2")
+        assert placed.status_code == 200, placed.text
+        async with get_session_factory()() as db:
+            item = await db.scalar(
+                select(OrderItem)
+                .join(Order, Order.id == OrderItem.order_id)
+                .where(Order.order_code == placed.json()["data"]["orderCode"])
+            )
+            assert item is not None
+            assert item.compat_result == "not_compatible" and item.compat_ack_other_device is True
+
+        # Another customer cannot touch this fit device.
+        await _login(client, "+919876600011")
+        other = await client.patch(
+            f"/api/v1/me/fit-devices/{fit_id}", headers=await _csrf(client), json={"nickname": "x"}
+        )
+        assert other.status_code == 404
+    finally:
+        async with get_session_factory()() as db:
+            await db.execute(
+                update(Product)
+                .where(Product.product_code == "p-elec-005")
+                .values(accessory_type=None)
+            )
+            for tbl in (AccessoryCompatibility,):
+                await db.execute(tbl.__table__.delete())  # type: ignore[attr-defined]
+            await db.execute(DeviceModel.__table__.update().values(active=False))  # type: ignore[attr-defined]
+            await db.commit()
+
+
+async def _csrf(client: AsyncClient) -> dict[str, str]:
+    return {"X-CSRF-Token": client.cookies["hm_csrf"]}

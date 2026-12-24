@@ -66,6 +66,9 @@ Legend: `All` = entire platform · `WH` = own warehouse (`wh-cbe-01`) · `Own` =
 | `returns.qc` | — | — | — | — | — | — | — | — | WH | — | — | WH | — | — | **Yes** |
 | `returns.partial_refund` | — | — | — | All | — | All | — | — | — | — | — | — | — | — | **Yes** |
 | `returns.policy.manage` | — | All | All | — | — | — | — | — | — | — | — | — | — | — | **Yes** |
+| `fitdevice.manage.self` | Own | — | — | — | — | — | — | — | — | — | — | — | — | — | **Yes** |
+| `compat.manage` | — | All | All | — | — | — | — | — | — | — | — | — | — | — | **Yes** |
+| `compat.requests.view` | — | All | All | All | — | — | — | — | — | — | — | — | — | — | **Yes** |
 | `case.reply` | Own | — | — | All | All | — | — | — | — | — | — | — | — | — | **Yes** (staff) |
 | `case.escalate` | — | — | — | All | — | — | — | — | — | — | — | — | — | — | **Yes** |
 | `stock.receive` | — | — | — | — | — | — | — | — | — | — | — | — | WH | — | **Yes** |

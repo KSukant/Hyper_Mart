@@ -514,29 +514,6 @@ export function SpecificationAccordion({
                     </div>
                   )}
 
-                  {a.compatibleModels && a.compatibleModels.length > 0 && (
-                    <div className="grid grid-cols-3 py-2">
-                      <dt className="text-muted font-medium">Verified Compatibility</dt>
-                      <dd className="col-span-2 text-ink flex flex-wrap gap-1.5">
-                        {a.compatibleModels.map((cm) => (
-                          <span
-                            key={cm.model}
-                            className={cn(
-                              "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium border",
-                              cm.status === "compatible"
-                                ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-                                : cm.status === "not_compatible"
-                                ? "bg-rose-50 border-rose-200 text-rose-800"
-                                : "bg-neutral-50 border-neutral-200 text-neutral-700"
-                            )}
-                          >
-                            {cm.model}: {cm.status === "compatible" ? "✓ Compatible" : cm.status === "not_compatible" ? "✕ Not Compatible" : "? Untested"}
-                          </span>
-                        ))}
-                      </dd>
-                    </div>
-                  )}
-
                   {a.refurbished && (
                     <div className="grid grid-cols-3 py-2 bg-blue-50/50 p-2.5 rounded-xl border border-blue-100">
                       <dt className="text-blue-950 font-bold">Refurbished Certification</dt>

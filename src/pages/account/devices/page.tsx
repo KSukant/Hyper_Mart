@@ -8,6 +8,8 @@ import {
   type WarrantyRecordData,
 } from "@/lib/api/warranty";
 import { useAuth } from "@/store";
+import { FitDevicesSection } from "@/components/fit/FitDevicesSection";
+import { isApiDataSource } from "@/lib/api/http";
 
 export default function AccountDevicesPage() {
   const customerId = useAuth((s) => s.customerId);
@@ -48,11 +50,15 @@ export default function AccountDevicesPage() {
     <TaskPage>
       <div className="mx-auto max-w-4xl space-y-6 px-4 py-8">
         <div>
-          <h1 className="text-2xl font-extrabold text-ink">My Devices &amp; Warranties</h1>
+          <h1 className="text-2xl font-extrabold text-ink">My Devices</h1>
           <p className="mt-1 text-sm text-muted">
             Digital warranty cards, serial numbers, service center details, and one-tap brand claim packs.
           </p>
         </div>
+
+        {isApiDataSource() && customerId && <FitDevicesSection />}
+
+        <h2 className="text-lg font-extrabold text-ink">Warranty</h2>
 
         {items.length === 0 ? (
           <div className="rounded-2xl border border-stone-200 bg-white p-6 text-sm text-muted">

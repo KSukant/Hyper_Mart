@@ -266,9 +266,7 @@ export function DomainPanel({
     // 2. Compatibility
     rows.push({
       label: "Compatibility",
-      value: a.compatibleModels?.length
-        ? `${a.compatibleModels.length} verified compatible systems`
-        : "Standard universal compatibility",
+      value: "Check fit for your device",
       onClick: onOpenCompatibility,
     });
 

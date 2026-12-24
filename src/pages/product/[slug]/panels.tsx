@@ -1,3 +1,4 @@
+import { FitPanel } from "@/components/fit/FitPanel";
 import { Link } from "react-router";
 import { useState } from "react";
 import { Leaf, CalendarClock, Ruler, Shirt, Sparkles, FlaskConical, Droplet, Cpu, Target, Plug, Home as HomeIcon, Wrench, ShieldCheck, Wallet, RefreshCw, BadgeCheck, Check, X, HelpCircle, AlertTriangle, Repeat, Package } from "lucide-react";
@@ -256,11 +257,10 @@ export function BeautyPanel({ product: p, sel, setSel, part }: PanelProps) {
 /* ───────── ELECTRONICS ───────── */
 const USE: UseCase[] = ["study", "office", "gaming", "editing", "streaming", "calls", "photography"];
 export function ElectronicsPanel({ product: p }: { product: Product }) {
-  const [use, setUse] = useState<UseCase | null>(null); const [model, setModel] = useState("");
+  const [use, setUse] = useState<UseCase | null>(null);
   const [fit, setFit] = useState({ door: "", passage: "", w: "", h: "", d: "" }); const [fitRes, setFitRes] = useState<{ tone: "success" | "warning" | "info"; text: string } | null>(null);
   const a = p.attrs; if (a.department !== "electronics") return null;
   const verdict = use && a.bestFor?.find((b) => b.useCase === use);
-  const compat = a.compatibleModels?.find((c) => c.model === model);
   const checkFit = () => {
     const narrow = Math.min(p.packedDimensionsCm.l, p.packedDimensionsCm.w); const door = Number(fit.door), pass = Number(fit.passage || fit.door);
     if (!door) { setFitRes({ tone: "info", text: "Enter at least the door width." }); return; }
@@ -289,10 +289,7 @@ export function ElectronicsPanel({ product: p }: { product: Product }) {
         {use && (verdict ? <InfoBar tone={verdict.verdict === "best" ? "success" : verdict.verdict === "limited" ? "offer" : "warning"} className="mt-3"><b>{verdict.verdict === "best" ? "Best for" : verdict.verdict === "limited" ? "Suitable with limits" : "Not recommended"}</b> — {verdict.reason}</InfoBar>
           : <InfoBar className="mt-3"><b>Unknown</b> — we don’t have a verified answer for this use. Ask an advisor.</InfoBar>)}
       </Card>}
-      {a.compatibleModels && <Card title="Check compatibility" icon={<Plug className="h-5 w-5" />}>
-        <select value={model} onChange={(e) => setModel(e.target.value)} className={cn(inputCls, "max-w-sm")} aria-label="Your device"><option value="">Select your device</option>{a.compatibleModels.map((c) => <option key={c.model}>{c.model}</option>)}</select>
-        {compat && <InfoBar tone={compat.status === "compatible" ? "success" : compat.status === "not_compatible" ? "warning" : "info"} className="mt-3">{compat.status === "compatible" ? <><b>Compatible</b> with {compat.model}</> : compat.status === "not_compatible" ? <><b>Not compatible</b> with {compat.model}</> : <><b>Unknown</b> — we don’t have confirmed compatibility for this model yet.</>}</InfoBar>}
-      </Card>}
+      <FitPanel slug={p.slug} />
       {a.productDimensionsCm && <Card title="Will this fit your home?" icon={<HomeIcon className="h-5 w-5" />}>
         <div className="grid gap-3 sm:grid-cols-5">{([["door", "Door width"], ["passage", "Narrowest passage"], ["w", "Space width"], ["h", "Space height"], ["d", "Space depth"]] as const).map(([k, l]) => <Field key={k} label={`${l} (cm)`}><input inputMode="numeric" className={inputCls} value={fit[k]} onChange={(e) => setFit({ ...fit, [k]: e.target.value.replace(/\D/g, "") })} /></Field>)}</div>
         <button className={btn("primary", "md", "mt-3")} onClick={checkFit}>Check fit</button>

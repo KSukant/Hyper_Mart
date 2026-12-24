@@ -307,6 +307,32 @@ function ReturnsGroup({ s }: { s: AdminSettings }) {
   );
 }
 
+function CompatGroup({ s }: { s: AdminSettings }) {
+  const raw = s as unknown as Record<string, Record<string, unknown> | undefined>;
+  const e = raw.compat ?? {};
+  const [cats, setCats] = useState(
+    Array.isArray(e.categories) ? (e.categories as string[]).join(", ") : "phone_cover, screen_guard, charger, cable, earphones, laptop_sleeve, smartwatch_strap"
+  );
+  const [max, setMax] = useState(String(e.maxDevicesPerCustomer ?? 5));
+  return (
+    <Group
+      settingKey="compat"
+      title="Accessory fit"
+      hint="Which product types use fit checks, and how many devices a customer can save."
+      build={() => ({
+        categories: cats.split(",").map((c) => c.trim()).filter(Boolean),
+        maxDevicesPerCustomer: Number(max),
+      })}
+    >
+      <label className="block space-y-1">
+        <span className="font-bold text-[#202A25]">Accessory types (comma separated)</span>
+        <input aria-label="Accessory types" value={cats} onChange={(ev) => setCats(ev.target.value)} className={INPUT} />
+      </label>
+      <Num label="Devices per customer" value={max} onChange={setMax} />
+    </Group>
+  );
+}
+
 function SubscriptionGroup({ s }: { s: AdminSettings }) {
   const raw = s as unknown as Record<string, unknown>;
   const [cutoff, setCutoff] = useState(String(raw["subscription.cutoffTime"] ?? "22:00"));
@@ -408,6 +434,7 @@ export function AdminSettingsForm() {
           <OrderEditGroup s={s} />
           <SubstitutionGroup s={s} />
           <ReturnsGroup s={s} />
+          <CompatGroup s={s} />
           <SubscriptionGroup s={s} />
         </>
       )}

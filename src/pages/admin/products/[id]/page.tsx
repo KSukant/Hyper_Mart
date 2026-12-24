@@ -41,6 +41,7 @@ import {
 import { AdminLoadState } from "@/components/admin/AdminLoadState";
 import { toast } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
+import { CompatibilityGrid } from "@/components/admin/fit/CompatibilityGrid";
 
 /** Loads what the editor needs, then renders it. Local mode edits the master catalogue; api mode edits the backend's. */
 export default function ProductEditorPage() {
@@ -979,6 +980,7 @@ function ProductEditor({ existing, backend }: { existing: AdminProduct; backend?
               </table>
             </div>
           </div>
+          {productCode && !isNew && <CompatibilityGrid productCode={productCode} />}
           </>
           )}
         </div>

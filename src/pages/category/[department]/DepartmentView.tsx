@@ -14,6 +14,9 @@ import { productsInCity, topCategoryOf, topCategories, brandName, brandsInDepart
 import { getPrice } from "@/lib/pricing";
 import { useNow, useShopper } from "@/lib/hooks";
 import { cn } from "@/lib/cn";
+import { FitBadge } from "@/components/fit/FitBadge";
+import { FitChipRow } from "@/components/fit/FitChipRow";
+import { useFit } from "@/lib/api/fit";
 
 import { FilterSheet, SortSheet } from "@/components/product/FilterSheet";
 import { AddToCart } from "@/components/product/parts";
@@ -138,6 +141,7 @@ function ProductCardMobile({ product }: { product: Product }) {
       {/* 1:1 Image */}
       <Link to={`/product/${product.slug}`} className="relative block aspect-square w-full overflow-hidden bg-[#F6F6F3]">
         <ProductArt product={product} className="h-full w-full object-contain p-2" />
+        <FitBadge productId={product.id} />
         {info.discountPct > 0 && (
           <span className="absolute left-2 top-2 z-10 rounded-md bg-accent px-1.5 py-0.5 text-[10px] font-extrabold text-accent-text">
             -{info.discountPct}%
@@ -285,9 +289,17 @@ export function DepartmentView({ department }: { department: Department }) {
     navigate(`${path}${n.toString() ? "?" + n : ""}`, { replace: true, preventScrollReset: true });
   };
 
+  const fitMap = useFit((s) => s.fitMap);
+  const onlyFits = useFit((s) => s.onlyFits);
+  const fitHidden = useMemo(
+    () => all.filter((p) => fitMap[p.id] && fitMap[p.id] !== "compatible").length,
+    [all, fitMap]
+  );
+
   const list = useMemo(() => {
     const filtered = all.filter(
       (p) =>
+        (!onlyFits || fitMap[p.id] === "compatible") &&
         (!selCat || topCategoryOf(p)?.id === selCat) &&
         active.every((f) =>
           f.test(p, sp.get(f.key)!, {
@@ -311,7 +323,7 @@ export function DepartmentView({ department }: { department: Department }) {
       if (sortParam === "discount") return pB.discountPct - pA.discountPct;
       return 0;
     });
-  }, [all, selCat, active, sp, warehouseId, cityId, isMember, now, sortParam]);
+  }, [all, selCat, active, sp, warehouseId, cityId, isMember, now, sortParam, onlyFits, fitMap]);
 
   const handleLoadMore = () => {
     setIsLoadingMore(true);
@@ -780,6 +792,7 @@ export function DepartmentView({ department }: { department: Department }) {
                 </button>
               </div>
             )}
+            {department === "electronics" && <FitChipRow hiddenCount={fitHidden} />}
             {list.length === 0 ? (
               <EmptyState icon={<SearchX className="h-7 w-7" />} title={`No products match these filters in ${city.name}`} action={<button className={btn("secondary")} onClick={() => navigate(path, { replace: true, preventScrollReset: true })}>Clear filters</button>} />
             ) : department === "food" ? (

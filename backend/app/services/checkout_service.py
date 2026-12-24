@@ -22,6 +22,7 @@ from app.models.orders import Order, OrderItem, OrderStatusHistory
 from app.models.payments import Payment
 from app.models.shopping import Cart, CartItem
 from app.schemas.common import StrictRequestModel
+from app.services.compat_service import lines_compat
 from app.services.inventory_service import reserve_stock
 from app.services.payment_service import start_online_payment
 from app.services.pricing_engine import get_effective_settings, quote_cart
@@ -288,6 +289,21 @@ async def execute_checkout(
         )
         for ql in quoted["lines"]
     ]
+    legacy_fit = await lines_compat(
+        db,
+        customer.id,
+        [
+            (ql["skuCode"], skus_by_code[ql["skuCode"]].product_id, skus_by_code[ql["skuCode"]].id)
+            for ql in quoted["lines"]
+        ],
+    )
+    if any(v["status"] == "not_compatible" for v in legacy_fit.values()):
+        # This older endpoint has no "it's for another device" step: use the checkout session.
+        raise AppError(
+            "COMPAT_ACK_REQUIRED",
+            "Please confirm the item is for another device",
+            http_status=422,
+        )
     reservation_ttl = 900 if is_online else 86400 * 30
     await reserve_stock(
         db,

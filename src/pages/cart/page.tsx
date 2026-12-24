@@ -28,6 +28,7 @@ import { FoodCartItem } from "@/components/cart/FoodCartItem";
 import { FashionCartItem } from "@/components/cart/FashionCartItem";
 import { BeautyCartItem } from "@/components/cart/BeautyCartItem";
 import { ElectronicsCartItem } from "@/components/cart/ElectronicsCartItem";
+import { FitCartNote } from "@/components/fit/FitCartNote";
 import { CartCheckoutSidebar } from "@/components/cart/CartCheckoutSidebar";
 import { cn } from "@/lib/cn";
 
@@ -660,8 +661,8 @@ function CartPageContent() {
 
                 if (dept === "electronics") {
                   return (
+                    <div key={key}>
                     <ElectronicsCartItem
-                      key={key}
                       item={it}
                       product={p}
                       lineKey={key}
@@ -678,6 +679,14 @@ function CartPageContent() {
                       }}
                       onEdit={(modal) => openElectronicsEdit(key, p, it, modal)}
                     />
+                    <FitCartNote
+                      productId={p.id}
+                      onRemove={() => {
+                        remove(key);
+                        toast("Removed from cart");
+                      }}
+                    />
+                    </div>
                   );
                 }
 

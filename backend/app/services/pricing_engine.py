@@ -55,6 +55,18 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "addItemsCodMinutes": 5,
         "extraPaymentMinutes": 10,
     },
+    "compat": {
+        "categories": [
+            "phone_cover",
+            "screen_guard",
+            "charger",
+            "cable",
+            "earphones",
+            "laptop_sleeve",
+            "smartwatch_strap",
+        ],
+        "maxDevicesPerCustomer": 5,
+    },
     "substitution": {
         "replyMinutes": 10,
         "priceBandPct": 15,

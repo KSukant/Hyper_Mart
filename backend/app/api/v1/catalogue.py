@@ -35,6 +35,8 @@ async def get_products(
     sort: str = Query(default="relevance"),
     limit: int = Query(default=24, ge=1, le=100),
     cursor: int = Query(default=0, ge=0),
+    device: str | None = Query(default=None, max_length=24),
+    fitsDevice: str | None = Query(default=None, max_length=24),
     db: AsyncSession = Depends(get_session),
     _: None = public(),
 ) -> dict[str, Any]:
@@ -53,6 +55,8 @@ async def get_products(
         sort=sort,
         limit=limit,
         offset=cursor,
+        device=device,
+        fits_device=fitsDevice,
     )
     return ok_response(data)
 

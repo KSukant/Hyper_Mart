@@ -151,6 +151,7 @@ class Product(Base, UUIDTimestampMixin):
     )
     status: Mapped[str] = mapped_column(String(24), nullable=False, default="active")
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    accessory_type: Mapped[str | None] = mapped_column(String(32), nullable=True)
 
 
 class ProductImage(Base, UUIDTimestampMixin):

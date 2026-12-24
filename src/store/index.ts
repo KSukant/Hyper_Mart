@@ -205,6 +205,7 @@ export const useOrders = create<OrdersState>()(
   )
 );
 
+import { useFit } from "@/lib/api/fit";
 import { fetchCurrentCustomer, type CustomerProfile } from "@/lib/api/auth";
 import {
   addCartItemApi,
@@ -315,6 +316,7 @@ export const useAuth = create<AuthState>()(
           sessionRestored: true,
         }),
       signOut: () => {
+        useFit.getState().reset();
         stopCustomerSse?.();
         stopCustomerSse = null;
         set({ customerId: null, customer: null, sessionRestored: true });

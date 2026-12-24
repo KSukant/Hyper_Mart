@@ -166,7 +166,7 @@ export function DomainTrustCard({
               <div className="text-xs">
                 <span className="text-muted block text-[11px]">Compatibility:</span>
                 <strong className="font-bold text-ink text-sm">
-                  {selection.compatibilityConfirmed ? "Compatible with your device" : "Check compatibility"}
+                  "Check fit for your device"
                 </strong>
               </div>
             </div>

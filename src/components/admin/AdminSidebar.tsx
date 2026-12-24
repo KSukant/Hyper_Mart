@@ -61,6 +61,9 @@ const NAV_GROUPS: NavGroup[] = [
       { label: "Makers & Artisans", href: "/admin/makers", icon: Building2 },
       { label: "Electronics Use Cases", href: "/admin/use-case-rules", icon: FolderKanban },
       { label: "Return Policies", href: "/admin/return-policies", icon: FolderKanban },
+      { label: "Device Models", href: "/admin/device-models", icon: FolderKanban },
+      { label: "Accessory Fit", href: "/admin/compatibility", icon: FolderKanban },
+      { label: "Fit: Asked For", href: "/admin/compat-requests", icon: FolderKanban },
     ],
   },
   {

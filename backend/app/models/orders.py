@@ -162,6 +162,13 @@ class OrderItem(Base, UUIDTimestampMixin):
         nullable=True,
     )
     return_policy_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    compat_result: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    compat_device_model_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("device_models.id", ondelete="SET NULL"), nullable=True
+    )
+    compat_ack_other_device: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
     qty_ordered: Mapped[int] = mapped_column(Integer, nullable=False)
     unit_price_paise: Mapped[int] = mapped_column(BigInteger, nullable=False)
     line_total_paise: Mapped[int] = mapped_column(BigInteger, nullable=False)

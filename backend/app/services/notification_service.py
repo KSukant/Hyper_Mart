@@ -59,6 +59,16 @@ class NotificationTemplate:
 
 
 TEMPLATES: dict[str, NotificationTemplate] = {
+    "compat_confirmed": NotificationTemplate(
+        key="compat_confirmed",
+        version=1,
+        language="en",
+        urgent=False,
+        category="transactional",
+        notif_type="info",
+        subject="Fit confirmed",
+        body="{product} {fits_text} your {model}.",
+    ),
     "return_created": NotificationTemplate(
         key="return_created",
         version=1,

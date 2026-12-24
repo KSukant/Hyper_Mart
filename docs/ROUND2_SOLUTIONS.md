@@ -141,3 +141,54 @@ Customer offline during handover: the rider uses the OTP. Code expired or alread
 4. Rider: **Delivery → Return pickups (QR)**. Enter the 6-digit code, tick the checklist (try **Not as described**), save the check. The customer sees "… is checking your item" and taps **Confirm handover**. The rider taps **Complete pickup**.
 5. Warehouse: **Returns → Return QC queue** → Pass or Fail (fail needs notes and a photo).
 6. Portal → **Returns Desk**: see the snapshot and checklist, and offer a partial refund on a failed return.
+
+## Part 3. Accessory fit ("Fits your phone")
+
+Migration `0039_round2_accessory_fit`. The answer always comes from a row in the compatibility matrix. **No row means "Not confirmed"** everywhere (listing, product page, cart). Nothing is inferred, and no text says "100%" or "guaranteed".
+
+### Tables
+| Table / column | Purpose |
+|---|---|
+| `device_models` | Phones, tablets, laptops, watches, earbuds. Business code `DM-xxxxx` (this is the `id` the API shows), brand, model, variant, release year, `aliases` (GIN index). Unique on (brand, model, variant). |
+| `customer_fit_devices` | A customer's saved devices (nickname ≤ 30). A partial unique index allows exactly one primary. Separate from warranty. |
+| `accessory_compatibility` | `compatible` or `not_compatible` per product, optionally per SKU, with a note ≤ 120. Two partial unique indexes replace `coalesce(sku_id,'')`. Deleting a row makes the pair unknown. |
+| `compat_requests` | "Ask us to confirm", deduped per (customer, product, model). `notified_at` is set when a rule is added. |
+| `products.accessory_type` | Marks products that use fit checks. Must be one of `compat.categories`. |
+| `cart_items.compat_ack_other_device`, `checkout_sessions.compat_ack_skus` | The "It's for another device" acknowledgement. |
+| `order_items.compat_result`, `compat_device_model_id`, `compat_ack_other_device` | Saved at placement. Later rule changes never change an old order. |
+
+### Routes
+- **Public:** `GET /device-models?q=&type=` (max 20), `GET /products/{slug}/compatibility?device=`, `GET /products/{slug}/compatible-models`.
+- **Customer:** `GET/POST /me/fit-devices`, `PATCH/DELETE /me/fit-devices/{id}`, `POST /products/{slug}/compat-requests`.
+- **Catalogue:** `GET /catalogue/products?device=` adds `compat` to accessory products. `fitsDevice=` keeps only `compatible` ones and returns `fitHidden`.
+- **Cart:** `PATCH /cart/items/{sku}` accepts `compatAckOtherDevice`. The cart response carries `compat` on accessory lines.
+- **Checkout:** the session carries `compat` and `compatAckRequired`. `PATCH` takes `compatAck: {skuCode: true}`. Paying with an unacknowledged not-compatible line gives `422 COMPAT_ACK_REQUIRED`. The older `POST /checkout` refuses such lines with the same code.
+- **Admin** (`compat.manage`): `GET/POST/PATCH /admin/device-models`, `POST /admin/device-models/import`, `GET/PUT /admin/compatibility`, `POST /admin/compatibility/import`, `PUT /admin/compatibility/accessory-type`, `GET /admin/compatibility/settings`. `GET /admin/compat-requests` also needs only `compat.requests.view`.
+- Permissions: `fitdevice.manage.self`, `compat.manage`, `compat.requests.view`.
+
+### Settings (Admin → Settings → Accessory fit)
+`compat.categories` (7 default types) and `compat.maxDevicesPerCustomer` (5).
+
+### Rules as built
+- Lookup order: SKU row, then product row, then unknown. The listing uses the product's default SKU.
+- The badge device is the main device unless the customer switches it with the chip (local UI state). `fitsDevice` hides unknown and not-compatible items and says how many are hidden, with "Show them".
+- Adding a rule (or changing it) sends `compat_confirmed` to everyone who asked for that product and model, once.
+- Device model edits, imports, rule edits and accessory-type changes are audited.
+- A customer's device list is own-records: another customer's device returns 404.
+
+### Edge cases handled
+No saved device: badges hidden and a prompt chip says "Add your phone to see what fits". Device limit reached: friendly error asking to remove one. Removing the main device promotes the oldest remaining one. A SKU rule beats a product rule. A rule deleted by Admin makes the pair unknown again. An earlier order keeps its saved result.
+
+### Known limits
+- `variant` is stored as an empty string (not NULL) so the unique key works. The API shows `null`.
+- Search uses `ILIKE` plus an alias array index (no trigram index), which is enough for a few thousand models.
+- Cart acknowledgements are kept in the browser and copied to the checkout session. The cart PATCH route also stores them for the server cart.
+- Edits, add-to-delivery and substitution lines are not fit-checked.
+
+### How to demo
+1. Admin → **Device Models**: add or import models. Admin → open an accessory product → **Compatibility**: set the accessory type, then set rules (try "Mark all compatible" for a series).
+2. Customer: **Account → My devices** → **Add my device** → pick "Galaxy S23" as main.
+3. Electronics listing: **Showing fit for: Galaxy S23** chip, badges on accessory cards, and **Show only what fits**.
+4. Product page: the **Does it fit?** card. Try "Check another model" and **Ask us to confirm**. Then set a rule in Admin and watch the notification arrive.
+5. Add a "Doesn't fit" item to the cart: the amber row offers **Remove** or **It's for another device**. Checkout then allows payment.
+6. Admin → **Fit: Asked For** shows the counts and a **Set rule** shortcut.

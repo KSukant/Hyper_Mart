@@ -189,6 +189,16 @@ export interface CheckoutSessionData {
   ackRequired?: boolean;
   ackLines?: Array<{ lineId: string; name: string | null; summary: string; type: string }>;
   returnRulesAcked?: boolean;
+  compat?: Record<
+    string,
+    {
+      status: "compatible" | "not_compatible" | "unknown" | "no_device";
+      note: string | null;
+      device: { id: string; label: string } | null;
+      ackOtherDevice?: boolean;
+    }
+  >;
+  compatAckRequired?: boolean;
 }
 
 export interface PaySessionResult {

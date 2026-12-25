@@ -1,7 +1,7 @@
 # HyperMart — Problem-by-Problem Solution Audit
 
 **Baseline:** Tag `phase-10-complete` (`D:/hypermart-web/hypermart-web`)  
-**Current status:** as of 2026-12-25 (tag `round2-solutions-complete`): 26 `REAL`, 12 `PARTIAL`, 2 `FRONTEND-ONLY`, 0 `MISSING`. Plain-words summary: `PROJECT_STATUS.md`. Go-live steps: `DEPLOY_CHECKLIST.md`.  
+**Current status:** as of 2026-12-25 (tag `round2-solutions-complete`): 26 `REAL`, 12 `PARTIAL`, 2 `FRONTEND-ONLY`, 0 `MISSING`. Plain-words summary: `PROJECT_STATUS.md`. Go-live steps: `DEPLOY_CHECKLIST.md`. Team decisions (skipped for now, on hold, kept as is) are shown as **Decision** labels next to the code status; they do not change the code status.  
 **Business Model:** Single-seller e-commerce + retail management, Coimbatore only, single warehouse (`wh-cbe-01`).  
 **Domains:** Food & Groceries, Fashion & Apparel, Beauty & Personal Care, Electronics & Appliances.  
 **Stack:** React 19 + TypeScript + Vite (`src/`) | FastAPI + PostgreSQL 16 + Redis 7 + ARQ (`backend/`).
@@ -21,21 +21,32 @@ Current status is as of 2026-12-25. The last column is the original Phase 10 aud
 | `MISSING` | 0 | 3 |
 | **Total** | **40** | **40** |
 
+These counts describe the **code**. Team decisions do not change them. Decision labels as of 2026-12-25:
+
+| Decision label | Group | Code status |
+|---|---|---|
+| Skipped for now (needs client accounts) | 1 Seller presence & listing sync | `FRONTEND-ONLY` |
+| Kept as is (team decision: legal/real reviews handled by team; judged on UX only) | 5 Shop trust & credentials | `FRONTEND-ONLY` |
+| Partial — WhatsApp/SMS skipped for now (needs client accounts) | 8 Customer messaging | `PARTIAL` |
+| Partial — solution under discussion | 9 Checkout + assisted/multichannel orders | `PARTIAL` |
+| On hold (owner decision) | 39 Cold chain | `PARTIAL` |
+| On hold (owner decision) | 40 Usable quantity (produce) | `PARTIAL` |
+
 ---
 
 ## 1. Summary Table
 
 | # | Group | Label | Status | Solution weak? (Y/N) | Effort | Priority |
 |---:|---|---|---|---|---|---|
-| 1 | Seller presence & listing sync | Mandatory | FRONTEND-ONLY | Y | M | Mandatory |
+| 1 | Seller presence & listing sync | Mandatory | FRONTEND-ONLY — Skipped for now (needs client accounts) | Y | M | Mandatory |
 | 2 | Local-intent discovery | Mandatory | PARTIAL | Y | M | Mandatory |
 | 3 | Storefront media, contact & maker profile | Mandatory | REAL (was PARTIAL) | N | S | Mandatory |
 | 4 | Serviceability, shipping & price quote | Mandatory / Medium | REAL | N | S | Mandatory |
-| 5 | Shop trust & credentials | Mandatory / High | FRONTEND-ONLY | Y | M | Mandatory |
+| 5 | Shop trust & credentials | Mandatory / High | FRONTEND-ONLY — Kept as is (team decision: legal/real reviews handled by team; judged on UX only) | Y | M | Mandatory |
 | 6 | Beauty safety, suitability & trial | Mandatory / High / Medium / Low | REAL (was PARTIAL) | Y | M | Mandatory |
 | 7 | Saleable inventory ledger | Mandatory / Low | REAL | N | S | Mandatory |
-| 8 | Customer messaging | Mandatory / High | PARTIAL | Y | M | Mandatory |
-| 9 | Checkout + assisted/multichannel orders | Mandatory / Medium | PARTIAL | N | M | Mandatory |
+| 8 | Customer messaging | Mandatory / High | PARTIAL — WhatsApp/SMS skipped for now (needs client accounts) | Y | M | Mandatory |
+| 9 | Checkout + assisted/multichannel orders | Mandatory / Medium | PARTIAL — solution under discussion | N | M | Mandatory |
 | 10 | Return pickup verification | Mandatory | REAL (was PARTIAL) | N | M | Mandatory |
 | 11 | Payment ledger | High | PARTIAL | N | M | High |
 | 12 | Repeat customers & subscriptions | Medium | REAL (was FRONTEND-ONLY) | Y | L | Medium |
@@ -65,18 +76,19 @@ Current status is as of 2026-12-25. The last column is the original Phase 10 aud
 | 36 | Ownership cost & beauty claims | Low / Medium | REAL (was FRONTEND-ONLY) | Y | S | Medium |
 | 37 | Usage & routine conflicts | Medium | REAL (was FRONTEND-ONLY) | Y | S | Medium |
 | 38 | Produce grading & ripeness | High | REAL (was PARTIAL) | N | S | High |
-| 39 | Cold chain | High | PARTIAL | Y | M | High |
-| 40 | Usable quantity (produce) | Low | PARTIAL | N | S | Low |
+| 39 | Cold chain | High | PARTIAL — On hold (owner decision) | Y | M | High |
+| 40 | Usable quantity (produce) | Low | PARTIAL — On hold (owner decision) | N | S | Low |
 
 ---
 
 ## 2. Detailed Audit by Group (1–40)
 
-*Written at the Phase 10 baseline and kept for history. Where a group has changed since, its **Status** line shows the current status and a **Now** line says what was built. The other bullets are the original audit text.*
+*Written at the Phase 10 baseline and kept for history. Where a group has changed since, its **Status** line shows the current status and a **Now** line says what was built. The other bullets are the original audit text. A **Decision** line marks a team decision (skipped, on hold, kept as is, under discussion); the text under it is kept for history.*
 
 ### 1. Seller presence & listing sync
 - **Files:** `src/components/layout/Footer.tsx`, `src/pages/help/page.tsx`; no backend channel-sync models or routes.
 - **Status:** `FRONTEND-ONLY`
+- **Decision (2026-12-25):** Skipped for now (needs client accounts).
 - **Gap vs target:** No verified single-seller profile/QR mini-store generator, no Google Business / ONDC / social feed export or publish-status (`Draft/Submitted/Published/Rejected/Needs Action`) exception queue.
 - **Solution weak?** **Yes** — Multi-seller marketplace connectors aren't needed for a single-seller shop, but having zero store QR / Google Business feed / ONDC catalog export leaves local discovery disconnected.
 - **Improvement:** Add a single-seller `seller_profile` settings record + QR code generator and downloadable ONDC/Google Merchant feed export in Admin.
@@ -111,6 +123,7 @@ Current status is as of 2026-12-25. The last column is the original Phase 10 aud
 - **Files:** `src/components/pdp/ReviewsPanel.tsx`, `src/components/pdp/DomainTrustCard.tsx`, `src/components/pdp/modals/BeautyTrustModal.tsx`; no `reviews` or `seller_documents` tables in `backend/app/models/`.
 - **Status:** `FRONTEND-ONLY`
 - **Now (2026-12-25):** Status unchanged. Delivered-order feedback chips now exist (Batch 4), but they feed fit and skin insights, not shop reviews. The reviews panel and trust badges are still static; there are no seller documents or expiry alerts.
+- **Decision (2026-12-25):** Kept as is (team decision: legal/real reviews handled by team; judged on UX only).
 - **Gap vs target:** Reviews, FSSAI/GST badges, and beauty authenticity certificates are static UI/toasts; no post-delivery review collection, document upload/verification workflow, or expiry alerts.
 - **Solution weak?** **Yes** — Displaying static "verified" / "3 documents on file" trust claims without real stored documents or expiry checks is a compliance and trust risk.
 - **Improvement:** Add `reviews` (gated to delivered `orders`) and `seller_documents` (type, number, expiry, file key, staff-verified badge) tables + Admin verification UI.
@@ -136,6 +149,7 @@ Current status is as of 2026-12-25. The last column is the original Phase 10 aud
 ### 8. Customer messaging
 - **Files:** `src/pages/admin/outbox/page.tsx`, `src/components/admin/AdminOutboxPanel.tsx`; `backend/app/services/notification_service.py`, `backend/app/integrations/msg91.py`, `email_resend.py`, `backend/app/models/governance.py` (`notification_outbox`, `notification_preferences`).
 - **Status:** `PARTIAL`
+- **Decision (2026-12-25):** Partial — WhatsApp/SMS skipped for now (needs client accounts).
 - **Gap vs target:** In-app notifications, SSE, and SMTP email outbox are real, but SMS order updates go to `hm:dev:sms_inbox` (`SIMULATED`), WhatsApp Business messaging is missing, and language switching only translates menu labels (not product data or messages).
 - **Solution weak?** **Yes** — Confirmed known issue: simulated SMS/WhatsApp order updates and untranslated messages fail non-English Coimbatore shoppers.
 - **Improvement:** Wire WhatsApp Business template dispatch into `notification_outbox` with customer `preferred_language` templates and business-hours/quiet-hours routing.
@@ -144,6 +158,7 @@ Current status is as of 2026-12-25. The last column is the original Phase 10 aud
 ### 9. Checkout + assisted/multichannel orders
 - **Files:** `src/pages/checkout/page.tsx`, `src/pages/portal/orders/page.tsx`; `backend/app/api/v1/checkout.py`, `payments.py`, `backend/app/services/checkout_service.py`.
 - **Status:** `PARTIAL`
+- **Decision (2026-12-25):** Partial — solution under discussion.
 - **Gap vs target:** Web cart, checkout revalidation, Razorpay/COD, and idempotency are `REAL`; assisted WhatsApp/voice/screenshot draft-order intake with duplicate detection is `MISSING`.
 - **Solution weak?** No.
 - **Improvement:** Add an Operations "Create Assisted Order" draft flow writing to the same `orders` pipeline with phone+amount duplicate detection.
@@ -404,6 +419,7 @@ Current status is as of 2026-12-25. The last column is the original Phase 10 aud
 ### 39. Cold chain
 - **Files:** `src/pages/checkout/page.tsx`, `src/components/hub/WorkerDesk.tsx`; `backend/app/services/pricing_engine.py` (`coldChainFee`).
 - **Status:** `PARTIAL`
+- **Decision (2026-12-25):** On hold (owner decision).
 - **Gap vs target:** `chilled`/`frozen` handling tags and `coldChainFee` exist, but there is no cold-pack photo + packing timestamp, max transit-time cap, `"Arrived warm"` photo-refund flow, or disclaimer that photos are proxies (not temperature proof).
 - **Solution weak?** **Yes** — Charging a cold-chain fee without transit-time caps or cold-pack verification leaves perishable quality unprotected.
 - **Improvement:** Add `cold_pack_photo_key` + `packed_at` + max transit-minutes check on dispatch/delivery and an `"Arrived warm"` complaint auto-refund path.
@@ -412,6 +428,7 @@ Current status is as of 2026-12-25. The last column is the original Phase 10 aud
 ### 40. Usable quantity (produce)
 - **Files:** `src/pages/help/complaint/page.tsx`, `src/pages/orders/[id]/page.tsx`; `backend/app/services/support_service.py`, `returns_service.py`.
 - **Status:** `PARTIAL`
+- **Decision (2026-12-25):** On hold (owner decision).
 - **Gap vs target:** Customers can file a fresh-produce quality complaint with photo within 24 h, but there is no spoiled-quantity input calculating a proportional partial refund/replacement or a weekly SKU spoilage report.
 - **Solution weak?** No.
 - **Improvement:** Add `spoiledWeightGrams` to fresh-produce complaint/return requests to auto-compute proportional refund and add a weekly SKU spoilage view in Reports.
@@ -456,7 +473,7 @@ Groups where the earlier sheet claimed **"yes / Included"** (`Old claim: yes`), 
 
 ## 4. Top 12 Improvements (Ranked by Priority × Impact ÷ Effort)
 
-*Baseline ranking (Phase 10). Built since: items 1, 2, 4, 5, 6, 8, 10 and 11. Still open: items 3, 7, 9 and 12.*
+*Baseline ranking (Phase 10). Built since: items 1, 2, 4, 5, 6, 8, 10 and 11. Still open: items 3, 7, 9 and 12. By team decision: item 3 (group 5) is kept as is; item 7 (WhatsApp/SMS, group 8) is skipped for now; item 9 (group 39) is on hold; item 12 (group 9) is under discussion.*
 
 1. **Remove 5-minute cancel/edit countdown & enable state-based edits up to Packed (Group 20):** Fixes a core customer-trust promise (`orders/[id]/page.tsx`) using existing order states.
 2. **Versioned Return Policy snapshot + checkout `"I understand"` checkbox (Group 22):** Eliminates consumer-protection disputes with one small schema/checkout addition.
@@ -483,6 +500,8 @@ Groups where the earlier sheet claimed **"yes / Included"** (`Old claim: yes`), 
 | **Courier API & restricted goods** (Groups 16, 26) | `ready_by_at` alerts, `courier_rules` dispatch block table | Third-party **courier aggregator API** (Shiprocket/Delhivery) if moving beyond own riders |
 | **Production object storage & OCR** (Groups 3, 6, 24, 32, 33) | `S3Storage` adapter stub, `uploads.py` image pipeline | **S3 / Cloudflare R2** bucket credentials + OCR provider (for label/invoice prefill) |
 | **Legal & FSSAI disclosures** (Groups 5, 22, 28) | `seller_documents` upload/expiry tracking, versioned return policy acceptance | Client **FSSAI licence**, **Terms/Privacy/DPDP** legal sign-off, Grievance Officer details |
+
+**Decision (2026-12-25):** Group 1 and the WhatsApp/SMS part of group 8 are skipped for now because they need the client accounts in the rows "WhatsApp & SMS order updates" and "Google Business / ONDC / Maps pin". Group 5 is kept as is (legal/real reviews handled by the team).
 
 ---
 

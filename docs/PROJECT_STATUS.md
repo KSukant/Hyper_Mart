@@ -10,7 +10,7 @@ This page is written in plain words for a quick read. Details live in the other 
 ## 1. In one minute
 
 - The shop works end to end: customers browse, order, pay (Razorpay **test** mode), track, return and complain. Staff work in four portals (Admin, Operations/Support/Finance, Warehouse, Delivery partner).
-- **26 of the 40 problem groups are done**, 12 are partly done, 2 have not been started, none were skipped or put on hold.
+- **26 of the 40 problem groups are done**, 10 are partly done. The other 4 follow team decisions: group 1 is skipped for now, groups 39 and 40 are on hold, and group 5 is kept as is (see section 3).
 - Last full checks (all passed): backend tests **177**, role-access checks **1,456 with 0 mismatches**, permission check **0 errors**, browser tests (Playwright) **115 passed, 0 failed**, sample-order check **37/37**.
 - It is **not live**. Before going live, the client must provide business details and outside accounts (section 5), and the steps in `DEPLOY_CHECKLIST.md` must be done.
 - The code exists **only on this computer**. Nothing has been pushed (`main` is dozens of commits ahead of `origin/main`).
@@ -70,21 +70,21 @@ Each `before-*` tag is a restore point taken just before that piece of work. The
 
 ## 3. The 40 problem groups
 
-**Done** = built end to end (database, server, screen) and tested. **Partial** = some parts built, the rest listed in the note. **Not started** = still only a static screen. **Skipped** and **On hold**: none. No group has been dropped or paused; things that wait for the client are listed in section 5.
+**Done** = built end to end (database, server, screen) and tested. **Partial** = some parts built, the rest listed in the note. **Skipped for now**, **On hold**, **Kept as is** and **under discussion** are team decisions; the reason is in the Status column. **Not started** would mean still only a static screen; no group has that label now. Things that wait for the client are listed in section 5.
 
 Paths: `/portal/...`, `/admin/...`, `/warehouse/...`, `/delivery-partner/...` are staff screens. Everything else is the customer site.
 
 | # | Problem group | Status | Where it shows in the app | Note |
 |---:|---|---|---|---|
-| 1 | Seller presence and listing sync | Not started | Footer and Help only | No store QR, no Google Business / ONDC feed. Needs client accounts for the live part |
+| 1 | Seller presence and listing sync | Skipped for now (needs client accounts) | Footer and Help only | No store QR, no Google Business / ONDC feed. Needs client accounts for the live part |
 | 2 | Local-intent discovery | Partial | Search, category pages, `/services/*` | Search and pincode check are live. Area and service tags are not built. On the services page only the exchange rate cards are live; repair booking only shows a message |
 | 3 | Storefront media, contact and maker profile | Done | Product page: video, "Made by" card, Q&A. `/admin/makers`. Support can publish an answer | |
 | 4 | Serviceability, shipping and price quote | Done | Cart and checkout fee breakdown. `/admin/locations` | Bulk supplier CSV import not built |
-| 5 | Shop trust and credentials | Not started | Reviews panel and trust badges on the product page | Still static. Delivered-order feedback exists (group 6) but is not shop reviews. No seller documents or expiry alerts |
+| 5 | Shop trust and credentials | Kept as is (team decision: legal/real reviews handled by team; judged on UX only) | Reviews panel and trust badges on the product page | Still static. Delivered-order feedback exists (group 6) but is not shop reviews. No seller documents or expiry alerts |
 | 6 | Beauty safety, suitability and trial | Done | Beauty product page "People like you", `/account/me`, `/feedback`, "Suited to" chip on cards | |
 | 7 | Saleable inventory ledger | Done | `/warehouse/inventory`, `/portal/inventory`, `/portal/inventory/ledger` | CSV bulk adjustment not built |
-| 8 | Customer messaging | Partial | In-app notifications (live), emails, `/admin/outbox` | SMS goes only to the dev inbox. WhatsApp not built. Both need client accounts |
-| 9 | Checkout and assisted orders | Partial | `/checkout/:code`, Buy Now sheet, order confirmed page | Checkout is done. Orders taken for customers by phone or WhatsApp are not built |
+| 8 | Customer messaging | Partial — WhatsApp/SMS skipped for now (needs client accounts) | In-app notifications (live), emails, `/admin/outbox` | SMS goes only to the dev inbox. WhatsApp not built. Both need client accounts |
+| 9 | Checkout and assisted orders | Partial — solution under discussion | `/checkout/:code`, Buy Now sheet, order confirmed page | Checkout is done. Orders taken for customers by phone or WhatsApp are not built |
 | 10 | Return pickup verification | Done | Orders: Return QR. `/delivery-partner/return-pickups`. `/warehouse/returns/qc`. `/portal/returns-desk` | |
 | 11 | Payment ledger | Partial | `/portal/payment-ledger`, `/portal/cod-settlement` | Bank statement / UTR matching not built |
 | 12 | Repeat customers and subscriptions | Done | Product page "Subscribe, Morning Basket". `/account/subscriptions`. `/admin/subscriptions`. Rider morning run | |
@@ -114,23 +114,25 @@ Paths: `/portal/...`, `/admin/...`, `/warehouse/...`, `/delivery-partner/...` ar
 | 36 | Ownership cost and beauty claims | Done | Electronics page True Cost meter. Unit price on grocery cards. "Cost per use" on beauty cards | |
 | 37 | Usage and routine conflicts | Done | `/account/routine`, routine buttons on beauty pages, clash notice in the cart | |
 | 38 | Produce grading and ripeness | Done | Packer grade photo. Order page "Packed for you" and "Not as promised?" claim | |
-| 39 | Cold chain | Partial | Cold-chain fee and handling tags in checkout | Cold-pack photo and time, transit-time limit and "arrived warm" refund not built |
-| 40 | Usable quantity (produce) | Partial | Fresh-produce complaint with photo (24 h) | Spoiled-quantity refund and weekly spoilage report not built |
+| 39 | Cold chain | On hold (owner decision) | Cold-chain fee and handling tags in checkout | Cold-pack photo and time, transit-time limit and "arrived warm" refund not built |
+| 40 | Usable quantity (produce) | On hold (owner decision) | Fresh-produce complaint with photo (24 h) | Spoiled-quantity refund and weekly spoilage report not built |
 
-**Totals:** Done 26 · Partial 12 · Not started 2 · Skipped 0 · On hold 0.
+**Totals:** Done 26 · Partial 10 (groups 2, 8, 9, 11, 15, 16, 18, 23, 31, 34) · Skipped for now 1 (group 1) · On hold 2 (groups 39, 40) · Kept as is 1 (group 5) · Not started 0. Total 40.
 
 ---
 
 ## 4. What is left to build
 
-1. **Not started (2):** group 1 (store QR, Google/ONDC feed) and group 5 (real reviews, seller documents with expiry alerts).
-2. **Partly done (12):** the missing pieces are in the Note column above. The bigger ones are assisted orders (9), bank/UTR matching (11), WhatsApp and SMS (8), installation booking (31), repair jobs (34), cold-pack proof (39) and the "notify me / request this size" list (18).
-3. **After manual testing** (agreed order of work): production payment safety checks, smaller main web bundle, one final full check run, then the `cleanup-complete` tag.
+1. **Skipped, on hold or kept as is (4):** group 1 is skipped for now because it needs client accounts (store QR, Google/ONDC feed). Groups 39 and 40 are on hold by owner decision (cold-pack proof and "arrived warm" refund; spoiled-quantity refund). Group 5 is kept as is by team decision: legal and real reviews are handled by the team, and this group is judged on UX only.
+2. **Partly done (10):** the missing pieces are in the Note column above. The bigger ones are assisted orders (9, solution under discussion), bank/UTR matching (11), WhatsApp and SMS (8, skipped for now), installation booking (31), repair jobs (34) and the "notify me / request this size" list (18).
+3. **After manual testing** (agreed order of work): (a) production payment safety checks: live Razorpay keys only, and a production web build that refuses the dev payment simulator flag; (b) real production file storage (S3 or Cloudflare R2); (c) fix the Round 2 limits listed in section 6; (d) replace the buttons that only show a message with real features (phone-exchange quote, size waitlist, rent enquiry, technician visit request); (e) smaller main web bundle; (f) one final full check run, then the `cleanup-complete` tag.
 4. **Production file storage** is not built yet (see section 6). This blocks go-live.
 
 ---
 
 ## 5. Client to-dos (we cannot do these alone)
+
+Group 1 and the WhatsApp/SMS part of group 8 are skipped for now because they wait for the accounts below (Google Business / ONDC, MSG91 SMS, WhatsApp Business).
 
 - **Business identity:** seller legal name, GSTIN and registered address for invoices.
 - **Contacts:** support phone and email, Grievance Officer name and contact. Today the footer and help pages show demo values.

@@ -45,7 +45,7 @@ export default defineConfig({
   },
   server: {
     port: 3000,
-    // Proxy /api to FastAPI dev server on :8000 (safe while VITE_DATA_SOURCE=local)
+    // Proxy /api to FastAPI dev server on :8000
     proxy: apiProxy,
   },
   preview: {

@@ -1,5 +1,5 @@
 /**
- * Staff portals on the backend (VITE_DATA_SOURCE=api).
+ * Staff portals on the backend.
  *
  * The portal pages read the `useHm` cache. In api mode this module fills that cache from the real
  * endpoints, scoped to what the signed-in member's permissions allow, and keeps it fresh from the

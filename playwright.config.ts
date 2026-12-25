@@ -34,7 +34,7 @@ const apiFrontend = {
   timeout: 240_000,
   stdout: "pipe" as const,
   stderr: "pipe" as const,
-  env: { ...process.env, VITE_DATA_SOURCE: "api", VITE_DEV_PAYMENT_SIM: "true" } as Record<string, string>,
+  env: { ...process.env, VITE_DEV_PAYMENT_SIM: "true" } as Record<string, string>,
 };
 
 export default defineConfig({

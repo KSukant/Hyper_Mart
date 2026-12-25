@@ -1,5 +1,5 @@
 /**
- * Staff authentication against the backend (VITE_DATA_SOURCE=api).
+ * Staff authentication against the backend.
  * Tier 3 signs in with a PIN, tier 2 with a password, tier 1 with a password plus an
  * authenticator code. The backend decides which; the UI only passes the credential through.
  */

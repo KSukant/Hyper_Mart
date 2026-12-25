@@ -1,5 +1,5 @@
 /**
- * Staff actions on the backend (VITE_DATA_SOURCE=api).
+ * Staff actions on the backend.
  *
  * Every function sends the action to its real endpoint and then refetches. None of them computes
  * a status, a stock level or an amount: the backend decides and this module copies the answer.

@@ -1,0 +1,158 @@
+# HyperMart — Project Status
+
+**As of:** 2026-12-25 · **Latest tag:** `round2-solutions-complete` · **Single seller, Coimbatore, one warehouse**
+
+This page is written in plain words for a quick read. Details live in the other docs in this folder:
+`SOLUTION_AUDIT.md` (40 problem groups), `ROUND2_SOLUTIONS.md`, `CRITICAL_SOLUTIONS.md`, `BATCH4_NOTES.md`, `CHECKOUT_V2.md`, `KNOWN_ISSUES.md`, `DEPLOY_CHECKLIST.md`.
+
+---
+
+## 1. In one minute
+
+- The shop works end to end: customers browse, order, pay (Razorpay **test** mode), track, return and complain. Staff work in four portals (Admin, Operations/Support/Finance, Warehouse, Delivery partner).
+- **26 of the 40 problem groups are done**, 12 are partly done, 2 have not been started, none were skipped or put on hold.
+- Last full checks (all passed): backend tests **177**, role-access checks **1,456 with 0 mismatches**, permission check **0 errors**, browser tests (Playwright) **115 passed, 0 failed**, sample-order check **37/37**.
+- It is **not live**. Before going live, the client must provide business details and outside accounts (section 5), and the steps in `DEPLOY_CHECKLIST.md` must be done.
+- The code exists **only on this computer**. Nothing has been pushed (`main` is dozens of commits ahead of `origin/main`).
+
+---
+
+## 2. Phases and batches (tags)
+
+Each `before-*` tag is a restore point taken just before that piece of work. The table lists the `*-complete` tags only.
+
+| Tag | Date | What it built |
+|---|---|---|
+| `before-vite`, `before-portal-wiring`, `before-sample-data` | Dec 15 | Frontend-only era: storefront, staff portals, move to Vite, one shared order flow with sample data in the browser |
+| `phase-1-complete` | Dec 15 | Backend base: FastAPI, settings, Postgres + Redis in Docker, errors, logging, health check (Phase 0 was the specs and threat model) |
+| `phase-2-complete` | Dec 16 | Database tables, protections (append-only tables, limited app role), master data |
+| `phase-3-complete` | Dec 16 | Login: customer OTP, staff login with PIN and authenticator, sessions |
+| `phase-4-complete` | Dec 16 | Roles and permissions |
+| `phase-5a-complete` | Dec 16 | Catalogue, locations, stock, pricing |
+| `phase-5b-complete` | Dec 16 | Addresses, cart, checkout, stock holds that expire |
+| `fix-pass-complete` | Dec 16 | Fix pass over phases 0 to 5B |
+| `phase-6-complete` | Dec 16 | Razorpay payments, webhooks, refund groundwork |
+| `phase-5c-complete` | Dec 16 | Operations: picking, packing, quality check |
+| `phase-5d-complete` | Dec 16 | Delivery, delivery code, failed delivery and return-to-origin, COD |
+| `phase-5e-complete` | Dec 16 | Returns, refunds, support |
+| `phase-5-complete`, `phase-5f-complete` | Dec 16 | Sample orders match the frontend totals exactly |
+| `phase-7-complete` | Dec 17 | Notifications, live updates, scheduled jobs |
+| `phase-8-complete` | Dec 17 | Security hardening and review |
+| `notify-fix-complete` | Dec 17 | One notification target everywhere, safer logs, dev rate limits |
+| `phase-9a-complete` | Dec 18 | Customer website runs on the backend (offers, slots, cancel, return, support, live tracking, COD confirmation) |
+| `phase-9b1-complete` | Dec 18 | Operations, warehouse and delivery portals run on the backend |
+| `phase-9b2a-complete` | Dec 18 | Admin portal runs on the backend |
+| `portal-layout-complete` | Dec 18 | Staff portals: one feature per sidebar page |
+| `worker-pages-complete` | Dec 18 | Warehouse worker pages (5 per role); tasks move automatically |
+| `login-backgrounds-complete` | Dec 18 | Portal login backgrounds; team accounts are dev-only |
+| `single-warehouse-complete` | Dec 18 | One Coimbatore warehouse; warehouse selectors removed |
+| `phase-9b2b-complete` | Dec 19 | Finance portal runs on the backend |
+| `domain-pages-complete` | Dec 19 | The four department landing pages share one structure |
+| `checkout-redesign-complete` | Dec 19 | Sign-in popup, strict checkout checks, new checkout and confirmation page |
+| `help-center-complete` | Dec 19 | Help center and complaints connected to Support |
+| `make-it-real-complete` | Dec 19 | Real payments (test mode), real accounts, authenticator set-up |
+| `email-otp-complete` | Dec 19 | Email OTP and real emails through SMTP |
+| `sold-by-weight-complete` | Dec 19 | Items sold by weight, end to end |
+| `phase-9b2c-complete`, `phase-9b-complete` | Dec 20 | Support portal runs on the backend |
+| `phase-9c-complete`, `phase-9-complete` | Dec 20 | Approvals, image uploads, invoice PDF, legal page drafts |
+| `phase-9-fixes-complete` | Dec 20 | Fixes for uploads in the UI and invoice downloads |
+| `phase-10-complete` | Dec 20 | Full testing and hardening: security review, money checks, role checks, backups, report |
+| `phase-10-fixes-complete` | Dec 20 | Steadier refund test, proofs written down |
+| `batch4-complete` | Dec 21 | "Experience polish": profile and feedback, makers, videos and Q&A, beauty "People like you", fashion Fit Twin, electronics "Made for your day", True Cost meter, routine builder, produce freshness promise, rider arrival + guard pass + map pin, slot nudge + COD to UPI, heavy-load card |
+| `checkout-v2-complete` | Dec 21 | New checkout: saved sessions, 2-tap Buy Now, sign-in inside checkout, payment state screens, funnel report |
+| `checkout-v2-fixes-complete` | Dec 22 | Razorpay dev mode, confirmed-page parity, steadier tests |
+| `critical-solutions-complete` | Dec 22 | Six critical solutions: Morning Basket subscriptions, fake-COD protection, transit-damage proof, warranty claims, phone exchange, bike/van split delivery |
+| `critical-solutions-fixes-complete` | Dec 23 | Locked COD trust rules, 7-day exchange, full screens |
+| `order-actions-complete` | Dec 23 | Five action buttons on the order-confirmed page (including calendar, share tracking, invoice, need help), public tracking link, change slot/address, cancel |
+| `round2-solutions-complete` | Dec 25 | Round 2: edit order, add to an open delivery, live substitution; versioned return policy, pickup QR checklist, size exchange; accessory fit |
+
+---
+
+## 3. The 40 problem groups
+
+**Done** = built end to end (database, server, screen) and tested. **Partial** = some parts built, the rest listed in the note. **Not started** = still only a static screen. **Skipped** and **On hold**: none. No group has been dropped or paused; things that wait for the client are listed in section 5.
+
+Paths: `/portal/...`, `/admin/...`, `/warehouse/...`, `/delivery-partner/...` are staff screens. Everything else is the customer site.
+
+| # | Problem group | Status | Where it shows in the app | Note |
+|---:|---|---|---|---|
+| 1 | Seller presence and listing sync | Not started | Footer and Help only | No store QR, no Google Business / ONDC feed. Needs client accounts for the live part |
+| 2 | Local-intent discovery | Partial | Search, category pages, `/services/*` | Search and pincode check are live. Area and service tags are not built. On the services page only the exchange rate cards are live; repair booking only shows a message |
+| 3 | Storefront media, contact and maker profile | Done | Product page: video, "Made by" card, Q&A. `/admin/makers`. Support can publish an answer | |
+| 4 | Serviceability, shipping and price quote | Done | Cart and checkout fee breakdown. `/admin/locations` | Bulk supplier CSV import not built |
+| 5 | Shop trust and credentials | Not started | Reviews panel and trust badges on the product page | Still static. Delivered-order feedback exists (group 6) but is not shop reviews. No seller documents or expiry alerts |
+| 6 | Beauty safety, suitability and trial | Done | Beauty product page "People like you", `/account/me`, `/feedback`, "Suited to" chip on cards | |
+| 7 | Saleable inventory ledger | Done | `/warehouse/inventory`, `/portal/inventory`, `/portal/inventory/ledger` | CSV bulk adjustment not built |
+| 8 | Customer messaging | Partial | In-app notifications (live), emails, `/admin/outbox` | SMS goes only to the dev inbox. WhatsApp not built. Both need client accounts |
+| 9 | Checkout and assisted orders | Partial | `/checkout/:code`, Buy Now sheet, order confirmed page | Checkout is done. Orders taken for customers by phone or WhatsApp are not built |
+| 10 | Return pickup verification | Done | Orders: Return QR. `/delivery-partner/return-pickups`. `/warehouse/returns/qc`. `/portal/returns-desk` | |
+| 11 | Payment ledger | Partial | `/portal/payment-ledger`, `/portal/cod-settlement` | Bank statement / UTR matching not built |
+| 12 | Repeat customers and subscriptions | Done | Product page "Subscribe, Morning Basket". `/account/subscriptions`. `/admin/subscriptions`. Rider morning run | |
+| 13 | Packing list and variant check | Done | `/warehouse/worker/picker/*`, `/warehouse/worker/packer/*` | |
+| 14 | Address and access | Done | Rider "I'm at the gate". Arrival banner on the order page. `/pass/:token`. Map pin on addresses | |
+| 15 | Special orders: B2B, gifts, rental | Partial | Gift options in checkout | `/bulk` still says "Coming soon". The rental dialog only shows a message |
+| 16 | Pickup readiness | Partial | `/portal/warehouse-readiness`, `/warehouse/courier/queue` | Ready-by time and missed-pickup alerts not built |
+| 17 | Delivery slot and COD first attempt | Done | Order page: slot nudge card ("I'll be home", "Reschedule", "Pay online") and COD confirm card. Slot picker in checkout | |
+| 18 | Promotion capacity, reorder and special sizes | Partial | `/admin/promotions`, low-stock alerts | "Notify me / request this size" is still a pop-up that saves nothing. No promo capacity cap |
+| 19 | Refund tracker | Done | Order page refund steps. `/portal/refund-processing`. `/portal/finance/refunds` | SMS/WhatsApp updates wait for group 8 |
+| 20 | Cancel, modify and substitution | Done | Orders: Edit order, Add items, swap card and banner. Picker: "Short, offer a swap". `/portal/substitutions` | 5-minute window for every order; add items 90 min prepaid, 5 min COD |
+| 21 | Advance-payment trust and fake COD | Done | Checkout 20% advance banner. Order page COD confirm card. `/portal/cod-protection` | |
+| 22 | Return policy matrix | Done | Checkout "I understand the return rules" tick. `/admin/return-policies`. Each order line keeps its own rules | |
+| 23 | Protective packing and heat-sensitive | Partial | Checkout (cold-chain fee, van slots, 12 to 4 PM heat block). Packer proof photos | Packing checklists per product type not built |
+| 24 | Batch, expiry and shelf life | Done | `/warehouse/inventory`, `/portal/inventory/alerts` | Invoice scan (OCR) import not built |
+| 25 | Invoice and complaints hub | Done | Order page: invoice download. `/help/complaint`, `/portal/support`, `/portal/finance/*` | Seller name, GSTIN and address on the invoice are placeholders (client) |
+| 26 | Courier-restricted goods | Done | Checkout splits heavy and restricted items onto van slots. Courier rules in `/admin/locations`. Order page shows shipments | |
+| 27 | Heavy items | Done | Rider heavy-load card, `/delivery-partner/earnings`. Heavy fee in checkout | |
+| 28 | Exchange value and phone data privacy | Done | Phone exchange wizard on phone product pages. `/admin/exchange` (rate cards). Rider inspects at the door; receipt PDF | |
+| 29 | Fit, feel, colour and shade | Done | Fashion product page "Fit Twin" and "Colour truth". Quality flags in `/admin/products` | |
+| 30 | Electronics "Best for" | Done | Electronics product page "Made for your day". `/admin/use-case-rules` | |
+| 31 | Appliance fit and installation | Partial | Installation fee in checkout | Installation booking and technician slots not built; the "home fit" pop-up does not save a booking |
+| 32 | Warranty evidence | Done | `/account/devices` (warranty cards, claim pack PDF). `/portal/warranty-repair` | |
+| 33 | Transit damage chain of custody | Done | Packer proof photo and serial. Rider pickup proof and open-box. Order page damage claim (24 h). `/portal/damage-cases` | |
+| 34 | Repair tracking | Partial | `/portal/warranty-repair` (warranty claims queue) | Repair job steps and QR status page not built |
+| 35 | Accessory compatibility | Done | Product page "Does it fit?", fit badges on listings, "My Devices" at `/account/devices`, cart warning, `/admin/device-models`, `/admin/compatibility`, `/admin/compat-requests` | |
+| 36 | Ownership cost and beauty claims | Done | Electronics page True Cost meter. Unit price on grocery cards. "Cost per use" on beauty cards | |
+| 37 | Usage and routine conflicts | Done | `/account/routine`, routine buttons on beauty pages, clash notice in the cart | |
+| 38 | Produce grading and ripeness | Done | Packer grade photo. Order page "Packed for you" and "Not as promised?" claim | |
+| 39 | Cold chain | Partial | Cold-chain fee and handling tags in checkout | Cold-pack photo and time, transit-time limit and "arrived warm" refund not built |
+| 40 | Usable quantity (produce) | Partial | Fresh-produce complaint with photo (24 h) | Spoiled-quantity refund and weekly spoilage report not built |
+
+**Totals:** Done 26 · Partial 12 · Not started 2 · Skipped 0 · On hold 0.
+
+---
+
+## 4. What is left to build
+
+1. **Not started (2):** group 1 (store QR, Google/ONDC feed) and group 5 (real reviews, seller documents with expiry alerts).
+2. **Partly done (12):** the missing pieces are in the Note column above. The bigger ones are assisted orders (9), bank/UTR matching (11), WhatsApp and SMS (8), installation booking (31), repair jobs (34), cold-pack proof (39) and the "notify me / request this size" list (18).
+3. **After manual testing** (agreed order of work): production payment safety checks, smaller main web bundle, one final full check run, then the `cleanup-complete` tag.
+4. **Production file storage** is not built yet (see section 6). This blocks go-live.
+
+---
+
+## 5. Client to-dos (we cannot do these alone)
+
+- **Business identity:** seller legal name, GSTIN and registered address for invoices.
+- **Contacts:** support phone and email, Grievance Officer name and contact. Today the footer and help pages show demo values.
+- **Legal:** lawyer review of Terms, Privacy, Return/Refund and Shipping pages (and the phone-exchange data-wipe wording).
+- **Razorpay:** business KYC, live keys, webhook secret.
+- **SMS:** MSG91 account, sender ID, DLT registration and approved templates.
+- **WhatsApp Business** (only if wanted): Meta account and approved templates. Not built yet.
+- **Accountant (CA):** GST on delivery, COD, cold-chain, heavy, gift-wrap and installation fees; HSN/SAC codes; wallet treatment.
+- **Business rules to confirm:** COD pincode list and COD fee; fashion clearance returns; category return windows; cancellation and substitution rules; which optional modules launch (rewards membership, rentals, gift wrap, installation booking).
+- **Licences and trust:** FSSAI licence number and other documents shown as trust badges.
+- **Outside services:** file storage bucket (S3 or Cloudflare R2), production email sender domain, Sentry project, hosting, domain and HTTPS certificate. Optional: Google Business Profile, ONDC onboarding, courier aggregator.
+
+---
+
+## 6. Known issues
+
+- **Production file storage is not wired.** The production storage class is a stub that always fails on save, and the routes that serve uploaded product images, videos, grade photos and proof/support photos return 404 outside development. Needs S3/R2 plus a way to serve files.
+- **Pillow CVE-2026-137940** (open, no fixed release). Affects `ImageMath` only, which HyperMart never calls. The security scan keeps showing it on purpose. Recheck before every deploy. See `KNOWN_ISSUES.md`.
+- **Main web bundle is about 833 kB** (more than the 500 kB warning limit). Planned for the cleanup step.
+- **Production payment guard:** the backend already refuses to start in production with mock payments or missing Razorpay keys. It does not yet check that the keys are *live* keys, and the frontend does not yet refuse a production build with the dev payment simulator flag. Planned for the cleanup step.
+- **Round 2 limits** (full list in `ROUND2_SOLUTIONS.md`): weighted items are not re-reserved when edited; edits are not split per shipment; return pickup slots are not booked against delivery capacity; size exchange allows same-price variants only; items added by edit, add-to-delivery or substitution are not fit-checked.
+- **Messages that save nothing:** on the electronics services page (`/services/*`) the buttons for "repair visit booked" and "exchange quote saved" only show a message; nothing is stored. The "Rent" dialog on product pages and the "Notify me" pop-up do the same. These should be wired or reworded before launch.
+- **SEO:** the site is a client-rendered app, so product pages have no server-rendered HTML for search engines.
+- **Screens built under the "no screenshots" rule** were not checked visually by the builder; manual testing covers this.
+- **Code is not pushed** to any remote (see section 1).

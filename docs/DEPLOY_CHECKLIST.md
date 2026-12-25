@@ -1,0 +1,141 @@
+# HyperMart — Deploy Checklist
+
+Use this before the first live deploy and again before every later one. Do each step on a staging copy first, then on production.
+
+- **Startup guard** = the backend refuses to start when `APP_ENV=production` and the setting is wrong (`backend/app/core/config.py`, see also `SECURITY_OPERATIONS.md` section 1). A guard is a safety net, not a replacement for checking.
+- **(client)** = needs something from the business owner. **(dev)** = a developer task. **(blocker)** = go-live is not possible until it is done.
+- Never put secrets in files, chat or Git. Production secrets go in the host's secret manager.
+
+---
+
+## 1. Payments (Razorpay)
+
+- [ ] `APP_ENV=production` and `PAYMENT_MODE=razorpay`. Startup guard: production with `mock` is refused, and `razorpay` mode needs `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET`.
+- [ ] (client) Razorpay business KYC approved and live mode switched on in the dashboard.
+- [ ] Live keys, not test keys: the key id starts with `rzp_live_`. *The code does not check this yet (planned guard), so check by hand.*
+- [ ] Webhook registered in the Razorpay dashboard: `https://<production domain>/api/v1/payments/webhooks/razorpay`, with the same secret as `RAZORPAY_WEBHOOK_SECRET`.
+- [ ] The production frontend is built **without** `VITE_DEV_PAYMENT_SIM` (that flag only exists for the browser tests). On staging, press Pay once: the real Razorpay popup must open and no "simulate payment" buttons may appear.
+- [ ] One small real payment and one refund tested end to end before announcing.
+- [ ] No ngrok or other tunnel address anywhere (webhook URL, `FRONTEND_URL`, CORS list).
+
+## 2. Pillow security warning
+
+- [ ] Run `npm run backend:security`. Today `pip_audit` reports Pillow CVE-2026-137940 (no fixed release; affects `ImageMath` only).
+- [ ] If a fixed Pillow release exists: raise the version in `backend/pyproject.toml`, rerun the upload tests, and update `KNOWN_ISSUES.md`. If not, leave it visible (no ignore entry) and confirm `ImageMath` is still unused: search `backend/app` for `ImageMath`.
+
+## 3. Invoices and tax identity
+
+- [ ] (client) Seller legal name, GSTIN and registered address. The invoice PDF (`backend/app/services/invoice_pdf.py`) still prints placeholder seller text.
+- [ ] (client) Accountant confirms GST on delivery, COD, cold-chain, heavy-item, gift-wrap and installation fees, and the HSN/SAC codes. Then mark the tax rates verified.
+- [ ] (client) Accountant reads one real sample invoice and one credit/refund document.
+
+## 4. Support contacts
+
+- [ ] (client) Real support phone, support email and Grievance Officer name, address and email.
+- [ ] (dev) Replace the demo values in the footer, mobile menu, help pages and services page. Search `src/` for `hypermart.example` and `1800`.
+
+## 5. Legal pages
+
+- [ ] (client) Lawyer review of Terms (`/terms`), Privacy (`/privacy`), Refund and Return (`/refund-policy`), Shipping (`/shipping-policy`) and Grievance (`/legal/grievance`) pages. They are drafts today.
+- [ ] (client) Privacy and consent wording covers phone exchange (data wipe), saved devices, profile and feedback data.
+- [ ] Return policy texts in Admin, Return Policies match the legal pages.
+
+## 6. SMS (MSG91)
+
+- [ ] (client) MSG91 account, sender ID, DLT entity registration and approved templates.
+- [ ] Set `OTP_DELIVERY_MODE=msg91` and the `MSG91_*` settings. Startup guard: `dev_inbox` is refused in staging and production, and `msg91` mode needs its settings.
+- [ ] A real OTP reaches a real phone on at least two networks.
+
+## 7. WhatsApp Business (only if the business wants it)
+
+- [ ] (client) Meta business verification and approved message templates.
+- [ ] (dev) **Not built yet** (problem group 8). Needs a separate build before this can be switched on.
+
+## 8. File storage for uploads (blocker)
+
+Today the production storage class is a stub: saving always fails. The routes that serve product images, product videos, grade photos and proof/support photos return 404 outside development and test.
+
+- [ ] (dev, blocker) Build the S3 / Cloudflare R2 adapter and add the `boto3` dependency (it is not in `pyproject.toml`).
+- [ ] (dev) Make the setting names agree: `get_storage()` reads `S3_BUCKET`, while the settings and `backend/.env.example` use `R2_*`.
+- [ ] (dev) Decide how files are served: public CDN address for product media, signed links for private proof and support photos.
+- [ ] (client) Create the bucket (private by default) and provide the keys.
+- [ ] Test on staging: upload a product image, a product video, a delivery proof photo, a return pickup photo and a complaint photo. Each must save and display. Confirm image metadata is still stripped.
+
+## 9. Production email
+
+- [ ] (client) Verified sender domain with SPF, DKIM and DMARC.
+- [ ] Set `EMAIL_DELIVERY_MODE` to `resend` or `smtp`, with its settings, and `EMAIL_FROM`. Startup guard: `dev_outbox` is refused in production.
+- [ ] Test emails arrive in an inbox (not spam): sign-up OTP, order confirmation, refund.
+
+## 10. Error monitoring (Sentry)
+
+- [ ] (client) Sentry project created; `SENTRY_DSN` set in production.
+- [ ] Trigger one test error. Confirm it arrives and that phone numbers, emails, OTPs and tokens are hidden (the scrubbing is in `backend/app/core/sentry.py`).
+- [ ] Alerts go to a real inbox that someone reads.
+
+## 11. Web security
+
+- [ ] HTTPS everywhere, with a valid certificate and automatic renewal.
+- [ ] With `APP_ENV=production` the code turns on Secure cookies and the HSTS header. Check both in the browser tools after deploy.
+- [ ] `CORS_ALLOWED_ORIGINS` lists only the exact production addresses (startup guard: no `*`). `FRONTEND_URL` is correct.
+- [ ] API documentation pages stay hidden (`ENABLE_DOCS_IN_PROD` stays false).
+- [ ] Strong secrets from the secret manager: `SESSION_SECRET`, `OTP_HMAC_SECRET` (32+ characters) and `TOTP_ENCRYPTION_KEY` (a valid Fernet key). Startup guards check all three.
+- [ ] The proxy passes the real visitor IP to the app, so rate limits work per visitor and not per proxy.
+- [ ] `DEV_RELAXED_RATE_LIMITS=false` (it is ignored outside development, but set it anyway).
+- [ ] `LOG_LEVEL` is not `DEBUG` (startup guard).
+
+## 12. Remove everything that is for development only
+
+- [ ] `DEV_STAFF_PIN` and `DEV_STAFF_PASSWORD` are not set (startup guard). `DEV_SKIP_TOTP=false` (startup guard). `DEV_LOGINS.md` is not on the server.
+- [ ] Real staff accounts created, each with their own authenticator. Team and demo accounts deactivated.
+- [ ] Dev endpoints are gone: the router with the OTP inbox (`/api/v1/dev/otp-inbox`) and the mock payment (`/api/v1/dev/mock-payment/...`) is only mounted when `APP_ENV=development`. On production, both must answer 404.
+- [ ] Sample and reset endpoints are off: `ENABLE_SAMPLE_ENDPOINTS=false` (startup guard). `/api/v1/admin/samples/*` must not work.
+- [ ] Demo seeds (`backend:seed:*-demo`, `backend:db:reset-dev`, `verify-samples`) are never run on production. The production database has no demo customer, demo orders, sample orders or demo device models. Start from migrations plus the master-data seed only.
+- [ ] No `VITE_DEV_PAYMENT_SIM`, no ngrok, no `localhost` addresses in settings.
+
+## 13. Database and background jobs
+
+- [ ] Managed PostgreSQL in an India region, automatic daily backups and point-in-time recovery.
+- [ ] Migrations are run with the owner role (`MIGRATION_DATABASE_URL`). The app runs as the limited role `hypermart_app`. Database passwords are not the defaults (startup guard).
+- [ ] Redis has a password and is not open to the internet.
+- [ ] The background worker (ARQ) runs as its own process and restarts if it stops. It runs the scheduled jobs: payment reconcile, COD auto-cancel, subscription cutoff, substitution expiry, unpaid-edit revert, return pickup code expiry, QC alerts, cleanup, warranty reminders. Someone is alerted if it is down.
+- [ ] Run the latest migration on staging first, then production, and keep the previous tag for rollback.
+
+## 14. Backups and restore
+
+- [ ] Database backups scheduled and one restore tested into a separate database (`BACKUP_RESTORE.md`). Repeat every quarter.
+- [ ] Upload bucket has versioning or backups switched on.
+
+## 15. Final checks before each deploy
+
+- [ ] `ruff check`, `ruff format --check`, `mypy app`.
+- [ ] `backend:seed:verify-permissions` (0 errors) and `backend:verify-access` (0 mismatches).
+- [ ] `backend:test` and `npm run build` pass. Playwright suite passes, run only against the e2e database (`npm run backend:e2e`), never against dev or production.
+- [ ] `npm run backend:security` shows nothing new (the Pillow item is tracked in section 2).
+- [ ] Smoke test on staging with real test accounts: place a prepaid and a COD order, pay, pick, pack, deliver, return, refund, download the invoice, receive the OTP SMS and the emails.
+- [ ] Check logs and Sentry for errors after the smoke test.
+
+## 16. Go-live day
+
+- [ ] DNS and HTTPS ready. `APP_ENV=production` set last, so the startup guards run on the final settings.
+- [ ] Rollback tag noted. Support and Grievance contacts are live and someone is watching them.
+- [ ] Watch Razorpay, Sentry and the order flow for the first orders.
+
+---
+
+## What the backend already refuses to start with in production
+
+| Setting | Refused when |
+|---|---|
+| `PAYMENT_MODE` | `mock`; or `razorpay` with a missing key, key secret or webhook secret |
+| `ENABLE_SAMPLE_ENDPOINTS` | `true` |
+| `SESSION_SECRET`, `OTP_HMAC_SECRET`, `TOTP_ENCRYPTION_KEY` | weak, default or invalid |
+| `CORS_ALLOWED_ORIGINS` | contains `*` |
+| `OTP_DELIVERY_MODE` | `dev_inbox` (also refused in staging); `msg91` without its settings |
+| `EMAIL_DELIVERY_MODE` | `dev_outbox`; `smtp` or `resend` without their settings |
+| `DEV_STAFF_PIN`, `DEV_STAFF_PASSWORD` | set |
+| `DEV_SKIP_TOTP` | `true` |
+| `LOG_LEVEL` | `DEBUG` |
+| `DATABASE_URL`, `MIGRATION_DATABASE_URL` | default or development password |
+
+Not checked by the code yet: live-key prefix for Razorpay, a production frontend build made with `VITE_DEV_PAYMENT_SIM`, and storage settings.

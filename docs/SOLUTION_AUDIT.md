@@ -1,6 +1,7 @@
 # HyperMart — Problem-by-Problem Solution Audit
 
 **Baseline:** Tag `phase-10-complete` (`D:/hypermart-web/hypermart-web`)  
+**Current status:** as of 2026-12-25 (tag `round2-solutions-complete`): 26 `REAL`, 12 `PARTIAL`, 2 `FRONTEND-ONLY`, 0 `MISSING`. Plain-words summary: `PROJECT_STATUS.md`. Go-live steps: `DEPLOY_CHECKLIST.md`.  
 **Business Model:** Single-seller e-commerce + retail management, Coimbatore only, single warehouse (`wh-cbe-01`).  
 **Domains:** Food & Groceries, Fashion & Apparel, Beauty & Personal Care, Electronics & Appliances.  
 **Stack:** React 19 + TypeScript + Vite (`src/`) | FastAPI + PostgreSQL 16 + Redis 7 + ARQ (`backend/`).
@@ -9,14 +10,16 @@
 
 ## Status Counts (40 Groups)
 
-| Status | Count |
-|---|---|
-| `REAL` | 6 |
-| `PARTIAL` | 22 |
-| `FRONTEND-ONLY` | 9 |
-| `SIMULATED` | 0 *(SMS/WhatsApp order updates inside Group 8 are simulated via dev inbox)* |
-| `MISSING` | 3 |
-| **Total** | **40** |
+Current status is as of 2026-12-25. The last column is the original Phase 10 audit.
+
+| Status | Now | Phase 10 baseline |
+|---|---:|---:|
+| `REAL` | 26 | 6 |
+| `PARTIAL` | 12 | 22 |
+| `FRONTEND-ONLY` | 2 | 9 |
+| `SIMULATED` | 0 *(SMS inside Group 8 is still simulated via the dev inbox)* | 0 *(same note)* |
+| `MISSING` | 0 | 3 |
+| **Total** | **40** | **40** |
 
 ---
 
@@ -26,48 +29,50 @@
 |---:|---|---|---|---|---|---|
 | 1 | Seller presence & listing sync | Mandatory | FRONTEND-ONLY | Y | M | Mandatory |
 | 2 | Local-intent discovery | Mandatory | PARTIAL | Y | M | Mandatory |
-| 3 | Storefront media, contact & maker profile | Mandatory | PARTIAL | N | S | Mandatory |
+| 3 | Storefront media, contact & maker profile | Mandatory | REAL (was PARTIAL) | N | S | Mandatory |
 | 4 | Serviceability, shipping & price quote | Mandatory / Medium | REAL | N | S | Mandatory |
 | 5 | Shop trust & credentials | Mandatory / High | FRONTEND-ONLY | Y | M | Mandatory |
-| 6 | Beauty safety, suitability & trial | Mandatory / High / Medium / Low | PARTIAL | Y | M | Mandatory |
+| 6 | Beauty safety, suitability & trial | Mandatory / High / Medium / Low | REAL (was PARTIAL) | Y | M | Mandatory |
 | 7 | Saleable inventory ledger | Mandatory / Low | REAL | N | S | Mandatory |
 | 8 | Customer messaging | Mandatory / High | PARTIAL | Y | M | Mandatory |
 | 9 | Checkout + assisted/multichannel orders | Mandatory / Medium | PARTIAL | N | M | Mandatory |
-| 10 | Return pickup verification | Mandatory | PARTIAL | N | M | Mandatory |
+| 10 | Return pickup verification | Mandatory | REAL (was PARTIAL) | N | M | Mandatory |
 | 11 | Payment ledger | High | PARTIAL | N | M | High |
-| 12 | Repeat customers & subscriptions | Medium | FRONTEND-ONLY | Y | L | Medium |
+| 12 | Repeat customers & subscriptions | Medium | REAL (was FRONTEND-ONLY) | Y | L | Medium |
 | 13 | Packing list & variant check | Mandatory | REAL | N | S | Mandatory |
-| 14 | Address & access | High / Low | PARTIAL | N | S | High |
+| 14 | Address & access | High / Low | REAL (was PARTIAL) | N | S | High |
 | 15 | Special orders: B2B, gifts, rental | Low | PARTIAL | N | M | Low |
 | 16 | Pickup readiness | Mandatory / Medium | PARTIAL | N | M | Mandatory |
-| 17 | Delivery slot & COD first attempt | High | PARTIAL | N | M | High |
+| 17 | Delivery slot & COD first attempt | High | REAL (was PARTIAL) | N | M | High |
 | 18 | Promotion capacity, reorder & special sizes | High / Medium | PARTIAL | N | M | High |
 | 19 | Refund tracker | Medium | REAL | N | S | Medium |
-| 20 | Cancel/modify & substitution | High / Medium | PARTIAL | Y | M | High |
-| 21 | Advance-payment trust & fake COD | High | PARTIAL | Y | M | High |
-| 22 | Return policy matrix | Mandatory / Medium | PARTIAL | Y | S | Mandatory |
+| 20 | Cancel/modify & substitution | High / Medium | REAL (was PARTIAL) | Y | M | High |
+| 21 | Advance-payment trust & fake COD | High | REAL (was PARTIAL) | Y | M | High |
+| 22 | Return policy matrix | Mandatory / Medium | REAL (was PARTIAL) | Y | S | Mandatory |
 | 23 | Protective packing & heat-sensitive | High / Medium | PARTIAL | N | M | High |
 | 24 | Batch, expiry & shelf life | Medium | REAL | N | S | Medium |
 | 25 | Invoice & complaints hub | Mandatory | REAL | N | S | Mandatory |
-| 26 | Courier-restricted goods | Medium | MISSING | Y | S | Medium |
-| 27 | Heavy items | Medium | PARTIAL | N | S | Medium |
-| 28 | Exchange value & phone data privacy | Medium | FRONTEND-ONLY | Y | M | Medium |
-| 29 | Fit, feel, colour & shade | High / Medium | FRONTEND-ONLY | N | M | High |
-| 30 | Electronics "Best for" | High | FRONTEND-ONLY | Y | S | High |
+| 26 | Courier-restricted goods | Medium | REAL (was MISSING) | Y | S | Medium |
+| 27 | Heavy items | Medium | REAL (was PARTIAL) | N | S | Medium |
+| 28 | Exchange value & phone data privacy | Medium | REAL (was FRONTEND-ONLY) | Y | M | Medium |
+| 29 | Fit, feel, colour & shade | High / Medium | REAL (was FRONTEND-ONLY) | N | M | High |
+| 30 | Electronics "Best for" | High | REAL (was FRONTEND-ONLY) | Y | S | High |
 | 31 | Appliance fit & installation | Medium / High | PARTIAL | N | M | High |
-| 32 | Warranty evidence | Medium | MISSING | Y | M | Medium |
-| 33 | Transit damage chain of custody | High | MISSING | Y | M | High |
+| 32 | Warranty evidence | Medium | REAL (was MISSING) | Y | M | Medium |
+| 33 | Transit damage chain of custody | High | REAL (was MISSING) | Y | M | High |
 | 34 | Repair tracking | Medium | PARTIAL | N | M | Medium |
-| 35 | Accessory compatibility | High | FRONTEND-ONLY | Y | S | High |
-| 36 | Ownership cost & beauty claims | Low / Medium | FRONTEND-ONLY | Y | S | Medium |
-| 37 | Usage & routine conflicts | Medium | FRONTEND-ONLY | Y | S | Medium |
-| 38 | Produce grading & ripeness | High | PARTIAL | N | S | High |
+| 35 | Accessory compatibility | High | REAL (was FRONTEND-ONLY) | Y | S | High |
+| 36 | Ownership cost & beauty claims | Low / Medium | REAL (was FRONTEND-ONLY) | Y | S | Medium |
+| 37 | Usage & routine conflicts | Medium | REAL (was FRONTEND-ONLY) | Y | S | Medium |
+| 38 | Produce grading & ripeness | High | REAL (was PARTIAL) | N | S | High |
 | 39 | Cold chain | High | PARTIAL | Y | M | High |
 | 40 | Usable quantity (produce) | Low | PARTIAL | N | S | Low |
 
 ---
 
 ## 2. Detailed Audit by Group (1–40)
+
+*Written at the Phase 10 baseline and kept for history. Where a group has changed since, its **Status** line shows the current status and a **Now** line says what was built. The other bullets are the original audit text.*
 
 ### 1. Seller presence & listing sync
 - **Files:** `src/components/layout/Footer.tsx`, `src/pages/help/page.tsx`; no backend channel-sync models or routes.
@@ -87,7 +92,8 @@
 
 ### 3. Storefront media, contact & maker profile
 - **Files:** `src/components/pdp/ProductMediaGallery.tsx`, `src/pages/product/[slug]/panels.tsx`, `src/pages/help/page.tsx`, `src/pages/help/complaint/page.tsx`; `backend/app/api/v1/uploads.py`, `backend/app/models/catalogue.py` (`product_images`).
-- **Status:** `PARTIAL`
+- **Status:** `REAL` *(was `PARTIAL` at the Phase 10 baseline)*
+- **Now (2026-12-25):** Built in Batch 4: product video, "Made by" maker card and product Q&A with Support "publish as public answer" (migration `0021`; see `BATCH4_NOTES.md`).
 - **Gap vs target:** Multi-image product gallery, admin image upload, and Help Center complaints are real; video support, maker photo/story DB fields, and FAQ-to-seller-question routing are missing/static.
 - **Solution weak?** No.
 - **Improvement:** Add `maker_story`, `video_url`, and `faqs` JSON fields to `products` + an "Ask a question" button routing unanswered questions to `support_cases`.
@@ -104,6 +110,7 @@
 ### 5. Shop trust & credentials
 - **Files:** `src/components/pdp/ReviewsPanel.tsx`, `src/components/pdp/DomainTrustCard.tsx`, `src/components/pdp/modals/BeautyTrustModal.tsx`; no `reviews` or `seller_documents` tables in `backend/app/models/`.
 - **Status:** `FRONTEND-ONLY`
+- **Now (2026-12-25):** Status unchanged. Delivered-order feedback chips now exist (Batch 4), but they feed fit and skin insights, not shop reviews. The reviews panel and trust badges are still static; there are no seller documents or expiry alerts.
 - **Gap vs target:** Reviews, FSSAI/GST badges, and beauty authenticity certificates are static UI/toasts; no post-delivery review collection, document upload/verification workflow, or expiry alerts.
 - **Solution weak?** **Yes** — Displaying static "verified" / "3 documents on file" trust claims without real stored documents or expiry checks is a compliance and trust risk.
 - **Improvement:** Add `reviews` (gated to delivered `orders`) and `seller_documents` (type, number, expiry, file key, staff-verified badge) tables + Admin verification UI.
@@ -111,7 +118,8 @@
 
 ### 6. Beauty safety, suitability & trial
 - **Files:** `src/pages/product/[slug]/panels.tsx`, `src/components/pdp/modals/SuitabilityModal.tsx`, `IngredientsAndSafetyModal.tsx`, `SampleOrFullSizeModal.tsx`; `backend/app/models/catalogue.py`.
-- **Status:** `PARTIAL`
+- **Status:** `REAL` *(was `PARTIAL` at the Phase 10 baseline)*
+- **Now (2026-12-25):** Built in Batch 4: customer profile, delivered-order feedback chips and the "People like you" insight (shown only when at least 5 answers exist), plus the "Suited to" chip on beauty cards (migration `0020`).
 - **Gap vs target:** Patch-test steps and `"HyperMart does not certify any product as allergen-free"` disclaimer exist, but suitability/match claims (`SuitabilityModal`, `ShadeAndSuitabilityModal`) are static, lack brand-stated wording/OCR prefill, buyer `"suited me / didn't suit me"` tags, and trial-size SKU linkage.
 - **Solution weak?** **Yes** — Confirmed known issue: personal/routine match claims risk over-promising without brand-stated source backing.
 - **Improvement:** Replace personal match scores with brand-stated suitability fields on `products.attrs` and add buyer `"suited me / didn't suit me"` feedback tags on delivered orders.
@@ -143,7 +151,8 @@
 
 ### 10. Return pickup verification
 - **Files:** `src/pages/delivery-partner/returns/page.tsx`, `src/pages/warehouse/returns/*`; `backend/app/models/returns.py`, `backend/app/api/v1/returns.py`.
-- **Status:** `PARTIAL`
+- **Status:** `REAL` *(was `PARTIAL` at the Phase 10 baseline)*
+- **Now (2026-12-25):** Built in Round 2 Part 2: pickup QR and 6-digit code, rider checklist with photos and serial check, customer handover tap or OTP, mismatch hold, warehouse QC queue (migration `0038`).
 - **Gap vs target:** Reverse pickup assignment and condition selection exist, but lack QR scan, customer handover confirmation, and mandatory photo evidence on high-value/damaged/disputed returns.
 - **Solution weak?** No.
 - **Improvement:** Require `upload_pod_photo` + checklist fields (`countOk`, `sealIntact`, `accessoriesOk`) on `collectReturnPickup` for high-value/damaged returns.
@@ -159,7 +168,8 @@
 
 ### 12. Repeat customers & subscriptions
 - **Files:** `src/components/pdp/modals/SubscribeAndRepeatModal.tsx`, `src/pages/account/[slug]/page.tsx` (`<ComingSoon>` for `subscriptions`); no `subscriptions` table in `backend/app/models/`.
-- **Status:** `FRONTEND-ONLY`
+- **Status:** `REAL` *(was `FRONTEND-ONLY` at the Phase 10 baseline)*
+- **Now (2026-12-25):** Built in Critical Part 1: Morning Basket subscriptions with wallet, pause and skip, a 22:00 cutoff job and the rider morning run (migration `0029`).
 - **Gap vs target:** Modal is static/toast-only and `/account/subscriptions` is a placeholder; no pause/resume/skip before cutoff, packing integration, or delivered-day billing.
 - **Solution weak?** **Yes** — Daily milk/produce subscriptions are a core grocery retention workflow and currently do nothing.
 - **Improvement:** Add `subscriptions` + `subscription_skips` tables and a daily ARQ cron generating confirmed orders before cutoff.
@@ -175,7 +185,8 @@
 
 ### 14. Address & access
 - **Files:** `src/pages/checkout/page.tsx`, `src/pages/account/page.tsx`; `backend/app/models/identity.py` (`customer_addresses` with `floor`, `lift`, `doorstep_handover`, `gate_note`).
-- **Status:** `PARTIAL`
+- **Status:** `REAL` *(was `PARTIAL` at the Phase 10 baseline)*
+- **Now (2026-12-25):** Built in Batch 4 Part 8: rider "I'm at the gate" tap, customer 1-tap reply, public Guard Pass `/pass/:token`, Coimbatore map pin on addresses (migration `0025`).
 - **Gap vs target:** Reusable address profile and access fields are real; map-pin vs pincode cross-check and delivery partner "Arrived" tap notification + reschedule are missing.
 - **Solution weak?** No.
 - **Improvement:** Add `POST /delivery/{code}/arrived` to notify customer (with retry/reschedule fallback) and optional lat/lng bounds check against Coimbatore pincodes.
@@ -199,7 +210,8 @@
 
 ### 17. Delivery slot & COD first attempt
 - **Files:** `src/pages/checkout/page.tsx`, `src/pages/delivery-partner/tasks/*`; `backend/app/models/locations.py` (`delivery_slots`, `slot_bookings`), `delivery.py` (`delivery_attempts`).
-- **Status:** `PARTIAL`
+- **Status:** `REAL` *(was `PARTIAL` at the Phase 10 baseline)*
+- **Now (2026-12-25):** Built in Batch 4 Part 9 and Critical Part 2: smart slot nudge ("I'll be home" / "Reschedule" / "Pay online") and the COD confirm window (migrations `0026`, `0030`).
 - **Gap vs target:** Slot picker and failed-attempt reattempt/RTO are real; pre-delivery reminder with "Confirm / Change time / Can't receive" hold before dispatch is missing.
 - **Solution weak?** No.
 - **Improvement:** Add a pre-slot reminder notification with customer hold/reschedule action that pauses dispatch before partner departure.
@@ -223,7 +235,8 @@
 
 ### 20. Cancel/modify & substitution
 - **Files:** `src/pages/orders/[id]/page.tsx`, `src/components/pdp/modals/EditSizeModal.tsx`; `backend/app/services/order_service.py`, `fulfilment_service.py`.
-- **Status:** `PARTIAL`
+- **Status:** `REAL` *(was `PARTIAL` at the Phase 10 baseline)*
+- **Now (2026-12-25):** Built in Round 2 Part 1 (migration `0037`). Locked rule: edit, remove item, change variant, cancel, slot and address changes have a 5-minute window for every order; add items has 90 minutes for prepaid and 5 minutes for COD. Both windows close early once picking starts. Live 3-option substitution with a 10-minute customer reply.
 - **Gap vs target:** Backend allows customer cancel before release and stores `substitution_pref`, but UI still shows a **"5-Minute Pre-Fulfillment Edit Countdown"** banner (`orders/[id]/page.tsx:280,311`), `EditSizeModal` is a toast stub, and customer approval of 3 substitution alternatives during picking is not wired.
 - **Solution weak?** **Yes** — Confirmed known issue: edit/cancel must be gated by order state (`until Packed`), not an arbitrary 5-minute timer.
 - **Improvement:** Remove the 5-minute timer UI, allow state-gated qty/variant/slot/address edits up to `picking`/`packing`, and add live 3-alternative substitution approval via SSE.
@@ -231,7 +244,8 @@
 
 ### 21. Advance-payment trust & fake COD
 - **Files:** `src/pages/checkout/page.tsx`, `src/lib/delivery.ts`; `backend/app/services/pricing_engine.py`, `checkout_service.py`.
-- **Status:** `PARTIAL`
+- **Status:** `REAL` *(was `PARTIAL` at the Phase 10 baseline)*
+- **Now (2026-12-25):** Built in Critical Part 2: trust score, 20% advance for risky or large COD orders, COD confirm window and an appeal path (migration `0030`).
 - **Gap vs target:** Pincode/amount/category COD rules exist, but there is no per-COD-order confirmation OTP/WhatsApp check before packing and no transparent refusal-based risk score with appeal path.
 - **Solution weak?** **Yes** — Without COD confirmation before packing or refusal-history signals, fake COD orders waste warehouse/rider capacity.
 - **Improvement:** Add pre-pack COD confirmation flag + simple customer delivery-refusal counter requiring partial advance with visible reason and Support appeal.
@@ -239,7 +253,8 @@
 
 ### 22. Return policy matrix
 - **Files:** `src/pages/product/[slug]/panels.tsx`, `src/pages/checkout/page.tsx`, `src/pages/orders/[id]/page.tsx`; `backend/app/models/catalogue.py` (`return_policies`).
-- **Status:** `PARTIAL`
+- **Status:** `REAL` *(was `PARTIAL` at the Phase 10 baseline)*
+- **Now (2026-12-25):** Built in Round 2 Part 2: versioned policies, a snapshot on each order line, the checkout "I understand the return rules" tick and size exchange (migration `0038`).
 - **Gap vs target:** Confirmed known issue: return policy is shown as a label from `return_policies`, but is not versioned, not accepted via `"I understand"` checkbox at checkout, and not snapshotted onto `orders`/`order_items`.
 - **Solution weak?** **Yes** — Changing a category return policy later could retroactively alter an existing buyer's return rights.
 - **Improvement:** Add `version` + `policy_snapshot_json` on `return_policies`/`order_items` and require `"I understand"` acceptance at checkout.
@@ -248,6 +263,7 @@
 ### 23. Protective packing & heat-sensitive
 - **Files:** `src/pages/product/[slug]/panels.tsx`, `src/components/hub/WorkerDesk.tsx`; `backend/app/services/pricing_engine.py` (`coldChainFee`), `fulfilment_service.py`.
 - **Status:** `PARTIAL`
+- **Now (2026-12-25):** Status unchanged, partly improved: 12 to 4 PM heat block and separate-bag flag (Critical Part 6), and a packing proof photo and serial for flagged products (Critical Part 3). Still missing: per-product packing checklists in the packer view.
 - **Gap vs target:** `handling` tags (`chilled`, `frozen`, `fragile`) trigger `coldChainFee`, but packing lacks SKU-profile checklists (glass/liquid/heat), morning/evening dispatch cutoffs for heat-sensitive items, and first-time/high-value packing photos.
 - **Solution weak?** No.
 - **Improvement:** Surface `handling` packing checklist items in `WorkerDesk` packer view and enforce heat-sensitive slot restrictions.
@@ -271,7 +287,8 @@
 
 ### 26. Courier-restricted goods
 - **Files:** None found in `src/` or `backend/`.
-- **Status:** `MISSING`
+- **Status:** `REAL` *(was `MISSING` at the Phase 10 baseline)*
+- **Now (2026-12-25):** Built in Critical Part 6: heavy and restricted items go to van slots, courier rules table, 12 to 4 PM heat block, separate-bag flag (migration `0034`).
 - **Gap vs target:** No restricted-goods tags (perfume, aerosol, nail polish, power bank, battery), courier rule table, dispatch block, or rule-update date.
 - **Solution weak?** **Yes** — Shipping hazmat/lithium/aerosol items without courier rules risks carrier rejection and regulatory penalties.
 - **Improvement:** Add `courier_restriction_tag` on `products` + `courier_rules` check before dispatch handover.
@@ -279,7 +296,8 @@
 
 ### 27. Heavy items
 - **Files:** `src/pages/checkout/page.tsx`; `backend/app/services/pricing_engine.py` (`heavy`/`two_person` surcharges), `backend/app/models/identity.py` (`floor`, `lift`).
-- **Status:** `PARTIAL`
+- **Status:** `REAL` *(was `PARTIAL` at the Phase 10 baseline)*
+- **Now (2026-12-25):** Built in Batch 4 Part 10: heavy-load card for the rider and the partner earnings ledger (migration `0027`), plus the van split from Critical Part 6.
 - **Gap vs target:** Floor/lift prompt and pre-payment heavy/two-person surcharges are real; partner load-acceptance step and partner compensation rule are missing.
 - **Solution weak?** No.
 - **Improvement:** Show item weight/floor/lift summary on `delivery_assignments` before partner `accept` and record heavy-delivery payout bonus.
@@ -287,7 +305,8 @@
 
 ### 28. Exchange value & phone data privacy
 - **Files:** `src/components/services/ElectronicsServicesView.tsx`, `src/components/pdp/modals/DeviceExchangePrepModal.tsx`; no backend exchange/wipe models.
-- **Status:** `FRONTEND-ONLY`
+- **Status:** `REAL` *(was `FRONTEND-ONLY` at the Phase 10 baseline)*
+- **Now (2026-12-25):** Built in Critical Part 5: rate cards, IMEI check, 5-question quote, rider inspection at the door, handover receipt PDF (migration `0033`).
 - **Gap vs target:** Exchange calculator uses hardcoded base values (`18000`/`11000`) and `DeviceExchangePrepModal` only fires a `toast`; no rate card, handover mismatch approval, or staff-confirmed wipe receipt.
 - **Solution weak?** **Yes** — Promising a "Digital privacy clearance receipt" via a client-side toast without staff wipe verification creates DPDP/privacy liability.
 - **Improvement:** Add `exchange_quotes` + `device_wipe_checklists` linked to `delivery_assignments` with customer mismatch confirmation.
@@ -295,7 +314,8 @@
 
 ### 29. Fit, feel, colour & shade
 - **Files:** `src/components/pdp/modals/FitAndFabricModal.tsx`, `ShadeAndSuitabilityModal.tsx`, `SeeOnMeModal.tsx`; `backend/app/models/catalogue.py` (`products.attrs`).
-- **Status:** `FRONTEND-ONLY`
+- **Status:** `REAL` *(was `FRONTEND-ONLY` at the Phase 10 baseline)*
+- **Now (2026-12-25):** Built in Batch 4 Part 3: Fit Twin size advice, colour-truth bars and admin quality flags on products.
 - **Gap vs target:** Static size charts, shade swatches, and mock fit recommendations exist in UI; no buyer fit tags or automated listing flags on repeated colour/fit returns.
 - **Solution weak?** No.
 - **Improvement:** Add buyer fit/colour feedback tags on return/review flow and flag SKUs exceeding return-reason thresholds.
@@ -303,7 +323,8 @@
 
 ### 30. Electronics "Best for"
 - **Files:** `src/pages/product/[slug]/panels.tsx`; static `attrs` data.
-- **Status:** `FRONTEND-ONLY`
+- **Status:** `REAL` *(was `FRONTEND-ONLY` at the Phase 10 baseline)*
+- **Now (2026-12-25):** Built in Batch 4 Part 4: use-case rules table with an admin editor and the "Made for your day" verdict (migration `0022`).
 - **Gap vs target:** UI shows Best For / Suitable With Limits / Not Recommended from static product attributes, without an Admin-verified model-family rule table or `Unknown` fallback when specs are missing.
 - **Solution weak?** **Yes** — Hardcoded verdicts can misadvise buyers when a spec is missing instead of showing `Unknown`.
 - **Improvement:** Add a deterministic spec-threshold evaluator returning `Unknown` for missing specs and an Admin verification flag.
@@ -319,7 +340,8 @@
 
 ### 32. Warranty evidence
 - **Files:** `src/pages/portal/warranty-repair/page.tsx` (renders `LiveSupportDeskView initialFilter="warranty"`), `src/components/pdp/modals/WarrantyModal.tsx`; no `warranties` or `serial_numbers` table.
-- **Status:** `MISSING`
+- **Status:** `REAL` *(was `MISSING` at the Phase 10 baseline)*
+- **Now (2026-12-25):** Built in Critical Part 4: warranty templates, records created on delivery, claims queue and claim pack PDF (migration `0032`).
 - **Gap vs target:** Confirmed known issue: no per-order/model/serial warranty registry, invoice OCR, or automatic eligibility check.
 - **Solution weak?** **Yes** — Support handles warranty disputes manually without stored serials or warranty terms.
 - **Improvement:** Add `order_item_serials` + `warranty_records` (auto-created on delivery from SKU warranty template).
@@ -327,7 +349,8 @@
 
 ### 33. Transit damage chain of custody
 - **Files:** `src/pages/delivery-partner/proof-of-delivery/*` (POD photo exists); no pre-dispatch serial/sealed-box photo or handover condition ledger.
-- **Status:** `MISSING`
+- **Status:** `REAL` *(was `MISSING` at the Phase 10 baseline)*
+- **Now (2026-12-25):** Built in Critical Part 3: pack proof photos and serial, rider pickup proof and open-box check, 24-hour damage claim, support timeline (migration `0031`).
 - **Gap vs target:** Confirmed known issue: no mandatory pre-dispatch photo of serial + sealed box at packing/handover and no partner condition sign-off at pickup.
 - **Solution weak?** **Yes** — High-value electronics disputes cannot be resolved without pre-dispatch box/serial proof.
 - **Improvement:** Add `dispatch_photo_key` + `handover_condition` on `packages` / `handover_ledger` before dispatch handover.
@@ -336,6 +359,7 @@
 ### 34. Repair tracking
 - **Files:** `src/pages/portal/warranty-repair/page.tsx`, `src/components/services/ElectronicsServicesView.tsx`; `backend/app/models/support.py` (`support_cases`).
 - **Status:** `PARTIAL`
+- **Now (2026-12-25):** Status unchanged. Warranty claims now have their own queue and event timeline (Critical Part 4, `/portal/warranty-repair`). Still missing: repair job steps and a QR status page.
 - **Gap vs target:** Confirmed known issue: generic `support_cases` exist, but there is no QR-linked repair workflow with `Received → Diagnosing → Awaiting Approval → Repairing → Waiting for Parts → Ready → Closed` states or milestone notifications.
 - **Solution weak?** No.
 - **Improvement:** Add `repair_jobs` table + QR status page and staff milestone buttons in `/portal/warranty-repair`.
@@ -343,7 +367,8 @@
 
 ### 35. Accessory compatibility
 - **Files:** `src/components/pdp/modals/CompatibilityModal.tsx`; no backend compatibility matrix.
-- **Status:** `FRONTEND-ONLY`
+- **Status:** `REAL` *(was `FRONTEND-ONLY` at the Phase 10 baseline)*
+- **Now (2026-12-25):** Built in Round 2 Part 3 (migration `0039`): device models, saved devices, compatibility matrix, fit badges and cart/checkout acknowledgement. The false "100%" text is gone.
 - **Gap vs target:** Confirmed known issue: `CompatibilityModal.tsx:269` promises `"Guaranteed 100% plug-and-play match"` from mock data; no DB model × accessory matrix, no `Unknown` state in modal, and no checkout block for incompatible items.
 - **Solution weak?** **Yes** — Guaranteed 100% claims without verified matrix data cause returns and trust loss.
 - **Improvement:** Add `accessory_compatibility` table (`Compatible / Not Compatible / Unknown`), remove `"100%"` claim, and block `Not Compatible` combinations at checkout.
@@ -351,7 +376,8 @@
 
 ### 36. Ownership cost & beauty claims
 - **Files:** `src/pages/product/[slug]/panels.tsx`, `src/components/pdp/modals/ProductOwnershipModal.tsx`, `BeautyTrustModal.tsx`; static `attrs`.
-- **Status:** `FRONTEND-ONLY`
+- **Status:** `REAL` *(was `FRONTEND-ONLY` at the Phase 10 baseline)*
+- **Now (2026-12-25):** Built in Batch 4 Part 5: True Cost meter with the electricity-rate setting, unit price and cost per use.
 - **Gap vs target:** Confirmed known issue: ownership cost and beauty clinical claims are static frontend figures without verified live source/date or `"brand claim – not independently verified"` labelling.
 - **Solution weak?** **Yes** — Unsourced cost and clinical numbers risk misleading-advertising compliance issues.
 - **Improvement:** Require `source` + `asOf` on ownership costs and label all unverified beauty claims `"brand claim – not independently verified"`.
@@ -359,7 +385,8 @@
 
 ### 37. Usage & routine conflicts
 - **Files:** `src/components/pdp/modals/BeautyRoutineModal.tsx`, `src/pages/product/[slug]/panels.tsx`; no backend conflict matrix.
-- **Status:** `FRONTEND-ONLY`
+- **Status:** `REAL` *(was `FRONTEND-ONLY` at the Phase 10 baseline)*
+- **Now (2026-12-25):** Built in Batch 4 Part 6: routine builder, active-ingredient clash notice in the cart and a daily low-stock job (migration `0023`).
 - **Gap vs target:** Confirmed known issue: `BeautyRoutineModal` manages a local toast-only routine instead of checking manufacturer-stated cart conflicts with `"not provided"` when absent.
 - **Solution weak?** **Yes** — Personal routine advice crosses into pseudo-medical guidance; only manufacturer-stated conflicts are allowed.
 - **Improvement:** Add `stated_conflicts` on beauty `products.attrs`, check cart pairs on `/cart`, and remove personal routine advice.
@@ -367,7 +394,8 @@
 
 ### 38. Produce grading & ripeness
 - **Files:** `src/components/pdp/DomainAttributePanel.tsx`, `src/pages/product/[slug]/panels.tsx`; `backend/app/services/pricing_engine.py` (grade A/B/C discounts), `order_items`.
-- **Status:** `PARTIAL`
+- **Status:** `REAL` *(was `PARTIAL` at the Phase 10 baseline)*
+- **Now (2026-12-25):** Built in Batch 4 Part 7: grade and ripeness photo at packing, "Packed for you" card, 24-hour claim, 35% grade-C discount cap and a weekly spot-check job (migration `0024`).
 - **Gap vs target:** Grade A/B/C pricing and ripeness selection work end-to-end; lacks pre-dispatch grade/ripeness photo capture and automatic spot-check triggers on repeated mismatch complaints.
 - **Solution weak?** No.
 - **Improvement:** Enforce max 35% grade-C discount cap in `pricing_engine.py` and flag SKUs with ≥ 3 mismatch complaints/week.
@@ -392,6 +420,8 @@
 ---
 
 ## 3. "Claimed vs Real" List
+
+*Baseline snapshot (Phase 10). Current status is in Section 1.*
 
 Groups where the earlier sheet claimed **"yes / Included"** (`Old claim: yes`), yet code inspection found **`FRONTEND-ONLY`**, **`SIMULATED`**, or **`PARTIAL`**:
 
@@ -425,6 +455,8 @@ Groups where the earlier sheet claimed **"yes / Included"** (`Old claim: yes`), 
 ---
 
 ## 4. Top 12 Improvements (Ranked by Priority × Impact ÷ Effort)
+
+*Baseline ranking (Phase 10). Built since: items 1, 2, 4, 5, 6, 8, 10 and 11. Still open: items 3, 7, 9 and 12.*
 
 1. **Remove 5-minute cancel/edit countdown & enable state-based edits up to Packed (Group 20):** Fixes a core customer-trust promise (`orders/[id]/page.tsx`) using existing order states.
 2. **Versioned Return Policy snapshot + checkout `"I understand"` checkbox (Group 22):** Eliminates consumer-protection disputes with one small schema/checkout addition.
@@ -472,8 +504,11 @@ All 6 Critical Solutions are now implemented (`REAL` end-to-end with migrations 
 | Group | Was | Now | Where |
 |---|---|---|---|
 | 10 Return pickup verification | PARTIAL | `REAL` | Pickup QR + 6-digit code, rider checklist with photos and serial check, customer handover tap or OTP, mismatch flag, QC queue (migration `0038`) |
-| 20 Cancel/modify & substitution | PARTIAL | `REAL` | Edit window (prepaid 90 min, COD 5 min), add to open delivery, live 3-option substitution with price difference settled by refund or pay-now (migration `0037`) |
+| 20 Cancel/modify & substitution | PARTIAL | `REAL` | Edit, remove, variant, cancel, slot and address changes have a 5-minute window for every order; add items has 90 min prepaid and 5 min COD; add to open delivery, live 3-option substitution with price difference settled by refund or pay-now (migration `0037`) |
 | 22 Return policy matrix | PARTIAL | `REAL` | Versioned policies per category, snapshot on each order line, checkout acknowledgement, size exchange (migration `0038`) |
 | 35 Accessory compatibility | FRONTEND-ONLY | `REAL` | Device models, saved devices, compatibility matrix with SKU rules, "Ask us to confirm", fit badges and cart/checkout acknowledgement (migration `0039`) |
 
 Remaining limits are listed per part in `ROUND2_SOLUTIONS.md`.
+
+## Project status pointers (2026-12-25)
+Current status of all 40 groups is in Section 1 above. A plain-words summary with tags, client to-dos and known issues is in `PROJECT_STATUS.md`. Everything needed before going live is in `DEPLOY_CHECKLIST.md`.

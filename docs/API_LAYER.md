@@ -1,5 +1,7 @@
 # HyperMart API Layer Contract (`src/lib/api/*`)
 
+> Historical: local/demo mode was removed in Phase 9C; the app is API-only.
+
 All UI screens (Customer storefront, Admin, Support, Finance, Operations, Warehouse, Delivery) call async API wrappers in `src/lib/api/`. Every function returns:
 
 ```ts

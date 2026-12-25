@@ -2,6 +2,8 @@
 
 React 19 + TypeScript + Vite + React Router v7 frontend backed by Python 3.12+ FastAPI + PostgreSQL 16 + Redis 7 (`backend/`).
 
+The frontend is **API-only**: it always talks to the FastAPI backend (`src/lib/api/http.ts`). There is no local or demo data mode, and the old `VITE_DATA_SOURCE` setting no longer exists.
+
 ## One-command local start (Windows PowerShell)
 
 1. Start **Docker Desktop**.
@@ -92,12 +94,15 @@ Images are optional — every product has a drawn illustration until a photo exi
 - Snap pages use `SnapPage` / `SnapSection` (`src/components/sections/Snap.tsx`). Each section is at least one screen tall; content is sized to fit at 1920×1080 down to 360×740. The `short:` / `tiny:` / `phone-short:` Tailwind variants handle short laptop and phone screens. Snapping turns off below 600 px height.
 - Prices, delivery fees and COD rules live in `src/lib/pricing.ts` and `src/lib/delivery.ts` — screens never calculate money themselves.
 
-## Staff portals (demo login)
+## Staff portals
 
 Each portal has its own sign-in page and its own session: signing in to one does not
-sign you in to another. Every PIN is **1234** (`STAFF_PIN` in `src/lib/staff.ts`).
-Open `/login` to choose a portal; each login page lists its demo accounts, and clicking
-one fills the form.
+sign you in to another. Open `/login` to choose a portal. Staff sign in with credentials
+from the backend: see "Demo mode vs Real mode" below for issuing them (they are written to
+the git-ignored `DEV_LOGINS.md`; never commit that file). A fresh dev database seeded with
+`backend:seed:dev-auth` instead uses the `DEV_STAFF_PASSWORD` and `DEV_STAFF_PIN` values from
+`backend/.env`. The staff below are the seeded accounts (IDs and roles only; credentials are
+never listed here).
 
 | Employee ID | Name | Role | Login page | Lands on |
 |---|---|---|---|---|
@@ -127,27 +132,23 @@ Where things live:
 The Warehouse Manager assigns staff on `/warehouse/dashboard`, and the Picker, Packer and
 QC each work it on `/warehouse/worker`. The Manager hands it over, the Delivery partner
 marks it delivered on `/delivery-partner/dashboard`, and the customer's `/orders/[id]`
-then shows "Delivered". Admins can change roles, switch accounts off and reset demo data
-on `/admin/users`.
+then shows "Delivered".
 
-## Running in API mode (`VITE_DATA_SOURCE=api`)
+## Running the pieces separately (API-only)
+
+`npm.cmd run dev:all` (above) starts everything. To run the pieces yourself, use separate terminals:
 
 1. Start PostgreSQL & Redis: `npm.cmd run backend:db`
 2. Start the FastAPI backend: `npm.cmd run backend:dev` (port `8000`)
 3. Start the ARQ background worker: `npm.cmd run backend:worker`
-4. Start Vite in API mode (PowerShell):
-   ```powershell
-   $env:VITE_DATA_SOURCE="api"; npm.cmd run dev
-   ```
+4. Start Vite: `npm.cmd run dev` (the frontend always uses the API, so no environment variable is needed).
 5. **Reading the dev OTP (never shown in the UI):**
    `Invoke-RestMethod "http://127.0.0.1:8000/api/v1/dev/otp-inbox?phone=9876543210"`
-6. **Running API-mode E2E tests against `hypermart_e2e`:**
+6. **Running the browser tests (Playwright):** stop `dev:all` first, because ports `3000` and `8000` must be free. Then run:
    ```powershell
-   npm.cmd run e2e:db:reset
-   npm.cmd run backend:e2e
-   # In a second terminal:
-   $env:VITE_DATA_SOURCE="api"; npx.cmd playwright test tests/e2e/api-customer.spec.ts
+   npx.cmd playwright test
    ```
+   Playwright resets the separate `hypermart_e2e` database and starts the backend and the web server itself. Never run the tests against the dev database (`hypermart`).
 
 ## Demo mode vs Real mode
 

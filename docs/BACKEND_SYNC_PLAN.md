@@ -1,5 +1,7 @@
 # HyperMart Backend Synchronisation & PostgreSQL Switch-Over Plan
 
+> Historical: local/demo mode was removed in Phase 9C; the app is API-only.
+
 ## 1. Architecture Overview (Local Store -> FastAPI + PostgreSQL)
 
 Today, HyperMart runs in browser-only local mode (`VITE_DATA_SOURCE=local`), where `useHm` (`src/store/hm.ts`) persists transactional state in `localStorage` (`hm-unified`) and synchronises open tabs via `BroadcastChannel`.

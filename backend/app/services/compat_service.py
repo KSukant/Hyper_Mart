@@ -448,6 +448,36 @@ async def checkout_compat(db: AsyncSession, sess: Any) -> dict[str, Any]:
     return {"compat": res, "compatAckRequired": need}
 
 
+async def not_compatible_skus(
+    db: AsyncSession, customer_id: UUID, sku_codes: list[str]
+) -> list[str]:
+    """SKU codes (accessories) that do not fit the customer's main device."""
+    if not sku_codes:
+        return []
+    rows = (
+        await db.execute(
+            select(Sku.sku_code, Sku.product_id, Sku.id).where(Sku.sku_code.in_(sku_codes))
+        )
+    ).all()
+    res = await lines_compat(db, customer_id, [(c, p, s) for c, p, s in rows])
+    return sorted(c for c, v in res.items() if v["status"] == "not_compatible")
+
+
+async def assert_fit_ack(
+    db: AsyncSession, customer_id: UUID, sku_codes: list[str], acked: set[str]
+) -> None:
+    """Same rule as the cart: 422 COMPAT_ACK_REQUIRED while a new accessory does not fit the
+    customer's device and the customer has not said "it's for another device"."""
+    missing = [c for c in await not_compatible_skus(db, customer_id, sku_codes) if c not in acked]
+    if missing:
+        raise AppError(
+            "COMPAT_ACK_REQUIRED",
+            "Please confirm the item is for another device",
+            http_status=422,
+            details={"skuCodes": missing},
+        )
+
+
 async def set_session_acks(db: AsyncSession, sess: Any, sku_codes: list[str], value: bool) -> None:
     cur = set(sess.compat_ack_skus or [])
     cur = cur | set(sku_codes) if value else cur - set(sku_codes)

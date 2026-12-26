@@ -72,8 +72,7 @@ Frontend: `EditOrderSheet`, `AddToDelivery`, `SubstitutionCard`, `SubstitutionBa
 The window ends while the sheet is open: save returns 423 and the sheet shows its closed state. Two tabs editing at once: the row lock plus the partial unique index on `pending_payment` give 409 `EDIT_PENDING_PAYMENT`, and a stale version gives 409 `QUOTE_CHANGED`. Picking starts during `pending_payment`: the job reverts the edit. Payment arrives after the revert: wallet credit plus a notification. An offer lost by an edit shows in `changes[]`. Removing the last item runs the cancel flow. A decision after the timer returns 410 `SUBSTITUTION_EXPIRED` with what was applied. Weighted lines are edited in 250 g steps and are not offered swaps or add-to-delivery.
 
 ### Known limits
-- Stock for weighted lines is not re-reserved on a weight edit.
-- The `shipment_id` column exists, but edits are not split per shipment.
+- (Fixed in the cleanup) Weighted lines are now re-reserved in grams on edit and remove. Edits on split orders re-plan the bike and van shipments from the remaining lines and refuse a change that touches a shipment that already left (`SHIPMENT_LOCKED`).
 - The sheet, add-to-delivery button and swap cards use the existing design tokens but have not been checked visually, per the no-screenshots rule.
 
 ### How to demo
@@ -128,8 +127,8 @@ Migration `0038_round2_returns`. New returns carry `returns.flow = 'v2'`. The ol
 Customer offline during handover: the rider uses the OTP. Code expired or already used: the customer gets a new code with "Get a new code". Cancel is allowed only before the rider has started the check. A rider who isn't assigned gets 404 on scan. Another customer's return gives 404.
 
 ### Known limits
-- Pickup slots are not booked against delivery capacity.
-- Exchange options are same-price variants of the same product only.
+- (Fixed in the cleanup) A return pickup now uses the same rider slot capacity as deliveries: full slots are hidden and a cancelled return frees its slot.
+- (Fixed in the cleanup) A size exchange may pick a different-price size. A dearer size is paid online before the new size is handed over (a paid extra goes to the wallet if the exchange is cancelled or fails). A cheaper size is refunded after QC passes.
 - There is no separate `picked_up` status. `picked_up_at` is set and **Complete** moves straight to `qc_pending`. Sending an item back is the status `returned_to_customer`.
 - Custody checkpoints are simplified to expected and seen serial numbers.
 - The screens use the existing design tokens but have not been checked visually, per the no-screenshots rule.
@@ -183,7 +182,7 @@ No saved device: badges hidden and a prompt chip says "Add your phone to see wha
 - `variant` is stored as an empty string (not NULL) so the unique key works. The API shows `null`.
 - Search uses `ILIKE` plus an alias array index (no trigram index), which is enough for a few thousand models.
 - Cart acknowledgements are kept in the browser and copied to the checkout session. The cart PATCH route also stores them for the server cart.
-- Edits, add-to-delivery and substitution lines are not fit-checked.
+- (Fixed in the cleanup) Edits, add-to-delivery and substitutions now get the accessory fit check: `COMPAT_ACK_REQUIRED` unless the request carries `compatAck`. Previews return `compatWarnings`. The edit and add-to-delivery screens do not yet send `compatAck` (the cart-style "it's for another device" step is not on those screens).
 
 ### How to demo
 1. Admin → **Device Models**: add or import models. Admin → open an accessory product → **Compatibility**: set the accessory type, then set rules (try "Mark all compatible" for a series).

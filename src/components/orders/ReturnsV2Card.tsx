@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { btn, toast } from "@/components/ui/primitives";
 import { uploadImageApi } from "@/lib/api/http";
+import { openAdjustmentPayment } from "@/lib/payAdjustment";
 import { connectCustomerSse } from "@/lib/api/notifications";
 import {
   cancelReturnV2Api,
@@ -13,6 +14,8 @@ import {
   fetchReturnDetailV2Api,
   fetchReturnEligibilityApi,
   receiptUrl,
+  retryExchangePaymentApi,
+  verifyExchangePaymentApi,
   type PickupCode,
   type ReturnDetailV2,
   type ReturnEligibility,
@@ -150,6 +153,28 @@ function ReturnFlowSheet({
         setStep(steps.indexOf("Resolution"));
       }
       return;
+    }
+    if (res.data.needsPayment && res.data.payment && res.data.returnId) {
+      let payment = res.data.payment;
+      let paid = false;
+      for (let attempt = 0; attempt < 2 && !paid; attempt += 1) {
+        const outcome = await openAdjustmentPayment(payment, "Extra for your new size");
+        if (outcome.kind === "paid") {
+          const ver = await verifyExchangePaymentApi(res.data.returnId, outcome.payload);
+          paid = ver.ok;
+          if (!ver.ok) break;
+        } else {
+          const again = await retryExchangePaymentApi(res.data.returnId);
+          if (!again.ok) break;
+          payment = again.data.payment;
+        }
+      }
+      if (!paid) {
+        toast("Pickup scheduled. Pay the extra from this return before the new size is handed over.");
+        onDone();
+        onClose();
+        return;
+      }
     }
     toast(res.data.kind === "support_case" ? "We've raised this with our team ✓" : "Pickup scheduled ✓");
     onDone();
@@ -303,7 +328,7 @@ function ReturnFlowSheet({
                     {o.label}
                   </button>
                 ))}
-                <p className="w-full text-[11px] text-muted">Exchanges are for the same price. Your new size is held for you.</p>
+                <p className="w-full text-[11px] text-muted">If the new size costs more you pay the extra online; if it costs less the difference is refunded after the check. Your new size is held for you.</p>
               </div>
             )}
           </div>

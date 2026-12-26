@@ -218,6 +218,42 @@ async def cancel_route(
     return ok_response(res)
 
 
+class ExchangePaymentIn(StrictRequestModel):
+    gatewayOrderId: str = Field(..., max_length=120)
+    gatewayPaymentId: str = Field(..., max_length=120)
+    signature: str = Field(default="", max_length=256)
+
+
+@router.post("/me/returns/{return_id}/exchange-payment")
+async def exchange_payment_route(
+    return_id: str,
+    actor: Annotated[CustomerActor, require_customer()],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, Any]:
+    res = await rv2.retry_exchange_payment(db, customer_id=actor.customer.id, return_code=return_id)
+    await db.commit()
+    return ok_response(res)
+
+
+@router.post("/me/returns/{return_id}/exchange-payment/verify")
+async def exchange_payment_verify_route(
+    return_id: str,
+    body: ExchangePaymentIn,
+    actor: Annotated[CustomerActor, require_customer()],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, Any]:
+    res = await rv2.verify_exchange_payment(
+        db,
+        customer_id=actor.customer.id,
+        return_code=return_id,
+        gateway_order_id=body.gatewayOrderId,
+        gateway_payment_id=body.gatewayPaymentId,
+        signature=body.signature,
+    )
+    await db.commit()
+    return ok_response(res)
+
+
 @router.post("/me/returns/{return_id}/qc-choice")
 async def qc_choice_route(
     return_id: str,

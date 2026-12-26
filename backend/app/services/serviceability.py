@@ -508,6 +508,40 @@ async def reserve_slot_capacity(
     return slot
 
 
+async def book_pickup_capacity(
+    db: AsyncSession, *, warehouse_code: str, slot_date: date, slot: DeliverySlot
+) -> None:
+    """A return pickup uses one unit of the same rider slot capacity as a delivery."""
+    await db.execute(
+        pg_insert(SlotBooking)
+        .values(
+            warehouse_code=warehouse_code,
+            slot_date=slot_date,
+            slot_code=slot.slot_code,
+            booked_count=0,
+        )
+        .on_conflict_do_nothing(index_elements=["warehouse_code", "slot_date", "slot_code"])
+    )
+    booking = await db.scalar(
+        select(SlotBooking)
+        .where(
+            SlotBooking.warehouse_code == warehouse_code,
+            SlotBooking.slot_date == slot_date,
+            SlotBooking.slot_code == slot.slot_code,
+        )
+        .with_for_update()
+    )
+    assert booking is not None
+    if booking.booked_count >= slot.capacity_per_warehouse:
+        raise AppError(
+            code="SLOT_UNAVAILABLE",
+            message="That pickup time is full. Please choose another time.",
+            http_status=409,
+        )
+    booking.booked_count += 1
+    await db.flush()
+
+
 async def release_slot_capacity(
     db: AsyncSession,
     *,

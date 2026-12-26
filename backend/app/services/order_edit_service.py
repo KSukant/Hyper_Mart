@@ -28,6 +28,7 @@ from app.models.orders import Order, OrderItem, OrderStatusHistory
 from app.models.payments import Payment
 from app.models.refunds import Refund
 from app.models.wallet import WalletLedger
+from app.services.compat_service import assert_fit_ack, not_compatible_skus
 from app.services.inventory_service import reserve_stock
 from app.services.pricing_engine import get_effective_settings, quote_cart
 from app.services.returns_policy_service import stamp_for
@@ -235,6 +236,51 @@ async def _active_lines(db: AsyncSession, order: Order) -> list[OrderItem]:
     )
 
 
+async def _handling_of(db: AsyncSession, sku_ids: list[UUID]) -> list[list[str]]:
+    from app.models.catalogue import Product
+
+    rows = (
+        await db.execute(
+            select(Product.handling)
+            .join(Sku, Sku.product_id == Product.id)
+            .where(Sku.id.in_(sku_ids))
+        )
+    ).all()
+    return [list(r[0] or []) for r in rows]
+
+
+async def _assert_shipments_editable_for(
+    db: AsyncSession, order: Order, sku_ids: list[UUID]
+) -> None:
+    from app.services.shipment_service import assert_shipments_editable
+
+    await assert_shipments_editable(db, order=order, handling_lists=await _handling_of(db, sku_ids))
+
+
+async def _sync_order_shipments(db: AsyncSession, order: Order) -> None:
+    from app.services.shipment_service import sync_shipments_after_edit
+
+    await db.flush()
+    items = await _active_lines(db, order)
+    snap = [
+        {"skuCode": "x", "qty": 1, "handling": h}
+        for h in await _handling_of(db, [i.sku_id for i in items])
+    ]
+    await sync_shipments_after_edit(db, order=order, items_snapshot=snap)
+
+
+def _new_sku_codes(calc: dict[str, Any]) -> list[str]:
+    """SKUs a change brings into the order (variant swaps only: same-SKU lines were checked)."""
+    return [p["sku"].sku_code for p in calc["plan"].values() if p["kind"] == "variant"]
+
+
+def _stock_units(oi: OrderItem) -> int:
+    """Units this line holds in stock reservations: grams if sold by weight, else pieces."""
+    if oi.sold_by_weight:
+        return int(oi.estimated_weight_grams or 0)
+    return int(oi.qty_ordered)
+
+
 def _line_spec(oi: OrderItem, sku_code: str, qty: int | None = None) -> dict[str, Any]:
     spec: dict[str, Any] = {
         "skuCode": sku_code,
@@ -330,20 +376,19 @@ async def _compute_edit(
         if p is None:
             new_lines.append(_line_spec(oi, cur_sku.sku_code))
             continue
+        # Stock is reserved in units: pieces, or grams for sold-by-weight lines.
+        held = _stock_units(oi)
         if p["kind"] == "remove":
-            if not oi.sold_by_weight:
-                stock_delta[oi.sku_id] = stock_delta.get(oi.sku_id, 0) - oi.qty_ordered
+            stock_delta[oi.sku_id] = stock_delta.get(oi.sku_id, 0) - held
             continue
         if p["kind"] == "qty":
             new_lines.append(_line_spec(oi, cur_sku.sku_code, p["qty"]))
-            if not oi.sold_by_weight:
-                stock_delta[oi.sku_id] = stock_delta.get(oi.sku_id, 0) + p["qty"] - oi.qty_ordered
+            stock_delta[oi.sku_id] = stock_delta.get(oi.sku_id, 0) + p["qty"] - held
             continue
         tgt: Sku = p["sku"]
         new_lines.append(_line_spec(oi, tgt.sku_code))
-        if not oi.sold_by_weight:
-            stock_delta[oi.sku_id] = stock_delta.get(oi.sku_id, 0) - oi.qty_ordered
-            stock_delta[tgt.id] = stock_delta.get(tgt.id, 0) + oi.qty_ordered
+        stock_delta[oi.sku_id] = stock_delta.get(oi.sku_id, 0) - held
+        stock_delta[tgt.id] = stock_delta.get(tgt.id, 0) + held
 
     old_q = await _quote(db, redis, order=order, customer=customer, lines=old_lines)
     new_q = await _quote(db, redis, order=order, customer=customer, lines=new_lines)
@@ -439,7 +484,8 @@ async def preview_edit(
     assert customer is not None
     calc = await _compute_edit(db, redis, order=order, customer=customer, changes=changes, now=now)
     win = (await compute_edit_windows(db, order, redis=redis, now=now))["edit"]
-    return {**calc["preview"], "editUntil": win.get("until")}
+    warn = await not_compatible_skus(db, customer_id, _new_sku_codes(calc))
+    return {**calc["preview"], "editUntil": win.get("until"), "compatWarnings": warn}
 
 
 # ---------------------------------------------------------------------------
@@ -708,6 +754,7 @@ async def _apply_lines(
     for sid, q in calc["stock_delta"].items():
         if q < 0:
             await _release_partial(db, order=order, sku_id=sid, qty=-q, actor_id=actor_id)
+    await _sync_order_shipments(db, order)
 
 
 def _advance_required(order: Order) -> int:
@@ -793,6 +840,7 @@ async def apply_edit(
     quote_version: int,
     idempotency_key: str,
     kind: str = "mixed",
+    compat_ack: set[str] | None = None,
     gateway: RazorpayGateway | None = None,
     now: datetime | None = None,
 ) -> dict[str, Any]:
@@ -818,6 +866,10 @@ async def apply_edit(
     await assert_edit_window(db, order, redis=redis, now=now)
 
     calc = await _compute_edit(db, redis, order=order, customer=customer, changes=changes, now=now)
+    await assert_fit_ack(db, customer_id, _new_sku_codes(calc), compat_ack or set())
+    touched = [calc["skus"][oi.sku_id].id for oi in calc["items"] if oi.line_code in calc["plan"]]
+    touched += [p["sku"].id for p in calc["plan"].values() if p["kind"] == "variant"]
+    await _assert_shipments_editable_for(db, order, touched)
     if calc["preview"]["quoteVersion"] != quote_version:
         raise AppError(
             "QUOTE_CHANGED",
@@ -1130,6 +1182,11 @@ async def apply_adjustment_payment_from_gateway(
     order = (
         await db.execute(select(Order).where(Order.id == adj.order_id).with_for_update())
     ).scalar_one()
+    if adj.return_id is not None:
+        from app.services.returns_v2_service import on_exchange_payment
+
+        await on_exchange_payment(db, order=order, adj=adj, gateway_payment_id=gateway_payment_id)
+        return True
     if adj.substitution_id is not None:
         from app.services import substitution_service
 
@@ -1397,7 +1454,8 @@ async def preview_add(
     customer = await db.scalar(select(Customer).where(Customer.id == customer_id))
     assert customer is not None
     calc = await _compute_add(db, redis, order=order, customer=customer, items_in=items)
-    return {**calc["preview"], "addUntil": win["until"]}
+    warn = await not_compatible_skus(db, customer_id, [str(i["skuId"]) for i in items])
+    return {**calc["preview"], "addUntil": win["until"], "compatWarnings": warn}
 
 
 async def apply_add(
@@ -1409,6 +1467,7 @@ async def apply_add(
     items: list[dict[str, Any]],
     quote_version: int,
     idempotency_key: str,
+    compat_ack: set[str] | None = None,
     gateway: RazorpayGateway | None = None,
     now: datetime | None = None,
 ) -> dict[str, Any]:
@@ -1433,6 +1492,8 @@ async def apply_add(
     if not win["allowed"]:
         raise AppError("ADD_WINDOW_CLOSED", win["reason"], http_status=423)
     calc = await _compute_add(db, redis, order=order, customer=customer, items_in=items)
+    await assert_fit_ack(db, customer_id, [str(i["skuId"]) for i in items], compat_ack or set())
+    await _assert_shipments_editable_for(db, order, [sku.id for sku, _ in calc["add_skus"]])
     if calc["preview"]["quoteVersion"] != quote_version:
         raise AppError(
             "QUOTE_CHANGED",
@@ -1595,6 +1656,7 @@ async def _finalize_add(
     )
     if order.payment_method == "cod":
         order.cod_due_paise += delta
+    await _sync_order_shipments(db, order)
     edit.status = "applied"
     edit.applied_at = now
     summary = _summary_text(calc["texts"])

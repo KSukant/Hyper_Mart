@@ -47,6 +47,8 @@ class EditPreviewIn(StrictRequestModel):
 
 class EditApplyIn(EditPreviewIn):
     quoteVersion: int
+    # SKUs the customer confirmed are "for another device" (same step as the cart).
+    compatAck: list[str] = Field(default_factory=list, max_length=30)
 
 
 class VerifyEditPaymentIn(StrictRequestModel):
@@ -66,6 +68,7 @@ class AddPreviewIn(StrictRequestModel):
 
 class AddApplyIn(AddPreviewIn):
     quoteVersion: int
+    compatAck: list[str] = Field(default_factory=list, max_length=10)
 
 
 class LinePrefIn(StrictRequestModel):
@@ -81,6 +84,7 @@ class SubstitutionPrefsIn(StrictRequestModel):
 class DecideIn(StrictRequestModel):
     skuId: str | None = Field(default=None, max_length=64)
     skip: bool = False
+    compatAck: list[str] = Field(default_factory=list, max_length=10)
 
 
 def _changes(body: EditPreviewIn) -> list[dict[str, Any]]:
@@ -126,6 +130,7 @@ async def edit_apply_route(
         changes=_changes(body),
         quote_version=body.quoteVersion,
         idempotency_key=_idem(idempotency_key),
+        compat_ack=set(body.compatAck),
     )
     await db.commit()
     await _publish(redis, order_code, actor.customer.customer_code, "order.updated")
@@ -213,6 +218,7 @@ async def add_items_route(
         items=[i.model_dump() for i in body.items],
         quote_version=body.quoteVersion,
         idempotency_key=_idem(idempotency_key),
+        compat_ack=set(body.compatAck),
     )
     await db.commit()
     await _publish(redis, order_code, actor.customer.customer_code, "order.updated")
@@ -280,6 +286,7 @@ async def decide_substitution_route(
         request_id=request_id,
         sku_code=body.skuId,
         skip=body.skip,
+        compat_ack=set(body.compatAck),
     )
     await db.commit()
     await publish_realtime_event(

@@ -1,4 +1,5 @@
 import { apiRequest, newIdempotencyKey } from "./http";
+import type { AdjustmentPayment, VerifyPayload } from "./orderEdits";
 import type { ApiResult } from "./types";
 
 const enc = encodeURIComponent;
@@ -19,6 +20,18 @@ export async function fetchProductReturnRuleApi(slug: string): Promise<ApiResult
   return { ok: true, data: res.data.returnRule ?? null };
 }
 
+export function verifyExchangePaymentApi(returnId: string, body: VerifyPayload) {
+  return apiRequest<{ returnId: string; exchangeDiffState: string | null }>(
+    "POST",
+    `/me/returns/${enc(returnId)}/exchange-payment/verify`,
+    body
+  );
+}
+
+export function retryExchangePaymentApi(returnId: string) {
+  return apiRequest<{ payment: AdjustmentPayment }>("POST", `/me/returns/${enc(returnId)}/exchange-payment`);
+}
+
 export interface ReturnLineEligibility {
   lineId: string;
   name: string;
@@ -32,7 +45,7 @@ export interface ReturnLineEligibility {
   evidenceAlways: boolean;
   exchangeAllowed: boolean;
   exchangeOnly: boolean;
-  exchangeOptions: Array<{ skuId: string; label: string; inStock: boolean }>;
+  exchangeOptions: Array<{ skuId: string; label: string; inStock: boolean; diffPaise?: number }>;
   serialTracked: boolean;
 }
 
@@ -70,6 +83,8 @@ export function createReturnV2Api(orderCode: string, body: CreateReturnBody, key
     pickupSlotLabel?: string;
     kind?: string;
     caseCode?: string;
+    needsPayment?: boolean;
+    payment?: AdjustmentPayment;
   }>("POST", `/me/orders/${enc(orderCode)}/returns`, body, { "Idempotency-Key": key });
 }
 

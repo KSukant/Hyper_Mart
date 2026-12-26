@@ -30,7 +30,7 @@ from app.models.catalogue import Price, Sku
 from app.models.governance import AuditLog
 from app.models.identity import Customer, Staff
 from app.models.inventory import StockLevel, StockMovement, StockReservation
-from app.models.locations import DeliveryHoliday, DeliverySlot
+from app.models.locations import DeliveryHoliday, DeliverySlot, SlotBooking
 from app.models.orders import Order, OrderItem
 from app.models.payments import Payment
 from app.models.refunds import Refund
@@ -50,6 +50,7 @@ from app.services.pricing_engine import get_effective_settings
 from app.services.realtime_bus import publish_realtime_event
 from app.services.refund_service import create_refund
 from app.services.returns_policy_service import REQUIREMENT_LABELS, current_version
+from app.services.serviceability import book_pickup_capacity, release_slot_capacity
 
 DEFAULTS = {
     "photoRequiredAbovePaise": 200000,
@@ -300,13 +301,15 @@ async def _exchange_options(db: AsyncSession, oi: OrderItem, order: Order) -> li
     ).all()
     out: list[dict[str, Any]] = []
     for s, st in rows:
-        if await _latest_price(db, s.id) != base_price:
-            continue  # only same-price swaps: no money moves in a size exchange
+        diff = int(await _latest_price(db, s.id) or 0) - int(base_price or 0)
         avail = 0 if st is None else st.on_hand - st.reserved - st.picked - st.packed - st.damaged
         out.append(
             {
                 "skuId": s.sku_code,
-                "label": s.variant_key if s.variant_key != "default" else s.sku_name,
+                "label": (s.variant_key if s.variant_key != "default" else s.sku_name)
+                + (f" (+₹{diff // 100} to pay)" if diff > 0 else "")
+                + (f" (₹{-diff // 100} back to you)" if diff < 0 else ""),
+                "diffPaise": diff,
                 "inStock": avail > 0,
             }
         )
@@ -374,12 +377,24 @@ async def _pickup_slots(db: AsyncSession, warehouse: str, now: datetime) -> list
         ).all()
     }
     today = to_ist(now).date()
+    days = [today + timedelta(days=off) for off in (1, 2, 3)]
+    booked = {
+        (b.slot_date, b.slot_code): b.booked_count
+        for b in (
+            await db.scalars(
+                select(SlotBooking).where(
+                    SlotBooking.warehouse_code == warehouse, SlotBooking.slot_date.in_(days)
+                )
+            )
+        ).all()
+    }
     out: list[dict[str, Any]] = []
-    for off in (1, 2, 3):
-        d = today + timedelta(days=off)
+    for d in days:
         if d in hol:
             continue
         for s in slots:
+            if booked.get((d, s.slot_code), 0) >= s.capacity_per_warehouse:
+                continue  # rider slot is full
             out.append(
                 {
                     "slotId": s.slot_code,
@@ -636,6 +651,7 @@ async def create_return(
     ret_code = await next_business_code(db, "RT")
     refund_method = body.get("refundMethod")
     ex_sku: Sku | None = None
+    ex_diff = 0
     res_key: str | None = None
     if resolution == "size_exchange":
         if len(prepared) != 1:
@@ -650,9 +666,12 @@ async def create_return(
             or base is None
             or ex_sku.product_id != base.product_id
             or ex_sku.id == base.id
-            or await _latest_price(db, ex_sku.id) != await _latest_price(db, base.id)
         ):
             raise AppError("VALIDATION_ERROR", "Choose another size", http_status=422)
+        ex_diff = (
+            int(await _latest_price(db, ex_sku.id) or 0)
+            - int(await _latest_price(db, base.id) or 0)
+        ) * qty
         res_key = f"{ret_code}-EX"
         try:
             await reserve_stock(
@@ -694,6 +713,7 @@ async def create_return(
     if pdate <= today or pdate > today + timedelta(days=7):
         raise AppError("VALIDATION_ERROR", "Choose a pickup day in the next 7 days", 422)
     label = f"{pdate.strftime('%a')} {slot.label}"
+    await book_pickup_capacity(db, warehouse_code=order.warehouse_code, slot_date=pdate, slot=slot)
 
     ret = Return(
         return_code=ret_code,
@@ -711,6 +731,10 @@ async def create_return(
         exchange_sku_id=ex_sku.id if ex_sku else None,
         exchange_reservation_id=res_key,
         exchange_state="reserved" if ex_sku else None,
+        exchange_diff_paise=ex_diff or None,
+        exchange_diff_state=(
+            "pending_payment" if ex_diff > 0 else "refund_due" if ex_diff < 0 else None
+        ),
         qc_result="pending",
         pickup_date=pdate,
         pickup_slot_code=slot.slot_code,
@@ -757,12 +781,15 @@ async def create_return(
         dedupe_key=f"return.update:created:{ret.return_code}",
         source=order.source,
     )
-    result = {
+    result: dict[str, Any] = {
         "returnId": ret.return_code,
         "status": ret.status,
         "pickupSlotLabel": label,
         "resolution": resolution,
     }
+    if ex_diff > 0:
+        result["needsPayment"] = True
+        result["payment"] = await _start_exchange_payment(db, ret, order, customer_id)
     await _save_idempotency(
         db,
         scope_key=scope,
@@ -774,6 +801,125 @@ async def create_return(
     await db.commit()
     await _push(redis, db, ret)
     return result
+
+
+async def _start_exchange_payment(
+    db: AsyncSession, ret: Return, order: Order, customer_id: UUID
+) -> dict[str, Any]:
+    """Create the online payment for the extra amount of a dearer size."""
+    from app.integrations.razorpay import RazorpayGateway
+    from app.services.order_edit_service import _new_adjustment, _razorpay_payload
+
+    amount = int(ret.exchange_diff_paise or 0)
+    customer = await db.get(Customer, customer_id)
+    assert customer is not None
+    adj = await _new_adjustment(
+        db,
+        order=order,
+        direction="collect",
+        amount=amount,
+        method="razorpay",
+        expires_at=datetime.now(UTC) + timedelta(days=2),
+    )
+    adj.return_id = ret.id
+    gw = RazorpayGateway(get_settings())
+    gw_order = await gw.create_order(
+        amount_paise=amount,
+        receipt=adj.adjustment_code,
+        notes={"returnCode": ret.return_code, "adjustment": adj.adjustment_code},
+    )
+    adj.razorpay_order_id = str(gw_order["id"])
+    await db.flush()
+    return _razorpay_payload(order=order, adj=adj, customer=customer)
+
+
+async def retry_exchange_payment(
+    db: AsyncSession, *, customer_id: UUID, return_code: str
+) -> dict[str, Any]:
+    ret = await _load_own(db, customer_id, return_code, lock=True)
+    if ret.exchange_diff_state != "pending_payment":
+        raise AppError("INVALID_STATE", "Nothing to pay for this exchange", http_status=409)
+    order = await db.scalar(select(Order).where(Order.id == ret.order_id))
+    assert order is not None
+    return {"payment": await _start_exchange_payment(db, ret, order, customer_id)}
+
+
+async def on_exchange_payment(
+    db: AsyncSession, *, order: Order, adj: Any, gateway_payment_id: str
+) -> None:
+    adj.status = "succeeded"
+    adj.gateway_payment_id = gateway_payment_id
+    ret = await db.scalar(select(Return).where(Return.id == adj.return_id).with_for_update())
+    if ret is not None and ret.exchange_diff_state == "pending_payment":
+        ret.exchange_diff_state = "paid"
+    elif ret is not None:  # return already cancelled or failed: give the money back
+        await _credit_wallet(
+            db, ret, order, int(adj.amount_paise), "Extra for a cancelled exchange"
+        )
+
+
+async def verify_exchange_payment(
+    db: AsyncSession,
+    *,
+    customer_id: UUID,
+    return_code: str,
+    gateway_order_id: str,
+    gateway_payment_id: str,
+    signature: str,
+) -> dict[str, Any]:
+    from app.integrations.razorpay import RazorpayGateway, verify_checkout_signature
+    from app.models.order_edits import OrderPaymentAdjustment
+
+    cfg = get_settings()
+    ret = await _load_own(db, customer_id, return_code, lock=True)
+    adj = await db.scalar(
+        select(OrderPaymentAdjustment)
+        .where(
+            OrderPaymentAdjustment.return_id == ret.id,
+            OrderPaymentAdjustment.razorpay_order_id == gateway_order_id,
+        )
+        .with_for_update()
+    )
+    order = await db.scalar(select(Order).where(Order.id == ret.order_id))
+    if adj is None or order is None:
+        raise AppError("NOT_FOUND", "Payment not found", http_status=404)
+    if cfg.PAYMENT_MODE != "mock":
+        if not verify_checkout_signature(
+            gateway_order_id, gateway_payment_id, signature, cfg.razorpay_key_secret
+        ):
+            raise AppError("INVALID_SIGNATURE", "Invalid payment signature", http_status=400)
+        pay = await RazorpayGateway(cfg).fetch_payment(gateway_payment_id)
+        if str(pay.get("status") or "") not in ("authorized", "captured"):
+            raise AppError("PAYMENT_MISMATCH", "Payment not completed", http_status=400)
+    if adj.status != "succeeded":
+        await on_exchange_payment(db, order=order, adj=adj, gateway_payment_id=gateway_payment_id)
+    return {"returnId": ret.return_code, "exchangeDiffState": ret.exchange_diff_state}
+
+
+async def _credit_wallet(
+    db: AsyncSession, ret: Return, order: Order, amount: int, why: str
+) -> None:
+    db.add(
+        WalletLedger(
+            source=order.source,
+            customer_id=order.customer_id,
+            delta_paise=amount,
+            reason=why,
+            reference_code=ret.return_code,
+        )
+    )
+    await db.flush()
+
+
+async def _return_exchange_extra(db: AsyncSession, ret: Return) -> None:
+    """The exchange will not happen: put a paid extra back in the wallet."""
+    if ret.exchange_diff_state == "paid" and ret.exchange_diff_paise:
+        order = await db.scalar(select(Order).where(Order.id == ret.order_id))
+        if order is not None:
+            await _credit_wallet(
+                db, ret, order, int(ret.exchange_diff_paise), "Extra for a cancelled exchange"
+            )
+            ret.exchange_diff_state = "returned_to_wallet"
 
 
 # ── customer detail / timeline ──────────────────────────────────────────────
@@ -979,6 +1125,16 @@ async def cancel_return(
     if ret.status != "pickup_scheduled" or await _latest_check(db, ret.id) is not None:
         raise AppError("INVALID_STATE", "It's too late to cancel this return", http_status=409)
     ret.status = "cancelled"
+    await _return_exchange_extra(db, ret)
+    if ret.pickup_date and ret.pickup_slot_code:
+        order = await db.scalar(select(Order).where(Order.id == ret.order_id))
+        if order is not None:
+            await release_slot_capacity(
+                db,
+                warehouse_code=order.warehouse_code,
+                slot_date=ret.pickup_date,
+                slot_code=ret.pickup_slot_code,
+            )
     if ret.exchange_reservation_id and ret.exchange_state in ("reserved", "ready"):
         await release_reservation(
             db, order_code=ret.exchange_reservation_id, actor_id=customer_code
@@ -1313,6 +1469,12 @@ async def exchange_handover(
         raise AppError("INVALID_STATE", "There's no new item to hand over", http_status=409)
     if check is None or check.customer_handover_at is None:
         raise AppError("HANDOVER_REQUIRED", "The customer must hand over the old item first", 409)
+    if ret.exchange_diff_state == "pending_payment":
+        raise AppError(
+            "EXCHANGE_PAYMENT_PENDING",
+            "The customer has not paid the extra for the new size yet",
+            http_status=409,
+        )
     held = (
         await db.scalars(
             select(StockReservation)
@@ -1603,6 +1765,7 @@ async def qc_decide(
             raise AppError("EVIDENCE_REQUIRED", "Add a reason and a photo to fail a return.", 422)
         ret.qc_result = "failed"
         ret.status = "qc_failed"
+        await _return_exchange_extra(db, ret)
         if ret.exchange_reservation_id and ret.exchange_state in ("reserved", "ready"):
             await release_reservation(
                 db, order_code=ret.exchange_reservation_id, actor_id=actor.employee_id
@@ -1633,6 +1796,17 @@ async def qc_decide(
             )
         if ret.resolution == "size_exchange" and ret.exchange_state == "handed_over":
             ret.status = "exchanged"
+            if ret.exchange_diff_state == "refund_due" and ret.exchange_diff_paise:
+                await _pay_out(
+                    db,
+                    ret,
+                    order,
+                    -int(ret.exchange_diff_paise),
+                    ret.refund_method or "original",
+                    f"Price difference for exchange {ret.return_code}",
+                    actor.employee_id,
+                )
+                ret.exchange_diff_state = "refunded"
             exs = await db.get(Sku, ret.exchange_sku_id) if ret.exchange_sku_id else None
             await _notify_customer(
                 db, ret, "return_exchanged", {"size": exs.variant_key if exs else ""}, dedupe="qc"

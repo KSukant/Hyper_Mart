@@ -59,6 +59,10 @@ class Return(Base, UUIDTimestampMixin):
     )
     exchange_reservation_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     exchange_state: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    # Size exchange at a different price: + = customer pays extra, - = refund after QC.
+    exchange_diff_paise: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    # pending_payment | paid | refund_due | refunded | returned_to_wallet
+    exchange_diff_state: Mapped[str | None] = mapped_column(String(20), nullable=True)
     exchange_received_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )

@@ -6,6 +6,7 @@ from __future__ import annotations
 import httpx
 import pytest
 from cryptography.fernet import Fernet
+from httpx import AsyncClient
 from pydantic import ValidationError
 
 from app.core.config import Settings
@@ -112,3 +113,75 @@ def test_s3_storage_round_trip_and_production_requires_s3(
     storage.delete("pod/a.webp")
     storage.delete("product/a.webp")
     assert storage.read_bytes("pod/a.webp") is None
+
+
+# --- Step 7: size exchange at a different price -------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_size_exchange_dearer_size_is_paid_online_and_returned_on_cancel(
+    client: AsyncClient,
+) -> None:
+    from sqlalchemy import func, select, update
+
+    from app.db.session import get_session_factory
+    from app.models.catalogue import Price, Sku
+    from app.models.returns import Return
+    from app.models.wallet import WalletLedger
+    from tests.test_round2_solutions import (
+        _deliver,
+        _fashion_pair,
+        _paid_order,
+        _request_return,
+    )
+
+    sku_a, sku_b = await _fashion_pair()
+    async with get_session_factory()() as db:
+        b_id = await db.scalar(select(Sku.id).where(Sku.sku_code == sku_b))
+        await db.execute(
+            update(Price)
+            .where(Price.sku_id == b_id)
+            .values(price_paise=Price.price_paise + 5000, mrp_paise=Price.mrp_paise + 5000)
+        )
+        await db.commit()
+    try:
+        code, h = await _paid_order(client, "+919876600077", sku_code=sku_a)
+        await _deliver(code)
+        res = await _request_return(
+            client, h, code, "ex-diff", resolution="size_exchange", exchangeSkuId=sku_b,
+            refundMethod=None,
+        )  # fmt: skip
+        assert res.status_code == 201, res.text
+        data = res.json()["data"]
+        assert data["needsPayment"] is True and data["payment"]["amountPaise"] == 5000
+        rid = data["returnId"]
+
+        ver = await client.post(
+            f"/api/v1/me/returns/{rid}/exchange-payment/verify",
+            headers=h,
+            json={
+                "gatewayOrderId": data["payment"]["razorpayOrderId"],
+                "gatewayPaymentId": "pay_mock_1",
+                "signature": "",
+            },
+        )
+        assert ver.status_code == 200, ver.text
+        assert ver.json()["data"]["exchangeDiffState"] == "paid"
+
+        # Cancelling before pickup puts the paid extra back in the wallet.
+        assert (await client.post(f"/api/v1/me/returns/{rid}/cancel", headers=h)).status_code == 200
+        async with get_session_factory()() as db:
+            ret = await db.scalar(select(Return).where(Return.return_code == rid))
+            assert ret is not None and ret.exchange_diff_state == "returned_to_wallet"
+            back = await db.scalar(
+                select(func.sum(WalletLedger.delta_paise)).where(WalletLedger.reference_code == rid)
+            )
+            assert back == 5000
+    finally:
+        async with get_session_factory()() as db:
+            await db.execute(
+                update(Price)
+                .where(Price.sku_id == b_id)
+                .values(price_paise=Price.price_paise - 5000, mrp_paise=Price.mrp_paise - 5000)
+            )
+            await db.commit()

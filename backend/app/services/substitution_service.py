@@ -25,6 +25,7 @@ from app.models.order_edits import (
     SubstitutionRequest,
 )
 from app.models.orders import Order, OrderItem
+from app.services.compat_service import assert_fit_ack, not_compatible_skus
 from app.services.order_edit_service import (
     SUBST_PREFS,
     _history,
@@ -567,7 +568,13 @@ async def _expire_one(
         )  # fmt: skip
         return
     pref = req.pref
-    take_swap = pref == "best_match" and req.candidates and int(req.candidates[0]["diffPaise"]) <= 0
+    take_swap = (
+        pref == "best_match"
+        and req.candidates
+        and int(req.candidates[0]["diffPaise"]) <= 0
+        # An automatic swap never brings in an accessory that does not fit the customer's device.
+        and not await not_compatible_skus(db, order.customer_id, [str(req.candidates[0]["skuId"])])
+    )
     if take_swap:
         await _finalize(
             db, redis, req=req, skip=False, sku_code=req.candidates[0]["skuId"],
@@ -620,6 +627,7 @@ async def decide(
     request_id: UUID,
     sku_code: str | None,
     skip: bool,
+    compat_ack: set[str] | None = None,
     gateway: RazorpayGateway | None = None,
     staff_actor: str | None = None,
     now: datetime | None = None,
@@ -660,6 +668,8 @@ async def decide(
     cand = next((c for c in req.candidates if c["skuId"] == sku_code), None)
     if cand is None:
         raise AppError("VALIDATION_ERROR", "That swap isn't on offer", http_status=422)
+    if staff_actor is None:
+        await assert_fit_ack(db, order.customer_id, [str(sku_code)], compat_ack or set())
     oi = await db.scalar(select(OrderItem).where(OrderItem.id == req.order_item_id))
     assert oi is not None
     diff = (int(cand["pricePaise"]) - int(oi.unit_price_paise)) * int(req.short_qty)

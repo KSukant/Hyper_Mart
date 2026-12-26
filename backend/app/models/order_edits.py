@@ -30,6 +30,7 @@ class OrderPaymentAdjustment(Base, UUIDTimestampMixin):
         PG_UUID(as_uuid=True), ForeignKey("order_edits.id"), nullable=True
     )
     substitution_id: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True), nullable=True)
+    return_id: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True), nullable=True)
     direction: Mapped[str] = mapped_column(String(16), nullable=False)
     amount_paise: Mapped[int] = mapped_column(BigInteger, nullable=False)
     method: Mapped[str] = mapped_column(String(24), nullable=False)

@@ -74,14 +74,14 @@ export function WarrantyModal({ open, onClose, product: p }: WarrantyModalProps)
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => toast("Digital warranty card PDF downloaded")}
+              onClick={() => toast("Warranty card download is coming soon")}
               className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-3 py-1.5 text-xs font-bold text-ink hover:bg-neutral-50 shadow-2xs cursor-pointer"
             >
               <Download className="h-3.5 w-3.5 text-[#085A2E]" /> Download Warranty Card
             </button>
             <button
               type="button"
-              onClick={() => toast("Warranty service request initiated")}
+              onClick={() => toast("Warranty requests: please use Help → Complaints for now")}
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#085A2E] hover:bg-[#064825] text-white px-3.5 py-1.5 text-xs font-bold shadow-xs cursor-pointer"
             >
               <Wrench className="h-3.5 w-3.5" /> Book Brand Service
@@ -352,7 +352,7 @@ export function WarrantyModal({ open, onClose, product: p }: WarrantyModalProps)
                   </div>
                   <button
                     type="button"
-                    onClick={() => toast("HyperMart Care+ 1-Year Extended Warranty added")}
+                    onClick={() => toast("Care+ extended warranty is coming soon")}
                     className="w-full rounded-xl bg-[#085A2E] hover:bg-[#064825] text-white py-1.5 text-xs font-bold transition shadow-2xs cursor-pointer"
                   >
                     Add Extended Warranty
@@ -377,7 +377,7 @@ export function WarrantyModal({ open, onClose, product: p }: WarrantyModalProps)
                 </div>
                 <button
                   type="button"
-                  onClick={() => toast("Digital certificate PDF sent to registered email")}
+                  onClick={() => toast("Emailing the certificate is coming soon")}
                   className="rounded-xl border border-[#085A2E] bg-white text-[#085A2E] px-4 py-2 text-xs font-bold hover:bg-[#F0F8EC] transition shrink-0 cursor-pointer"
                 >
                   Email Warranty Certificate

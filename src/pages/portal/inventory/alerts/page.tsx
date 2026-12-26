@@ -81,7 +81,7 @@ export default function InventoryAlertsPage() {
         </div>
 
         <button
-          onClick={() => toast("Exported inventory alerts to CSV.")}
+          onClick={() => toast("CSV export is coming soon.")}
           className="flex h-10 items-center gap-2 rounded-xl border border-neutral-200 bg-white px-3.5 text-xs font-bold text-neutral-700 shadow-2xs hover:bg-neutral-50 transition cursor-pointer self-start sm:self-auto"
         >
           <Download className="h-4 w-4" />

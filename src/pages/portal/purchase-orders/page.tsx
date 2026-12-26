@@ -49,7 +49,7 @@ export default function PurchaseOrdersPage() {
         </div>
 
         <button
-          onClick={() => toast("Create PO workflow initialized.")}
+          onClick={() => toast("Creating purchase orders here is coming soon.")}
           className="flex h-11 items-center gap-2 rounded-xl bg-[#0E5E3A] px-4 text-xs font-bold text-white shadow-sm hover:bg-[#0b4d2f] transition cursor-pointer self-start sm:self-auto"
         >
           <Plus className="h-4 w-4" />

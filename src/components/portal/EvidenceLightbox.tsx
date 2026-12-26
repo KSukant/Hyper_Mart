@@ -55,7 +55,7 @@ export const EvidenceLightbox: React.FC = () => {
           <div className="flex items-center gap-2">
             <button
               onClick={() => {
-                addToast('Evidence Downloaded', 'Archived PDF bundle exported to local system', 'success');
+                addToast('Download is coming soon', 'Evidence bundle download is not available yet', 'info');
               }}
               className="px-3.5 py-1.5 rounded-xl border border-gray-300 hover:bg-white text-gray-700 font-semibold flex items-center gap-1.5"
             >

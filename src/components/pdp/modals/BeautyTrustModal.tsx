@@ -317,7 +317,7 @@ export function BeautyTrustModal({
                 <button
                   type="button"
                   onClick={() => {
-                    toast("Trust review acknowledged and saved");
+                    toast("Thanks for reading. Saving this review is coming soon.");
                     onClose();
                   }}
                   className="rounded-2xl bg-[#17201B] hover:bg-black text-white px-6 py-2.5 font-bold text-xs shadow-sm transition"

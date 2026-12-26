@@ -95,7 +95,7 @@ export default function BrandsProcurementPage() {
 
         <div className="flex items-center gap-2.5">
           <button
-            onClick={() => toast("Brand onboarding form opened.")}
+            onClick={() => toast("Brand onboarding form is coming soon.")}
             className="flex h-10 items-center gap-2 rounded-xl border border-neutral-200 bg-white px-3.5 text-xs font-bold text-neutral-700 shadow-2xs hover:bg-neutral-50 transition cursor-pointer"
           >
             <Plus className="h-4 w-4" />

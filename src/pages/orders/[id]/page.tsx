@@ -482,7 +482,7 @@ function OrderDetail() {
                     </span>
                     <button
                       type="button"
-                      onClick={() => toast("Shipment is out with courier partner (Van #KA01-9876)")}
+                      onClick={() => toast("Live courier details are coming soon")}
                       className="block text-[10px] text-[#085A2E] font-bold hover:underline mt-0.5"
                     >
                       Track shipment &rsaquo;
@@ -729,7 +729,7 @@ function OrderDetail() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                   <button
                     type="button"
-                    onClick={() => toast("Report delivery damage ticket created (#DM-78451)")}
+                    onClick={() => toast("To report damage, use Help → Complaints")}
                     className="flex items-center justify-between rounded-xl border border-line/80 p-3 hover:bg-bg text-left transition"
                   >
                     <div className="flex items-center gap-2.5">
@@ -802,7 +802,7 @@ function OrderDetail() {
 
                   <button
                     type="button"
-                    onClick={() => toast("Exchange request submitted for verification")}
+                    onClick={() => toast("Exchange requests are coming soon")}
                     className="flex items-center justify-between rounded-xl border border-line/80 p-3 hover:bg-bg text-left transition"
                   >
                     <div className="flex items-center gap-2.5">
@@ -817,7 +817,7 @@ function OrderDetail() {
 
                   <button
                     type="button"
-                    onClick={() => toast("Missing accessory claim registered")}
+                    onClick={() => toast("To report a missing item, use Help → Complaints")}
                     className="flex items-center justify-between rounded-xl border border-line/80 p-3 hover:bg-bg text-left transition"
                   >
                     <div className="flex items-center gap-2.5">
@@ -906,7 +906,7 @@ function OrderDetail() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => toast("Address change requested")}
+                      onClick={() => toast("Address changes: use the order actions above")}
                       className="text-[11px] font-bold text-[#085A2E] hover:underline"
                     >
                       Edit &rsaquo;
@@ -924,7 +924,7 @@ function OrderDetail() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => toast("Slot reschedule active")}
+                      onClick={() => toast("Slot changes: use the order actions above")}
                       className="text-[11px] font-bold text-[#085A2E] hover:underline"
                     >
                       Edit &rsaquo;
@@ -942,7 +942,7 @@ function OrderDetail() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => toast("Installation preferences confirmed")}
+                      onClick={() => toast("Installation preferences are coming soon")}
                       className="text-[11px] font-bold text-[#085A2E] hover:underline"
                     >
                       Edit &rsaquo;
@@ -960,7 +960,7 @@ function OrderDetail() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => toast("Gate code updated")}
+                      onClick={() => toast("Gate code updates are coming soon")}
                       className="text-[11px] font-bold text-[#085A2E] hover:underline"
                     >
                       Edit &rsaquo;
@@ -1137,7 +1137,7 @@ function OrderDetail() {
                     {/* 2. Edit colour */}
                     <button
                       type="button"
-                      onClick={() => toast("Colour selection updated")}
+                      onClick={() => toast("Colour changes are coming soon")}
                       className="flex w-full items-center justify-between py-2.5 text-left hover:text-primary transition group"
                     >
                       <div className="flex items-center gap-2">
@@ -1153,7 +1153,7 @@ function OrderDetail() {
                     {/* 3. Edit quantity */}
                     <button
                       type="button"
-                      onClick={() => toast("Quantity edit saved")}
+                      onClick={() => toast("Quantity changes: use Edit order above")}
                       className="flex w-full items-center justify-between py-2.5 text-left hover:text-primary transition group"
                     >
                       <div className="flex items-center gap-2">
@@ -1169,7 +1169,7 @@ function OrderDetail() {
                     {/* 4. Edit delivery address */}
                     <button
                       type="button"
-                      onClick={() => toast("Address change option active")}
+                      onClick={() => toast("Address changes: use the order actions above")}
                       className="flex w-full items-center justify-between py-2.5 text-left hover:text-primary transition group"
                     >
                       <div className="flex items-center gap-2">
@@ -1185,7 +1185,7 @@ function OrderDetail() {
                     {/* 5. Edit delivery slot */}
                     <button
                       type="button"
-                      onClick={() => toast("Slot change saved")}
+                      onClick={() => toast("Slot changes: use the order actions above")}
                       className="flex w-full items-center justify-between py-2.5 text-left hover:text-primary transition group"
                     >
                       <div className="flex items-center gap-2">
@@ -1229,7 +1229,7 @@ function OrderDetail() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => toast("Address editing active")}
+                    onClick={() => toast("Address changes: use the order actions above")}
                     className="text-xs font-bold text-muted hover:text-ink underline"
                   >
                     Edit &rsaquo;
@@ -1246,7 +1246,7 @@ function OrderDetail() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => toast("Slot editing active")}
+                    onClick={() => toast("Slot changes: use the order actions above")}
                     className="text-xs font-bold text-muted hover:text-ink underline"
                   >
                     Edit &rsaquo;

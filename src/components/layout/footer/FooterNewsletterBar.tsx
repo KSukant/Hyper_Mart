@@ -30,9 +30,7 @@ export function FooterNewsletterBar({
     // Realistic API dispatch simulation
     setTimeout(() => {
       setLoading(false);
-      setIsSubscribed(true);
-      toast("You're subscribed to HyperMart weekly deals and city flash sales!");
-      setEmail("");
+      toast("Newsletter sign-up is coming soon.");
     }, 600);
   };
 

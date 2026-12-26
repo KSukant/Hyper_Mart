@@ -128,7 +128,7 @@ export function ProductOwnershipModal({
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => toast("Sample GST Tax Invoice downloaded")}
+                onClick={() => toast("Sample invoice download is coming soon")}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-3 py-1.5 text-xs font-bold text-ink hover:bg-neutral-50 shadow-2xs cursor-pointer"
               >
                 <Download className="h-3.5 w-3.5 text-[#085A2E]" />
@@ -136,7 +136,7 @@ export function ProductOwnershipModal({
               </button>
               <button
                 type="button"
-                onClick={() => toast("Ownership Certificate downloaded")}
+                onClick={() => toast("Certificate download is coming soon")}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-[#085A2E] hover:bg-[#064825] text-white px-3.5 py-1.5 text-xs font-bold shadow-xs cursor-pointer"
               >
                 <ShieldCheck className="h-3.5 w-3.5" />

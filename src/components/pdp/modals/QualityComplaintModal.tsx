@@ -42,9 +42,7 @@ export function QualityComplaintModal({
   };
 
   const handleSubmit = () => {
-    setSubmitted(true);
-    toast("Quality complaint submitted successfully");
-    if (onSubmitted) onSubmitted();
+    toast("To raise a quality complaint, use Help → Complaints (a photo is needed).");
   };
 
   return (

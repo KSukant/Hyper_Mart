@@ -238,7 +238,7 @@ export default function InventoryOverviewPage() {
               className="h-9 w-60 rounded-xl border border-neutral-200 px-3 text-xs placeholder-neutral-400 focus:outline-none focus:border-emerald-700"
             />
             <button
-              onClick={() => toast("Exported inventory details report to CSV.")}
+              onClick={() => toast("CSV export is coming soon.")}
               className="flex h-9 items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3 text-xs font-bold text-neutral-700 shadow-2xs hover:bg-neutral-50 transition"
             >
               <Download className="h-3.5 w-3.5" />

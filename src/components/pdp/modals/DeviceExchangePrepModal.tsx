@@ -86,7 +86,7 @@ export function DeviceExchangePrepModal({
   };
 
   const handleConfirm = () => {
-    toast("Handover preparation confirmed. Digital privacy clearance receipt generated!");
+    toast("Checklist noted. The rider repeats the privacy check at handover.");
     onClose();
   };
 

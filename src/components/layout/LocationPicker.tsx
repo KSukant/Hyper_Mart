@@ -32,7 +32,7 @@ export function PincodeForm({ onDone, compact }: { onDone?: () => void; compact?
       {msg && (
         <div className={cn("flex items-start gap-2 rounded-xl px-3 py-2 text-sm", msg.ok ? "bg-primary-tint text-primary" : "bg-danger-tint text-danger")}>
           {msg.ok ? <CheckCircle2 className="mt-0.5 h-4 w-4" /> : <AlertTriangle className="mt-0.5 h-4 w-4" />}
-          <div>{msg.text}{!msg.ok && msg.text.startsWith("We don't") && <button type="button" className="ml-2 font-semibold underline" onClick={() => toast("We'll let you know when we arrive")}>Notify me</button>}</div>
+          <div>{msg.text}{!msg.ok && msg.text.startsWith("We don't") && <button type="button" className="ml-2 font-semibold underline" onClick={() => toast("Area alerts are coming soon. For now, try another pincode.")}>Notify me</button>}</div>
         </div>
       )}
       {!compact && recent.length > 0 && (

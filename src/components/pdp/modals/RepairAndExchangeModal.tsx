@@ -1,3 +1,4 @@
+import { requestTechnicianVisitApi } from "@/lib/api/serviceRequests";
 import { useEffect, useState } from "react";
 import {
   X,
@@ -233,7 +234,19 @@ export function RepairAndExchangeModal({
               <div className="pt-2">
                 <button
                   type="button"
-                  onClick={() => toast(`Repair technician request registered for ${p.name}`)}
+                  onClick={async () => {
+                    const res = await requestTechnicianVisitApi({
+                      category: p.name,
+                      brand: "",
+                      pincode: "as on your account",
+                      slot: "to be agreed on call",
+                    });
+                    toast(
+                      res.ok
+                        ? "Repair request sent to our support team. See it in My complaints."
+                        : "We couldn't send your request. Please sign in and try again."
+                    );
+                  }}
                   className="w-full rounded-xl bg-neutral-900 hover:bg-black text-white py-2.5 text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer"
                 >
                   <span>Book Repair Visit</span>

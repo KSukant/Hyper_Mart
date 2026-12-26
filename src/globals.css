@@ -291,3 +291,6 @@ h1, h2, h3, .font-display { font-family: "Plus Jakarta Sans", "Inter Variable", 
     scroll-behavior: auto !important;
   }
 }
+
+@keyframes route-fade { from { opacity: 0; } to { opacity: 1; } }
+.route-fade { animation: route-fade 0.14s ease-out; }

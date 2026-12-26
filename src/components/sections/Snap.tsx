@@ -1,7 +1,7 @@
-import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
+import { createContext, lazy, Suspense, useContext, useEffect, useRef, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import { motion, useReducedMotion } from "framer-motion";
-import { Footer } from "@/components/layout/Footer";
+const Footer = lazy(() => import("@/components/layout/Footer").then((m) => ({ default: m.Footer })));
 import { useActiveSection } from "@/lib/active-section";
 import { getStickyHeaderHeight, scrollToSectionId } from "@/lib/scroll";
 import { cn } from "@/lib/cn";
@@ -213,7 +213,9 @@ export function FooterSection() {
 
   return (
     <section id="footer" aria-label="Footer" className="snap-section-end relative w-full">
-      <Footer />
+      <Suspense fallback={null}>
+        <Footer />
+      </Suspense>
     </section>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
-import { MotionConfig, motion } from "framer-motion";
+import { MotionConfig } from "framer-motion";
 import { rehydrateAll, useAuth, useOrders } from "@/store";
 import { hydrateCatalogFromApi } from "@/lib/api/catalogue";
 import { isApiDataSource } from "@/lib/api/http";
@@ -112,16 +112,13 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Header />
       <SubstitutionBanner />
       <main id="main" className="min-w-0 max-w-full overflow-x-clip pb-16 lg:pb-0">
-        <motion.div
+        <div
           key={pathname}
-          // No fade on the first paint (keeps LCP visible); fade only on client navigations.
-          initial={firstPaint.current ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.14, ease: "easeOut" }}
-          className="w-full"
+          // No fade on the first paint (keeps LCP visible); fade only on client navigations (CSS, no animation library).
+          className={firstPaint.current ? "w-full" : "route-fade w-full"}
         >
           {children}
-        </motion.div>
+        </div>
       </main>
       <MobileNav />
       <CustomerSignInModal />

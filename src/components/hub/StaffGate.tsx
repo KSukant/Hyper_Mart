@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { Lock, Loader2 } from "lucide-react";
+import { Lock } from "lucide-react";
+import { GateLoading } from "./GateLoading";
 import {
   PORTALS,
   ROLES,
@@ -95,16 +96,7 @@ export function StaffGate({ children, prefer }: { children: ReactNode; prefer?: 
   }
 }
 
-export function GateLoading() {
-  return (
-    <div className="grid min-h-screen place-items-center bg-[#F5F7F6]" role="status" aria-live="polite">
-      <div className="flex items-center gap-2 text-sm font-semibold text-gray-600">
-        <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-        Checking your sign-in…
-      </div>
-    </div>
-  );
-}
+export { GateLoading };
 
 function NoAccess({ staff }: { staff: StaffMember }) {
   const role = ROLES[staff.role];

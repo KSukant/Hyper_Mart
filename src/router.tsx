@@ -9,7 +9,7 @@ import {
   useSearchParams,
 } from "react-router";
 import { AppShell } from "@/components/layout/AppShell";
-import { GateLoading } from "@/components/hub/StaffGate";
+import { GateLoading } from "@/components/hub/GateLoading";
 import { isStaffPortal } from "@/lib/staff";
 import NotFound from "@/pages/not-found";
 

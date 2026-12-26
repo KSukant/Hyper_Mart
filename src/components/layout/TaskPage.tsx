@@ -1,7 +1,8 @@
 import { Link } from "react-router";
-import type { ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { ChevronRight, Hammer, ArrowRight } from "lucide-react";
-import { Footer } from "./Footer";
+// The footer (with its animations) loads after the page, so it stays out of the first download.
+const Footer = lazy(() => import("./Footer").then((m) => ({ default: m.Footer })));
 import { LinkButton } from "@/components/ui/primitives";
 
 /** Normal-scrolling page (search, product, cart, checkout, account) — PROJECT.md §10. */
@@ -21,7 +22,9 @@ export function TaskPage({ children, crumbs, wide = true }: { children: ReactNod
         )}
         {children}
       </div>
-      <Footer compact />
+      <Suspense fallback={null}>
+        <Footer compact />
+      </Suspense>
     </>
   );
 }

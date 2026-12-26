@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { HmNotification } from "@/store/hmTypes";
-import { apiRequest, isApiDataSource } from "./http";
+import { apiRequest } from "./http";
 import { mapBackendNotification } from "./mappers";
 import type { ApiResult } from "./types";
 
@@ -26,7 +26,7 @@ export const useCustomerNotificationsApi = create<CustomerNotificationsState>(()
 }));
 
 export async function fetchCustomerNotificationsApi(): Promise<ApiResult<HmNotification[]>> {
-  if (!isApiDataSource()) return { ok: true, data: [] };
+  
   const res = await apiRequest<{
     items: Array<{
       notificationCode: string;
@@ -91,7 +91,7 @@ export async function updateNotificationPreferencesApi(
 }
 
 export function connectCustomerSse(onEvent: (eventName: string, data: unknown) => void): () => void {
-  if (typeof window === "undefined" || !isApiDataSource()) {
+  if ((typeof window === "undefined")) {
     return () => {};
   }
 

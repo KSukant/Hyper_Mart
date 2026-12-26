@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { addUnauthorizedHandler, isApiDataSource } from "@/lib/api/http";
+import { addUnauthorizedHandler } from "@/lib/api/http";
 import { useStaffSession } from "./staffSession";
 import { useHub } from "./hub";
 import { useOrders } from "./index";
@@ -14,7 +14,7 @@ export function bootStaffStores(): Promise<void> {
   if (typeof window === "undefined") return Promise.resolve();
   if (!booted) {
     initHmSync();
-    const api = isApiDataSource();
+    const api = true;
     booted = Promise.all([
       useStaffSession.persist.rehydrate(),
       // api mode: whatever local-mode data sits in this browser is not this deployment's data.
@@ -23,7 +23,7 @@ export function bootStaffStores(): Promise<void> {
       useOrders.persist.rehydrate(),
     ]).then(async () => {
       useHm.getState().syncLegacyOrders();
-      if (isApiDataSource()) {
+      {
         // The server's session cookie is the truth; saved local sessions are only a hint.
         addUnauthorizedHandler(() => {
           const { sessions, signOut } = useStaffSession.getState();

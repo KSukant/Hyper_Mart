@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { CheckCircle2, HelpCircle, XCircle } from "lucide-react";
-import { apiRequest, isApiDataSource } from "@/lib/api/http";
+import { apiRequest } from "@/lib/api/http";
 import {
   askToConfirmApi,
   fetchCompatibleModelsApi,
@@ -69,7 +69,7 @@ export function FitPanel({ slug }: { slug: string }) {
   }, [customerId, loaded, load]);
 
   useEffect(() => {
-    if (!isApiDataSource()) return;
+    
     void apiRequest<{ accessoryType?: string | null }>("GET", `/catalogue/products/${encodeURIComponent(slug)}`).then((r) =>
       setIsAccessory(r.ok ? Boolean(r.data.accessoryType) : false)
     );
@@ -105,7 +105,7 @@ export function FitPanel({ slug }: { slug: string }) {
       .filter((g) => g.models.length > 0);
   }, [groups, listQ]);
 
-  if (!isApiDataSource() || !isAccessory) return null;
+  if ((!isAccessory)) return null;
 
   const check = async (m: DeviceModelLite) => {
     const r = await fetchProductFitApi(slug, m.id);

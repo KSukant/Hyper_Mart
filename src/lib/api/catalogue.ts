@@ -5,7 +5,7 @@ import { offers as staticOffers } from "@/data/offers";
 import { pincodes as staticPincodes } from "@/data/locations";
 import type { DeliverySlot, Offer, PincodeArea, Product } from "@/types";
 import { codRules, deliveryRules } from "@/mocks/rules";
-import { apiRequest, isApiDataSource } from "./http";
+import { apiRequest } from "./http";
 import { paiseToRupees, rupeesToPaise } from "./mappers";
 import type { ApiResult } from "./types";
 
@@ -94,7 +94,7 @@ interface CatalogApiCacheState {
 export const useCatalogApiCache = create<CatalogApiCacheState>(() => ({
   loaded: false,
   products: masterProducts,
-  offers: isApiDataSource() ? [] : staticOffers,
+  offers: ([]),
   stockBySku: {},
   skuByCode: {},
   skuByProductVariant: {},
@@ -364,7 +364,7 @@ export async function fetchProductDetailApi(slug: string): Promise<ApiResult<Bac
 
 /** The customer-visible rules the Admin controls (fees, thresholds, COD). Applied onto the storefront's rule objects. */
 export async function syncPricingRulesFromApi(): Promise<void> {
-  if (!isApiDataSource()) return;
+  
   const res = await apiRequest<{
     deliveryRules: {
       freeDeliveryThresholdPaise: number;
@@ -395,7 +395,7 @@ export async function syncPricingRulesFromApi(): Promise<void> {
 }
 
 export async function hydrateCatalogFromApi(warehouseCode = "wh-cbe-01"): Promise<void> {
-  if (!isApiDataSource()) return;
+  
 
   const [prodRes, offerRes] = await Promise.all([
     fetchProductsApi({ limit: 100 }),

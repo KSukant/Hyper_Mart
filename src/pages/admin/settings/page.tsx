@@ -12,7 +12,6 @@ import {
 import { verifySampleConsistency } from "@/lib/seed/verifySampleConsistency";
 import { useGateStaff } from "@/components/hub/StaffGate";
 import type { HmActor } from "@/store/hmTypes";
-import { isApiDataSource } from "@/lib/api/http";
 import { useCan } from "@/store/staffSession";
 import { AdminSettingsForm } from "@/components/admin/AdminSettingsForm";
 import { useAdminResource } from "@/lib/api/adminSync";
@@ -36,7 +35,7 @@ export default function OperationalSettingsDirectPage() {
   const [busy, setBusy] = useState(false);
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
 
-  const api = isApiDataSource();
+  const api = true;
   const canSamples = useCan("admin", "samples.manage");
   const dashboard = useAdminResource("dashboard");
   const [env, setEnv] = useState<string | null>(null);

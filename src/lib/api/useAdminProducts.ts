@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import { buildAdminProducts } from "@/data/catalog";
 import { useHm } from "@/store/hm";
 import type { AdminProduct } from "@/types/admin";
-import { isApiDataSource } from "./http";
 import { useAdminResource } from "./adminSync";
 import { toAdminProduct } from "./adminCatalogue";
 
@@ -11,7 +10,7 @@ import { toAdminProduct } from "./adminCatalogue";
  * backend holds (drafts included), with brand and category names resolved.
  */
 export function useAdminProducts() {
-  const api = isApiDataSource();
+  const api = true;
   const overrides = useHm((s) => s.catalogOverrides);
   const stock = useHm((s) => s.stock);
   const rows = useAdminResource("products");

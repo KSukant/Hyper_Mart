@@ -1,4 +1,3 @@
-import { isApiDataSource } from "@/lib/api/http";
 import type {
   HmActor,
   HmAuditEntry,
@@ -135,7 +134,7 @@ export function generateDeliveryCode(): string {
 
 export function evaluateReleaseChecklist(order: HmOrder, stockList: HmStockRecord[]) {
   // api mode: the backend decides whether an order may be released (payment, stock, warehouse).
-  if (isApiDataSource() && order.releaseEligible !== undefined) {
+  if ((order.releaseEligible !== undefined)) {
     const paymentOk = order.paymentStatus === "successful" || order.paymentMethod === "cod";
     const rest = order.releaseEligible || !paymentOk;
     return {

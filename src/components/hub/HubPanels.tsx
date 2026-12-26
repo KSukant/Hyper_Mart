@@ -1,4 +1,4 @@
-import { isApiDataSource, uploadImageApi } from "@/lib/api/http";
+import { uploadImageApi } from "@/lib/api/http";
 import { markRiderArrivedApi } from "@/lib/api/batch4";
 import { fetchRiderMorningRunApi, type MorningRunStop } from "@/lib/api/subscriptions";
 import { recordOpenBoxDecisionApi, recordRiderPickupProofApi } from "@/lib/api/custody";
@@ -74,7 +74,7 @@ export function OpsReleasePanel() {
   const [partnerChoice, setPartnerChoice] = useState<Record<string, string>>({});
   const [unlockReason, setUnlockReason] = useState<Record<string, string>>({});
 
-  const apiMode = isApiDataSource();
+  const apiMode = true;
   const [vehicleFilter, setVehicleFilter] = useState<"all" | "bike" | "van">("all");
   const canRelease = useCan("operations", "order.release");
   const canHold = useCan("operations", "order.hold");
@@ -308,7 +308,7 @@ export function ManagerPipelinePanel() {
   const toAssign = useMemo(
     () =>
       orders.filter((o) =>
-        (isApiDataSource() ? ["released", "picking", "picked", "packing", "packed", "qc_pending"] : ["released", "picking", "picked", "packing"]).includes(o.status),
+        ((["released", "picking", "picked", "packing", "packed", "qc_pending"])).includes(o.status),
       ),
     [orders]
   );
@@ -373,7 +373,7 @@ export function ManagerPipelinePanel() {
         </div>
       )}
 
-      {isApiDataSource() && canHandover && toReceive.length > 0 && (
+      {(canHandover) && toReceive.length > 0 && (
         <div className="mt-4" data-testid="rto-receive">
           <h3 className="mb-2 text-xs font-black uppercase tracking-wider text-gray-500">Returned parcels to receive ({toReceive.length})</h3>
           <ul className="divide-y divide-gray-100">
@@ -617,7 +617,7 @@ export function DeliveryHubPanel() {
   const [exResetOk, setExResetOk] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
-    if (!isApiDataSource()) return;
+    
     void fetchRiderMorningRunApi().then((res) => {
       if (res.ok) setMorningRun(res.data.stops);
     });
@@ -677,7 +677,7 @@ export function DeliveryHubPanel() {
 
                 {(o.status === "handed_over" || o.status === "reattempt_scheduled") && (
                   <div className="space-y-2">
-                    {isApiDataSource() && (
+                    {((
                       <div className="flex flex-wrap gap-2">
                         <SmallButton
                           tone="plain"
@@ -702,7 +702,7 @@ export function DeliveryHubPanel() {
                           Pickup: Box Damaged
                         </SmallButton>
                       </div>
-                    )}
+                    ))}
                     <BigButton onClick={() => runAsync(() => startDelivery(actor, d.id), `Started delivery for ${o.id}. Customer can view 4-digit code.`)}>
                       <Truck className="h-4 w-4" aria-hidden /> Start Delivery
                     </BigButton>
@@ -711,7 +711,7 @@ export function DeliveryHubPanel() {
 
                 {o.status === "out_for_delivery" && (
                   <div className="space-y-2 rounded-xl bg-gray-50 p-2.5">
-                    {isApiDataSource() && (
+                    {((
                       <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
                         <div className="flex flex-wrap gap-1.5">
                           <SmallButton
@@ -755,8 +755,8 @@ export function DeliveryHubPanel() {
                           </SmallButton>
                         </div>
                       </div>
-                    )}
-                    {isApiDataSource() && exOpen[o.id] && (
+                    ))}
+                    {(exOpen[o.id]) && (
                       <div className="rounded-lg border border-emerald-200 bg-white p-2.5 space-y-2 text-xs">
                         <div className="font-bold text-[#085A2E]">Doorstep Phone Exchange Inspection</div>
                         <div className="grid gap-2 sm:grid-cols-2">
@@ -833,7 +833,7 @@ export function DeliveryHubPanel() {
                           className="mt-1 h-10 w-full rounded-lg border border-gray-300 bg-white px-3 font-mono text-sm"
                         />
                       </label>
-                      {isCod && isApiDataSource() && (
+                      {(isCod) && (
                         <label className="text-xs font-bold text-gray-700">
                           Collected as
                           <select
@@ -961,7 +961,7 @@ export function DeliveryHubPanel() {
         </ul>
       )}
       <div className="mt-2"><ActionMessage msg={msg} /></div>
-      {isApiDataSource() && morningRun.length > 0 && (
+      {(morningRun.length > 0) && (
         <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3" data-testid="morning-run-section">
           <div className="flex items-center justify-between">
             <h4 className="text-xs font-extrabold uppercase tracking-wider text-emerald-900">

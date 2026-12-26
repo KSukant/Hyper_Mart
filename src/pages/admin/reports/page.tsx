@@ -20,7 +20,6 @@ import { useAdminStore } from '@/store/adminStore';
 import { useHm, computeDashboardMetrics } from '@/store/hm';
 import { allProducts, brandName } from '@/lib/catalog';
 import { formatINR } from '@/lib/format';
-import { isApiDataSource } from '@/lib/api/http';
 import { downloadReportCsvApi, getDashboardMetrics, getSalesReportApi, type SalesReportData } from '@/lib/api/reports';
 import { getCheckoutFunnelReportApi } from '@/lib/api/checkoutV2';
 
@@ -29,7 +28,7 @@ export default function ReportsAndAnalyticsPage() {
   const hmOrders = useHm((s) => s.orders);
   const hmState = useHm((s) => s);
   const localMetrics = computeDashboardMetrics(hmState);
-  const apiMode = isApiDataSource();
+  const apiMode = true;
   const [dateRange, setDateRange] = useState<'7d' | '30d' | 'qtd'>('30d');
   const [selectedDomain] = useState<string>('all');
   const [salesApi, setSalesApi] = useState<SalesReportData | null>(null);

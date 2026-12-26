@@ -1,7 +1,7 @@
 import { performAction } from "@/lib/orderFlow";
 import { useHm } from "@/store/hm";
 import type { HmActor, HmRefund } from "@/store/hmTypes";
-import { apiRequest, isApiDataSource, newIdempotencyKey, withDataSource } from "./http";
+import { apiRequest, newIdempotencyKey, withDataSource } from "./http";
 import { refreshStaffData } from "./staffSync";
 import type { ApiResult } from "./types";
 
@@ -88,7 +88,7 @@ export async function reviewRefund(
   note?: string,
   payoutUpiId?: string
 ): Promise<ApiResult<HmRefund>> {
-  if (isApiDataSource()) {
+  {
     const res = await apiRequest<BackendRefundItem>("POST", `/refunds/${encodeURIComponent(refundId)}/prepare`, {
       ...(note ? { note } : {}),
       ...(payoutUpiId ? { payoutUpiId } : {}),
@@ -97,16 +97,10 @@ export async function reviewRefund(
     await refreshStaffData();
     return { ok: true, data: mapBackendRefund(res.data) };
   }
-  return performAction({
-    actor,
-    action: "review",
-    entity: "refund",
-    id: refundId,
-  }) as ApiResult<HmRefund>;
 }
 
 export async function approveRefund(actor: HmActor, refundId: string, reason?: string): Promise<ApiResult<HmRefund>> {
-  if (isApiDataSource()) {
+  {
     const res = await apiRequest<BackendRefundItem>("POST", `/refunds/${encodeURIComponent(refundId)}/decide`, {
       decision: "approve",
       ...(reason ? { reason } : {}),
@@ -115,16 +109,10 @@ export async function approveRefund(actor: HmActor, refundId: string, reason?: s
     await refreshStaffData();
     return { ok: true, data: mapBackendRefund(res.data) };
   }
-  return performAction({
-    actor,
-    action: "approve",
-    entity: "refund",
-    id: refundId,
-  }) as ApiResult<HmRefund>;
 }
 
 export async function rejectRefund(actor: HmActor, refundId: string, reason: string): Promise<ApiResult<HmRefund>> {
-  if (isApiDataSource()) {
+  {
     const res = await apiRequest<BackendRefundItem>("POST", `/refunds/${encodeURIComponent(refundId)}/decide`, {
       decision: "reject",
       reason,
@@ -133,13 +121,6 @@ export async function rejectRefund(actor: HmActor, refundId: string, reason: str
     await refreshStaffData();
     return { ok: true, data: mapBackendRefund(res.data) };
   }
-  return performAction({
-    actor,
-    action: "reject",
-    entity: "refund",
-    id: refundId,
-    reason,
-  }) as ApiResult<HmRefund>;
 }
 
 export async function releaseRefund(
@@ -148,7 +129,7 @@ export async function releaseRefund(
   utrReference?: string,
   note?: string
 ): Promise<ApiResult<HmRefund>> {
-  if (isApiDataSource()) {
+  {
     const res = await apiRequest<BackendRefundItem>(
       "POST",
       `/refunds/${encodeURIComponent(refundId)}/release`,
@@ -162,12 +143,6 @@ export async function releaseRefund(
     await refreshStaffData();
     return { ok: true, data: mapBackendRefund(res.data) };
   }
-  return performAction({
-    actor,
-    action: "release",
-    entity: "refund",
-    id: refundId,
-  }) as ApiResult<HmRefund>;
 }
 
 export async function revealRefundPayout(

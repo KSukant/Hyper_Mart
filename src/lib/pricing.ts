@@ -2,7 +2,6 @@
 import { offers } from "@/mocks";
 import type { Offer, Product } from "@/types";
 import { useCatalogApiCache } from "@/lib/api/catalogue";
-import { isApiDataSource } from "@/lib/api/http";
 
 export interface PriceInfo {
   mrp: number; price: number; finalPrice: number; memberPrice?: number; discountPct: number;
@@ -12,7 +11,7 @@ export interface PriceInfo {
 // In API mode the backend's /catalogue/offers is the only source of offers, so
 // client totals match the server quote at checkout.
 const offerSource = (): Offer[] =>
-  isApiDataSource() ? useCatalogApiCache.getState().offers : offers;
+  (useCatalogApiCache.getState().offers);
 
 const activeOffers = (p: Product, cityId: string, now: number) =>
   offerSource().filter((o) => o.productId === p.id && o.cityIds.includes(cityId) && Date.parse(o.startsAt) <= now && now < Date.parse(o.endsAt));

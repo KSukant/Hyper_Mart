@@ -10,7 +10,7 @@ import { barcodeForProduct, binCodeForProduct } from "@/data/inventory";
 import { isoDay } from "@/lib/format";
 import { useOrders, type PlacedOrder } from "@/store";
 import type { CartItem, SavedAddress } from "@/types";
-import { apiRequest, isApiDataSource, withDataSource } from "./http";
+import { apiRequest, withDataSource } from "./http";
 import { cancelMyOrderApi, fetchMyOrderDetailApi } from "./customerOrders";
 import type { ApiResult } from "./types";
 
@@ -391,29 +391,19 @@ export function getOrderReleaseChecklist(order: HmOrder) {
 }
 
 export async function releaseOrder(actor: HmActor, orderId: string, note?: string): Promise<ApiResult<HmOrder>> {
-  if (isApiDataSource()) return releaseOrderApi(orderId, note);
-  return performAction({ actor, action: "release", entity: "order", id: orderId, reason: note }) as ApiResult<HmOrder>;
+  return releaseOrderApi(orderId, note);
 }
 
 export async function bulkReleaseOrders(actor: HmActor, orderIds: string[]): Promise<ApiResult<{ released: string[]; failed: Array<{ id: string; message: string }> }>> {
-  if (isApiDataSource()) return bulkReleaseOrdersApi(orderIds);
-  const released: string[] = [];
-  const failed: Array<{ id: string; message: string }> = [];
-  for (const oid of orderIds) {
-    const res = performAction({ actor, action: "release", entity: "order", id: oid });
-    if (res.ok) released.push(oid);
-    else failed.push({ id: oid, message: res.error.message });
-  }
-  return { ok: true, data: { released, failed } };
+  return bulkReleaseOrdersApi(orderIds);
 }
 
 export async function holdOrder(actor: HmActor, orderId: string, reason: string): Promise<ApiResult<HmOrder>> {
-  if (isApiDataSource()) return holdOrderApi(orderId, reason);
-  return performAction({ actor, action: "hold", entity: "order", id: orderId, reason }) as ApiResult<HmOrder>;
+  return holdOrderApi(orderId, reason);
 }
 
 export async function cancelOrder(actor: HmActor, orderId: string, reason: string): Promise<ApiResult<HmOrder>> {
-  if (isApiDataSource() && actor.portal === "customer") {
+  if ((actor.portal === "customer")) {
     const res = await cancelMyOrderApi(orderId, reason);
     if (!res.ok) return res;
     const detail = await fetchMyOrderDetailApi(orderId, actor.id);
@@ -423,6 +413,5 @@ export async function cancelOrder(actor: HmActor, orderId: string, reason: strin
     }));
     return { ok: true, data: detail.data.hm };
   }
-  if (isApiDataSource()) return cancelOrderStaffApi(orderId, reason);
-  return performAction({ actor, action: "cancel", entity: "order", id: orderId, reason }) as ApiResult<HmOrder>;
+  return cancelOrderStaffApi(orderId, reason);
 }

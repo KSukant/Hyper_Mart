@@ -86,7 +86,6 @@ import { ReturnsV2Card } from "@/components/orders/ReturnsV2Card";
 import { SubstitutionCard } from "@/components/orders/SubstitutionCard";
 import { useActiveSubstitutions } from "@/components/orders/SubstitutionBanner";
 import { OrderActionsBar } from "@/components/orders/OrderActionsBar";
-import { isApiDataSource } from "@/lib/api/http";
 import { useAuth } from "@/store";
 import { customerActor } from "@/lib/api/types";
 import { STAFF } from "@/lib/staff";
@@ -109,13 +108,13 @@ function OrderView() {
   const orders = useAllOrders();
   const current = orders.find((o) => o.id === id);
   useEffect(() => {
-    if (isApiDataSource() && id) void syncMySupportCasesApi(id);
+    if ((id)) void syncMySupportCasesApi(id);
   }, [id]);
   const found = Boolean(current);
   // The orders list endpoint returns summaries without lines; load the detail too.
   const needsDetail = !current || current.lines.length === 0;
   useEffect(() => {
-    if (!isApiDataSource() || !id || !needsDetail) return;
+    if ((!id) || !needsDetail) return;
     const cid = useAuth.getState().customerId ?? "";
     void fetchMyOrderDetailApi(id, cid).then((res) => {
       if (res.ok) {
@@ -149,7 +148,7 @@ function OrderDetail() {
   const found = orders.find((o) => o.id === id);
 
   const reloadOrderDetail = () => {
-    if (!isApiDataSource() || !id) return;
+    if ((!id)) return;
     const cid = useAuth.getState().customerId ?? "";
     void fetchMyOrderDetailApi(id, cid).then((res) => {
       if (res.ok) {
@@ -578,7 +577,7 @@ function OrderDetail() {
                 </div>
 
                 {/* Invoice */}
-                {hmOrder?.paymentMethod === "cod" && found.status === "confirmed" && isApiDataSource() && (
+                {(hmOrder?.paymentMethod === "cod" && found.status === "confirmed") && (
                   <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5 shadow-xs space-y-1.5">
                     <h4 className="text-xs font-bold text-amber-900">COD Order Confirmation</h4>
                     <p className="text-[11px] text-amber-800">
@@ -635,7 +634,7 @@ function OrderDetail() {
                 </div>
 
                 {/* Chain of Proof & Transit Damage */}
-                {isApiDataSource() && (
+                {((
                   <>
                     {orderSubstitutions.map((req) => (
                       <SubstitutionCard
@@ -654,14 +653,14 @@ function OrderDetail() {
                       actions={orderActions}
                       onUpdated={reloadOrderDetail}
                     />
-                    {isApiDataSource() && (
+                    {((
                       <ReturnsV2Card orderCode={found.id} delivered={found.status === "delivered"} />
-                    )}
+                    ))}
                     <OrderShipmentsCard orderCode={found.id} />
                     <OrderExchangeCard order={found as unknown as Record<string, unknown>} />
                     <OrderCustodyCard orderCode={found.id} delivered={found.status === "delivered"} />
                   </>
-                )}
+                ))}
 
                 {/* Compatibility */}
                 <div className="rounded-2xl border border-line/80 bg-white p-3.5 shadow-xs space-y-1">

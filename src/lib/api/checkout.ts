@@ -1,5 +1,5 @@
 import { placeOrder } from "./orders";
-import { apiRequest, isApiDataSource, newIdempotencyKey } from "./http";
+import { apiRequest, newIdempotencyKey } from "./http";
 import { createAddressApi } from "./customer";
 import {
   mapBackendOrderToLegacy,
@@ -61,34 +61,14 @@ export async function submitCheckout(body: CheckoutPayload): Promise<CheckoutRes
       error: "Please select or add a delivery address.",
     };
   }
-  if (isApiDataSource() && !useAuth.getState().customerId) {
+  if ((!useAuth.getState().customerId)) {
     return {
       ok: false,
       errorCode: "UNAUTHENTICATED",
       error: "Please sign in to place an order.",
     };
   }
-  if (!isApiDataSource()) {
-    const customerId = useAuth.getState().customerId ?? undefined;
-    const res = await placeOrder({ ...body, customerId });
-    if (!res.ok) {
-      return {
-        ok: false,
-        errorCode: res.error.code,
-        error: res.error.message,
-        paymentStatus:
-          res.error.code === "VALIDATION_ERROR" && body.paymentMethod === "upi"
-            ? "failed"
-            : undefined,
-      };
-    }
-    return {
-      ok: true,
-      order: res.data.placedOrder,
-      paymentStatus: res.data.paymentStatus,
-      paymentReference: res.data.paymentReference,
-    };
-  }
+  
 
   let addressId = body.address.id;
   if (!UUID_RE.test(addressId)) {

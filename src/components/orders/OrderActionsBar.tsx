@@ -243,7 +243,7 @@ export function OrderActionsBar({
 
   const visibleHelpChips = HELP_CHIPS.filter((c) => {
     if (c.id === "fresh") {
-      return Boolean(order?.lines.some((l) => l.productId?.includes("FOOD") || true));
+      return Boolean(order?.lines.some((l) => true));
     }
     if (c.id === "change" || c.id === "cancel") {
       return changeAllowed;

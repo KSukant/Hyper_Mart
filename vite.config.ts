@@ -58,7 +58,6 @@ export default defineConfig((env) => {
     },
     define: {
       "import.meta.env.VITE_RENDER_EPOCH": JSON.stringify(renderEpoch),
-      "__HM_DATA_SOURCE__": JSON.stringify("api"),
     },
     server: {
       port: 3000,

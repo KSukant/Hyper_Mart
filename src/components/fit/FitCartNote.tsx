@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { Link } from "react-router";
-import { isApiDataSource } from "@/lib/api/http";
 import { selectedDevice, useFit } from "@/lib/api/fit";
 import { useAuth } from "@/store";
 
@@ -18,7 +17,7 @@ export function FitCartNote({ productId, onRemove }: { productId: string; onRemo
     if (customerId && !loaded) void load();
   }, [customerId, loaded, load]);
 
-  if (!isApiDataSource() || !customerId || !loaded) return null;
+  if ((!customerId) || !loaded) return null;
   // No device saved: only accessories show the prompt, and only accessories are in fitMap once a device exists.
   if (!hasDevices) return null;
   if (!status || !device) return null;
@@ -52,7 +51,7 @@ export function FitNoDevicePrompt() {
   const customerId = useAuth((s) => s.customerId);
   const loaded = useFit((s) => s.loaded);
   const hasDevices = useFit((s) => s.devices.length > 0);
-  if (!isApiDataSource() || !customerId || !loaded || hasDevices) return null;
+  if ((!customerId) || !loaded || hasDevices) return null;
   return (
     <p className="mt-1 px-1 text-xs text-muted">
       <Link to="/account/devices" className="font-bold text-primary underline">

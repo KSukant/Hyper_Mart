@@ -12,7 +12,6 @@ import { cn } from "@/lib/cn";
 
 import { logoutAllCustomerDevices, logoutCustomer, sendCustomerOtp, updateCustomerProfileApi, verifyCustomerOtp } from "@/lib/api/auth";
 import { useMeProfileStore } from "@/lib/api/batch4";
-import { isApiDataSource } from "@/lib/api/http";
 import { useCustomerAccountApi } from "@/lib/api/customer";
 import { createSupportCaseApi } from "@/lib/api/customerOrders";
 import { getLatestOpenSessionApi } from "@/lib/api/checkoutV2";
@@ -28,11 +27,7 @@ function SignIn() {
   const send = async () => {
     if (!/^[6-9]\d{9}$/.test(digits)) return setErr("Enter a valid 10-digit mobile number.");
     setErr("");
-    if (!isApiDataSource()) {
-      setStep("otp");
-      toast("OTP sent (demo: 123456)");
-      return;
-    }
+    
     setBusy(true);
     const res = await sendCustomerOtp(digits);
     setBusy(false);
@@ -44,12 +39,7 @@ function SignIn() {
     toast(`OTP sent to +91 •••••${digits.slice(-4)}`);
   };
   const verify = async () => {
-    if (!isApiDataSource()) {
-      if (otp !== "123456") return setErr("That code isn't right. Demo code is 123456.");
-      const c = demoCustomers.find((x) => x.phone.replace(/\D/g, "").endsWith(digits)) ?? demoCustomers[0];
-      signIn(c.id); setMember(c.isMember); toast(`Welcome, ${c.name.split(" ")[0]}`);
-      return;
-    }
+    
     if (otp.length !== 6) return setErr("Enter the 6-digit code sent to your mobile.");
     setErr("");
     setBusy(true);
@@ -81,9 +71,7 @@ function SignIn() {
           )}
           <button disabled={busy} className={btn("primary", "lg", "mt-4 w-full")} onClick={step === "phone" ? send : verify}>{step === "phone" ? (busy ? "Sending..." : "Send code") : (busy ? "Verifying..." : "Verify and continue")} <ArrowRight className="h-4 w-4" /></button>
           {step === "otp" && <button className="mt-3 text-sm font-semibold text-primary" onClick={() => { setStep("phone"); setOtp(""); setErr(""); }}>Change number</button>}
-          {!isApiDataSource() && (
-            <div className="mt-6 rounded-2xl bg-primary-soft p-4 text-xs text-muted"><b className="text-ink">Demo accounts:</b> {demoCustomers.map((c) => <button key={c.id} className="mr-2 font-semibold text-primary underline" onClick={() => setPhone(c.phone.replace("+91", "").trim())}>{c.name} ({c.phone})</button>)}<br />OTP is always 123456.</div>
-          )}
+          {false}
         </div>
       </div>
     </TaskPage>
@@ -123,7 +111,7 @@ export default function Account() {
   const meProfile = useMeProfileStore((s) => s.profile);
   const fetchMeProfile = useMeProfileStore((s) => s.fetchProfile);
   useEffect(() => {
-    if (isApiDataSource() && authCustomer) {
+    if ((authCustomer)) {
       void fetchMeProfile();
     }
   }, [authCustomer, fetchMeProfile]);
@@ -136,7 +124,7 @@ export default function Account() {
         email: authCustomer.email ?? "",
         isMember: authCustomer.isMember,
         memberSince: authCustomer.memberSince ?? undefined,
-        addresses: isApiDataSource() ? apiAddresses : (demoMatch?.addresses ?? []),
+        addresses: (apiAddresses),
         fitProfile: demoMatch?.fitProfile,
         beautyProfile: demoMatch?.beautyProfile,
         savedDevices: demoMatch?.savedDevices ?? [],
@@ -180,10 +168,10 @@ export default function Account() {
         </Link>
         {isMember && <Pill tone="lime" icon={<Crown className="h-3.5 w-3.5" />}>Rewards member</Pill>}
         <div className="flex flex-wrap gap-2">
-          <button onClick={async () => { if (isApiDataSource()) await logoutCustomer(); signOut(); toast("Signed out"); }} className={btn("white", "sm", "relative")}><LogOut className="h-4 w-4" />Sign out</button>
-          {isApiDataSource() && (
+          <button onClick={async () => { await logoutCustomer(); signOut(); toast("Signed out"); }} className={btn("white", "sm", "relative")}><LogOut className="h-4 w-4" />Sign out</button>
+          {((
             <button onClick={async () => { await logoutAllCustomerDevices(); signOut(); toast("Signed out from all devices"); }} className={btn("white", "sm", "relative")}>Sign out all devices</button>
-          )}
+          ))}
           <button
             type="button"
             onClick={async () => {
@@ -232,7 +220,7 @@ export default function Account() {
             </Link>))}
         </div>
         <aside className="space-y-4 lg:col-span-4">
-          {isApiDataSource() && (
+          {((
             <div className="rounded-3xl bg-white p-5 shadow-card ring-1 ring-line/60 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-extrabold text-sm flex items-center gap-2">
@@ -321,7 +309,7 @@ export default function Account() {
                 </form>
               )}
             </div>
-          )}
+          ))}
           <div className="rounded-3xl bg-accent-tint p-5 ring-1 ring-accent">
             <div className="flex items-center gap-2"><Crown className="h-5 w-5 text-primary" /><h2 className="font-extrabold">HyperMart Rewards</h2></div>
             <p className="mt-1 text-sm text-muted">{isMember ? `Member${c.memberSince ? ` since ${formatDay(c.memberSince)}` : ""}` : `${formatINR(plan.priceYearly)} a year or ${formatINR(plan.priceMonthly)} a month · ${plan.trialDays}-day free trial`}</p>
@@ -333,13 +321,13 @@ export default function Account() {
               <h2 className="flex items-center gap-2 font-extrabold">
                 <Bell className="h-4 w-4 text-primary" />
                 Notifications
-                {isApiDataSource() && apiUnread > 0 && (
+                {(apiUnread > 0) && (
                   <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-white" data-testid="notif-unread-count">
                     {apiUnread}
                   </span>
                 )}
               </h2>
-              {isApiDataSource() && apiUnread > 0 && (
+              {(apiUnread > 0) && (
                 <button
                   type="button"
                   onClick={() => void markAllCustomerNotificationsReadApi()}
@@ -349,7 +337,7 @@ export default function Account() {
                 </button>
               )}
             </div>
-            {isApiDataSource() && apiNotifs.length > 0 ? (
+            {(apiNotifs.length > 0) ? (
               <ul className="space-y-2 text-xs">
                 {apiNotifs.slice(0, 5).map((n) => (
                   <li key={n.id} className={cn("rounded-xl p-2", n.read ? "bg-bg text-muted" : "bg-primary-tint font-semibold text-ink")}>

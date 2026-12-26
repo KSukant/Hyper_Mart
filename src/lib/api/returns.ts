@@ -2,7 +2,7 @@ import * as A from "./staffActions";
 import { performAction } from "@/lib/orderFlow";
 import { useHm } from "@/store/hm";
 import type { HmActor, HmReturn } from "@/store/hmTypes";
-import { apiRequest, isApiDataSource, withDataSource } from "./http";
+import { apiRequest, withDataSource } from "./http";
 import { createReturnApi, fetchMyOrderDetailApi, fetchMyReturnsApi } from "./customerOrders";
 import type { ApiResult } from "./types";
 
@@ -25,7 +25,7 @@ export async function requestReturn(
   reason: string,
   evidence?: string
 ): Promise<ApiResult<HmReturn>> {
-  if (isApiDataSource() && actor.portal === "customer") {
+  if ((actor.portal === "customer")) {
     // Backend orders are not in the local hub store, so resolve line codes from
     // the order detail. No line ids means the whole order.
     const detail = await fetchMyOrderDetailApi(orderId, actor.id);
@@ -62,20 +62,12 @@ export async function decideReturn(
   approve: boolean,
   note?: string
 ): Promise<ApiResult<HmReturn>> {
-  if (isApiDataSource()) {
+  {
     return apiRequest<HmReturn>("POST", `/returns/${encodeURIComponent(returnId)}/decide`, {
       decision: approve ? "approve" : "reject",
       reason: note || (approve ? "Approved by Support" : "Rejected by Support"),
     });
   }
-  return performAction({
-    actor,
-    action: "decide",
-    entity: "return",
-    id: returnId,
-    payload: { approve },
-    reason: note,
-  }) as ApiResult<HmReturn>;
 }
 
 export async function assignReturnPickup(
@@ -83,18 +75,11 @@ export async function assignReturnPickup(
   returnId: string,
   partnerId: string
 ): Promise<ApiResult<HmReturn>> {
-  if (isApiDataSource()) {
+  {
     return apiRequest<HmReturn>("POST", `/returns/${encodeURIComponent(returnId)}/assign-pickup`, {
       partnerCode: partnerId,
     });
   }
-  return performAction({
-    actor,
-    action: "assign_pickup",
-    entity: "return",
-    id: returnId,
-    payload: { partnerId },
-  }) as ApiResult<HmReturn>;
 }
 
 export async function collectReturnPickup(
@@ -102,27 +87,14 @@ export async function collectReturnPickup(
   returnId: string,
   condition?: string
 ): Promise<ApiResult<HmReturn>> {
-  if (isApiDataSource()) return A.collectReturnPickupApi(returnId, "collected", condition);
-  return performAction({
-    actor,
-    action: "collect",
-    entity: "return",
-    id: returnId,
-    payload: { condition },
-  }) as ApiResult<HmReturn>;
+  return A.collectReturnPickupApi(returnId, "collected", condition);
 }
 
 export async function handoverReturnToWarehouse(
   actor: HmActor,
   returnId: string
 ): Promise<ApiResult<HmReturn>> {
-  if (isApiDataSource()) return A.handoverReturnApi(returnId);
-  return performAction({
-    actor,
-    action: "handover_warehouse",
-    entity: "return",
-    id: returnId,
-  }) as ApiResult<HmReturn>;
+  return A.handoverReturnApi(returnId);
 }
 
 export interface StaffReturnItem {

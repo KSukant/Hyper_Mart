@@ -14,14 +14,13 @@ import {
   Sparkles,
 } from "lucide-react";
 import { brands as masterBrands, products as masterProducts } from "@/data/catalog";
-import { isApiDataSource } from "@/lib/api/http";
 import { useAdminProducts } from "@/lib/api/useAdminProducts";
 import { useAdminResource } from "@/lib/api/adminSync";
 import { AdminLoadState } from "@/components/admin/AdminLoadState";
 import { useHm } from "@/store/hm";
 
 export default function CatalogueOverviewPage() {
-  const api = isApiDataSource();
+  const api = true;
   const { products: adminProducts, resources } = useAdminProducts();
   const brandRes = useAdminResource("brands");
   const brands = api ? (brandRes.data ?? []) : masterBrands;

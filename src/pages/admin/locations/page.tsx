@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { ArrowLeft } from "lucide-react";
-import { isApiDataSource } from "@/lib/api/http";
 import { describeApiError, useAdminResource, type AdminPincode } from "@/lib/api/adminSync";
 import {
   addHolidayApi,
@@ -31,7 +30,7 @@ function Notice({ msg }: { msg: { ok: boolean; text: string } | null }) {
 }
 
 export default function LocationsPage() {
-  const api = isApiDataSource();
+  const api = true;
   const warehouses = useAdminResource("warehouses");
   const pincodes = useAdminResource("pincodes");
   const slots = useAdminResource("slots");

@@ -29,7 +29,7 @@ import {
 import { requestStockAdjustment, receiveGoods } from "@/lib/api/inventory";
 import { inspectReturn } from "@/lib/api/returns";
 import { saveItemGradePhotoApi, uploadGradePhotoApi } from "@/lib/api/batch4";
-import { isApiDataSource, uploadImageApi } from "@/lib/api/http";
+import { uploadImageApi } from "@/lib/api/http";
 import {
   listInventorySerialsApi,
   registerInventorySerialsApi,
@@ -259,7 +259,7 @@ export function PickCard({
                     </SmallButton>
                   </div>
 
-                  {isApiDataSource() && !l.soldByWeight && l.qtyOrdered > l.shortQty && (
+                  {(!l.soldByWeight) && l.qtyOrdered > l.shortQty && (
                     <SubstitutionOffer
                       lineRef={l.lineId}
                       lineName={l.name}
@@ -401,7 +401,7 @@ export function PackCard({
     (l.handling ?? []).some((h) => h === "leak_prone" || h === "restricted_flammable")
   );
   const needsCustodyProof =
-    isApiDataSource() && expectedLines.some((l) => l.department === "electronics");
+    (expectedLines.some((l) => l.department === "electronics"));
   const allScanned = expectedLines.every((l) => l.scannedAtPackQty >= l.pickedQty);
   const allAssigned = packages.length > 0 && expectedLines.every((l) => Boolean(l.packageId && packages.some((p) => p.id === l.packageId)));
   const allChecklist = packages.length > 0 && packages.every((p) => p.checklist.every((c) => c.checked));
@@ -598,7 +598,7 @@ export function PackCard({
             </div>
           ))}
 
-          {!readOnly && taskStatus === "in_progress" && isApiDataSource() && (
+          {(!readOnly && taskStatus === "in_progress") && (
             <div className="rounded-lg border border-emerald-200 bg-emerald-50/40 p-2.5 space-y-2 text-xs">
               <div className="flex items-center justify-between">
                 <strong className="text-[#085A2E]">Packer Damage &amp; Serial Proof</strong>
@@ -840,7 +840,7 @@ export function InventoryReceivingAndAdjustmentsPanel({ me }: { me: StaffMember 
   const cbeRows = useMemo(() => stock.filter((r) => r.warehouseId === "wh-cbe-01").slice(0, 35), [stock]);
 
   useEffect(() => {
-    if (!isApiDataSource()) return;
+    
     void listInventorySerialsApi(selectedKey || undefined).then((r) => {
       if (r.ok) setSerials(r.data.items);
     });
@@ -876,7 +876,7 @@ export function InventoryReceivingAndAdjustmentsPanel({ me }: { me: StaffMember 
           ))}
         </ul>
       )}
-      {isApiDataSource() && (
+      {((
         <div className="mt-4 border-t border-gray-200 pt-3 space-y-2">
           <h4 className="text-xs font-black uppercase tracking-wider text-gray-500">
             Serial Number Registry ({serials.length})
@@ -920,7 +920,7 @@ export function InventoryReceivingAndAdjustmentsPanel({ me }: { me: StaffMember 
             </ul>
           )}
         </div>
-      )}
+      ))}
     </Panel>
   );
 }

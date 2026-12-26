@@ -1,4 +1,3 @@
-import { isApiDataSource } from "@/lib/api/http";
 import { StaffBell } from "@/components/hub/StaffBell";
 import { useShallow } from "zustand/react/shallow";
 import { StaffUserChip } from '@/components/hub/StaffUserChip';
@@ -51,43 +50,9 @@ export function DeliveryPartnerTopbar() {
       {/* Right controls */}
       <div className="flex items-center gap-3">
         {/* Notification Bell */}
-        {isApiDataSource() ? (
+        {((
           <StaffBell />
-        ) : (
-        <div className="relative" ref={notifRef}>
-          <button
-            onClick={() => { setIsNotifOpen((v) => !v); if (!isNotifOpen) markAllNotificationsRead(); }}
-            className="relative w-9 h-9 rounded-full bg-gray-50 border border-gray-200 flex items-center justify-center hover:bg-gray-100 transition"
-            aria-label="Notifications"
-          >
-            <Bell className="w-4.5 h-4.5 text-gray-600" />
-            {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center px-1">
-                {unreadCount}
-              </span>
-            )}
-          </button>
-
-          {isNotifOpen && (
-            <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-gray-200 overflow-hidden z-50">
-              <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
-                <p className="text-sm font-bold text-gray-900">Notifications</p>
-                <span className="text-xs text-gray-400">{notifications.length} alerts</span>
-              </div>
-              <div className="divide-y divide-gray-50 max-h-72 overflow-y-auto">
-                {notifications.map((n) => (
-                  <div key={n.id} className={cn('px-4 py-3', !n.read && 'bg-emerald-50/50')}>
-                    <p className="text-xs font-bold text-gray-900">{n.title}</p>
-                    <p className="text-[11px] text-gray-500 mt-0.5 leading-snug">{n.body}</p>
-                    <p className="text-[10px] text-gray-400 mt-1">{n.createdAt}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-
-        )}
+        ))}
 
         {/* Online/Offline Status */}
         <div className="relative" ref={statusRef}>

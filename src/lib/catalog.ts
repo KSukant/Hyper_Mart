@@ -16,19 +16,15 @@ import { reviews } from "@/data/customers";
 import type { Product, Department, Stock, PincodeArea, Category, Brand, ReturnPolicy } from "@/types";
 import { availableOf, useHm } from "@/store/hm";
 import { hydrateCatalogFromApi, useCatalogApiCache } from "@/lib/api/catalogue";
-import { isApiDataSource } from "@/lib/api/http";
 
 export { departments, cities, LOW_STOCK_THRESHOLD, skuCodeForProduct, barcodeForProduct };
 
 export function liveMasterProducts(includeInactive = false): Product[] {
-  if (typeof isApiDataSource === "function" && isApiDataSource()) {
+  {
     const apiState = useCatalogApiCache.getState();
     const list = apiState.products.map((p) => applyCatalogOverride(p, {}));
     return includeInactive ? list : list.filter((p) => p.active);
   }
-  const ov = useHm.getState().catalogOverrides;
-  const list = masterProducts.map((p) => applyCatalogOverride(p, ov));
-  return includeInactive ? list : list.filter((p) => p.active);
 }
 
 /** Reactive hook for storefront components to reflect live Admin price/active edits immediately. */
@@ -39,7 +35,7 @@ export function useCatalog(warehouseId?: string) {
   const apiLoaded = useCatalogApiCache((s) => s.loaded);
   const apiStock = useCatalogApiCache((s) => s.stockBySku);
   return useMemo(() => {
-    if (typeof isApiDataSource === "function" && isApiDataSource()) {
+    {
       const activeProducts = apiProducts.map((p) => applyCatalogOverride(p, {})).filter((p) => p.active);
       return {
         products: activeProducts,
@@ -48,21 +44,6 @@ export function useCatalog(warehouseId?: string) {
           activeProducts.find((p) => p.id === idOrSlug || p.slug === idOrSlug),
       };
     }
-    const activeProducts = masterProducts
-      .map((p) => applyCatalogOverride(p, overrides))
-      .filter((p) => p.active);
-    const stocked = warehouseId
-      ? activeProducts.filter((p) =>
-          liveStock.some((r) => r.productId === p.id && r.warehouseId === warehouseId) ||
-          stock.some((r) => r.productId === p.id && r.warehouseId === warehouseId)
-        )
-      : activeProducts;
-    return {
-      products: activeProducts,
-      cityProducts: stocked,
-      getProductById: (idOrSlug: string) =>
-        activeProducts.find((p) => p.id === idOrSlug || p.slug === idOrSlug),
-    };
   }, [overrides, liveStock, warehouseId, apiProducts, apiLoaded, apiStock]);
 }
 
@@ -109,7 +90,7 @@ export const getReturnPolicy = (p: Product): ReturnPolicy =>
 
 export function getPincodeArea(pin: string): PincodeArea {
   try {
-    if (typeof isApiDataSource === "function" && isApiDataSource()) {
+    {
       const cached = useCatalogApiCache.getState().pincodeCache[pin];
       if (cached) return cached;
     }
@@ -140,7 +121,7 @@ export interface StockInfo {
 }
 
 export function getStock(productId: string, warehouseId: string, variantKey?: string): StockInfo {
-  if (typeof isApiDataSource === "function" && isApiDataSource()) {
+  {
     const apiState = useCatalogApiCache.getState();
     const cleanKey = variantKey ? variantKey.replace(/\|rental$/, "") : undefined;
     const apiKeys = cleanKey
@@ -225,7 +206,7 @@ export const productsInCity = (warehouseId: string) =>
   liveMasterProducts().filter((p) => isStockedIn(p, warehouseId));
 
 export const offersFor = (cityId: string, now: number) => {
-  if (typeof isApiDataSource === "function" && isApiDataSource()) {
+  {
     const apiState = useCatalogApiCache.getState();
     const serverNow = now + apiState.serverOffsetMs;
     const source = apiState.loaded ? apiState.offers : offers;
@@ -233,7 +214,6 @@ export const offersFor = (cityId: string, now: number) => {
       (o) => o.cityIds.includes(cityId) && Date.parse(o.startsAt) <= serverNow && serverNow < Date.parse(o.endsAt)
     );
   }
-  return offers.filter((o) => o.cityIds.includes(cityId) && Date.parse(o.startsAt) <= now && now < Date.parse(o.endsAt));
 };
 
 export const heroSlidesFor = (cityId: string) =>

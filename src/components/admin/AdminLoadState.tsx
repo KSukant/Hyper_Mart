@@ -1,4 +1,3 @@
-import { isApiDataSource } from "@/lib/api/http";
 
 interface Res {
   error: string | undefined;
@@ -8,7 +7,7 @@ interface Res {
 
 /** Shown only in api mode: a short loading line, or the backend's error with a retry. Nothing in local mode. */
 export function AdminLoadState({ resources, what }: { resources: Res[]; what: string }) {
-  if (!isApiDataSource()) return null;
+  
   const failed = resources.find((r) => r.error);
   if (failed) {
     return (

@@ -13,7 +13,6 @@ import {
   Trash2,
 } from "lucide-react";
 import { useHm } from "@/store/hm";
-import { isApiDataSource } from "@/lib/api/http";
 import { useAdminProducts } from "@/lib/api/useAdminProducts";
 import { updateProductAdminApi } from "@/lib/api/adminCatalogue";
 import { getAdminQualityFlagsApi, type QualityFlagItem } from "@/lib/api/batch4";
@@ -25,11 +24,7 @@ export default function ProductsListPage() {
   const setCatalogOverride = useHm((s) => s.setCatalogOverride);
   const { products, resources } = useAdminProducts();
   const setActive = async (id: string, name: string, nextActive: boolean) => {
-    if (!isApiDataSource()) {
-      setCatalogOverride(id, { active: nextActive });
-      toast(`${name} marked ${nextActive ? "Active" : "Draft"}.`);
-      return;
-    }
+    
     const res = await updateProductAdminApi(id, { status: nextActive ? "active" : "draft" }, "Status changed from the product list");
     toast(res.ok ? `${name} marked ${nextActive ? "Active" : "Draft"}.` : res.error.message);
   };
@@ -41,7 +36,7 @@ export default function ProductsListPage() {
   const [qualityFlags, setQualityFlags] = useState<Record<string, QualityFlagItem>>({});
 
   useEffect(() => {
-    if (!isApiDataSource()) return;
+    
     void getAdminQualityFlagsApi().then((res) => {
       if (!res.ok) return;
       const map: Record<string, QualityFlagItem> = {};

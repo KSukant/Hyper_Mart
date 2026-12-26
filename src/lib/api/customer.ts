@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { SavedAddress } from "@/types";
-import { apiRequest, isApiDataSource } from "./http";
+import { apiRequest } from "./http";
 import type { ApiResult } from "./types";
 
 interface BackendAddress {
@@ -142,7 +142,7 @@ export async function setDefaultAddressApi(addressId: string): Promise<ApiResult
 }
 
 export async function fetchWishlistApi(): Promise<ApiResult<string[]>> {
-  if (!isApiDataSource()) return { ok: true, data: [] };
+  
   const res = await apiRequest<{ items?: Array<{ productCode: string }>; productCodes?: string[] }>(
     "GET",
     "/customer/wishlist"

@@ -19,7 +19,6 @@ import { demoCustomers } from "@/data/customers";
 import { toast } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 import { logoutAllCustomerDevices, logoutCustomer } from "@/lib/api/auth";
-import { isApiDataSource } from "@/lib/api/http";
 
 export function AccountMenu({ className }: { className?: string }) {
   const [open, setOpen] = useState(false);
@@ -202,7 +201,7 @@ export function AccountMenu({ className }: { className?: string }) {
                 <button
                   type="button"
                   onClick={async () => {
-                    if (isApiDataSource()) {
+                    {
                       await logoutCustomer();
                     }
                     signOut();
@@ -217,7 +216,7 @@ export function AccountMenu({ className }: { className?: string }) {
                 <button
                   type="button"
                   onClick={async () => {
-                    if (isApiDataSource()) {
+                    {
                       await logoutAllCustomerDevices();
                     }
                     signOut();

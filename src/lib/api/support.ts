@@ -3,7 +3,7 @@ import { useHm } from "@/store/hm";
 import { demoCustomers } from "@/data/customers";
 import type { HmActor, HmOrder, HmSupportCase } from "@/store/hmTypes";
 import type { Customer } from "@/types";
-import { apiRequest, isApiDataSource, withDataSource } from "./http";
+import { apiRequest, withDataSource } from "./http";
 import { createSupportCaseApi, syncMySupportCasesApi } from "./customerOrders";
 import type { ApiResult } from "./types";
 
@@ -61,7 +61,7 @@ export async function createSupportCase(
   message: string,
   opts?: { category?: HmSupportCase["category"]; priority?: HmSupportCase["priority"]; customerId?: string; customerName?: string; customerPhone?: string }
 ): Promise<ApiResult<HmSupportCase>> {
-  if (isApiDataSource() && actor.portal === "customer") {
+  if ((actor.portal === "customer")) {
     const res = await createSupportCaseApi({ orderCode: orderId || undefined, category: "other", message });
     if (!res.ok) return res;
     await syncMySupportCasesApi(orderId || undefined);

@@ -14,7 +14,6 @@ import {
 import { offers as staticOffers } from "@/data/offers";
 import { getProductById } from "@/lib/catalog";
 import { useHm } from "@/store/hm";
-import { isApiDataSource } from "@/lib/api/http";
 import { useAdminResource } from "@/lib/api/adminSync";
 import { updateOfferAdminApi } from "@/lib/api/adminCatalogue";
 import { AdminLoadState } from "@/components/admin/AdminLoadState";
@@ -26,7 +25,7 @@ import { cn } from "@/lib/cn";
 
 export default function PromotionsPage() {
   const hmOrders = useHm((s) => s.orders);
-  const api = isApiDataSource();
+  const api = true;
   const offerRes = useAdminResource("offers");
   const productRes = useAdminResource("products");
   const [formOpen, setFormOpen] = useState(false);

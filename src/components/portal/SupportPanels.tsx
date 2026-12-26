@@ -17,7 +17,6 @@ import { ROLES, staffList } from "@/lib/staff";
 import { useStaffSession } from "@/store/staffSession";
 import { publishSupportQaApi } from "@/lib/api/batch4";
 import { formatINR } from "@/lib/format";
-import { isApiDataSource } from "@/lib/api/http";
 import {
   assignStaffCaseApi,
   escalateStaffCaseApi,
@@ -66,7 +65,7 @@ export interface LiveSupportDeskProps {
 }
 
 export function LiveSupportDeskView({ initialFilter = "all" }: LiveSupportDeskProps) {
-  const apiMode = isApiDataSource();
+  const apiMode = true;
   if (apiMode) {
     return <BackendSupportDeskView initialFilter={initialFilter} />;
   }
@@ -827,7 +826,7 @@ function LocalSupportDeskView() {
 }
 
 export function LiveReturnsDeskView() {
-  const apiMode = isApiDataSource();
+  const apiMode = true;
   const actor = useSupportActor();
   const localReturns = useHm((s) => s.returns);
   const partners = useMemo(() => staffList().filter((s) => ROLES[s.role].portal === "delivery" && s.active), []);

@@ -1,4 +1,3 @@
-import { isApiDataSource } from "@/lib/api/http";
 import { StaffBell } from "@/components/hub/StaffBell";
 import { useShallow } from "zustand/react/shallow";
 
@@ -191,47 +190,9 @@ export const PortalTopbar: React.FC = () => {
       {/* Right Actions */}
       <div className="flex items-center gap-3">
         {/* Scoped Notifications */}
-        {isApiDataSource() ? (
+        {((
           <StaffBell />
-        ) : (
-        <div className="relative" ref={notificationsRef}>
-          <button
-            onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
-            className="p-2 rounded-xl text-gray-600 hover:text-gray-950 hover:bg-gray-100 relative transition-all"
-            aria-label="View notifications"
-          >
-            <Bell className="w-4 h-4" />
-            {currentNotifications.length > 0 && (
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white" />
-            )}
-          </button>
-
-          {isNotificationsOpen && (
-            <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-gray-200 py-2 z-50">
-              <div className="px-4 py-2 border-b border-gray-100 flex items-center justify-between">
-                <span className="text-xs font-bold text-gray-900">
-                  {currentPortalConfig.label} Alerts
-                </span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-                  {currentNotifications.length} Active
-                </span>
-              </div>
-              <div className="divide-y divide-gray-50 max-h-72 overflow-y-auto">
-                {currentNotifications.map((n) => (
-                  <div key={n.id} className="p-3 hover:bg-gray-50 transition text-xs space-y-0.5">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-gray-900">{n.title}</span>
-                      <span className="text-[10px] text-gray-400 font-mono">{n.time}</span>
-                    </div>
-                    <p className="text-[11px] text-gray-600 leading-snug">{n.desc}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-
-        )}
+        ))}
 
         {/* Signed-in staff member (per-portal session) */}
         <StaffUserChip />

@@ -25,7 +25,7 @@ import type { Product, CartItem } from "@/types";
 import { useNow, useShopper } from "@/lib/hooks";
 import { useCart, useAuth } from "@/store";
 import { useSignInModal } from "@/store/signInModal";
-import { isApiDataSource, apiRequest } from "@/lib/api/http";
+import { apiRequest } from "@/lib/api/http";
 import { prefetchSmartDefaults } from "@/lib/api/checkoutV2";
 import { toSkuCode } from "@/lib/api/cart";
 import { fetchDeliverySlotsApi, syncPricingRulesFromApi } from "@/lib/api/catalogue";
@@ -120,7 +120,7 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
   const [maker, setMaker] = useState<MakerItem | null>(null);
 
   useEffect(() => {
-    if (!isApiDataSource()) return;
+    
     let alive = true;
     void getProductMediaApi(product.slug).then((res) => {
       if (!alive || !res.ok) return;
@@ -236,7 +236,7 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
     setFreeThreshold(
       isMember ? deliveryRules.memberFreeDeliveryThreshold : deliveryRules.freeDeliveryThreshold
     );
-    if (!isApiDataSource()) return;
+    
     let cancelled = false;
     void syncPricingRulesFromApi().then(() => {
       if (!cancelled) {
@@ -259,7 +259,7 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
   }, [area.pincode, isMember]);
 
   useEffect(() => {
-    if (!isApiDataSource() || !isSoldByWeight) {
+    if ((!isSoldByWeight)) {
       setQuotedTotal(null);
       return;
     }
@@ -331,7 +331,7 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
       return;
     }
 
-    if (isApiDataSource() && !useAuth.getState().customerId) {
+    if ((!useAuth.getState().customerId)) {
       useSignInModal.getState().openSignInModal({
         reason: "Sign in to add items to your cart",
         onSuccess: () => {
@@ -1342,16 +1342,15 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
                 <span>{isOutOfStock ? "Out of Stock" : "Buy Now"}</span>
               </button>
             </div>
-            {isApiDataSource() && !isOutOfStock && !isSoldByWeight && (
+            {(!isOutOfStock) && !isSoldByWeight && (
               <AddToDeliveryButton
                 skuCode={toSkuCode({ productId: product.id, variantKey: variantKey ?? "default" })}
                 name={product.name}
                 variant="pdp"
               />
             )}
-            {product.department === "food" &&
-              (product.subscribable || (product.attrs.department === "food" && product.attrs.subscribable)) &&
-              isApiDataSource() && (
+            {(product.department === "food" &&
+              (product.subscribable || (product.attrs.department === "food" && product.attrs.subscribable))) && (
                 <button
                   type="button"
                   onClick={() => setSubSheetOpen(true)}

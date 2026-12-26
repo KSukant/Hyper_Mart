@@ -1,14 +1,6 @@
 import type { ActionErrorCode } from "@/lib/orderFlow";
 import type { ApiResult } from "./types";
 
-export type DataSourceMode = "api";
-
-export const DATA_SOURCE: DataSourceMode = "api";
-
-export function isApiDataSource(): boolean {
-  return true;
-}
-
 export class ApiError extends Error {
   readonly code: string;
   readonly status: number;

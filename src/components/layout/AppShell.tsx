@@ -3,7 +3,6 @@ import { useLocation } from "react-router";
 import { MotionConfig } from "framer-motion";
 import { rehydrateAll, useAuth, useOrders } from "@/store";
 import { hydrateCatalogFromApi } from "@/lib/api/catalogue";
-import { isApiDataSource } from "@/lib/api/http";
 import { onHmApiRefetch } from "@/store/hm";
 import { syncAcrossTabs } from "@/store/persistStorage";
 import { scrollToSectionId } from "@/lib/scroll";
@@ -31,7 +30,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     rehydrateAll()
       .then(async () => {
-        if (isApiDataSource()) {
+        {
           await Promise.all([
             hydrateCatalogFromApi(),
             useAuth.getState().restoreCustomerSession(),
@@ -39,13 +38,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         }
       })
       .finally(() => setReady(true));
-    if (isApiDataSource()) {
+    {
       return onHmApiRefetch(() => {
         void hydrateCatalogFromApi();
       });
     }
-    // Order status changes made by staff in another tab show up here at once.
-    return syncAcrossTabs([useOrders]);
   }, []);
 
   // Keep document.title synchronized with the deepest React 19 <title> on route changes.

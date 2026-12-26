@@ -4,7 +4,6 @@ import { PORTALS, ROLES, loginPath } from "@/lib/staff";
 import { useStaffSession } from "@/store/staffSession";
 import { useHub } from "@/store/hub";
 import { cn } from "@/lib/cn";
-import { isApiDataSource } from "@/lib/api/http";
 import { logoutAllStaffApi } from "@/lib/api/staffAuth";
 import { useGateStaff } from "./StaffGate";
 
@@ -56,7 +55,7 @@ export function StaffUserChip({ dark = false, compact = false }: { dark?: boolea
         <LogOut className="h-3.5 w-3.5" aria-hidden />
         <span>Sign out</span>
       </button>
-      {isApiDataSource() && portal === "admin" && !dark && (
+      {(portal === "admin") && !dark && (
         <button
           type="button"
           onClick={() => void onSignOutEverywhere()}

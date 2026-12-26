@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { skuCodeForProduct, SKU_CATALOG } from "@/data/catalog";
 import type { CartItem } from "@/types";
 import { useCatalogApiCache } from "./catalogue";
-import { apiRequest, isApiDataSource } from "./http";
+import { apiRequest } from "./http";
 import { paiseToRupees } from "./mappers";
 import type { ApiResult } from "./types";
 
@@ -94,7 +94,7 @@ export const useServerCartMeta = create<ServerCartMetaState>(() => ({
 
 export function toSkuCode(item: Pick<CartItem, "productId" | "variantKey">): string {
   const cleanVariant = item.variantKey.replace(/\|rental$/, "");
-  if (isApiDataSource()) {
+  {
     const pv = useCatalogApiCache.getState().skuByProductVariant;
     const hit = pv[`${item.productId}:${cleanVariant}`] ?? pv[`${item.productId}:default`];
     if (hit) return hit;
@@ -116,24 +116,13 @@ function normalizeFlags(flags: BackendCartLine["flags"]): string[] {
 }
 
 function resolveProductAndVariant(line: BackendCartLine): { productId: string; variantKey: string } {
-  if (isApiDataSource()) {
+  {
     const cached = useCatalogApiCache.getState().skuByCode[line.skuCode];
     return {
       productId: line.productId ?? line.productCode ?? cached?.productId ?? line.skuCode,
       variantKey: line.variantKey ?? cached?.variantKey ?? "default",
     };
   }
-  const matched = SKU_CATALOG.find((s) => s.skuCode === line.skuCode);
-  if (matched) {
-    return {
-      productId: matched.productId,
-      variantKey: matched.variantKey,
-    };
-  }
-  return {
-    productId: line.productId ?? line.productCode ?? line.skuCode,
-    variantKey: line.variantKey ?? "default",
-  };
 }
 
 export function mapBackendCartToItems(raw: BackendCartResponse): CartItem[] {
@@ -240,9 +229,7 @@ export async function mergeGuestCartApi(
   guestItems: CartItem[],
   pincode?: string
 ): Promise<ApiResult<{ items: CartItem[]; notices: string[] }>> {
-  if (!isApiDataSource()) {
-    return { ok: true, data: { items: guestItems, notices: [] } };
-  }
+  
   if (guestItems.length === 0) {
     const res = await fetchServerCartApi(pincode);
     if (!res.ok) return res;

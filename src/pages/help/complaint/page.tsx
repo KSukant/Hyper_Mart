@@ -20,7 +20,7 @@ import {
   type HelpFacts,
 } from "@/lib/api/help";
 import { fetchMyOrdersApi } from "@/lib/api/customerOrders";
-import { isApiDataSource, uploadImageApi } from "@/lib/api/http";
+import { uploadImageApi } from "@/lib/api/http";
 import { getProductById } from "@/lib/catalog";
 import { formatDay, formatINR } from "@/lib/format";
 import { useAuth, useOrders, type PlacedOrder } from "@/store";
@@ -83,7 +83,7 @@ export default function HelpComplaintPage() {
   }, []);
 
   useEffect(() => {
-    if (!isApiDataSource()) return;
+    
     if (sessionRestored && !customerId) {
       openSignInModal({ reason: "Sign in to raise a complaint" });
       return;
@@ -96,8 +96,7 @@ export default function HelpComplaintPage() {
   }, [sessionRestored, customerId, openSignInModal]);
 
   const orders = useMemo(() => {
-    if (isApiDataSource()) return apiOrders.length > 0 ? apiOrders : localOrders;
-    return localOrders;
+    return apiOrders.length > 0 ? apiOrders : localOrders;
   }, [apiOrders, localOrders]);
 
   const activeOrder = useMemo(
@@ -167,7 +166,7 @@ export default function HelpComplaintPage() {
     setCreatedCase(res.data);
   };
 
-  if (isApiDataSource() && sessionRestored && !customerId) {
+  if ((sessionRestored) && !customerId) {
     return (
       <TaskPage
         crumbs={[

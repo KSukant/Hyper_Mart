@@ -23,7 +23,6 @@ import { products, brands } from "@/data/catalog";
 import { STAFF } from "@/data/staff";
 import { computeDashboardMetrics, useHm } from "@/store/hm";
 import { formatINR } from "@/lib/format";
-import { isApiDataSource } from "@/lib/api/http";
 import { useAdminResource, type AdminAuditRow, type DashboardKpis } from "@/lib/api/adminSync";
 import { useCatalogApiCache } from "@/lib/api/catalogue";
 import { AdminLoadState } from "@/components/admin/AdminLoadState";
@@ -59,7 +58,7 @@ const STAGE_LABELS: Record<string, string> = {
 
 export default function AdminBusinessDashboardPage() {
   const hmState = useHm();
-  const api = isApiDataSource();
+  const api = true;
   const kpiRes = useAdminResource("dashboard");
   const staffRes = useAdminResource("staff");
   const auditRes = useAdminResource("audit");

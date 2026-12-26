@@ -12,7 +12,6 @@ import {
   safeNext,
   type StaffPortal,
 } from "@/lib/staff";
-import { isApiDataSource } from "@/lib/api/http";
 import { useStaffSession, type ApiSignInResult } from "@/store/staffSession";
 import { useHub } from "@/store/hub";
 import { useStaffReady } from "@/store/staffBoot";
@@ -56,7 +55,7 @@ export function StaffLoginView({ portal }: { portal: StaffPortal }) {
   const completeTotpApi = useStaffSession((s) => s.completeTotpApi);
   const pendingTotp = useStaffSession((s) => s.pendingTotp);
   const pendingPasswordChange = useStaffSession((s) => s.pendingPasswordChange);
-  const apiMode = isApiDataSource();
+  const apiMode = true;
   const [totp, setTotp] = useState("");
   const [newSecret, setNewSecret] = useState("");
   const [confirmSecret, setConfirmSecret] = useState("");

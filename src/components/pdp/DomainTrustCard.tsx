@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { isApiDataSource } from "@/lib/api/http";
 import { fetchProductReturnRuleApi, type ReturnRule } from "@/lib/api/returnsV2";
 import {
   ShieldCheck,
@@ -106,7 +105,7 @@ export function DomainTrustCard({
   const [policyOpen, setPolicyOpen] = useState(false);
   const [returnRule, setReturnRule] = useState<ReturnRule | null>(null);
   useEffect(() => {
-    if (!isApiDataSource()) return;
+    
     let live = true;
     void fetchProductReturnRuleApi(product.slug).then((r) => {
       if (live && r.ok) setReturnRule(r.data);

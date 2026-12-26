@@ -26,7 +26,7 @@ import type {
   HmStockRecord,
 } from "@/store/hmTypes";
 import { buildEmptyHmState } from "@/store/hm";
-import { apiRequest, isApiDataSource } from "./http";
+import { apiRequest } from "./http";
 import { overlayPackerDraft, overlayQcChecklist, resetStaffDrafts } from "./staffActions";
 import { hydrateCatalogFromApi } from "./catalogue";
 import { mapBackendReturn } from "./mappers";
@@ -403,7 +403,7 @@ let running: Promise<void> | null = null;
 let again = false;
 
 export function refreshStaffData(): Promise<void> {
-  if (!isApiDataSource() || !me()) return Promise.resolve();
+  if ((!me())) return Promise.resolve();
   if (running) {
     again = true;
     return running;
@@ -621,7 +621,7 @@ let stopLive: (() => void) | null = null;
 
 /** Connect to /events/staff (reconnects with back-off), and refetch on focus and after a reconnect. */
 export function startStaffLiveSync(): () => void {
-  if (!isApiDataSource() || typeof window === "undefined") return () => {};
+  if ((typeof window === "undefined")) return () => {};
   if (stopLive) return stopLive;
 
   let closed = false;
@@ -687,7 +687,7 @@ let started: Promise<void> | null = null;
 
 /** Load this member's data and open the live stream, once per sign-in. */
 export function ensureStaffData(): Promise<void> {
-  if (!isApiDataSource() || !me()) return Promise.resolve();
+  if ((!me())) return Promise.resolve();
   if (!started) {
     started = (async () => {
       await hydrateCatalogFromApi();

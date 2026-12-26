@@ -1,7 +1,6 @@
 import { create } from "zustand";
 import { apiRequest } from "./http";
 import type { ApiResult } from "./types";
-import { isApiDataSource } from "./http";
 
 const enc = encodeURIComponent;
 
@@ -94,7 +93,7 @@ export const useFit = create<FitState>((set, get) => ({
   onlyFits: false,
   ackedProducts: [],
   async load() {
-    if (!isApiDataSource()) return;
+    
     const res = await fetchFitDevicesApi();
     if (!res.ok) {
       set({ loaded: true, devices: [], fitMap: {} });

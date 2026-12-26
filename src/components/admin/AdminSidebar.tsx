@@ -27,7 +27,6 @@ import { canOpen } from "@/lib/staff";
 import { useAdminStore } from "@/store/adminStore";
 import { Logo } from "@/components/layout/Logo";
 import { cn } from "@/lib/cn";
-import { isApiDataSource } from "@/lib/api/http";
 
 interface NavItem {
   label: string;
@@ -104,7 +103,7 @@ export function AdminSidebar() {
   const toggleSidebar = useAdminStore((s) => s.toggleSidebar);
   const gate = useGateStaff();
   const role = gate?.staff.role;
-  const groups = NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => (!i.apiOnly || isApiDataSource()) && (!role || canOpen(role, i.href))) })).filter((g) => g.items.length);
+  const groups = NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => ((!role || canOpen(role, i.href)))) })).filter((g) => g.items.length);
 
   const isRouteActive = (href: string) => {
     if (href === "/admin") {

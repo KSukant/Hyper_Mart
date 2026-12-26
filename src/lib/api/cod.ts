@@ -2,7 +2,7 @@ import * as A from "./staffActions";
 import { performAction } from "@/lib/orderFlow";
 import { computeReconciliationMismatches, useHm } from "@/store/hm";
 import type { HmActor, HmCodCollection, HmCodDeposit } from "@/store/hmTypes";
-import { apiRequest, isApiDataSource, withDataSource } from "./http";
+import { apiRequest, withDataSource } from "./http";
 import { refreshStaffData } from "./staffSync";
 import type { ApiResult } from "./types";
 
@@ -80,14 +80,7 @@ export async function submitCodDeposit(
   amount: number,
   reference: string
 ): Promise<ApiResult<HmCodDeposit>> {
-  if (isApiDataSource()) return A.submitCodDepositApi(orderIds, amount, reference) as Promise<ApiResult<HmCodDeposit>>;
-  return performAction({
-    actor,
-    action: "submit",
-    entity: "cod_deposit",
-    id: "new",
-    payload: { orderIds, amount, reference },
-  }) as ApiResult<HmCodDeposit>;
+  return A.submitCodDepositApi(orderIds, amount, reference) as Promise<ApiResult<HmCodDeposit>>;
 }
 
 export async function verifyCodDeposit(
@@ -96,7 +89,7 @@ export async function verifyCodDeposit(
   mismatchType?: string,
   note?: string
 ): Promise<ApiResult<HmCodDeposit>> {
-  if (isApiDataSource()) {
+  {
     const res = await apiRequest<CodSummaryDeposit>(
       "POST",
       `/cod/deposits/${encodeURIComponent(depositId)}/verify`,
@@ -110,14 +103,6 @@ export async function verifyCodDeposit(
     await refreshStaffData();
     return { ok: true, data: mapBackendDeposit(res.data) };
   }
-  return performAction({
-    actor,
-    action: "verify",
-    entity: "cod_deposit",
-    id: depositId,
-    payload: { mismatchType },
-    reason: note,
-  }) as ApiResult<HmCodDeposit>;
 }
 
 export async function approveCodSettlement(
@@ -125,7 +110,7 @@ export async function approveCodSettlement(
   depositId: string,
   note?: string
 ): Promise<ApiResult<HmCodDeposit>> {
-  if (isApiDataSource()) {
+  {
     const res = await apiRequest<CodSummaryDeposit>(
       "POST",
       `/cod/deposits/${encodeURIComponent(depositId)}/settle`,
@@ -135,13 +120,6 @@ export async function approveCodSettlement(
     await refreshStaffData();
     return { ok: true, data: mapBackendDeposit(res.data) };
   }
-  return performAction({
-    actor,
-    action: "approve_settlement",
-    entity: "cod_deposit",
-    id: depositId,
-    reason: note,
-  }) as ApiResult<HmCodDeposit>;
 }
 
 export async function listReconciliationMismatches() {

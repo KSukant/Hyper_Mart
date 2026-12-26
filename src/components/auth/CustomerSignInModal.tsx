@@ -9,7 +9,6 @@ import {
   verifyCustomerEmailOtp,
   verifyCustomerOtp,
 } from "@/lib/api/auth";
-import { isApiDataSource } from "@/lib/api/http";
 import { demoCustomers } from "@/data/customers";
 import { toast } from "@/components/ui/primitives";
 
@@ -26,7 +25,7 @@ function formatRateLimitError(message: string, retryAfterSec?: number): string {
 export function CustomerSignInModal() {
   const { open, reason, closeSignInModal, consumePendingAction } = useSignInModal();
   const signIn = useAuth((s) => s.signIn);
-  const apiMode = isApiDataSource();
+  const apiMode = true;
 
   const [step, setStep] = useState<"entry" | "otp" | "profile">("entry");
   const [authMethod, setAuthMethod] = useState<"phone" | "email">("phone");

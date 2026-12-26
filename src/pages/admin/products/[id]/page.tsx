@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { useHm } from "@/store/hm";
 import type { AdminProduct } from "@/types/admin";
-import { isApiDataSource, uploadImageApi } from "@/lib/api/http";
+import { uploadImageApi } from "@/lib/api/http";
 import {
   addProductMediaApi,
   assignProductMakerApi,
@@ -47,7 +47,7 @@ import { CompatibilityGrid } from "@/components/admin/fit/CompatibilityGrid";
 export default function ProductEditorPage() {
   const params = useParams();
   const id = params?.id as string | undefined;
-  const api = isApiDataSource();
+  const api = true;
   const { products } = useAdminProducts();
   const brands = useAdminResource("brands");
   const categories = useAdminResource("categories");

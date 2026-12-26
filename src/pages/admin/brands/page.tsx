@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import { brands as masterBrands, products as masterProducts } from "@/data/catalog";
 import { useHm, availableOf } from "@/store/hm";
-import { isApiDataSource } from "@/lib/api/http";
 import { useAdminResource } from "@/lib/api/adminSync";
 import { AdminLoadState } from "@/components/admin/AdminLoadState";
 import type { BrandAgreement } from "@/types/admin";
@@ -23,7 +22,7 @@ import { cn } from "@/lib/cn";
 
 export default function BrandsProcurementPage() {
   const hmStock = useHm((s) => s.stock);
-  const api = isApiDataSource();
+  const api = true;
   const brandRes = useAdminResource("brands");
   const productRes = useAdminResource("products");
   const brandList = api

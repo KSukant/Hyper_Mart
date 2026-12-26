@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { ChevronDown } from "lucide-react";
-import { isApiDataSource } from "@/lib/api/http";
 import { selectedDevice, useFit } from "@/lib/api/fit";
 import { useAuth } from "@/store";
 
@@ -14,7 +13,7 @@ export function FitChipRow({ hiddenCount }: { hiddenCount?: number }) {
   useEffect(() => {
     if (customerId && !loaded) void load();
   }, [customerId, loaded, load]);
-  if (!isApiDataSource() || !customerId || !loaded) return null;
+  if ((!customerId) || !loaded) return null;
 
   if (devices.length === 0)
     return (

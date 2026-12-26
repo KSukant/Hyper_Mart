@@ -1,7 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { jsonStorage, safeLocalStorage } from "./persistStorage";
-import { isApiDataSource } from "@/lib/api/http";
 import { buildInitialStockLedger } from "@/data/inventory";
 import { DEFAULT_OPERATIONAL_SETTINGS, type OperationalSettings } from "@/data/settings";
 import { useOrders, type PlacedOrder } from "@/store";
@@ -262,10 +261,7 @@ export const useHm = create<HmStore>()(
 
       syncLegacyOrders: () => {
         // api mode: the storefront's order list comes from the server, never from this cache.
-        if (isApiDataSource()) return;
-        const s = get();
-        const mapped = s.orders.map((o) => toLegacyPlacedOrder(o, s.refunds));
-        useOrders.setState({ orders: mapped });
+        return;
       },
 
       resetAllActivityData: (preserveSettings = true) => {
@@ -311,12 +307,9 @@ export const useHm = create<HmStore>()(
       storage: jsonStorage(safeLocalStorage),
       skipHydration: true,
       // api mode keeps staff data in memory only, so a shared device never holds it after sign-out.
-      partialize: (s) => (isApiDataSource() ? ({} as typeof s) : s),
+      partialize: (s) => ((({} as typeof s))),
       onRehydrateStorage: () => (state) => {
-        if (state && !isApiDataSource()) {
-          const mapped = state.orders.map((o) => toLegacyPlacedOrder(o, state.refunds));
-          useOrders.setState({ orders: mapped });
-        }
+        
       },
     }
   )
@@ -358,7 +351,7 @@ let syncStarted = false;
 export function initHmSync(): void {
   if (typeof window === "undefined" || syncStarted) return;
   syncStarted = true;
-  const isApi = isApiDataSource();
+  const isApi = true;
   if (!isApi && !useHm.persist.hasHydrated()) {
     void useHm.persist.rehydrate();
   }

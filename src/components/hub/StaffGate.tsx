@@ -14,7 +14,6 @@ import {
 } from "@/lib/staff";
 import { useStaffSession } from "@/store/staffSession";
 import { useStaffReady } from "@/store/staffBoot";
-import { isApiDataSource } from "@/lib/api/http";
 import { ensureStaffData } from "@/lib/api/staffSync";
 
 interface GateValue { staff: StaffMember; portal: StaffPortal }
@@ -72,7 +71,7 @@ export function StaffGate({ children, prefer }: { children: ReactNode; prefer?: 
   // api mode: once someone is let in, load their data and open the live stream.
   const allowed = decision.kind === "allow";
   useEffect(() => {
-    if (allowed && isApiDataSource()) void ensureStaffData();
+    if ((allowed)) void ensureStaffData();
   }, [allowed]);
 
   useEffect(() => {

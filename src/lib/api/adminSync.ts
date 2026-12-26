@@ -4,7 +4,7 @@
  */
 import { useEffect } from "react";
 import { create } from "zustand";
-import { apiRequest, isApiDataSource } from "./http";
+import { apiRequest } from "./http";
 import { paiseToRupees } from "./mappers";
 
 /* ── backend shapes (only what the pages show) ── */
@@ -385,7 +385,7 @@ const inFlight = new Map<AdminKey, Promise<void>>();
 const mounted = new Map<AdminKey, number>();
 
 export function loadAdmin(key: AdminKey): Promise<void> {
-  if (!isApiDataSource()) return Promise.resolve();
+  
   const running = inFlight.get(key);
   if (running) return running;
   const p = fetchKey(key).finally(() => inFlight.delete(key));
@@ -408,7 +408,7 @@ export function useAdminResource<K extends AdminKey>(key: K): {
   const data = useAdminApi((s) => s[key]);
   const error = useAdminApi((s) => s.errors[key]);
   useEffect(() => {
-    if (!isApiDataSource()) return;
+    
     mounted.set(key, (mounted.get(key) ?? 0) + 1);
     void loadAdmin(key);
     return () => {
@@ -417,14 +417,14 @@ export function useAdminResource<K extends AdminKey>(key: K): {
       else mounted.set(key, n);
     };
   }, [key]);
-  return { data, error, loading: isApiDataSource() && data === null && !error, reload: () => loadAdmin(key) };
+  return { data, error, loading: (data === null) && !error, reload: () => loadAdmin(key) };
 }
 
 /** After a write: reload these lists now, so the page shows what the backend now holds. */
 export function reloadAdmin(...keys: AdminKey[]): Promise<void> {
   return Promise.all(
     keys.map(async (k) => {
-      if (!isApiDataSource()) return;
+      
       // A fetch already running may have started before the write: let it finish, then read again.
       await inFlight.get(k)?.catch(() => undefined);
       await loadAdmin(k);

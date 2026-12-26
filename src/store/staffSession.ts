@@ -13,7 +13,6 @@ import {
   type StaffPortal,
   type StaffRole,
 } from "@/lib/staff";
-import { isApiDataSource } from "@/lib/api/http";
 import {
   changeStaffPasswordApi,
   confirmStaffTotpApi,
@@ -127,7 +126,7 @@ export const useStaffSession = create<StaffSessionState>()(
         const profiles = { ...get().profiles };
         delete profiles[portal];
         set({ sessions, profiles, notice: notice ? { portal, message: notice } : null });
-        if (isApiDataSource()) {
+        {
           // One backend cookie serves every staff portal in this browser, so signing out ends it.
           void logoutStaffApi();
           set({ sessions: {}, profiles: {}, pendingTotp: null, pendingPasswordChange: null });
@@ -220,7 +219,7 @@ export const useStaffSession = create<StaffSessionState>()(
       },
 
       restoreApi: async () => {
-        if (!isApiDataSource()) return;
+        
         const res = await fetchStaffMeApi();
         if (res.ok && res.data && res.data.totpVerified) {
           applyApiProfile(res.data);
@@ -316,13 +315,13 @@ export function useStaffPermissions(portal: StaffPortal | null | undefined): Rec
  */
 export function useCan(portal: StaffPortal | null | undefined, code: string | string[]): boolean {
   const perms = useStaffPermissions(portal);
-  if (!isApiDataSource()) return true;
+  
   if (!perms) return false;
   return (Array.isArray(code) ? code : [code]).some((c) => c in perms);
 }
 
 /** Non-hook version for store actions. */
 export function canNow(portal: StaffPortal, code: string): boolean {
-  if (!isApiDataSource()) return true;
+  
   return code in (useStaffSession.getState().profiles[portal]?.permissions ?? {});
 }

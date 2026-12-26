@@ -47,7 +47,7 @@ interface CartState {
 export const useCart = create<CartState>()(persist((set, get) => ({
   items: [], saved: [],
   add: (item) => {
-    if (isApiDataSource() && !useAuth.getState().customerId) {
+    if ((!useAuth.getState().customerId)) {
       useSignInModal.getState().openSignInModal({
         reason: "Sign in to add items to your cart",
         onSuccess: () => {
@@ -71,7 +71,7 @@ export const useCart = create<CartState>()(persist((set, get) => ({
     } else {
       set({ items: [...get().items, item] });
     }
-    if (isApiDataSource() && useAuth.getState().customerId) {
+    if ((useAuth.getState().customerId)) {
       const pin = useLocation.getState().pincode;
       void addCartItemApi(toSkuCode(item), item.qty, pin, item.weightGrams).then((r) => {
         if (r.ok) set({ items: r.data });
@@ -88,7 +88,7 @@ export const useCart = create<CartState>()(persist((set, get) => ({
             ? get().items.filter((i) => lineKey(i) !== key)
             : get().items.map((i) => (lineKey(i) === key ? { ...i, qty: 1, weightGrams: wg } : i)),
       });
-      if (isApiDataSource() && useAuth.getState().customerId) {
+      if ((useAuth.getState().customerId)) {
         const pin = useLocation.getState().pincode;
         const sku = toSkuCode(target);
         const op = wg <= 0 ? removeCartItemApi(sku) : updateCartItemApi(sku, 1, pin, wg);
@@ -99,7 +99,7 @@ export const useCart = create<CartState>()(persist((set, get) => ({
       return;
     }
     set({ items: qty <= 0 ? get().items.filter((i) => lineKey(i) !== key) : get().items.map((i) => (lineKey(i) === key ? { ...i, qty } : i)) });
-    if (isApiDataSource() && useAuth.getState().customerId && target) {
+    if ((useAuth.getState().customerId) && target) {
       const pin = useLocation.getState().pincode;
       const sku = toSkuCode(target);
       const op = qty <= 0 ? removeCartItemApi(sku) : updateCartItemApi(sku, qty, pin);
@@ -117,7 +117,7 @@ export const useCart = create<CartState>()(persist((set, get) => ({
           ? get().items.filter((i) => lineKey(i) !== key)
           : get().items.map((i) => (lineKey(i) === key ? { ...i, qty: 1, weightGrams: wg } : i)),
     });
-    if (isApiDataSource() && useAuth.getState().customerId && target) {
+    if ((useAuth.getState().customerId) && target) {
       const pin = useLocation.getState().pincode;
       const sku = toSkuCode(target);
       const op = wg <= 0 ? removeCartItemApi(sku) : updateCartItemApi(sku, 1, pin, wg);
@@ -129,7 +129,7 @@ export const useCart = create<CartState>()(persist((set, get) => ({
   remove: (key) => {
     const target = get().items.find((i) => lineKey(i) === key);
     set({ items: get().items.filter((i) => lineKey(i) !== key) });
-    if (isApiDataSource() && useAuth.getState().customerId && target) {
+    if ((useAuth.getState().customerId) && target) {
       void removeCartItemApi(toSkuCode(target)).then((r) => {
         if (r.ok) set({ items: r.data });
       });
@@ -168,7 +168,7 @@ export const useCart = create<CartState>()(persist((set, get) => ({
   removeSaved: (key) => set({ saved: get().saved.filter((i) => lineKey(i) !== key) }),
   clear: () => {
     set({ items: [] });
-    if (isApiDataSource() && useAuth.getState().customerId) {
+    if ((useAuth.getState().customerId)) {
       void clearServerCartApi();
     }
   },
@@ -225,7 +225,7 @@ import {
 } from "@/lib/api/customer";
 import { fetchMyOrderDetailApi, fetchMyOrdersApi, syncMySupportCasesApi } from "@/lib/api/customerOrders";
 import { connectCustomerSse, fetchCustomerNotificationsApi } from "@/lib/api/notifications";
-import { isApiDataSource, setUnauthorizedHandler } from "@/lib/api/http";
+import { setUnauthorizedHandler } from "@/lib/api/http";
 
 let stopCustomerSse: (() => void) | null = null;
 
@@ -285,7 +285,7 @@ export const useAuth = create<AuthState>()(
       sessionRestored: false,
       signIn: (id, customer = null) => {
         set({ customerId: id, customer, sessionRestored: true });
-        if (isApiDataSource()) {
+        {
           const guestItems = useCart.getState().items;
           const pin = useLocation.getState().pincode;
           if (guestItems.length > 0) {
@@ -320,16 +320,13 @@ export const useAuth = create<AuthState>()(
         stopCustomerSse?.();
         stopCustomerSse = null;
         set({ customerId: null, customer: null, sessionRestored: true });
-        if (isApiDataSource()) {
+        {
           useOrders.setState({ orders: [] });
           useCustomerAccountApi.setState({ addresses: [], addressesLoaded: false, wishlistLoaded: false });
         }
       },
       restoreCustomerSession: async () => {
-        if (!isApiDataSource()) {
-          set({ sessionRestored: true });
-          return;
-        }
+        
         const res = await fetchCurrentCustomer();
         if (res.ok && res.data) {
           set({
@@ -356,7 +353,7 @@ export const useAuth = create<AuthState>()(
   )
 );
 
-if (typeof window !== "undefined" && isApiDataSource()) {
+if ((typeof window !== "undefined")) {
   setUnauthorizedHandler(() => {
     useAuth.getState().signOut();
   });
@@ -369,17 +366,16 @@ export const useWish = create<WishState>()(persist((set, get) => ({
   toggle: (id) => {
     const exists = get().ids.includes(id);
     set({ ids: exists ? get().ids.filter((x) => x !== id) : [...get().ids, id] });
-    if (isApiDataSource() && useAuth.getState().customerId) {
+    if ((useAuth.getState().customerId)) {
       void (exists ? removeWishlistApi(id) : addWishlistApi(id));
     }
   },
 }), { name: "hm-wish", storage, skipHydration: true }));
 
 export const rehydrateAll = async () => {
-  if (isApiDataSource()) {
+  {
     await Promise.all([useLocation, useMember, useCart, useWish].map((s) => s.persist.rehydrate()));
     await useAuth.getState().restoreCustomerSession();
     return;
   }
-  await Promise.all([useLocation, useMember, useCart, useOrders, useAuth, useWish].map((s) => s.persist.rehydrate()));
 };

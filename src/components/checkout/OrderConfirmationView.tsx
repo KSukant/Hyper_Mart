@@ -17,7 +17,6 @@ import {
 import { useOrders, type PlacedOrder } from "@/store";
 import { useHm } from "@/store/hm";
 import { fetchMyOrderDetailApi } from "@/lib/api/customerOrders";
-import { isApiDataSource } from "@/lib/api/http";
 import { formatINR } from "@/lib/format";
 import { ProductArt } from "@/components/product/ProductArt";
 import { allProducts } from "@/lib/catalog";
@@ -38,7 +37,7 @@ export function OrderConfirmationView({ orderCode }: OrderConfirmationViewProps)
   }, [storeOrder, hmOrder]);
 
   useEffect(() => {
-    if (!isApiDataSource() || !orderCode) return;
+    if ((!orderCode)) return;
     let alive = true;
     void fetchMyOrderDetailApi(orderCode).then((res) => {
       if (!alive || !res.ok) return;

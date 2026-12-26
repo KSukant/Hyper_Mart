@@ -4,7 +4,6 @@ import { MetricCard } from "@/components/portal/MetricCard";
 import { computeReconciliationMismatches, useHm } from "@/store/hm";
 import { useGateStaff } from "@/components/hub/StaffGate";
 import { useStaffSession } from "@/store/staffSession";
-import { isApiDataSource } from "@/lib/api/http";
 import { staffActor, type ApiResult } from "@/lib/api/types";
 import {
   approveRefund,
@@ -45,7 +44,7 @@ import type { HmRefund } from "@/store/hmTypes";
 function useFinanceActor() {
   const gate = useGateStaff();
   const profiles = useStaffSession((s) => s.profiles);
-  const apiMode = isApiDataSource();
+  const apiMode = true;
   const profile = apiMode ? Object.values(profiles)[0] : undefined;
   const actor = gate
     ? staffActor(gate.staff)
@@ -65,7 +64,7 @@ function toIstDate(iso: string): string {
 
 export function LivePaymentLedgerView() {
   const payments = useHm((s) => s.payments);
-  const apiMode = isApiDataSource();
+  const apiMode = true;
   const [methodFilter, setMethodFilter] = useState("All");
   const [search, setSearch] = useState("");
   const [invoice, setInvoice] = useState<OrderInvoiceData | null>(null);
@@ -666,7 +665,7 @@ export function LiveCodSettlementView() {
 
 export function LiveReconciliationView() {
   const hm = useHm();
-  const apiMode = isApiDataSource();
+  const apiMode = true;
   const localMismatches = useMemo(() => computeReconciliationMismatches(hm), [hm]);
 
   const [dateFrom, setDateFrom] = useState("");

@@ -9,7 +9,6 @@ import {
 } from "@/lib/api/warranty";
 import { useAuth } from "@/store";
 import { FitDevicesSection } from "@/components/fit/FitDevicesSection";
-import { isApiDataSource } from "@/lib/api/http";
 
 export default function AccountDevicesPage() {
   const customerId = useAuth((s) => s.customerId);
@@ -56,7 +55,7 @@ export default function AccountDevicesPage() {
           </p>
         </div>
 
-        {isApiDataSource() && customerId && <FitDevicesSection />}
+        {(customerId) && <FitDevicesSection />}
 
         <h2 className="text-lg font-extrabold text-ink">Warranty</h2>
 

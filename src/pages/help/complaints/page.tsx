@@ -18,7 +18,6 @@ import {
   type CustomerComplaintDetail,
   type CustomerComplaintSummary,
 } from "@/lib/api/help";
-import { isApiDataSource } from "@/lib/api/http";
 import { connectCustomerSse, fetchCustomerNotificationsApi } from "@/lib/api/notifications";
 import { formatDay, formatTime } from "@/lib/format";
 import { useAuth } from "@/store";
@@ -81,10 +80,7 @@ export default function MyComplaintsPage() {
   }, []);
 
   useEffect(() => {
-    if (!isApiDataSource()) {
-      void loadList();
-      return;
-    }
+    
     if (sessionRestored && !customerId) {
       setLoadingList(false);
       openSignInModal({ reason: "Sign in to view your complaints" });
@@ -107,7 +103,7 @@ export default function MyComplaintsPage() {
 
   // Live updates via customer SSE + notifications
   useEffect(() => {
-    if (!isApiDataSource() || !customerId) return;
+    if ((!customerId)) return;
     const disconnect = connectCustomerSse(() => {
       void fetchCustomerNotificationsApi();
       void loadList();
@@ -158,7 +154,7 @@ export default function MyComplaintsPage() {
     }
   };
 
-  if (isApiDataSource() && sessionRestored && !customerId) {
+  if ((sessionRestored) && !customerId) {
     return (
       <TaskPage
         crumbs={[

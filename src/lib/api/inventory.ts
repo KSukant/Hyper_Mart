@@ -2,7 +2,7 @@ import * as A from "./staffActions";
 import { availableOf, useHm } from "@/store/hm";
 import type { HmActor, HmStockAdjustment, HmStockMovement, HmStockRecord } from "@/store/hmTypes";
 import { performAction } from "@/lib/orderFlow";
-import { apiRequest, isApiDataSource, withDataSource } from "./http";
+import { apiRequest, withDataSource } from "./http";
 import type { ApiResult } from "./types";
 
 export async function listStock(warehouseId?: string): Promise<ApiResult<Array<HmStockRecord & { available: number }>>> {
@@ -43,14 +43,7 @@ export async function receiveGoods(
   batchNo?: string,
   expiryDate?: string
 ): Promise<ApiResult<HmStockMovement>> {
-  if (isApiDataSource()) return A.receiveGoodsApi(sku, warehouseId, qty, batchNo, expiryDate);
-  return performAction({
-    actor,
-    action: "receive_goods",
-    entity: "inventory",
-    id: sku,
-    payload: { warehouseId, qty, batchNo, expiryDate },
-  }) as ApiResult<HmStockMovement>;
+  return A.receiveGoodsApi(sku, warehouseId, qty, batchNo, expiryDate);
 }
 
 export async function requestStockAdjustment(
@@ -60,15 +53,7 @@ export async function requestStockAdjustment(
   qtyDelta: number,
   reason: string
 ): Promise<ApiResult<HmStockAdjustment>> {
-  if (isApiDataSource()) return A.requestStockAdjustmentApi(sku, warehouseId, qtyDelta, reason);
-  return performAction({
-    actor,
-    action: "request_adjustment",
-    entity: "inventory",
-    id: sku,
-    payload: { warehouseId, qtyDelta },
-    reason,
-  }) as ApiResult<HmStockAdjustment>;
+  return A.requestStockAdjustmentApi(sku, warehouseId, qtyDelta, reason);
 }
 
 export async function decideStockAdjustment(
@@ -77,13 +62,5 @@ export async function decideStockAdjustment(
   approve: boolean,
   note?: string
 ): Promise<ApiResult<HmStockAdjustment>> {
-  if (isApiDataSource()) return A.decideStockAdjustmentApi(adjustmentId, approve, note);
-  return performAction({
-    actor,
-    action: "decide_adjustment",
-    entity: "inventory",
-    id: adjustmentId,
-    payload: { approve },
-    reason: note,
-  }) as ApiResult<HmStockAdjustment>;
+  return A.decideStockAdjustmentApi(adjustmentId, approve, note);
 }

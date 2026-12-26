@@ -1,5 +1,5 @@
 import type { HmReturn, HmSupportCase } from "@/store/hmTypes";
-import { apiRequest, isApiDataSource } from "./http";
+import { apiRequest } from "./http";
 import {
   mapBackendOrderToHm,
   mapBackendOrderToLegacy,
@@ -14,7 +14,7 @@ import type { PlacedOrder } from "@/store/index";
 export async function fetchMyOrdersApi(
   customerId = ""
 ): Promise<ApiResult<{ legacy: PlacedOrder[]; hm: ReturnType<typeof mapBackendOrderToHm>[] }>> {
-  if (!isApiDataSource()) return { ok: true, data: { legacy: [], hm: [] } };
+  
   const res = await apiRequest<{ items: BackendOrderPayload[] }>("GET", "/orders");
   if (!res.ok) return res;
   const rows = res.data.items ?? [];
@@ -95,7 +95,7 @@ export async function fetchMySupportCasesApi(): Promise<ApiResult<HmSupportCase[
  * only that order's cases.
  */
 export async function syncMySupportCasesApi(orderCode?: string): Promise<void> {
-  if (!isApiDataSource()) return;
+  
   const list = await fetchMySupportCasesApi();
   if (!list.ok) return;
   const wanted = orderCode ? list.data.filter((c) => c.orderId === orderCode) : list.data;

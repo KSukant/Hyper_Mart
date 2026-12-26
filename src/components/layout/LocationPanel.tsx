@@ -4,7 +4,6 @@ import { MapPin, LocateFixed, Search, CheckCircle2, AlertTriangle, Building2, Ho
 import { useLocation, useAuth } from "@/store";
 import { getPincodeArea, getCity, getWarehouse } from "@/lib/catalog";
 import { checkPincodeApi } from "@/lib/api/catalogue";
-import { isApiDataSource } from "@/lib/api/http";
 import { pincodes } from "@/mocks/geo";
 import { cn } from "@/lib/cn";
 import { toast } from "@/components/ui/primitives";
@@ -71,7 +70,7 @@ export function LocationPanel({ open, onClose }: LocationPanelProps) {
       return;
     }
     let area = getPincodeArea(clean);
-    if (isApiDataSource()) {
+    {
       const apiRes = await checkPincodeApi(clean);
       if (apiRes.ok) {
         area = apiRes.data;

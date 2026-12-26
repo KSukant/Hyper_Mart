@@ -1,7 +1,6 @@
 import { StaffDirectoryPanel } from "@/components/hub/HubPanels";
 
 import React, { useState } from 'react';
-import { isApiDataSource } from '@/lib/api/http';
 import { AdminStaffPanel } from '@/components/admin/AdminStaffPanel';
 import { AdminRolesPanel } from '@/components/admin/AdminRolesPanel';
 import { AdminAuditPanel } from '@/components/admin/AdminAuditPanel';
@@ -591,5 +590,5 @@ function ApiAccessGovernancePage() {
 }
 
 export default function AccessGovernancePage() {
-  return isApiDataSource() ? <ApiAccessGovernancePage /> : <LocalAccessGovernancePage />;
+  return (<ApiAccessGovernancePage />);
 }

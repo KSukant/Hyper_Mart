@@ -1,5 +1,7 @@
 # Architecture & Business Decisions (HyperMart)
 
+> Historical: local/demo mode was removed in Phase 9C; the app is API-only.
+
 ## A. Runtime & Technical Stack (FINAL)
 
 - **Frontend:** React 19 + TypeScript + Vite + React Router (`createBrowserRouter`), hosted as a static site (e.g. Vercel) with an SPA rewrite (`vercel.json`); dev server proxies `/api` to the backend when `VITE_DATA_SOURCE=api`.

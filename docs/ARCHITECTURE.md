@@ -48,7 +48,7 @@ Every authenticated mutation follows a single strict flow:
 
 ## 3. Frontend Connectivity, CORS & CSRF
 
-- **Local Development:** Vite (`:3000` / `:3001`) proxies `/api/*` → `http://localhost:8000` when `VITE_DATA_SOURCE=api` (see `vite.config.ts`). Same-origin proxy lets cookies work cleanly without cross-site warnings.
+- **Local Development:** Vite (`:3000` / `:3001`) proxies `/api/*` → `http://localhost:8000` (see `vite.config.ts`). The frontend is API-only (no local/demo data mode). Same-origin proxy lets cookies work cleanly without cross-site warnings.
 - **Production:** Host frontend (`hypermart.in`) and backend under the same root domain (`hypermart.in/api` or `api.hypermart.in` with `Domain=.hypermart.in; Secure; HttpOnly; SameSite=Lax`).
 - **CORS & CSRF:** Explicit `CORS_ORIGINS` allowlist with `allow_credentials=True`; state-changing endpoints validate a double-submit `X-CSRF-Token` header on cookie-authenticated requests.
 
@@ -107,7 +107,9 @@ arq app.jobs.worker.WorkerSettings
 
 ---
 
-## 7. Frontend Store Cutover (`VITE_DATA_SOURCE=api`)
+## 7. Frontend Store Cutover (API-only)
+
+Local/demo mode was removed in Phase 9C; the app is API-only.
 
 Once the backend is live (`Phase 9`):
 - `useHm` (`src/store/hm.ts`) stops persisting transaction arrays to `localStorage` (`hm-unified` cleared/disabled for transaction data) and acts as a reactive in-memory cache populated by `GET /api/v1/*` and updated on mutation responses.
@@ -125,7 +127,7 @@ Once the backend is live (`Phase 9`):
 6. **Razorpay:** Order creation, verify signature, idempotent webhook handler.
 7. **Notifications & ARQ Jobs:** Reservation expiry, MSG91/Resend queues, reconciliation cron.
 8. **Security Hardening:** Rate limits, security headers, upload validation, threat-model test verification.
-9. **Frontend Switch-Over:** Flip `VITE_DATA_SOURCE=api` across `src/lib/api/*.ts` + SSE subscription.
+9. **Frontend Switch-Over:** Point `src/lib/api/*.ts` at the API only (local/demo mode removed in Phase 9C) + SSE subscription.
 10. **Testing:** Full pytest suite + Playwright E2E against live FastAPI + Postgres.
 11. **Deployment:** Container build, India-region Postgres/Redis/API, Vercel SPA deploy.
 12. **Handover:** Runbooks, CA tax/PIN finalization, monitoring alerts.

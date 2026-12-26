@@ -1,5 +1,7 @@
 # HyperMart — Product & Technical Specification
 
+> Historical: local/demo mode was removed in Phase 9C; the app is API-only.
+
 ## 1. Overview
 
 HyperMart is a single-seller e-commerce and retail operations platform built for India across four departments:

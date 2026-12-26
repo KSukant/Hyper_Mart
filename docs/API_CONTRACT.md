@@ -2,7 +2,7 @@
 
 ## 1. Conventions & Common Formats
 
-- **Base URL:** `/api/v1` (proxied in Vite dev to `http://localhost:8000` when `VITE_DATA_SOURCE=api`).
+- **Base URL:** `/api/v1` (the frontend is API-only; Vite dev proxies it to `http://localhost:8000`).
 - **Money:** All monetary fields in API payloads use **integer paise** (`int`, `>= 0`). The frontend adapter (`src/lib/api/http.ts`) converts between paise and display rupees (`÷ 100` / `× 100`).
 - **Timestamps:** ISO-8601 UTC (`2026-12-15T16:30:00Z`).
 - **Error Envelope:** Matches `ApiResult<T>` (`src/lib/api/types.ts`):

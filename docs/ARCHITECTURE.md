@@ -42,7 +42,7 @@ Every authenticated mutation follows a single strict flow:
 4. **Schema Validation:** Pydantic v2 validates body/query params; returns `422 VALIDATION_ERROR` on invalid types/bounds.
 5. **Scope & Ownership Check:** Service verifies `order.customer_id == actor.id`, `task.assigned_to == actor.id`, or `warehouse_id == actor.warehouse_id`.
 6. **Single Database Transaction:** Service opens `async with session.begin()`: locks affected rows (`SELECT ... FOR UPDATE`), validates `ALLOWED_*_TRANSITIONS`, applies state + stock/ledger updates, appends `order_status_history` + `audit_log`, inserts `notifications`.
-7. **Commit & Event Fan-Out:** After transaction commits cleanly, publish SSE invalidation events to Redis Pub/Sub for `/api/v1/events/stream`, then return `{ ok: true, data }`.
+7. **Commit & Event Fan-Out:** After transaction commits cleanly, publish SSE invalidation events to Redis Pub/Sub. Browsers receive them over `/api/v1/events/customer` (customers) and `/api/v1/events/staff` (staff); each stream only sends the events that the signed-in customer or staff member may see. Then return `{ ok: true, data }`.
 
 ---
 
@@ -112,8 +112,8 @@ arq app.jobs.worker.WorkerSettings
 Local/demo mode was removed in Phase 9C; the app is API-only.
 
 Once the backend is live (`Phase 9`):
-- `useHm` (`src/store/hm.ts`) stops persisting transaction arrays to `localStorage` (`hm-unified` cleared/disabled for transaction data) and acts as a reactive in-memory cache populated by `GET /api/v1/*` and updated on mutation responses.
-- Cross-tab `BroadcastChannel` is replaced by a shared `EventSource('/api/v1/events/stream')` listener refreshing impacted store slices automatically.
+- `useHm` (`src/store/hm.ts`) does not persist transaction data to `localStorage` (the persisted slice is empty) and acts as a reactive in-memory cache populated by `GET /api/v1/*` and updated on mutation responses.
+- Realtime refresh uses server-sent events: customer pages open `EventSource('/api/v1/events/customer')` (`src/lib/api/notifications.ts`) and staff pages open `EventSource('/api/v1/events/staff')` (`src/lib/api/staffSync.ts`). The cross-tab `BroadcastChannel` (`hypermart-unified-sync`) is still used: after a change, the other tabs of the same browser are told to refetch from the API.
 
 ---
 

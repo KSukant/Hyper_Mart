@@ -5,10 +5,14 @@ from pathlib import Path
 from typing import Protocol
 from uuid import uuid4
 
+import boto3
+from botocore.client import Config as BotoConfig
+from botocore.exceptions import ClientError
+
 # Do not use PIL.ImageMath (open CVE-2026-137940, see docs/KNOWN_ISSUES.md).
 from PIL import Image, ImageOps
 
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.core.errors import AppError
 
 ALLOWED_CATEGORIES = {
@@ -67,37 +71,99 @@ class LocalStorage:
 
 
 class S3Storage:
-    """S3 / Cloudflare R2 adapter stub for production object storage."""
+    """S3-compatible object storage (AWS S3, Cloudflare R2, MinIO) through boto3."""
 
-    def __init__(self, bucket: str) -> None:
-        if not bucket:
+    def __init__(self, settings: Settings) -> None:
+        if not (settings.S3_BUCKET and settings.S3_ACCESS_KEY_ID and settings.S3_SECRET_ACCESS_KEY):
             raise AppError(
                 code="STORAGE_NOT_CONFIGURED",
-                message="S3_BUCKET is not configured for production storage",
+                message="S3 storage settings are missing",
                 http_status=500,
             )
-        self.bucket = bucket
-
-    def save_bytes(self, key: str, data: bytes, content_type: str) -> str:
-        raise AppError(
-            code="STORAGE_NOT_CONFIGURED",
-            message=f"S3/R2 upload requires boto3/endpoint configuration for bucket {self.bucket}",
-            http_status=500,
+        self.bucket = settings.S3_BUCKET
+        self.public_base_url = (settings.S3_PUBLIC_BASE_URL or "").rstrip("/")
+        self.signed_ttl = settings.S3_SIGNED_URL_TTL_SECONDS
+        self._client = boto3.client(
+            "s3",
+            endpoint_url=settings.S3_ENDPOINT_URL or None,
+            region_name=settings.S3_REGION,
+            aws_access_key_id=settings.S3_ACCESS_KEY_ID.get_secret_value(),
+            aws_secret_access_key=settings.S3_SECRET_ACCESS_KEY.get_secret_value(),
+            config=BotoConfig(signature_version="s3v4", s3={"addressing_style": "path"}),
         )
 
+    def save_bytes(self, key: str, data: bytes, content_type: str) -> str:
+        self._client.put_object(
+            Bucket=self.bucket,
+            Key=_clean_key(key),
+            Body=data,
+            ContentType=content_type,
+            CacheControl="public, max-age=31536000, immutable"
+            if is_public_key(key)
+            else "private, max-age=0",
+        )
+        return key
+
     def read_bytes(self, key: str) -> bytes | None:
-        return None
+        try:
+            obj = self._client.get_object(Bucket=self.bucket, Key=_clean_key(key))
+        except ClientError as exc:
+            if exc.response.get("Error", {}).get("Code") in ("NoSuchKey", "404"):
+                return None
+            raise
+        body: bytes = obj["Body"].read()
+        return body
 
     def delete(self, key: str) -> None:
-        return None
+        self._client.delete_object(Bucket=self.bucket, Key=_clean_key(key))
+
+    def public_url(self, key: str) -> str:
+        return f"{self.public_base_url}/{_clean_key(key)}"
+
+    def signed_url(self, key: str) -> str:
+        url: str = self._client.generate_presigned_url(
+            "get_object",
+            Params={"Bucket": self.bucket, "Key": _clean_key(key)},
+            ExpiresIn=self.signed_ttl,
+        )
+        return url
+
+
+# Product media is public (served from the CDN); every other upload is private and is only ever
+# handed out as a short-lived signed link after the permission check.
+_PUBLIC_PREFIXES = ("product/", "product_video/", "grade_photo/")
+
+
+def _clean_key(key: str) -> str:
+    clean = key.lstrip("/").replace("\\", "/")
+    if ".." in clean.split("/"):
+        raise AppError(code="INVALID_KEY", message="Invalid storage key", http_status=400)
+    return clean
+
+
+def is_public_key(key: str) -> bool:
+    return key.lstrip("/").startswith(_PUBLIC_PREFIXES)
+
+
+def uses_object_storage() -> bool:
+    return get_settings().STORAGE_BACKEND == "s3"
 
 
 def get_storage() -> StorageBackend:
     cfg = get_settings()
-    if cfg.APP_ENV == "production":
-        bucket = getattr(cfg, "S3_BUCKET", "")
-        return S3Storage(bucket=bucket)
+    if cfg.STORAGE_BACKEND == "s3":
+        return S3Storage(cfg)
     return LocalStorage()
+
+
+def media_url(key: str, local_url: str) -> str:
+    """URL for a stored file: CDN address or short-lived signed link in s3 mode, else `local_url`
+    (the development route)."""
+    if not uses_object_storage():
+        return local_url
+    storage = get_storage()
+    assert isinstance(storage, S3Storage)
+    return storage.public_url(key) if is_public_key(key) else storage.signed_url(key)
 
 
 def _detect_image_magic(raw: bytes) -> str | None:
@@ -176,8 +242,8 @@ def process_and_store_image(
     return {
         "objectKey": main_key,
         "thumbKey": thumb_key,
-        "url": f"{base_url}/{uid}.webp",
-        "thumbUrl": f"{base_url}/{uid}_thumb.webp",
+        "url": media_url(main_key, f"{base_url}/{uid}.webp"),
+        "thumbUrl": media_url(thumb_key, f"{base_url}/{uid}_thumb.webp"),
     }
 
 
@@ -213,6 +279,6 @@ def process_and_store_video(raw_bytes: bytes) -> dict[str, str]:
     get_storage().save_bytes(key, raw_bytes, content_type)
     return {
         "objectKey": key,
-        "url": f"/api/v1/uploads/product-video/{uid}.{ext}",
+        "url": media_url(key, f"/api/v1/uploads/product-video/{uid}.{ext}"),
         "contentType": content_type,
     }

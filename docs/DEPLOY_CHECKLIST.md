@@ -53,12 +53,15 @@ Use this before the first live deploy and again before every later one. Do each 
 
 ## 8. File storage for uploads (blocker)
 
-Today the production storage class is a stub: saving always fails. The routes that serve product images, product videos, grade photos and proof/support photos return 404 outside development and test.
+Uploads go to any S3-compatible store (AWS S3 or Cloudflare R2) through `boto3`. Set `STORAGE_BACKEND=s3` (production refuses `local`, which keeps files under `backend/uploads` for development and tests). Product images, product videos and grade photos are served from the public/CDN address. Proof-of-delivery, support, return and claim photos stay private: the app only hands out a signed link that expires after `S3_SIGNED_URL_TTL_SECONDS` (default 5 minutes), and only after the permission check.
 
-- [ ] (dev, blocker) Build the S3 / Cloudflare R2 adapter and add the `boto3` dependency (it is not in `pyproject.toml`).
-- [ ] (dev) Make the setting names agree: `get_storage()` reads `S3_BUCKET`, while the settings and `backend/.env.example` use `R2_*`.
-- [ ] (dev) Decide how files are served: public CDN address for product media, signed links for private proof and support photos.
-- [ ] (client) Create the bucket (private by default) and provide the keys.
+What the client must give us:
+
+- [ ] (client) A bucket, **private by default** (no public read on the bucket itself; the CDN or a public-read rule is only for the product media paths `product/`, `product_video/` and `grade_photo/`).
+- [ ] (client) Access key id and secret key for that bucket (read, write, delete only; no account-wide keys).
+- [ ] (client) Region, and for Cloudflare R2 the account endpoint address (`S3_ENDPOINT_URL`; leave empty for AWS S3).
+- [ ] (client) The CDN or public domain that serves the product media paths (`S3_PUBLIC_BASE_URL`, for example `https://media.example.com`).
+- [ ] (dev) Set `STORAGE_BACKEND`, `S3_BUCKET`, `S3_ENDPOINT_URL`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PUBLIC_BASE_URL`. Startup guard: production refuses `STORAGE_BACKEND=local`, and `s3` mode refuses a missing bucket, key, secret or public address.
 - [ ] Test on staging: upload a product image, a product video, a delivery proof photo, a return pickup photo and a complaint photo. Each must save and display. Confirm image metadata is still stripped.
 
 ## 9. Production email
@@ -138,6 +141,6 @@ Today the production storage class is a stub: saving always fails. The routes th
 | `LOG_LEVEL` | `DEBUG` |
 | `DATABASE_URL`, `MIGRATION_DATABASE_URL` | default or development password |
 
-Not checked by the code yet: storage settings.
+Storage: production refuses `STORAGE_BACKEND=local`, and `STORAGE_BACKEND=s3` needs `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` and `S3_PUBLIC_BASE_URL`.
 
 The web build has its own guard: `vite build` in the normal production mode fails when `VITE_DEV_PAYMENT_SIM` is set (`vite.config.ts`).

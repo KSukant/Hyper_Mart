@@ -16,6 +16,7 @@ from app.services.notification_service import (
     enqueue_event,
     resolve_customer_notification_target,
 )
+from app.services.storage_service import media_url
 
 
 class ItemGradePhotoIn(BaseModel):
@@ -35,7 +36,7 @@ def _grade_photo_url(object_key: str | None) -> str | None:
     if object_key.startswith("/") or object_key.startswith("http"):
         return object_key
     if object_key.startswith("grade_photo/"):
-        return f"/api/v1/uploads/grade-photo/{object_key.split('/', 1)[1]}"
+        return media_url(object_key, f"/api/v1/uploads/grade-photo/{object_key.split('/', 1)[1]}")
     return f"/api/v1/uploads/{object_key}"
 
 

@@ -23,6 +23,7 @@ from app.models.returns import Return
 from app.models.support import CannedReply, CaseMessage, SupportCase
 from app.services.notification_service import enqueue_event, resolve_customer_notification_target
 from app.services.refund_service import create_refund
+from app.services.storage_service import media_url
 
 
 async def _add_audit(
@@ -471,7 +472,7 @@ async def get_staff_case_detail(db: AsyncSession, *, case_code: str) -> dict[str
             break
     data["photoObjectKey"] = photo_key
     data["photoUrl"] = (
-        f"/api/v1/uploads/staff/{photo_key}"
+        media_url(photo_key, f"/api/v1/uploads/staff/{photo_key}")
         if photo_key and photo_key.startswith("support/")
         else None
     )

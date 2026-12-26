@@ -12,6 +12,7 @@ from app.core.errors import AppError
 from app.models.batch4 import Maker, ProductMedia, ProductQuestion
 from app.models.catalogue import Product
 from app.models.support import SupportCase
+from app.services.storage_service import media_url
 
 
 class MakerIn(BaseModel):
@@ -63,10 +64,10 @@ def _media_url(object_key: str) -> str:
         return object_key
     if object_key.startswith("product_video/"):
         fname = object_key.split("/", 1)[1]
-        return f"/api/v1/uploads/product-video/{fname}"
+        return media_url(object_key, f"/api/v1/uploads/product-video/{fname}")
     if object_key.startswith("product/"):
         fname = object_key.split("/", 1)[1]
-        return f"/api/v1/uploads/product/{fname}"
+        return media_url(object_key, f"/api/v1/uploads/product/{fname}")
     return f"/api/v1/uploads/{object_key}"
 
 

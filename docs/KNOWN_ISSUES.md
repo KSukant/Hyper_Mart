@@ -3,7 +3,7 @@
 **Last Updated:** 2026-12-20 (Phase 10)
 
 ## 1. Open Technical Items (Non-Blocking for Dev / Staging)
-1. **Production Object Storage (`backend/app/services/storage_service.py`)**: `LocalStorage` writes to `backend/uploads/` for development/test; `S3Storage` requires `S3_BUCKET` and `boto3`/endpoint wiring before production deployment.
+1. **Production Object Storage (`backend/app/services/storage_service.py`)**: `LocalStorage` writes to `backend/uploads/` for development/test; `S3Storage` (boto3, `STORAGE_BACKEND=s3`) is built and tested against a local MinIO container; it needs the client's bucket and keys and one staging test before go-live (see `DEPLOY_CHECKLIST.md` section 8).
 2. **Main Frontend Bundle (`dist/assets/index-*.js`)**: Reduced from `907.71 kB` to `828.93 kB` (`245.52 kB` gzip) by lazy-loading the 4 staff portal layouts; Vite still emits a >500 kB chunk warning because shared storefront/UI dependencies live in the main entry chunk.
 
 ## 2. Client Placeholders Pending Business Details

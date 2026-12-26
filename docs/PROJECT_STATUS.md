@@ -126,7 +126,7 @@ Paths: `/portal/...`, `/admin/...`, `/warehouse/...`, `/delivery-partner/...` ar
 1. **Skipped, on hold or kept as is (4):** group 1 is skipped for now because it needs client accounts (store QR, Google/ONDC feed). Groups 39 and 40 are on hold by owner decision (cold-pack proof and "arrived warm" refund; spoiled-quantity refund). Group 5 is kept as is by team decision: legal and real reviews are handled by the team, and this group is judged on UX only.
 2. **Partly done (10):** the missing pieces are in the Note column above. The bigger ones are assisted orders (9, solution under discussion), bank/UTR matching (11), WhatsApp and SMS (8, skipped for now), installation booking (31), repair jobs (34) and the "notify me / request this size" list (18).
 3. **Cleanup after manual testing** (agreed order of work, now under way): (a) production payment safety checks: live Razorpay keys only, and a production web build that refuses the dev payment simulator flag; (b) real production file storage (S3 or Cloudflare R2); (c) fix the Round 2 limits listed in section 6; (d) replace the buttons that only show a message with real features (phone-exchange quote, size waitlist, rent enquiry, technician visit request); (e) make the Admin Users page real (staff list, invite, role change, deactivate and reactivate, authenticator/PIN reset, all audited); (f) scan the whole app for other buttons that show a success message but save nothing, then wire each one or reword it honestly and list them in section 6; (g) smaller main web bundle; (h) remove the leftover local/demo-mode code (no behaviour change); (i) one final full check run, then the `cleanup-complete` tag.
-4. **Production file storage** is not built yet (see section 6). This blocks go-live.
+4. **Production file storage** is built (step 6, done) and waits for the client's bucket and keys (see section 5).
 
 ---
 
@@ -149,7 +149,7 @@ Group 1 and the WhatsApp/SMS part of group 8 are skipped for now because they wa
 
 ## 6. Known issues
 
-- **Production file storage is not wired.** The production storage class is a stub that always fails on save, and the routes that serve uploaded product images, videos, grade photos and proof/support photos return 404 outside development. Needs S3/R2 plus a way to serve files.
+- **Production file storage is built but not tried against a real bucket.** The S3/R2 adapter (`boto3`, `STORAGE_BACKEND=s3`) was tested against a local MinIO container: save, read, delete, CDN address for product media, short-lived signed links for private photos. It still needs the client's bucket and keys (see `DEPLOY_CHECKLIST.md` section 8) and one staging test.
 - **Pillow CVE-2026-137940** (open, no fixed release). Affects `ImageMath` only, which HyperMart never calls. The security scan keeps showing it on purpose. Recheck before every deploy. See `KNOWN_ISSUES.md`.
 - **Main web bundle is about 833 kB** (more than the 500 kB warning limit). Planned for the cleanup step.
 - **Production payment guard:** the backend already refuses to start in production with mock payments or missing Razorpay keys. It does not yet check that the keys are *live* keys, and the frontend does not yet refuse a production build with the dev payment simulator flag. Planned for the cleanup step.

@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Annotated
 
 from fastapi import APIRouter, File, Response, UploadFile
+from fastapi.responses import RedirectResponse
 
 from app.auth.deps import CustomerActor
 from app.auth.permissions import (
@@ -19,8 +20,10 @@ from app.services.storage_service import (
     MAX_IMAGE_BYTES,
     MAX_VIDEO_BYTES,
     LocalStorage,
+    media_url,
     process_and_store_image,
     process_and_store_video,
+    uses_object_storage,
 )
 
 router = APIRouter(prefix="/uploads", tags=["uploads"])
@@ -100,6 +103,8 @@ async def serve_dev_product_image(
     filename: str,
     _: None = public(),
 ) -> Response:
+    if uses_object_storage():
+        return RedirectResponse(media_url(f"product/{filename}", ""), status_code=307)
     cfg = get_settings()
     if cfg.APP_ENV not in ("development", "test"):
         raise AppError(code="NOT_FOUND", message="Not found", http_status=404)
@@ -118,6 +123,8 @@ async def serve_dev_product_video(
     filename: str,
     _: None = public(),
 ) -> Response:
+    if uses_object_storage():
+        return RedirectResponse(media_url(f"product_video/{filename}", ""), status_code=307)
     cfg = get_settings()
     if cfg.APP_ENV not in ("development", "test"):
         raise AppError(code="NOT_FOUND", message="Not found", http_status=404)
@@ -137,6 +144,8 @@ async def serve_dev_grade_photo(
     filename: str,
     _: None = public(),
 ) -> Response:
+    if uses_object_storage():
+        return RedirectResponse(media_url(f"grade_photo/{filename}", ""), status_code=307)
     cfg = get_settings()
     if cfg.APP_ENV not in ("development", "test"):
         raise AppError(code="NOT_FOUND", message="Not found", http_status=404)
@@ -162,6 +171,11 @@ async def serve_dev_staff_image(
     ],
 ) -> Response:
     del actor
+    if category not in ("pod", "support"):
+        raise AppError(code="NOT_FOUND", message="Not found", http_status=404)
+    if uses_object_storage():
+        # Private file: permission already checked above; hand out a short-lived signed link.
+        return RedirectResponse(media_url(f"{category}/{filename}", ""), status_code=307)
     cfg = get_settings()
     if cfg.APP_ENV not in ("development", "test") or category not in ("pod", "support"):
         raise AppError(code="NOT_FOUND", message="Not found", http_status=404)

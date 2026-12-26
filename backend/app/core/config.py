@@ -118,10 +118,16 @@ class Settings(BaseSettings):
     SMTP_USER: str | None = None
     SMTP_PASSWORD: SecretStr | None = None
     EMAIL_FROM: str | None = None
-    R2_ENDPOINT: str | None = None
-    R2_BUCKET: str | None = None
-    R2_ACCESS_KEY_ID: str | None = None
-    R2_SECRET_ACCESS_KEY: str | None = None
+    # File storage: "local" keeps files under backend/uploads (dev/test); "s3" uses any
+    # S3-compatible store (AWS S3, Cloudflare R2). Production must use "s3".
+    STORAGE_BACKEND: Literal["local", "s3"] = "local"
+    S3_BUCKET: str | None = None
+    S3_ENDPOINT_URL: str | None = None  # empty for AWS S3; the account endpoint for R2
+    S3_REGION: str = "auto"
+    S3_ACCESS_KEY_ID: SecretStr | None = None
+    S3_SECRET_ACCESS_KEY: SecretStr | None = None
+    S3_PUBLIC_BASE_URL: str | None = None  # CDN / public domain for product media
+    S3_SIGNED_URL_TTL_SECONDS: int = Field(default=300, ge=30, le=3600)
 
     @field_validator("DATABASE_URL")
     @classmethod
@@ -259,6 +265,26 @@ class Settings(BaseSettings):
                 joined = ", ".join(missing_smtp)
                 raise ValueError(
                     f"Missing required SMTP settings for EMAIL_DELIVERY_MODE=smtp: {joined}"
+                )
+
+        if self.APP_ENV == "production" and self.STORAGE_BACKEND != "s3":
+            raise ValueError("STORAGE_BACKEND must be s3 in production")
+        if self.STORAGE_BACKEND == "s3":
+            missing_s3 = [
+                name
+                for name, val in (
+                    ("S3_BUCKET", self.S3_BUCKET),
+                    ("S3_ACCESS_KEY_ID", self.S3_ACCESS_KEY_ID),
+                    ("S3_SECRET_ACCESS_KEY", self.S3_SECRET_ACCESS_KEY),
+                    ("S3_PUBLIC_BASE_URL", self.S3_PUBLIC_BASE_URL),
+                )
+                if val is None
+                or not (val.get_secret_value() if isinstance(val, SecretStr) else val).strip()
+            ]
+            if missing_s3:
+                joined = ", ".join(missing_s3)
+                raise ValueError(
+                    f"Missing required storage settings for STORAGE_BACKEND=s3: {joined}"
                 )
 
         if self.PAYMENT_MODE == "razorpay":

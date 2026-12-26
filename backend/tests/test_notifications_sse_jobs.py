@@ -467,6 +467,11 @@ async def test_jobs_locks_cleanup_and_production_guards(client: AsyncClient) -> 
             OTP_DELIVERY_MODE="msg91",
             PAYMENT_MODE="razorpay",
             RAZORPAY_KEY_ID="rzp_live_x",
+            STORAGE_BACKEND="s3",
+            S3_BUCKET="hm-prod",
+            S3_ACCESS_KEY_ID="dummy_access_key",
+            S3_SECRET_ACCESS_KEY="dummy_secret_key",
+            S3_PUBLIC_BASE_URL="https://cdn.example.test",
             RAZORPAY_KEY_SECRET="rzp_secret_x",
             RAZORPAY_WEBHOOK_SECRET="rzp_wh_x",
             EMAIL_DELIVERY_MODE="dev_outbox",
@@ -493,6 +498,11 @@ async def test_dev_sms_and_email_viewers_404_in_production(
     monkeypatch.setenv("OTP_DELIVERY_MODE", "msg91")
     monkeypatch.setenv("PAYMENT_MODE", "razorpay")
     monkeypatch.setenv("RAZORPAY_KEY_ID", "rzp_live_dummy_id")
+    monkeypatch.setenv("STORAGE_BACKEND", "s3")
+    monkeypatch.setenv("S3_BUCKET", "hm-prod")
+    monkeypatch.setenv("S3_ACCESS_KEY_ID", "dummy_access_key")
+    monkeypatch.setenv("S3_SECRET_ACCESS_KEY", "dummy_secret_key")
+    monkeypatch.setenv("S3_PUBLIC_BASE_URL", "https://cdn.example.test")
     monkeypatch.setenv("RAZORPAY_KEY_SECRET", "dummy_key_secret_for_prod_test")
     monkeypatch.setenv("RAZORPAY_WEBHOOK_SECRET", "dummy_wh_secret_for_prod_test")
     monkeypatch.setenv("EMAIL_DELIVERY_MODE", "resend")

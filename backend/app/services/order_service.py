@@ -25,6 +25,7 @@ from app.services.inventory_service import release_reservation
 from app.services.pricing_engine import get_effective_settings
 from app.services.refund_service import create_refund
 from app.services.serviceability import release_slot_capacity
+from app.services.storage_service import media_url
 
 _IST = timezone(timedelta(hours=5, minutes=30))
 PRE_RELEASE_CANCEL_STATUSES = ("placed", "confirmed", "on_hold")
@@ -193,7 +194,7 @@ async def _build_order_detail(db: AsyncSession, order: Order, *, mask_pii: bool)
     pod_out: dict[str, Any] | None = None
     if pod is not None:
         pod_photo_url = (
-            f"/api/v1/uploads/staff/{pod.photo_object_key}"
+            media_url(pod.photo_object_key, f"/api/v1/uploads/staff/{pod.photo_object_key}")
             if pod.photo_object_key and pod.photo_object_key.startswith("pod/")
             else None
         )

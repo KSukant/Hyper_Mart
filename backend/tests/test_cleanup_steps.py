@@ -3,11 +3,13 @@ buttons, admin users). Kept deliberately small: one test per area, several check
 
 from __future__ import annotations
 
+import httpx
 import pytest
 from cryptography.fernet import Fernet
 from pydantic import ValidationError
 
 from app.core.config import Settings
+from app.services.storage_service import S3Storage
 
 _FERNET_KEY = Fernet.generate_key().decode("ascii")
 
@@ -33,6 +35,11 @@ def _production_settings(**overrides: object) -> Settings:
         "RAZORPAY_WEBHOOK_SECRET": "dummy_wh_secret_for_prod_test",
         "EMAIL_DELIVERY_MODE": "resend",
         "RESEND_API_KEY": "re_test_dummy_key",
+        "STORAGE_BACKEND": "s3",
+        "S3_BUCKET": "hm-prod",
+        "S3_ACCESS_KEY_ID": "dummy_access_key",
+        "S3_SECRET_ACCESS_KEY": "dummy_secret_key",
+        "S3_PUBLIC_BASE_URL": "https://cdn.example.test",
     }
     values.update(overrides)
     return Settings(_env_file=None, **values)  # type: ignore[call-arg,arg-type]
@@ -57,3 +64,51 @@ def test_production_accepts_only_live_razorpay_keys(monkeypatch: pytest.MonkeyPa
     for env in ("staging", "development"):
         settings = _production_settings(APP_ENV=env, RAZORPAY_KEY_ID="rzp_test_dummy_id")
         assert env == settings.APP_ENV
+
+
+# --- Step 6: production file storage -------------------------------------------------------
+
+_MINIO = "http://127.0.0.1:19000"
+
+
+def test_s3_storage_round_trip_and_production_requires_s3(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("DEV_STAFF_PASSWORD", raising=False)
+    monkeypatch.delenv("DEV_STAFF_PIN", raising=False)
+
+    # Production refuses local storage, and s3 mode needs its settings.
+    with pytest.raises(ValidationError, match="STORAGE_BACKEND must be s3"):
+        _production_settings(STORAGE_BACKEND="local")
+    with pytest.raises(ValidationError, match="S3_BUCKET"):
+        _production_settings(S3_BUCKET=None)
+
+    # Round trip against a local MinIO container (127.0.0.1 only; skipped when it is not running).
+    try:
+        httpx.get(f"{_MINIO}/minio/health/live", timeout=2).raise_for_status()
+    except httpx.HTTPError:
+        pytest.skip("local MinIO test container is not running")
+    settings = _production_settings(
+        S3_BUCKET="hm-test",
+        S3_ENDPOINT_URL=_MINIO,
+        S3_REGION="us-east-1",
+        S3_ACCESS_KEY_ID="hmtestuser",
+        S3_SECRET_ACCESS_KEY="hmtestpass123",
+        S3_PUBLIC_BASE_URL="https://cdn.example.test",
+    )
+    storage = S3Storage(settings)
+    storage.save_bytes("pod/a.webp", b"private-bytes", "image/webp")
+    storage.save_bytes("product/a.webp", b"public-bytes", "image/webp")
+    assert storage.read_bytes("pod/a.webp") == b"private-bytes"
+    assert storage.read_bytes("pod/missing.webp") is None
+
+    # Product media gets the CDN address; private files get a signed link that really works.
+    assert storage.public_url("product/a.webp") == "https://cdn.example.test/product/a.webp"
+    signed = storage.signed_url("pod/a.webp")
+    assert "X-Amz-Signature" in signed
+    assert httpx.get(signed).content == b"private-bytes"
+    assert httpx.get(f"{_MINIO}/hm-test/pod/a.webp").status_code == 403  # bucket is not public
+
+    storage.delete("pod/a.webp")
+    storage.delete("product/a.webp")
+    assert storage.read_bytes("pod/a.webp") is None

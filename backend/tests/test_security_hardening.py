@@ -125,6 +125,11 @@ async def test_security_headers_cors_and_docs_disabled_in_prod(
         m.setenv("OTP_DELIVERY_MODE", "msg91")
         m.setenv("PAYMENT_MODE", "razorpay")
         m.setenv("RAZORPAY_KEY_ID", "rzp_live_dummy_id")
+        m.setenv("STORAGE_BACKEND", "s3")
+        m.setenv("S3_BUCKET", "hm-prod")
+        m.setenv("S3_ACCESS_KEY_ID", "dummy_access_key")
+        m.setenv("S3_SECRET_ACCESS_KEY", "dummy_secret_key")
+        m.setenv("S3_PUBLIC_BASE_URL", "https://cdn.example.test")
         m.setenv("RAZORPAY_KEY_SECRET", "dummy_key_secret_for_prod_test")
         m.setenv("RAZORPAY_WEBHOOK_SECRET", "dummy_wh_secret_for_prod_test")
         m.setenv("EMAIL_DELIVERY_MODE", "resend")
@@ -281,6 +286,11 @@ async def test_rate_limiter_origin_checks_logout_all_and_key_rotation(
             OTP_DELIVERY_MODE="msg91",
             PAYMENT_MODE="razorpay",
             RAZORPAY_KEY_ID="rzp_live_x",
+            STORAGE_BACKEND="s3",
+            S3_BUCKET="hm-prod",
+            S3_ACCESS_KEY_ID="dummy_access_key",
+            S3_SECRET_ACCESS_KEY="dummy_secret_key",
+            S3_PUBLIC_BASE_URL="https://cdn.example.test",
             RAZORPAY_KEY_SECRET="rzp_secret_x",
             RAZORPAY_WEBHOOK_SECRET="rzp_wh_x",
             EMAIL_DELIVERY_MODE="resend",
@@ -378,6 +388,11 @@ def test_uvicorn_access_log_scrubs_phone_query_and_prod_rate_limits_enforced() -
         OTP_DELIVERY_MODE="msg91",
         PAYMENT_MODE="razorpay",
         RAZORPAY_KEY_ID="rzp_live_x",
+        STORAGE_BACKEND="s3",
+        S3_BUCKET="hm-prod",
+        S3_ACCESS_KEY_ID="dummy_access_key",
+        S3_SECRET_ACCESS_KEY="dummy_secret_key",
+        S3_PUBLIC_BASE_URL="https://cdn.example.test",
         RAZORPAY_KEY_SECRET="rzp_secret_x",
         RAZORPAY_WEBHOOK_SECRET="rzp_wh_x",
         EMAIL_DELIVERY_MODE="resend",
@@ -428,6 +443,11 @@ _STRICT_BASE = {
     "EMAIL_DELIVERY_MODE": "resend",
     "RESEND_API_KEY": "re_live_x",
     "ENABLE_SAMPLE_ENDPOINTS": False,
+    "STORAGE_BACKEND": "s3",
+    "S3_BUCKET": "hm-prod",
+    "S3_ACCESS_KEY_ID": "dummy_access_key",
+    "S3_SECRET_ACCESS_KEY": "dummy_secret_key",
+    "S3_PUBLIC_BASE_URL": "https://cdn.example.test",
 }
 
 

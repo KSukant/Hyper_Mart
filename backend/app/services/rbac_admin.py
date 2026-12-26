@@ -270,6 +270,12 @@ async def upsert_staff_override(
     staff = await db.scalar(select(Staff).where(Staff.employee_id == emp_code))
     if staff is None:
         raise AppError(code="NOT_FOUND", message="Staff account not found", http_status=404)
+    if actor.staff is not None and actor.staff.id == staff.id:
+        raise AppError(
+            code="SELF_CHANGE_FORBIDDEN",
+            message="You cannot change your own permissions.",
+            http_status=409,
+        )
 
     validate_override_rule(staff.role_code, permission_code, allow=allow)
     perm = await db.scalar(select(Permission).where(Permission.code == permission_code))

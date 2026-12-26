@@ -5,6 +5,7 @@ from app.api.v1.admin_catalogue import router as admin_catalogue_router
 from app.api.v1.admin_locations import router as admin_locations_router
 from app.api.v1.admin_rbac import router as admin_rbac_router
 from app.api.v1.admin_settings import router as admin_settings_router
+from app.api.v1.admin_staff import router as admin_staff_router
 from app.api.v1.admin_tools import router as admin_tools_router
 from app.api.v1.auth import router as auth_router
 from app.api.v1.batch4 import router as batch4_router
@@ -87,6 +88,7 @@ api_router.include_router(subscriptions_router)
 api_router.include_router(cod_protection_router)
 api_router.include_router(custody_router)
 api_router.include_router(demand_router)
+api_router.include_router(admin_staff_router)
 api_router.include_router(warranty_router)
 api_router.include_router(exchange_router)
 api_router.include_router(shipments_router)

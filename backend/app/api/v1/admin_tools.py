@@ -31,7 +31,8 @@ class CreateStaffRequest(StrictRequestModel):
     roleCode: str = Field(..., min_length=2, max_length=64)
     portal: str = Field(..., min_length=2, max_length=32)
     warehouseCode: str | None = Field(default=None, max_length=32)
-    initialSecret: str = Field(..., min_length=4, max_length=120)
+    # Optional: leave empty to send the new member an activation link instead.
+    initialSecret: str | None = Field(default=None, min_length=4, max_length=120)
 
 
 class UpdateStaffRequest(StrictRequestModel):
@@ -80,6 +81,7 @@ async def create_staff_route(
     body: CreateStaffRequest,
     actor: Annotated[PermissionActor, require_permission("staff.manage")],
     db: Annotated[AsyncSession, Depends(get_session)],
+    redis: Annotated[Redis, Depends(get_redis)],
 ) -> dict[str, object]:
     data = await create_staff_member(
         db,
@@ -90,6 +92,7 @@ async def create_staff_route(
         warehouse_code=require_single_warehouse(body.warehouseCode, allow_none=True),
         initial_secret=body.initialSecret,
         actor=actor,
+        redis=redis,
     )
     return ok_response(data)
 

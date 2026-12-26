@@ -252,8 +252,9 @@ async def create_staff_member(
     role_code: str,
     portal: str,
     warehouse_code: str | None,
-    initial_secret: str,
+    initial_secret: str | None,
     actor: PermissionActor,
+    redis: Redis | None = None,
 ) -> dict[str, Any]:
     exists = await db.scalar(select(Staff).where(Staff.employee_id == employee_id))
     if exists is not None:
@@ -269,8 +270,8 @@ async def create_staff_member(
         role_code=role_code,
         portal=portal,
         warehouse_code=warehouse_code,
-        password_hash=None if is_tier3 else hash_secret(initial_secret),
-        pin_hash=hash_secret(initial_secret) if is_tier3 else None,
+        password_hash=hash_secret(initial_secret) if initial_secret and not is_tier3 else None,
+        pin_hash=hash_secret(initial_secret) if initial_secret and is_tier3 else None,
         must_change_secret=True,
         active=True,
     )
@@ -287,8 +288,15 @@ async def create_staff_member(
             after_state=json.dumps({"roleCode": role_code, "portal": portal}),
         )
     )
+    await db.flush()
+    view = _staff_view(staff)
+    if initial_secret is None and redis is not None:
+        # No typed password: the new member sets their own through a one-time activation link.
+        from app.services.staff_admin_service import new_activation
+
+        view = {**view, **await new_activation(redis, staff)}
     await db.commit()
-    return _staff_view(staff)
+    return view
 
 
 async def update_staff_member(
@@ -311,6 +319,12 @@ async def update_staff_member(
         "active": staff.active,
     }
     if role_code is not None and role_code != staff.role_code:
+        if staff.employee_id == actor.employee_id:
+            raise AppError(
+                code="SELF_CHANGE_FORBIDDEN",
+                message="You cannot change your own role. Ask another Super Admin.",
+                http_status=409,
+            )
         if staff.role_code == "super_admin":
             raise AppError(
                 code="LOCKED_RULE",

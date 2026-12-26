@@ -81,9 +81,15 @@ export function AdminStaffPanel() {
         roleCode: role.code,
         portal: role.portal,
         warehouseCode: draft.warehouseCode.trim() || null,
-        initialSecret: draft.initialSecret,
+        initialSecret: draft.initialSecret || undefined,
       });
-      done(`${draft.employeeId.trim().toUpperCase()} created. They must change the temporary ${role.tier === 3 ? "PIN" : "password"} at first login.`, res);
+      const link = res.ok && res.data?.activationPath ? `${window.location.origin}${res.data.activationPath}` : null;
+      done(
+        link
+          ? `${draft.employeeId.trim().toUpperCase()} created. Send them this one-time link (valid 72 hours): ${link}`
+          : `${draft.employeeId.trim().toUpperCase()} created. They must change the temporary ${role.tier === 3 ? "PIN" : "password"} at first login.`,
+        res
+      );
       if (res.ok) {
         setDraft({ employeeId: "", name: "", roleCode: "", warehouseCode: "", initialSecret: "" });
         setCreating(false);
@@ -183,7 +189,7 @@ export function AdminStaffPanel() {
               </select>
             </label>
             <label>
-              <span className="block font-bold mb-1">Temporary PIN / password</span>
+              <span className="block font-bold mb-1">Temporary PIN / password (empty = send an activation link)</span>
               <input aria-label="Temporary secret" type="password" autoComplete="new-password" value={draft.initialSecret} onChange={(e) => setDraft({ ...draft, initialSecret: e.target.value })} className={`${INPUT} w-full`} />
             </label>
             <div className="flex items-end">

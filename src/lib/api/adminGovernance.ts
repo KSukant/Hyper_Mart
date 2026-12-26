@@ -19,11 +19,12 @@ export interface NewStaffInput {
   roleCode: string;
   portal: string;
   warehouseCode?: string | null;
-  initialSecret: string;
+  /** Leave out to get a one-time activation link instead. */
+  initialSecret?: string;
 }
 
-export async function createStaffApi(input: NewStaffInput): Promise<ApiResult<unknown>> {
-  const res = await apiRequest("POST", "/admin/staff", input);
+export async function createStaffApi(input: NewStaffInput): Promise<ApiResult<{ activationPath?: string }>> {
+  const res = await apiRequest<{ activationPath?: string }>("POST", "/admin/staff", input);
   if (res.ok) await reloadAdmin("staff", "audit");
   return res;
 }

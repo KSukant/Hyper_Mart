@@ -238,3 +238,68 @@ async def test_waitlist_and_rent_enquiry_are_saved_and_waitlist_is_notified(
         w = await db.scalar(select(StockWaitlist))
         assert w is not None and w.status == "notified" and w.notified_at is not None
         await db.rollback()
+
+
+# --- Step 8b: Admin Users locked rules -----------------------------------------------------
+
+
+def test_finance_only_permissions_can_never_be_granted_to_another_role() -> None:
+    from app.auth.permission_matrix import STAFF_ROLES, validate_override_rule, validate_role_grants
+    from app.core.errors import AppError
+
+    for perm in ("refund.release", "cod.settlement.approve"):
+        for role in sorted(STAFF_ROLES - {"finance_manager"}):
+            with pytest.raises(AppError) as by_role:
+                validate_role_grants(role, {perm: "all"})
+            assert by_role.value.code == "LOCKED_RULE"
+            with pytest.raises(AppError) as by_override:
+                validate_override_rule(role, perm, allow=True)
+            assert by_override.value.code == "LOCKED_RULE"
+        validate_override_rule("finance_manager", perm, allow=True)  # the one allowed role
+
+
+@pytest.mark.asyncio
+async def test_nobody_can_change_or_deactivate_themselves_and_invite_activates() -> None:
+    from types import SimpleNamespace
+    from typing import Any
+
+    from sqlalchemy import select
+
+    from app.core.errors import AppError
+    from app.db.session import get_redis, get_session_factory
+    from app.models.identity import Staff
+    from app.services import staff_admin_service as svc
+    from app.services.admin_tools_service import create_staff_member, update_staff_member
+
+    redis = get_redis()
+    async with get_session_factory()() as db:
+        admin = await db.scalar(select(Staff).where(Staff.employee_id == "ADM-001"))
+        assert admin is not None
+        actor: Any = SimpleNamespace(employee_id=admin.employee_id, role_code=admin.role_code)
+        with pytest.raises(AppError) as raised_role:
+            await update_staff_member(
+                db, redis, employee_id="ADM-001", role_code="picker",
+                warehouse_code=None, active=None, actor=actor,
+            )  # fmt: skip
+        assert raised_role.value.code == "SELF_CHANGE_FORBIDDEN"
+        with pytest.raises(AppError) as raised_off:
+            await update_staff_member(
+                db, redis, employee_id="ADM-001", role_code=None,
+                warehouse_code=None, active=False, actor=actor,
+            )  # fmt: skip
+        assert raised_off.value.code == "LOCKED_RULE"
+
+        # Invite without a typed password: the one-time link sets the secret, once.
+        created = await create_staff_member(
+            db, employee_id="TST-9001", name="Test Picker", role_code="picker", portal="warehouse",
+            warehouse_code=None, initial_secret=None, actor=actor, redis=redis,
+        )  # fmt: skip
+        token = created["activationPath"].split("token=")[1]
+        done = await svc.activate_staff(db, redis, token=token, new_secret="482915")
+        assert done["activated"] is True
+        with pytest.raises(AppError):
+            await svc.activate_staff(db, redis, token=token, new_secret="482915")
+        await update_staff_member(
+            db, redis, employee_id="TST-9001", role_code=None,
+            warehouse_code=None, active=False, actor=actor,
+        )  # fmt: skip

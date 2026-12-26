@@ -135,6 +135,7 @@ export const router = createBrowserRouter([
       { path: "/services/*", element: lazyRoute(() => import("@/pages/services/[...slug]/page")) },
 
       // Unified Staff Authentication
+      { path: "/staff-activate", element: lazyRoute(() => import("@/pages/staff-activate/page"), <GateLoading />) },
       { path: "/login", element: lazyRoute(() => import("@/pages/login/page"), <GateLoading />) },
       { path: "/login/:portal", element: lazyRoute(() => import("@/pages/login/[portal]/page"), <GateLoading />) },
 

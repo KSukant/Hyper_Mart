@@ -3,7 +3,7 @@
 ## 1. Secret Management
 - **Local Development:** Stored in git-ignored `backend/.env` (never committed; `backend/.env.example` holds placeholder names only).
 - **Staging / Production:** Injected via the hosting platform's secret manager (never stored in repository files or Docker images).
-- **Startup Guards (`app/core/config.py`):** Production startup refuses weak/default `SESSION_SECRET`, `OTP_HMAC_SECRET`, `TOTP_ENCRYPTION_KEY`, default DB passwords, `LOG_LEVEL=DEBUG`, `DEV_SKIP_TOTP=true`, `ENABLE_SAMPLE_ENDPOINTS=true`, `OTP_DELIVERY_MODE=dev_inbox`, `EMAIL_DELIVERY_MODE=dev_outbox`, `PAYMENT_MODE=mock`, or wildcard CORS (`*`).
+- **Startup Guards (`app/core/config.py`):** Production startup refuses weak/default `SESSION_SECRET`, `OTP_HMAC_SECRET`, `TOTP_ENCRYPTION_KEY`, default DB passwords, `LOG_LEVEL=DEBUG`, `DEV_SKIP_TOTP=true`, `ENABLE_SAMPLE_ENDPOINTS=true`, `OTP_DELIVERY_MODE=dev_inbox`, `EMAIL_DELIVERY_MODE=dev_outbox`, `PAYMENT_MODE=mock`, a `RAZORPAY_KEY_ID` that is not a live key (`rzp_live_...`), or wildcard CORS (`*`). A production web build also fails when `VITE_DEV_PAYMENT_SIM` is set (`vite.config.ts`).
 
 ## 2. Encryption Key Rotation (`MultiFernet`)
 1. Generate a new Fernet key (`python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`).

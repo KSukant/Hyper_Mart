@@ -607,7 +607,7 @@ async def test_dev_mock_payment_endpoint_and_prod_404(
         )
         monkeypatch.setenv("OTP_DELIVERY_MODE", "msg91")
         monkeypatch.setenv("PAYMENT_MODE", "razorpay")
-        monkeypatch.setenv("RAZORPAY_KEY_ID", "rzp_test_dummy_id")
+        monkeypatch.setenv("RAZORPAY_KEY_ID", "rzp_live_dummy_id")
         monkeypatch.setenv("RAZORPAY_KEY_SECRET", "dummy_key_secret_for_prod_test")
         monkeypatch.setenv("RAZORPAY_WEBHOOK_SECRET", "dummy_wh_secret_for_prod_test")
         monkeypatch.setenv("EMAIL_DELIVERY_MODE", "resend")

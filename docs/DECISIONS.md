@@ -92,7 +92,7 @@ Deferred post-launch: subscriptions, trade-in, beauty routines, WhatsApp bot, au
 
 ## L. Phase 6 Razorpay Payments & Automatic Refunds (Accepted)
 
-- **Default Mock Gateway:** `PAYMENT_MODE=mock` is the default for local development and tests (no real Razorpay keys needed). `APP_ENV=production` refuses `PAYMENT_MODE=mock`, and `PAYMENT_MODE=razorpay` requires `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET`.
+- **Default Mock Gateway:** `PAYMENT_MODE=mock` is the default for local development and tests (no real Razorpay keys needed). `APP_ENV=production` refuses `PAYMENT_MODE=mock`, and `PAYMENT_MODE=razorpay` requires `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET`. In production `RAZORPAY_KEY_ID` must also be a live key (`rzp_live_...`).
 - **Single Guarded Payment Success Path:** Both `POST /api/v1/payments/verify` and `POST /api/v1/payments/webhooks/razorpay` call `mark_payment_successful()`, acquiring row locks in `Order -> Payment` order (matching the ARQ expiry worker) so timer cancellation and payment capture can never both win.
 - **Automatic Refunds (ASSUMPTION – client to confirm):** Automatic full refunds to the original payment method without Finance Manager manual approval are permitted **only** for: (a) late payments arriving after the 15-minute reservation timeout (order remains `cancelled`, Support is notified, and `late_payment_refund_flagged` is recorded), and (b) customer cancellation of a paid order prior to warehouse release. All other refunds (returns, shortages, weight adjustments) remain `requested` for Finance approval (`refund.release` = Finance Manager only).
 

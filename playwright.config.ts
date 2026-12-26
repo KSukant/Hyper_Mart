@@ -2,9 +2,9 @@ import { defineConfig, devices } from "@playwright/test";
 
 const BASE_URL = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000";
 
-// In api mode Playwright owns both servers and never reuses one: a backend left
-// running on the dev database (hypermart) or a local-mode Vite server would make
-// the run meaningless. If port 8000 or 3000 is busy the run fails instead.
+// Playwright owns both servers and never reuses one: a backend left running on the dev
+// database (hypermart) would make the run meaningless. If port 8000 or 3000 is busy the run
+// fails instead.
 const apiBackend = {
   command: "npm run e2e:db:reset && npm run backend:e2e",
   url: "http://127.0.0.1:8000/api/v1/health",
@@ -14,21 +14,14 @@ const apiBackend = {
   stderr: "pipe" as const,
 };
 
-// Local mode: the dev server (globalSetup warms its routes first).
-const localFrontend = {
-  command: process.env.CI ? "npm run preview" : "npm run dev",
-  url: BASE_URL,
-  reuseExistingServer: !process.env.CI,
-  timeout: 120_000,
-};
-
-// Api mode: a production build served by `vite preview` (which proxies /api like
-// the dev server). A cold dev server transforms modules on demand and can fail a
-// page with "Failed to fetch dynamically imported module"; a build cannot.
-// VITE_DEV_PAYMENT_SIM keeps the mock-payment buttons the suite clicks; the
-// backend endpoint behind them only exists in development.
+// A production build served by a small preview script (which proxies /api like the dev
+// server). A cold dev server transforms modules on demand and can fail a page with "Failed to
+// fetch dynamically imported module"; a build cannot.
+// The build runs in its own mode (`--mode e2e`). Only that mode may contain VITE_DEV_PAYMENT_SIM,
+// which keeps the mock-payment buttons the suite clicks (the backend endpoint behind them only
+// exists in development). A normal production build refuses the flag (see vite.config.ts).
 const apiFrontend = {
-  command: "npm run build && node scripts/e2e-preview.mjs",
+  command: "npm run build -- --mode e2e && node scripts/e2e-preview.mjs",
   url: BASE_URL,
   reuseExistingServer: false,
   timeout: 240_000,

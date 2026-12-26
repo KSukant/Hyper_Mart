@@ -276,6 +276,16 @@ class Settings(BaseSettings):
                 raise ValueError(
                     f"Missing required Razorpay settings for PAYMENT_MODE=razorpay: {joined}"
                 )
+            if self.APP_ENV == "production":
+                # A test-mode key in production would accept fake payments: live keys only.
+                key_id = (
+                    self.RAZORPAY_KEY_ID.get_secret_value().strip() if self.RAZORPAY_KEY_ID else ""
+                )
+                if not key_id.startswith("rzp_live_"):
+                    raise ValueError(
+                        "RAZORPAY_KEY_ID must be a live key (starts with rzp_live_) in "
+                        "production; test keys (rzp_test_) are refused"
+                    )
 
         return self
 

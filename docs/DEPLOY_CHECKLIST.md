@@ -12,9 +12,9 @@ Use this before the first live deploy and again before every later one. Do each 
 
 - [ ] `APP_ENV=production` and `PAYMENT_MODE=razorpay`. Startup guard: production with `mock` is refused, and `razorpay` mode needs `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET`.
 - [ ] (client) Razorpay business KYC approved and live mode switched on in the dashboard.
-- [ ] Live keys, not test keys: the key id starts with `rzp_live_`. *The code does not check this yet (planned guard), so check by hand.*
+- [ ] Live keys, not test keys: the key id starts with `rzp_live_`. Startup guard: in production a key id that does not start with `rzp_live_` (for example a `rzp_test_` key) is refused. The key secret and the webhook secret have no prefix, so check those by hand.
 - [ ] Webhook registered in the Razorpay dashboard: `https://<production domain>/api/v1/payments/webhooks/razorpay`, with the same secret as `RAZORPAY_WEBHOOK_SECRET`.
-- [ ] The production frontend is built **without** `VITE_DEV_PAYMENT_SIM` (that flag only exists for the browser tests). On staging, press Pay once: the real Razorpay popup must open and no "simulate payment" buttons may appear.
+- [ ] The production frontend is built **without** `VITE_DEV_PAYMENT_SIM` (that flag only exists for local development and the browser tests). Build guard: a normal `vite build` fails when the flag is set, and only the browser tests build with `--mode e2e`, which allows it (`vite.config.ts`). On staging, press Pay once: the real Razorpay popup must open and no "simulate payment" buttons may appear.
 - [ ] One small real payment and one refund tested end to end before announcing.
 - [ ] No ngrok or other tunnel address anywhere (webhook URL, `FRONTEND_URL`, CORS list).
 
@@ -127,7 +127,7 @@ Today the production storage class is a stub: saving always fails. The routes th
 
 | Setting | Refused when |
 |---|---|
-| `PAYMENT_MODE` | `mock`; or `razorpay` with a missing key, key secret or webhook secret |
+| `PAYMENT_MODE` | `mock`; or `razorpay` with a missing key, key secret or webhook secret, or a `RAZORPAY_KEY_ID` that does not start with `rzp_live_` |
 | `ENABLE_SAMPLE_ENDPOINTS` | `true` |
 | `SESSION_SECRET`, `OTP_HMAC_SECRET`, `TOTP_ENCRYPTION_KEY` | weak, default or invalid |
 | `CORS_ALLOWED_ORIGINS` | contains `*` |
@@ -138,4 +138,6 @@ Today the production storage class is a stub: saving always fails. The routes th
 | `LOG_LEVEL` | `DEBUG` |
 | `DATABASE_URL`, `MIGRATION_DATABASE_URL` | default or development password |
 
-Not checked by the code yet: live-key prefix for Razorpay, a production frontend build made with `VITE_DEV_PAYMENT_SIM`, and storage settings.
+Not checked by the code yet: storage settings.
+
+The web build has its own guard: `vite build` in the normal production mode fails when `VITE_DEV_PAYMENT_SIM` is set (`vite.config.ts`).

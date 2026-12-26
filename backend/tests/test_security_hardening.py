@@ -124,7 +124,7 @@ async def test_security_headers_cors_and_docs_disabled_in_prod(
         )
         m.setenv("OTP_DELIVERY_MODE", "msg91")
         m.setenv("PAYMENT_MODE", "razorpay")
-        m.setenv("RAZORPAY_KEY_ID", "rzp_test_dummy_id")
+        m.setenv("RAZORPAY_KEY_ID", "rzp_live_dummy_id")
         m.setenv("RAZORPAY_KEY_SECRET", "dummy_key_secret_for_prod_test")
         m.setenv("RAZORPAY_WEBHOOK_SECRET", "dummy_wh_secret_for_prod_test")
         m.setenv("EMAIL_DELIVERY_MODE", "resend")

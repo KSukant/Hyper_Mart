@@ -20,6 +20,8 @@ _SETTINGS_CACHE_KEY = "hm:settings:all"
 _SETTINGS_CACHE_TTL = 300
 
 DEFAULT_SETTINGS: dict[str, Any] = {
+    # Shop WhatsApp number (digits with country code, e.g. 919876543210) used by "Rent" enquiries.
+    "shop": {"whatsappNumber": ""},
     "deliveryRules": {
         "freeDeliveryThresholdPaise": 49900,
         "memberFreeDeliveryThresholdPaise": 19900,

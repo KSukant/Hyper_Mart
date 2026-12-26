@@ -374,8 +374,13 @@ async def receive_goods(
             if bin_row is not None:
                 st.bin_id = bin_row.id
 
+        was_empty = st.on_hand - st.reserved - st.picked - st.packed - st.damaged <= 0
         st.on_hand += ln.qty
         st.version += 1
+        if was_empty:
+            from app.services.demand_service import notify_back_in_stock
+
+            await notify_back_in_stock(db, sku_id=sku.id)
 
         if ln.batchNo:
             batch = await db.scalar(

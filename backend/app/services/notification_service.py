@@ -172,6 +172,16 @@ TEMPLATES: dict[str, NotificationTemplate] = {
             "Your order is unchanged."
         ),
     ),
+    "back_in_stock": NotificationTemplate(
+        key="back_in_stock",
+        version=1,
+        language="en",
+        urgent=False,
+        category="transactional",
+        notif_type="success",
+        subject="Back in stock",
+        body="{item} ({size}) is back in stock. Order soon, stock may go quickly.",
+    ),
     "items_added": NotificationTemplate(
         key="items_added",
         version=1,

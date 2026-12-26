@@ -185,3 +185,56 @@ async def test_size_exchange_dearer_size_is_paid_online_and_returned_on_cancel(
                 .values(price_paise=Price.price_paise - 5000, mrp_paise=Price.mrp_paise - 5000)
             )
             await db.commit()
+
+
+# --- Step 8: real waitlist and rent enquiry ------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_waitlist_and_rent_enquiry_are_saved_and_waitlist_is_notified(
+    client: AsyncClient,
+) -> None:
+    from sqlalchemy import func, select
+
+    from app.db.session import get_session_factory
+    from app.models.catalogue import Product, Sku
+    from app.models.demand import RentEnquiry, StockWaitlist
+    from app.services.demand_service import notify_back_in_stock
+    from tests.test_round2_solutions import _fashion_pair, _paid_order
+
+    sku_a, _ = await _fashion_pair()
+    _, h = await _paid_order(client, "+919876600088", sku_code=sku_a)
+    async with get_session_factory()() as db:
+        slug = await db.scalar(
+            select(Product.slug)
+            .join(Sku, Sku.product_id == Product.id)
+            .where(Sku.sku_code == sku_a)
+        )
+        sku_id = await db.scalar(select(Sku.id).where(Sku.sku_code == sku_a))
+    assert slug is not None
+
+    # Not signed in: refused, nothing saved.
+    anon = await client.post("/api/v1/me/waitlist", json={"product": slug, "size": "M"})
+    assert anon.status_code in (401, 403)
+
+    res = await client.post("/api/v1/me/waitlist", headers=h, json={"product": slug, "size": "M"})
+    assert res.status_code == 201, res.text
+    again = await client.post("/api/v1/me/waitlist", headers=h, json={"product": slug, "size": "M"})
+    assert again.status_code == 201  # same request twice is still one row
+
+    rent = await client.post(
+        "/api/v1/me/rent-enquiries",
+        headers=h,
+        json={"product": slug, "size": "M", "startDate": "2030-01-10", "returnDate": "2030-01-13"},
+    )
+    assert rent.status_code == 201, rent.text
+    assert rent.json()["data"]["enquiryCode"].startswith("RE-")
+
+    async with get_session_factory()() as db:
+        n = await db.scalar(select(func.count()).select_from(StockWaitlist))
+        assert n == 1
+        assert await db.scalar(select(func.count()).select_from(RentEnquiry)) == 1
+        assert await notify_back_in_stock(db, sku_id=sku_id) == 1
+        w = await db.scalar(select(StockWaitlist))
+        assert w is not None and w.status == "notified" and w.notified_at is not None
+        await db.rollback()

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { ArrowLeft, X, Sparkles, Shield, Package, Calendar, Info, CheckCircle2, ShoppingBag } from "lucide-react";
 import type { Product } from "@/types";
 import { toast } from "@/components/ui/primitives";
+import { createRentEnquiryApi } from "@/lib/api/demand";
 import { formatINR } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { useCart } from "@/store";
@@ -89,9 +90,24 @@ export function RentalEnquiryModal({
     toast(`Added ${p.name} (${diffDays}-day occasion rental) to your cart!`);
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    const res = await createRentEnquiryApi({
+      product: p.slug,
+      size: selectedSize,
+      startDate,
+      returnDate,
+    });
+    if (!res.ok) {
+      toast("We couldn't save your enquiry. Please sign in and try again.");
+      return;
+    }
     setSubmitted(true);
-    toast("Rental enquiry submitted! Our concierge team will contact you within 2 hours.");
+    if (res.data.whatsappUrl) {
+      window.open(res.data.whatsappUrl, "_blank", "noopener");
+      toast("Enquiry saved. Continue the chat on WhatsApp.");
+    } else {
+      toast("Enquiry saved. Our team will contact you.");
+    }
   };
 
   const imageSrc = p.images[0]?.src ?? "/products/fashion/manyavar-mens-cotton-kurta-1.jpg";

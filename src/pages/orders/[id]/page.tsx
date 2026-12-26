@@ -39,6 +39,7 @@ import { OrderFreshnessCard } from "@/components/orders/OrderFreshnessCard";
 import { OrderArrivalBanner } from "@/components/orders/OrderArrivalBanner";
 import { OrderSlotNudgeCard } from "@/components/orders/OrderSlotNudgeCard";
 import { confirmCodOrderApi } from "@/lib/api/codProtection";
+import { requestTechnicianVisitApi } from "@/lib/api/serviceRequests";
 import { fetchMyOrderCustodyApi, submitDamageClaimApi, type OrderCustodyTimeline } from "@/lib/api/custody";
 import { fetchMyOrderShipmentsApi, type OrderShipmentData } from "@/lib/api/shipments";
 import {
@@ -758,7 +759,20 @@ function OrderDetail() {
 
                   <button
                     type="button"
-                    onClick={() => toast("Repair technician service enquiry booked")}
+                    onClick={async () => {
+                      const res = await requestTechnicianVisitApi({
+                        category: "repair",
+                        brand: "this order's item",
+                        pincode: "as on this order",
+                        slot: "to be agreed on call",
+                        orderCode: found.id,
+                      });
+                      toast(
+                        res.ok
+                          ? "Repair request sent to our support team. See it in My complaints."
+                          : "We couldn't send your request. Please try again."
+                      );
+                    }}
                     className="flex items-center justify-between rounded-xl border border-line/80 p-3 hover:bg-bg text-left transition"
                   >
                     <div className="flex items-center gap-2.5">

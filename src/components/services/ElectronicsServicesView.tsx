@@ -28,6 +28,7 @@ import {
   Sliders,
 } from "lucide-react";
 import { TaskPage } from "@/components/layout/TaskPage";
+import { requestTechnicianVisitApi } from "@/lib/api/serviceRequests";
 import { formatINR } from "@/lib/format";
 import { toast } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
@@ -58,6 +59,7 @@ export function ElectronicsServicesView({
   // Repair Booking State
   const [repairCategory, setRepairCategory] = useState("Television");
   const [repairBrand, setRepairBrand] = useState("Samsung");
+  const [visitBusy, setVisitBusy] = useState(false);
   const [repairIssue, setRepairIssue] = useState("Display / No Picture");
   const [repairPincode, setRepairPincode] = useState(area.pincode || "560001");
   const [repairDate, setRepairDate] = useState("Tomorrow, 10:00 AM – 1:00 PM");
@@ -394,10 +396,10 @@ export function ElectronicsServicesView({
 
                   <button
                     type="button"
-                    onClick={() => toast("Digital exchange valuation quote saved to your account!")}
+                    onClick={() => toast("This is an estimate only. Pick an exchange-eligible phone and enter your IMEI there to get a verified quote.")}
                     className="w-full rounded-2xl border border-line bg-white hover:bg-neutral-50 text-ink py-2.5 text-xs font-bold transition"
                   >
-                    Save Valuation Quote
+                    How to get a verified quote
                   </button>
                 </div>
               </div>
@@ -520,10 +522,25 @@ export function ElectronicsServicesView({
               <div className="pt-2">
                 <button
                   type="button"
-                  onClick={() => toast(`Technician visit booked for ${repairBrand} ${repairCategory} on ${repairDate}`)}
-                  className="w-full rounded-2xl bg-[#085A2E] hover:bg-[#064825] text-white py-3.5 text-xs font-black shadow-md transition active:scale-98 cursor-pointer"
+                  disabled={visitBusy}
+                  onClick={async () => {
+                    setVisitBusy(true);
+                    const res = await requestTechnicianVisitApi({
+                      category: repairCategory,
+                      brand: repairBrand,
+                      pincode: repairPincode,
+                      slot: repairDate,
+                    });
+                    setVisitBusy(false);
+                    toast(
+                      res.ok
+                        ? "Visit request sent. Our support team will confirm the slot. See it in My complaints."
+                        : "We couldn't send your request. Please sign in and try again."
+                    );
+                  }}
+                  className="w-full rounded-2xl bg-[#085A2E] hover:bg-[#064825] text-white py-3.5 text-xs font-black shadow-md transition active:scale-98 cursor-pointer disabled:opacity-60"
                 >
-                  Confirm Doorstep Technician Visit
+                  {visitBusy ? "Sending…" : "Request Doorstep Technician Visit"}
                 </button>
               </div>
             </div>

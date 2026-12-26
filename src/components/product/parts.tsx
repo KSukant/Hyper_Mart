@@ -10,6 +10,7 @@ import { useShopper } from "@/lib/hooks";
 import { useCart, lineKey } from "@/store";
 import { toast, btn, Pill } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
+import { notifyWhenBackInStock } from "@/lib/api/demand";
 
 export function PriceBlock({ info, size = "md", light }: { info: PriceInfo; size?: "sm" | "md" | "lg"; light?: boolean }) {
   const big = { sm: "text-lg", md: "text-[22px]", lg: "text-4xl" }[size];
@@ -104,7 +105,7 @@ export function AddToCart({ product, item, stock, limit, className, label = "Add
   if (disabled)
     return <button disabled tabIndex={tabIndex} className={cn("flex h-11 w-full items-center justify-center rounded-xl bg-line/50 text-sm font-bold text-muted cursor-not-allowed", className)}>Ended</button>;
   if (st.status === "out" || st.status === "not_stocked")
-    return <button tabIndex={tabIndex} className={btn("secondary", size, cn("w-full", className))} onClick={() => toast(`We'll tell you when it's back in ${city.name}`)}><Bell className="h-4 w-4" />Notify me</button>;
+    return <button tabIndex={tabIndex} className={btn("secondary", size, cn("w-full", className))} onClick={() => void notifyWhenBackInStock({ product: product.slug, size: variantKey === "default" ? undefined : variantKey }, city.name)}><Bell className="h-4 w-4" />Notify me</button>;
   if (inCart) {
     const wg = byWeight ? (inCart.weightGrams ?? Math.round(inCart.qty * 1000)) : 0;
     return (

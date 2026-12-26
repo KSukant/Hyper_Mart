@@ -45,7 +45,7 @@ class CreateCaseRequest(StrictRequestModel):
     orderCode: str | None = Field(default=None, max_length=32)
     category: str = Field(
         ...,
-        pattern=r"^(damaged_item|missing_item|wrong_item|quality_complaint|late_delivery|payment_issue|other)$",
+        pattern=r"^(damaged_item|missing_item|wrong_item|quality_complaint|late_delivery|payment_issue|service_visit|other)$",
     )
     message: str = Field(..., min_length=2, max_length=2000)
     photoObjectKey: str | None = Field(default=None, max_length=500)

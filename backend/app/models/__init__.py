@@ -37,6 +37,7 @@ from app.models.delivery import (
     HandoverLedger,
     ProofOfDelivery,
 )
+from app.models.demand import RentEnquiry, StockWaitlist
 from app.models.exchange import (
     ExchangeDeduction,
     ExchangeHandoverReceipt,
@@ -170,6 +171,8 @@ __all__ = [
     "ExchangeDeduction",
     "ExchangeHandoverReceipt",
     "ExchangeQuote",
+    "RentEnquiry",
+    "StockWaitlist",
     "ExchangeRateCard",
     "IdempotencyKey",
     "HandoverLedger",

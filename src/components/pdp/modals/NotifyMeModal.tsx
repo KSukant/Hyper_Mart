@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ArrowLeft, X, Mail, Smartphone, Check, Bell, ChevronRight, HelpCircle, FileText } from "lucide-react";
 import type { Product } from "@/types";
 import { toast } from "@/components/ui/primitives";
+import { notifyWhenBackInStock } from "@/lib/api/demand";
 import { cn } from "@/lib/cn";
 
 interface NotifyMeModalProps {
@@ -26,13 +27,13 @@ export function NotifyMeModal({
 
   if (!open) return null;
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!consent) {
       toast("Please consent to receiving stock alerts");
       return;
     }
-    setSaved(true);
-    toast(`Alert saved for ${size} / ${colour}`);
+    const ok = await notifyWhenBackInStock({ product: p.slug, size, colour }, `${size} / ${colour}`);
+    if (ok) setSaved(true);
   };
 
   const imageSrc = p.images[0]?.src ?? "/products/fashion/manyavar-mens-cotton-kurta-1.jpg";

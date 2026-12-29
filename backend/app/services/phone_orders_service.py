@@ -57,7 +57,11 @@ from app.services.order_edit_service import _window as _order_edit_window
 from app.services.payment_service import start_online_payment, verify_browser_payment
 from app.services.pricing_engine import get_effective_settings
 from app.services.realtime_bus import publish_realtime_event
-from app.services.returns_policy_service import assert_checkout_ack, stamp_for
+from app.services.returns_policy_service import (
+    assert_checkout_ack,
+    checkout_return_rules,
+    stamp_for,
+)
 from app.services.serviceability import (
     release_slot_capacity,
     require_serviceable,
@@ -528,6 +532,7 @@ async def _serialize_phone_session(
         "slotCode": sess.slot_code,
         "paymentMethod": sess.payment_method,
         "substitutionPref": sess.substitution_pref,
+        **(await checkout_return_rules(db, sess)),
         "returnRulesAckLines": sess.return_rules_ack_lines or [],
         "compatAckSkus": sess.compat_ack_skus or [],
         "verbalNotes": _parse_verbal_notes(sess.notes),

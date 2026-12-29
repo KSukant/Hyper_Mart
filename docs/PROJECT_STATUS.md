@@ -84,7 +84,7 @@ Paths: `/portal/...`, `/admin/...`, `/warehouse/...`, `/delivery-partner/...` ar
 | 6 | Beauty safety, suitability and trial | Done | Beauty product page "People like you", `/account/me`, `/feedback`, "Suited to" chip on cards | |
 | 7 | Saleable inventory ledger | Done | `/warehouse/inventory`, `/portal/inventory`, `/portal/inventory/ledger` | CSV bulk adjustment not built |
 | 8 | Customer messaging | Partial — WhatsApp/SMS skipped for now (needs client accounts) | In-app notifications (live), emails, `/admin/outbox` | SMS goes only to the dev inbox. WhatsApp not built. Both need client accounts |
-| 9 | Checkout and assisted orders | Partial — solution under discussion | `/checkout/:code`, Buy Now sheet, order confirmed page | Checkout is done. Orders taken for customers by phone or WhatsApp are not built |
+| 9 | Checkout and assisted orders | Done | `/checkout/:code`, Buy Now sheet, `/portal/phone-orders/new`, `/portal/phone-orders`, `/pay/:token` | Web checkout v2 + "Order on call" phone-order desk (`order_assistant` role, customer OTP confirmation, COD/payment links, duplicate guard) |
 | 10 | Return pickup verification | Done | Orders: Return QR. `/delivery-partner/return-pickups`. `/warehouse/returns/qc`. `/portal/returns-desk` | |
 | 11 | Payment ledger | Partial | `/portal/payment-ledger`, `/portal/cod-settlement` | Bank statement / UTR matching not built |
 | 12 | Repeat customers and subscriptions | Done | Product page "Subscribe, Morning Basket". `/account/subscriptions`. `/admin/subscriptions`. Rider morning run | |

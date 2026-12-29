@@ -38,7 +38,9 @@ import {
   type VerifyPhoneOtpResponse,
 } from "@/lib/api/phoneOrders";
 import { ApiError } from "@/lib/api/http";
-import { formatINR } from "@/lib/format";
+import { fetchDeliverySlotsApi } from "@/lib/api/catalogue";
+import { addDays, formatINR, isoDay } from "@/lib/format";
+import type { DeliverySlot } from "@/types";
 import { toast } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 
@@ -89,6 +91,8 @@ export default function NewPhoneOrderPage() {
   // Session state
   const [session, setSession] = useState<PhoneOrderSession | null>(null);
   const [sessionBusy, setSessionBusy] = useState(false);
+  const [slots, setSlots] = useState<DeliverySlot[]>([]);
+  const [slotDate] = useState<string>(() => isoDay(addDays(new Date(), 1)));
 
   // Step 2: Product search
   const [searchQuery, setSearchQuery] = useState("");
@@ -128,6 +132,18 @@ export default function NewPhoneOrderPage() {
     if (step === 1) phoneInputRef.current?.focus();
     if (step === 2) searchInputRef.current?.focus();
   }, [step]);
+
+  // Load delivery slots on Step 3
+  useEffect(() => {
+    if (step !== 3 || !customer) return;
+    const addr =
+      customer.addresses?.find((a) => a.id === session?.addressId) ??
+      customer.addresses?.[0];
+    const pincode = addr?.pincode || "641004";
+    void fetchDeliverySlotsApi(pincode, slotDate).then((res) => {
+      if (res.ok) setSlots(res.data);
+    });
+  }, [step, customer, session?.addressId, slotDate]);
 
   // Debounced product search
   useEffect(() => {
@@ -243,7 +259,7 @@ export default function NewPhoneOrderPage() {
   };
 
   const patchItems = useCallback(
-    async (nextItems: { skuId: string; qty: number }[]) => {
+    async (nextItems: { skuCode: string; qty: number }[]) => {
       if (!session) return;
       setSessionBusy(true);
       const res = await patchPhoneSessionApi(session.sessionCode, { items: nextItems });
@@ -259,12 +275,20 @@ export default function NewPhoneOrderPage() {
 
   const addProductToCart = async (item: PhoneProductSearchItem) => {
     if (!session) return;
-    const existing = session.items.find((l) => l.skuId === item.skuId);
+    const existing = session.items.find(
+      (l) => (l.skuCode && l.skuCode === item.skuCode) || l.skuId === item.skuId
+    );
     const nextItems = existing
-      ? session.items.map((l) =>
-          l.skuId === item.skuId ? { skuId: l.skuId, qty: l.qty + 1 } : { skuId: l.skuId, qty: l.qty }
-        )
-      : [...session.items.map((l) => ({ skuId: l.skuId, qty: l.qty })), { skuId: item.skuId, qty: 1 }];
+      ? session.items.map((l) => {
+          const code = l.skuCode || l.skuId;
+          return (l.skuCode && l.skuCode === item.skuCode) || l.skuId === item.skuId
+            ? { skuCode: code, qty: l.qty + 1 }
+            : { skuCode: code, qty: l.qty };
+        })
+      : [
+          ...session.items.map((l) => ({ skuCode: l.skuCode || l.skuId, qty: l.qty })),
+          { skuCode: item.skuCode, qty: 1 },
+        ];
     await patchItems(nextItems);
     toast(`Added ${item.name}`, "success");
     searchInputRef.current?.focus();
@@ -300,31 +324,67 @@ export default function NewPhoneOrderPage() {
     toast("Loaded items from last order", "success");
   };
 
-  const returnPolicyLines = useMemo(
-    () => (session?.items ?? []).filter((l) => Boolean(l.returnPolicyText)),
-    [session?.items]
-  );
+  const returnPolicyLines = useMemo(() => {
+    const ackSource = session?.ackLines?.length
+      ? session.ackLines
+      : session?.ackRequired
+      ? session.returnRules ?? []
+      : [];
+    if (ackSource.length > 0) {
+      return ackSource.map((r) => ({
+        key: r.lineId,
+        name: r.name || "Item",
+        text: r.summary,
+      }));
+    }
+    return (session?.items ?? [])
+      .filter((l) => Boolean(l.returnPolicyText))
+      .map((l) => ({
+        key: l.skuId,
+        name: l.name,
+        text: l.returnPolicyText || "",
+      }));
+  }, [session?.ackLines, session?.ackRequired, session?.returnRules, session?.items]);
 
-  const incompatibleLines = useMemo(
-    () => (session?.items ?? []).filter((l) => l.compatStatus === "not_compatible"),
-    [session?.items]
-  );
+  const incompatibleLines = useMemo(() => {
+    const fromCompat = Object.entries(session?.compat ?? {})
+      .filter(([, v]) => v.status === "not_compatible")
+      .map(([skuKey, v]) => {
+        const item = session?.items.find((i) => i.skuCode === skuKey || i.skuId === skuKey);
+        return {
+          key: skuKey,
+          name: item?.name || skuKey,
+          note: v.note,
+        };
+      });
+    if (fromCompat.length > 0) return fromCompat;
+    return (session?.items ?? [])
+      .filter((l) => l.compatStatus === "not_compatible")
+      .map((l) => ({
+        key: l.skuCode || l.skuId,
+        name: l.name,
+        note: l.compatNote ?? null,
+      }));
+  }, [session?.compat, session?.items]);
 
   const allReturnRulesAcked =
     returnPolicyLines.length === 0 ||
-    returnPolicyLines.every((l) => session?.returnRulesAckLines?.includes(l.skuId));
+    Boolean(session?.returnRulesAcked) ||
+    returnPolicyLines.every((l) => session?.returnRulesAckLines?.includes(l.key));
 
   const allCompatAcked =
     incompatibleLines.length === 0 ||
-    incompatibleLines.every((l) => session?.compatAckSkus?.includes(l.skuId));
+    incompatibleLines.every((l) => session?.compatAckSkus?.includes(l.key));
 
   const toggleReturnRuleAck = async (skuId: string, checked: boolean) => {
     if (!session) return;
     const current = new Set(session.returnRulesAckLines ?? []);
     if (checked) current.add(skuId);
     else current.delete(skuId);
+    const nextLines = Array.from(current);
+    setSession((prev) => (prev ? { ...prev, returnRulesAckLines: nextLines, returnRulesAcked: checked } : prev));
     const res = await patchPhoneSessionApi(session.sessionCode, {
-      returnRulesAckLines: Array.from(current),
+      returnRulesAckLines: nextLines,
     });
     if (res.ok) setSession(res.data);
   };
@@ -334,8 +394,10 @@ export default function NewPhoneOrderPage() {
     const current = new Set(session.compatAckSkus ?? []);
     if (checked) current.add(skuId);
     else current.delete(skuId);
+    const nextSkus = Array.from(current);
+    setSession((prev) => (prev ? { ...prev, compatAckSkus: nextSkus } : prev));
     const res = await patchPhoneSessionApi(session.sessionCode, {
-      compatAckSkus: Array.from(current),
+      compatAckSkus: nextSkus,
     });
     if (res.ok) setSession(res.data);
   };
@@ -880,15 +942,21 @@ export default function NewPhoneOrderPage() {
                       </div>
                     ) : (
                       <div className="divide-y divide-[#F3F4F6] border border-[#E5E7EB] rounded-xl">
-                        {session.items.map((line) => (
+                        {session.items.map((line) => {
+                          const qLine = session.quote?.lines?.find(
+                            (ql) => (ql.skuCode && ql.skuCode === line.skuCode) || ql.skuId === line.skuId
+                          );
+                          const unitP = line.unitPricePaise ?? qLine?.unitFinalPricePaise ?? qLine?.unitPricePaise ?? 0;
+                          const lineP = line.lineTotalPaise ?? qLine?.lineTotalPaise ?? unitP * line.qty;
+                          return (
                           <div key={line.skuId} className="p-3 flex items-center justify-between gap-3">
                             <div className="min-w-0">
                               <div className="text-sm font-bold text-[#111827] truncate">
                                 {line.name} {line.variantLabel ? `· ${line.variantLabel}` : ""}
                               </div>
                               <div className="text-xs text-[#6B7280]">
-                                {formatINR(line.unitPricePaise / 100)} each · Line:{" "}
-                                <strong className="text-[#073922]">{formatINR(line.lineTotalPaise / 100)}</strong>
+                                {formatINR(unitP / 100)} each · Line:{" "}
+                                <strong className="text-[#073922]">{formatINR(lineP / 100)}</strong>
                               </div>
                             </div>
 
@@ -901,11 +969,11 @@ export default function NewPhoneOrderPage() {
                                     line.qty <= 1
                                       ? session.items
                                           .filter((l) => l.skuId !== line.skuId)
-                                          .map((l) => ({ skuId: l.skuId, qty: l.qty }))
+                                          .map((l) => ({ skuCode: l.skuCode || l.skuId, qty: l.qty }))
                                       : session.items.map((l) =>
                                           l.skuId === line.skuId
-                                            ? { skuId: l.skuId, qty: l.qty - 1 }
-                                            : { skuId: l.skuId, qty: l.qty }
+                                            ? { skuCode: l.skuCode || l.skuId, qty: l.qty - 1 }
+                                            : { skuCode: l.skuCode || l.skuId, qty: l.qty }
                                         )
                                   )
                                 }
@@ -921,8 +989,8 @@ export default function NewPhoneOrderPage() {
                                   patchItems(
                                     session.items.map((l) =>
                                       l.skuId === line.skuId
-                                        ? { skuId: l.skuId, qty: l.qty + 1 }
-                                        : { skuId: l.skuId, qty: l.qty }
+                                        ? { skuCode: l.skuCode || l.skuId, qty: l.qty + 1 }
+                                        : { skuCode: l.skuCode || l.skuId, qty: l.qty }
                                     )
                                   )
                                 }
@@ -932,7 +1000,8 @@ export default function NewPhoneOrderPage() {
                               </button>
                             </div>
                           </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     )}
                   </div>
@@ -967,15 +1036,15 @@ export default function NewPhoneOrderPage() {
                         Read return rule to customer
                       </div>
                       {returnPolicyLines.map((line) => (
-                        <label key={line.skuId} className="flex items-start gap-2.5 text-xs text-amber-950 cursor-pointer">
+                        <label key={line.key} className="flex items-start gap-2.5 text-xs text-amber-950 cursor-pointer">
                           <input
                             type="checkbox"
-                            checked={Boolean(session.returnRulesAckLines?.includes(line.skuId))}
-                            onChange={(e) => toggleReturnRuleAck(line.skuId, e.target.checked)}
+                            checked={Boolean(session.returnRulesAcked) || Boolean(session.returnRulesAckLines?.includes(line.key))}
+                            onChange={(e) => toggleReturnRuleAck(line.key, e.target.checked)}
                             className="mt-0.5 w-4 h-4 accent-[#073922]"
                           />
                           <span>
-                            <strong>{line.name}:</strong> {line.returnPolicyText} (Customer informed)
+                            <strong>{line.name}:</strong> {line.text} (Customer informed)
                           </span>
                         </label>
                       ))}
@@ -989,15 +1058,15 @@ export default function NewPhoneOrderPage() {
                         Accessory fit check warning
                       </div>
                       {incompatibleLines.map((line) => (
-                        <label key={line.skuId} className="flex items-start gap-2.5 text-xs text-rose-950 cursor-pointer">
+                        <label key={line.key} className="flex items-start gap-2.5 text-xs text-rose-950 cursor-pointer">
                           <input
                             type="checkbox"
-                            checked={Boolean(session.compatAckSkus?.includes(line.skuId))}
-                            onChange={(e) => toggleCompatAck(line.skuId, e.target.checked)}
+                            checked={Boolean(session.compatAckSkus?.includes(line.key))}
+                            onChange={(e) => toggleCompatAck(line.key, e.target.checked)}
                             className="mt-0.5 w-4 h-4 accent-[#073922]"
                           />
                           <span>
-                            <strong>{line.name}</strong> may not fit customer&apos;s saved device ({line.compatNote || "incompatible"}). Customer confirms it&apos;s for another device.
+                            <strong>{line.name}</strong> may not fit customer&apos;s saved device ({line.note || "incompatible"}). Customer confirms it&apos;s for another device.
                           </span>
                         </label>
                       ))}
@@ -1075,44 +1144,38 @@ export default function NewPhoneOrderPage() {
 
                   {/* Delivery slots */}
                   <div className="space-y-3">
-                    <div className="text-xs font-bold uppercase tracking-wider text-[#6B7280] flex items-center gap-1.5">
-                      <Truck className="w-3.5 h-3.5" />
-                      Delivery slot
-                    </div>
-                    {(session.quote?.shipments ?? []).map((ship) => (
-                      <div key={ship.id} className="space-y-2 p-3 rounded-xl bg-[#FAF8F2] border border-[#E5E7EB]">
-                        <div className="text-xs font-bold text-[#073922]">
-                          {ship.label || `Shipment (${ship.vehicle})`}
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                          {(ship.availableSlots ?? []).map((slot) => {
-                            const active = session.slotDate === slot.date && session.slotCode === slot.code;
-                            return (
-                              <button
-                                key={`${slot.date}-${slot.code}`}
-                                type="button"
-                                onClick={async () => {
-                                  const res = await patchPhoneSessionApi(session.sessionCode, {
-                                    slotDate: slot.date,
-                                    slotCode: slot.code,
-                                  });
-                                  if (res.ok) setSession(res.data);
-                                }}
-                                className={cn(
-                                  "min-h-[44px] px-3.5 rounded-xl border text-xs font-bold transition cursor-pointer",
-                                  active
-                                    ? "bg-[#073922] text-white border-[#073922]"
-                                    : "bg-white text-[#111827] border-[#D1D5DB] hover:border-[#0B5132]"
-                                )}
-                              >
-                                {slot.label}
-                                {typeof slot.remaining === "number" ? ` (${slot.remaining})` : ""}
-                              </button>
-                            );
-                          })}
-                        </div>
+                    <div className="flex items-center justify-between">
+                      <div className="text-xs font-bold uppercase tracking-wider text-[#6B7280] flex items-center gap-1.5">
+                        <Truck className="w-3.5 h-3.5" />
+                        Delivery slot ({slotDate})
                       </div>
-                    ))}
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {slots.map((slot) => {
+                        const active = session.slotDate === slotDate && session.slotCode === slot.id;
+                        return (
+                          <button
+                            key={slot.id}
+                            type="button"
+                            onClick={async () => {
+                              const res = await patchPhoneSessionApi(session.sessionCode, {
+                                slotDate,
+                                slotCode: slot.id,
+                              });
+                              if (res.ok) setSession(res.data);
+                            }}
+                            className={cn(
+                              "min-h-[44px] px-3.5 rounded-xl border text-xs font-bold transition cursor-pointer",
+                              active
+                                ? "bg-[#073922] text-white border-[#073922]"
+                                : "bg-white text-[#111827] border-[#D1D5DB] hover:border-[#0B5132]"
+                            )}
+                          >
+                            {slot.label}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
 
                   <div className="flex items-center justify-between pt-2">
@@ -1330,29 +1393,31 @@ export default function NewPhoneOrderPage() {
 
           {!session ? (
             <p className="text-xs text-[#6B7280]">Look up a customer to start calculating the order bill.</p>
-          ) : (
+          ) : (() => {
+            const qSum = session.quote?.summary ?? session.quote;
+            const itemsTotal = qSum?.itemsTotalPaise ?? session.quote?.subtotalPaise ?? 0;
+            const discountTotal = (qSum?.discountPaise ?? 0) + (qSum?.offerDiscountPaise ?? 0);
+            const deliveryTotal = qSum?.deliveryFeePaise ?? session.quote?.deliveryPaise ?? 0;
+            const grandTotal = qSum?.totalPaise ?? 0;
+            return (
             <div className="space-y-2.5 text-sm">
               <div className="flex justify-between text-[#4B5563]">
                 <span>Items ({session.items.reduce((acc, l) => acc + l.qty, 0)})</span>
-                <span>{formatINR((session.quote?.subtotalPaise ?? 0) / 100)}</span>
+                <span>{formatINR(itemsTotal / 100)}</span>
               </div>
-              {(session.quote?.discountPaise ?? 0) > 0 && (
+              {discountTotal > 0 && (
                 <div className="flex justify-between text-[#0B5132] font-semibold">
-                  <span>{session.quote?.offerLabel || "Offer savings"}</span>
-                  <span>−{formatINR((session.quote?.discountPaise ?? 0) / 100)}</span>
+                  <span>{session.quote?.bestOffer?.title || session.quote?.offerLabel || "Offer savings"}</span>
+                  <span>−{formatINR(discountTotal / 100)}</span>
                 </div>
               )}
               <div className="flex justify-between text-[#4B5563]">
                 <span>Delivery</span>
-                <span>
-                  {(session.quote?.deliveryPaise ?? 0) === 0
-                    ? "FREE"
-                    : formatINR((session.quote?.deliveryPaise ?? 0) / 100)}
-                </span>
+                <span>{deliveryTotal === 0 ? "FREE" : formatINR(deliveryTotal / 100)}</span>
               </div>
               <div className="border-t border-[#E5E7EB] pt-2.5 flex justify-between text-base font-extrabold text-[#073922]">
                 <span>Total</span>
-                <span>{formatINR((session.quote?.totalPaise ?? 0) / 100)}</span>
+                <span>{formatINR(grandTotal / 100)}</span>
               </div>
 
               {(session.quote?.changes?.length ?? 0) > 0 && (
@@ -1363,7 +1428,8 @@ export default function NewPhoneOrderPage() {
                 </div>
               )}
             </div>
-          )}
+            );
+          })()}
         </aside>
       </div>
     </div>

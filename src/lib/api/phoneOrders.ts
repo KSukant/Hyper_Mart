@@ -96,11 +96,29 @@ export interface PhoneSessionShipment {
 }
 
 export interface PhoneSessionQuote {
-  subtotalPaise: number;
-  discountPaise: number;
+  summary?: {
+    itemsTotalPaise?: number;
+    discountPaise?: number;
+    offerDiscountPaise?: number;
+    deliveryFeePaise?: number;
+    totalPaise?: number;
+  };
+  itemsTotalPaise?: number;
+  subtotalPaise?: number;
+  discountPaise?: number;
+  offerDiscountPaise?: number;
   offerLabel?: string | null;
-  deliveryPaise: number;
-  totalPaise: number;
+  bestOffer?: { title?: string | null } | null;
+  deliveryFeePaise?: number;
+  deliveryPaise?: number;
+  totalPaise?: number;
+  lines?: {
+    skuId?: string;
+    skuCode?: string;
+    unitPricePaise?: number;
+    unitFinalPricePaise?: number;
+    lineTotalPaise?: number;
+  }[];
   changes?: string[];
   shipments?: PhoneSessionShipment[];
 }
@@ -116,6 +134,14 @@ export interface PhoneOrderSession {
   paymentMethod?: "cod" | "payment_link" | string | null;
   substitutionPref?: string | null;
   returnRulesAckLines?: string[];
+  returnRules?: Array<{ lineId: string; name: string | null; summary: string; type: string }>;
+  ackRequired?: boolean;
+  ackLines?: Array<{ lineId: string; name: string | null; summary: string; type: string }>;
+  returnRulesAcked?: boolean;
+  compat?: Record<
+    string,
+    { status: "compatible" | "not_compatible" | "unknown" | "no_device"; note: string | null }
+  >;
   compatAckSkus?: string[];
   verbalNotes?: Record<string, unknown>;
   quote?: PhoneSessionQuote | null;
@@ -280,7 +306,7 @@ export function sameAsLastPhoneSessionApi(code: string): Promise<ApiResult<Phone
 export function patchPhoneSessionApi(
   code: string,
   payload: {
-    items?: { skuId: string; qty: number }[];
+    items?: { skuCode: string; qty: number }[];
     addressId?: string;
     slotDate?: string;
     slotCode?: string;

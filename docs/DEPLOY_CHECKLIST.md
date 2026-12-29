@@ -43,6 +43,7 @@ Use this before the first live deploy and again before every later one. Do each 
 ## 6. SMS (MSG91)
 
 - [ ] (client) MSG91 account, sender ID, DLT entity registration and approved templates.
+- [ ] Phone orders need MSG91 DLT templates: phone-order OTP + payment link, and setting `phoneOrders.number` in Admin → Settings ("Phone orders") before showing "Order on call" on the storefront.
 - [ ] Set `OTP_DELIVERY_MODE=msg91` and the `MSG91_*` settings. Startup guard: `dev_inbox` is refused in staging and production, and `msg91` mode needs its settings.
 - [ ] A real OTP reaches a real phone on at least two networks.
 

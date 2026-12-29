@@ -156,13 +156,9 @@ These counts describe the **code**. Team decisions do not change them. Decision 
 - **Effort:** M | **Priority:** Mandatory
 
 ### 9. Checkout + assisted/multichannel orders
-- **Files:** `src/pages/checkout/page.tsx`, `src/pages/portal/orders/page.tsx`; `backend/app/api/v1/checkout.py`, `payments.py`, `backend/app/services/checkout_service.py`.
-- **Status:** `PARTIAL`
-- **Decision (2026-12-25):** Partial — solution under discussion.
-- **Gap vs target:** Web cart, checkout revalidation, Razorpay/COD, and idempotency are `REAL`; assisted WhatsApp/voice/screenshot draft-order intake with duplicate detection is `MISSING`.
-- **Solution weak?** No.
-- **Improvement:** Add an Operations "Create Assisted Order" draft flow writing to the same `orders` pipeline with phone+amount duplicate detection.
-- **Effort:** M | **Priority:** Mandatory
+- **Files:** `src/pages/checkout/[code]/page.tsx`, `src/pages/portal/phone-orders/new/page.tsx`, `src/pages/portal/phone-orders/page.tsx`, `src/pages/pay/[token]/page.tsx`; `backend/app/api/v1/checkout_v2.py`, `backend/app/api/v1/phone_orders.py`, `backend/app/services/phone_orders_service.py`.
+- **Status:** `REAL` *(was `PARTIAL` at baseline)*
+- **Now:** Web checkout v2, Razorpay/COD, and "Order on call" phone-order desk (`order_assistant` role, masked lookup, customer OTP confirmation, COD trust gate, payment links `/pay/{token}`, duplicate detection, 5-min cancel window, ARQ draft/link expiry) are all `REAL`. See `docs/PHONE_ORDERS.md`.
 
 ### 10. Return pickup verification
 - **Files:** `src/pages/delivery-partner/returns/page.tsx`, `src/pages/warehouse/returns/*`; `backend/app/models/returns.py`, `backend/app/api/v1/returns.py`.

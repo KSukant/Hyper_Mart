@@ -122,4 +122,9 @@ async def reset_e2e_database() -> dict[str, object]:
     os.environ["DATABASE_URL"] = e2e_app_url
     os.environ["MIGRATION_DATABASE_URL"] = e2e_admin_url
     get_settings.cache_clear()
-    return await reset_dev_database(confirmed=True, allowed_db="hypermart_e2e")
+    summary = await reset_dev_database(confirmed=True, allowed_db="hypermart_e2e")
+
+    from app.seed.seed_phone_orders_demo import run_seed as run_phone_orders_demo_seed
+
+    summary["phoneOrdersDemo"] = await run_phone_orders_demo_seed(allow_dev=False)
+    return summary

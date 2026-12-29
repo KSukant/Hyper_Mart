@@ -14,6 +14,7 @@
 | `finance_manager` | Finance (`/portal/payment-ledger/**`, `/cod-settlement/**`, `/refund-processing/**`, `/reconciliation-reports/**`) | Ledger, refund approval/release, COD settlement approval, reconciliation sign-off, audit |
 | `finance_executive` | Finance (`/portal/payment-ledger/**`, `/cod-settlement/**`, `/refund-processing/**`, `/payment-exceptions/**`) | Ledger, refund review/prep, COD deposit verification (no payout release or settlement sign-off) |
 | `operations_manager` | Operations (`/portal`, `/portal/orders/**`, `/fulfilment/**`, `/exceptions/**`) | Order release, hold, late-stage cancel, partner assignment, failed-delivery disposition |
+| `order_assistant` | Operations (`/portal/phone-orders/new`, `/portal/phone-orders`) | Takes phone orders on call (`phone_orders.create`, `phone_orders.view_own`, `customers.lookup_by_phone`, `customers.create_basic`, audited `customer.view_contact`; no refunds/admin/warehouse/finance) |
 | `warehouse_manager` | Warehouse (`/warehouse/dashboard`, `/assignments`, `/exceptions`, `/dispatch`, `/adjustments`) | Team allocation, exception resolution, stock-adjustment approval, dispatch handover |
 | `picker` | Warehouse (`/warehouse/worker/picker/**`) | Assigned picking tasks, barcode scan, weight recording, shortage reporting |
 | `packer` | Warehouse (`/warehouse/worker/packer/**`) | Assigned packing tasks, item scan, package creation, checklists, labels, send-back |
@@ -93,6 +94,8 @@ Legend: `All` = entire platform · `WH` = own warehouse (`wh-cbe-01`) · `Own` =
 | `activity.reset` | — | All (non-prod only) | — | — | — | — | — | — | — | — | — | — | — | — | **Yes** |
 
 ---
+
+*(15th role `order_assistant` added in migration `0042_phone_orders` with `phone_orders.create`, `phone_orders.view_own`, `customers.lookup_by_phone`, `customers.create_basic`, and audited `customer.view_contact`; `operations_manager` and `super_admin` also hold `phone_orders.view_all` and `phone_orders.reports`, while `support_agent` holds `customers.lookup_by_phone`. See `backend/app/auth/permission_matrix.py` for the authoritative matrix.)*
 
 ## 3. Frontend Enforcement vs Backend Requirements (Gaps)
 

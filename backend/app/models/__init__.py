@@ -52,13 +52,17 @@ from app.models.exchange import (
     ExchangeRateCard,
 )
 from app.models.fulfilment import (
+    DispatchBay,
     Package,
+    PackageChecklistResult,
     PackageItem,
+    PackingChecklistTemplate,
     PackingTask,
     PickingLine,
     PickingTask,
     QcInspection,
     QcResult,
+    ZoneTravelTime,
 )
 from app.models.governance import (
     AuditLog,
@@ -197,9 +201,13 @@ __all__ = [
     "OrderShipment",
     "OrderStatusHistory",
     "OtpCode",
+    "DispatchBay",
     "Package",
+    "PackageChecklistResult",
     "PackageItem",
+    "PackingChecklistTemplate",
     "PackingTask",
+    "ZoneTravelTime",
     "PartnerEarningEntry",
     "Payment",
     "PaymentAttempt",

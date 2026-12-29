@@ -1,4 +1,5 @@
 import { StaffBell } from "@/components/hub/StaffBell";
+import { OfflineBanner } from "@/components/shared/OfflineBanner";
 import { useShallow } from "zustand/react/shallow";
 
 import React, { useState, useEffect } from "react";
@@ -242,6 +243,7 @@ export function WarehouseWorkerShell({
 
       {/* ── 2. Right Main Column: Top Bar + Scrollable Workspace ── */}
       <div className="flex-1 flex flex-col h-full overflow-hidden min-w-0">
+        <OfflineBanner />
         {/* Top Header Bar */}
         <header className="h-14 bg-white border-b border-[#E1E8E3] px-4 sm:px-6 flex items-center justify-between flex-shrink-0 shadow-2xs z-20">
           {/* Left: Mobile Toggle & Breadcrumbs */}

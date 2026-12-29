@@ -12,6 +12,7 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    func,
     text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
@@ -197,3 +198,69 @@ class QcResult(Base, UUIDTimestampMixin):
     check_key: Mapped[str] = mapped_column(String(64), nullable=False)
     passed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class ZoneTravelTime(Base):
+    __tablename__ = "zone_travel_times"
+
+    pincode: Mapped[str] = mapped_column(String(10), primary_key=True)
+    travel_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=20)
+    van_travel_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=30)
+    updated_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+
+class DispatchBay(Base):
+    __tablename__ = "dispatch_bays"
+
+    code: Mapped[str] = mapped_column(String(16), primary_key=True)
+    label: Mapped[str] = mapped_column(String(64), nullable=False)
+    rules_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    updated_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+
+class PackingChecklistTemplate(Base):
+    __tablename__ = "packing_checklist_templates"
+
+    id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        primary_key=True,
+        server_default=text("gen_random_uuid()"),
+    )
+    profile: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
+    items_json: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB, nullable=False, default=list
+    )
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    updated_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+
+class PackageChecklistResult(Base):
+    __tablename__ = "package_checklist_results"
+
+    id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        primary_key=True,
+        server_default=text("gen_random_uuid()"),
+    )
+    package_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("packages.id", ondelete="RESTRICT"), nullable=False
+    )
+    template_profile: Mapped[str] = mapped_column(String(32), nullable=False)
+    template_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    checked_items: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
+    packer_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    completed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )

@@ -1,577 +1,335 @@
-import { useShallow } from "zustand/react/shallow";
-
-import React, { useState, useEffect } from 'react';
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import {
-  Radio,
-  Warehouse,
-  Truck,
-  ScanBarcode,
-  PackageCheck,
-  Clock,
   AlertTriangle,
-  CheckCircle2,
-  XCircle,
-  RefreshCw,
-  SlidersHorizontal,
-  ChevronRight,
-  ShieldAlert,
-  ArrowUpRight,
-  Flame,
+  Clock,
   Layers,
-  Activity,
-  Play,
-  Pause,
-  Box,
-  MapPin,
-  ExternalLink,
-} from 'lucide-react';
-import { useAdminStore } from '@/store/adminStore';
+  PackageCheck,
+  RefreshCw,
+  Settings,
+  Truck,
+} from "lucide-react";
+import {
+  getFulfilmentBoard,
+  getLatePacksReport,
+  listDispatchBays,
+  type BoardTaskItem,
+  type DispatchBayInfo,
+  type LatePacksReport,
+} from "@/lib/api/readiness";
 
-interface WaveRow {
-  id: string;
-  destination: string;
-  hub: 'Coimbatore DC';
-  totalOrders: number;
-  packedOrders: number;
-  dockGate: string;
-  targetCutoff: string;
-  timeRemaining: string;
-  status: 'Loading' | 'Staging' | 'Packing' | 'Delayed' | 'Departed';
-  carrier: string;
-  vehicleNo: string;
-  priority: 'High' | 'Normal' | 'Critical';
+const COLOR_STYLES: Record<BoardTaskItem["statusColor"], string> = {
+  on_time: "border-[#A6F4C5] bg-[#ECFDF3] text-[#065F46]",
+  due_soon: "border-[#FEDF89] bg-[#FFFAEB] text-[#B54708]",
+  late: "border-[#FECDCA] bg-[#FEF3F2] text-[#B42318] motion-safe:animate-pulse",
+};
+
+function fmtIstTime(iso: string | null) {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleTimeString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    hour: "numeric",
+    minute: "2-digit",
+  });
 }
 
-const INITIAL_WAVES: WaveRow[] = [];
-
 export default function WarehouseReadinessPage() {
-  const { addToast } = useAdminStore(useShallow((s) => ({ addToast: s.addToast })));
-  const [waves, setWaves] = useState<WaveRow[]>(INITIAL_WAVES);
-  const [selectedWave, setSelectedWave] = useState<WaveRow | null>(null);
-  const [isLiveStream, setIsLiveStream] = useState(true);
-  const [lastHeartbeat] = useState(() => new Date().toLocaleTimeString('en-IN', { hour12: false }));
-  const [gateHoldModal, setGateHoldModal] = useState<string | null>(null);
+  const [view, setView] = useState<"pick" | "pack">("pack");
+  const [vehicle, setVehicle] = useState("");
+  const [area, setArea] = useState("");
+  const [slotCode, setSlotCode] = useState("");
+  const [items, setItems] = useState<BoardTaskItem[]>([]);
+  const [bays, setBays] = useState<DispatchBayInfo[]>([]);
+  const [report, setReport] = useState<LatePacksReport | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const filteredWaves = waves;
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    const [bRes, bayRes, repRes] = await Promise.all([
+      getFulfilmentBoard(view, {
+        vehicle: vehicle || undefined,
+        area: area || undefined,
+        slotCode: slotCode || undefined,
+      }),
+      listDispatchBays(),
+      getLatePacksReport(),
+    ]);
+    if (!bRes.ok) {
+      setError(bRes.error.message);
+    } else {
+      setItems(bRes.data.items);
+    }
+    if (bayRes.ok) setBays(bayRes.data.bays);
+    if (repRes.ok) setReport(repRes.data);
+    setLoading(false);
+  }, [view, vehicle, area, slotCode]);
 
-  const handleHoldGate = (waveId: string) => {
-    setWaves((prev) =>
-      prev.map((w) => (w.id === waveId ? { ...w, status: 'Delayed' } : w))
-    );
-    addToast({
-      title: 'Gate Hold Imposed',
-      description: `Wave ${waveId} is held at dock. Audit event logged.`,
-      type: 'warning',
-    });
-    setGateHoldModal(null);
-  };
+  useEffect(() => {
+    void load();
+  }, [load]);
 
-  const handleReleaseGate = (waveId: string) => {
-    setWaves((prev) =>
-      prev.map((w) => (w.id === waveId ? { ...w, status: 'Loading' } : w))
-    );
-    addToast({
-      title: 'Gate Released for Dispatch',
-      description: `Wave ${waveId} manifest validated and released.`,
-      type: 'success',
-    });
-    setSelectedWave(null);
-  };
+  const timeLanes = useMemo(() => {
+    const now = Date.now();
+    const lanes: Array<{ label: string; startMs: number; endMs: number; cards: BoardTaskItem[] }> = [];
+    for (let i = 0; i < 6; i++) {
+      const startMs = now + i * 30 * 60_000;
+      const endMs = startMs + 30 * 60_000;
+      const label = `${new Date(startMs).toLocaleTimeString("en-IN", {
+        timeZone: "Asia/Kolkata",
+        hour: "numeric",
+        minute: "2-digit",
+      })}`;
+      lanes.push({ label, startMs, endMs, cards: [] });
+    }
+    const lateOrEarlier: BoardTaskItem[] = [];
+    for (const it of items) {
+      const ms = it.readyByAt ? new Date(it.readyByAt).getTime() : now;
+      if (ms < now) {
+        lateOrEarlier.push(it);
+      } else {
+        const lane = lanes.find((l) => ms >= l.startMs && ms < l.endMs) ?? lanes[lanes.length - 1];
+        lane.cards.push(it);
+      }
+    }
+    return [
+      { label: "Overdue / Now", startMs: 0, endMs: now, cards: lateOrEarlier },
+      ...lanes,
+    ];
+  }, [items]);
+
+  const lateAlerts = useMemo(
+    () => items.filter((i) => i.statusColor === "late" || i.urgent),
+    [items]
+  );
 
   return (
-    <div className="space-y-6 text-[#EAF5E9]">
-      {/* Top Banner / Operational Context Bar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-5 rounded-2xl bg-gradient-to-r from-[#062615] via-[#08301B] to-[#041B0E] border border-[#0D4428] shadow-xl">
-        <div className="flex items-center gap-3">
-          <div className="relative flex items-center justify-center w-12 h-12 rounded-xl bg-[#C6F04A]/10 border border-[#C6F04A]/30 text-[#C6F04A]">
-            <Radio className="w-6 h-6 animate-pulse" />
-            <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-[#C6F04A] animate-ping" />
-          </div>
+    <div className="min-h-screen bg-[#F7FAF8] p-4 sm:p-6">
+      <div className="mx-auto max-w-7xl space-y-6">
+        <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#E1E8E3] bg-white p-5">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded text-[11px] font-bold tracking-wider uppercase bg-[#C6F04A] text-[#062615]">
-                Control Room Live
-              </span>
-              <span className="text-xs text-[#8FA998]">
-                Shift A (06:00 – 14:30) • Hub Corridor Tamil Nadu
-              </span>
-            </div>
-            <h1 className="text-2xl font-bold text-white tracking-tight mt-0.5">
-              Warehouse & Fulfilment Readiness
+            <p className="text-xs font-bold uppercase tracking-wider text-[#087A4A]">
+              Warehouse Manager · Mission Control
+            </p>
+            <h1 className="text-2xl font-extrabold text-[#073922]">
+              Readiness &amp; Dispatch Board
             </h1>
+            <p className="text-sm text-[#475467]">
+              Sorted by ready-by time (slot start minus zone travel minus 15m buffer).
+            </p>
           </div>
-        </div>
-
-        {/* Live Controls */}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="px-3 py-1.5 rounded-xl bg-[#02140A] border border-[#0D4428] text-xs font-semibold text-[#C6F04A]">
-            Coimbatore DC (Single Hub)
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-xl border border-[#D0D5DD] bg-[#F9FAFB] p-1">
+              {(["pick", "pack"] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => setView(v)}
+                  className={`min-h-[44px] rounded-lg px-4 text-sm font-bold capitalize ${
+                    view === v ? "bg-[#073922] text-white" : "text-[#344054]"
+                  }`}
+                >
+                  {v} queue
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#D0D5DD] bg-white px-4 text-sm font-semibold text-[#344054] hover:bg-[#F9FAFB]"
+            >
+              <RefreshCw className="h-4 w-4" /> Refresh
+            </button>
+            <Link
+              to="/admin/warehouse-config"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#073922] px-4 text-sm font-semibold text-white hover:bg-[#0B5132]"
+            >
+              <Settings className="h-4 w-4" /> Checklists &amp; Bays
+            </Link>
           </div>
+        </header>
 
-          {/* Live toggle */}
-          <button
-            onClick={() => setIsLiveStream(!isLiveStream)}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl border text-xs font-medium transition-all ${
- isLiveStream
- ? 'bg-[#0E3A22] border-[#C6F04A]/40 text-[#C6F04A]'
- : 'bg-[#02140A] border-[#0D4428] text-gray-400'
- }`}
+        <div className="flex flex-wrap gap-3 rounded-2xl border border-[#E1E8E3] bg-white p-4">
+          <select
+            aria-label="Filter by vehicle"
+            value={vehicle}
+            onChange={(e) => setVehicle(e.target.value)}
+            className="min-h-[44px] rounded-xl border border-[#D0D5DD] px-3 text-sm"
           >
-            {isLiveStream ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-            {isLiveStream ? 'Stream Active' : 'Stream Paused'}
-          </button>
-
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#02140A] border border-[#0D4428] text-xs text-[#8FA998]">
-            <Clock className="w-3.5 h-3.5 text-[#C6F04A]" />
-            <span>Sync: {lastHeartbeat}</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Critical Alerts Banner (Missed Handoff / Cold Chain) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="flex items-start gap-3 p-4 rounded-xl bg-[#381E0D]/80 border border-[#F2B544]/40 text-[#F2B544]">
-          <AlertTriangle className="w-5 h-5 flex-shrink-0 mt-0.5 text-[#F2B544]" />
-          <div className="text-xs">
-            <span className="font-bold uppercase tracking-wider text-[11px] block text-[#F2B544]">
-              Handoff Delay Warning • Dock Gate 4
-            </span>
-            <p className="mt-0.5 text-amber-100">
-              Linehaul truck <strong className="text-white">TN-38-CQ-8941</strong> delayed at Gate 4 by 18 mins due to outbound barcode verification. Coimbatore DC dispatch buffer reduced to 24 mins.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-start gap-3 p-4 rounded-xl bg-[#2D0F14]/80 border border-[#E86B62]/40 text-[#E86B62]">
-          <ShieldAlert className="w-5 h-5 flex-shrink-0 mt-0.5 text-[#E86B62]" />
-          <div className="text-xs">
-            <span className="font-bold uppercase tracking-wider text-[11px] block text-[#E86B62]">
-              Cold-Chain Compliance Check Required
-            </span>
-            <p className="mt-0.5 text-rose-100">
-              Batch <strong className="text-white">CC-092 (Dairy & Fresh Meat)</strong> temperature log pending audit verification at Coimbatore Chilled Bay 2 before dispatch seal is stamped.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Dual Facility Readiness Status Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Coimbatore DC Card */}
-        <div className="p-6 rounded-2xl bg-[#062615] border border-[#0D4428] shadow-lg relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-36 h-36 bg-[#C6F04A]/5 rounded-full blur-2xl pointer-events-none" />
-          <div className="flex items-start justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-[#02140A] border border-[#0D4428] text-[#C6F04A]">
-                <Warehouse className="w-6 h-6" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-bold text-white">Coimbatore DC</h2>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-[#0E3A22] text-[#C6F04A] border border-[#C6F04A]/30">
-                    Primary Mother Hub
-                  </span>
-                </div>
-                <p className="text-xs text-[#8FA998]">Avinashi Road Logistics Park • Zone 1 to 14</p>
-              </div>
-            </div>
-
-            <div className="text-right">
-              <span className="text-2xl font-black text-[#C6F04A]">96.4%</span>
-              <p className="text-[11px] uppercase tracking-wider text-[#8FA998]">Readiness Index</p>
-            </div>
-          </div>
-
-          {/* Quick Metrics Bar */}
-          <div className="grid grid-cols-4 gap-3 mt-6 pt-5 border-t border-[#0D4428]">
-            <div className="p-3 rounded-xl bg-[#02140A]/60 border border-[#0D4428]/60">
-              <span className="text-[11px] text-[#8FA998] block">Picking Zones</span>
-              <span className="text-base font-bold text-white mt-0.5 block">14 / 14</span>
-              <span className="text-[10px] text-[#C6F04A] flex items-center gap-1 mt-0.5">
-                <CheckCircle2 className="w-3 h-3" /> All Active
-              </span>
-            </div>
-            <div className="p-3 rounded-xl bg-[#02140A]/60 border border-[#0D4428]/60">
-              <span className="text-[11px] text-[#8FA998] block">Scanner Fleet</span>
-              <span className="text-base font-bold text-white mt-0.5 block">82 / 84</span>
-              <span className="text-[10px] text-[#8FA998] mt-0.5 block">2 Charging</span>
-            </div>
-            <div className="p-3 rounded-xl bg-[#02140A]/60 border border-[#0D4428]/60">
-              <span className="text-[11px] text-[#8FA998] block">Dock Gates</span>
-              <span className="text-base font-bold text-white mt-0.5 block">10 / 12</span>
-              <span className="text-[10px] text-[#C6F04A] mt-0.5 block">2 Idle Staging</span>
-            </div>
-            <div className="p-3 rounded-xl bg-[#02140A]/60 border border-[#0D4428]/60">
-              <span className="text-[11px] text-[#8FA998] block">Interstate Cut-off</span>
-              <span className="text-base font-bold text-[#F2B544] mt-0.5 block">2h 36m</span>
-              <span className="text-[10px] text-[#8FA998] mt-0.5 block">17:00 BLR Line</span>
-            </div>
-          </div>
-
-          <div className="mt-5 flex items-center justify-between text-xs">
-            <span className="text-[#8FA998]">Daily Wave Throughput: <strong>14 Waves scheduled</strong> (11 finished)</span>
-            <span className="text-[#C6F04A] font-semibold">Primary Hub</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Outbound Dispatch Cut-off Timeline Bar */}
-      <div className="p-5 rounded-2xl bg-[#062615] border border-[#0D4428]">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <Clock className="w-4 h-4 text-[#C6F04A]" />
-            <h3 className="text-sm font-bold text-white uppercase tracking-wider">
-              Outbound Dispatch Cut-off Windows (Today)
-            </h3>
-          </div>
-          <span className="text-xs text-[#8FA998]">Timezone: IST (UTC+5:30)</span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-          <div className="p-3 rounded-xl bg-[#02140A] border border-[#0E3A22] flex items-center justify-between">
-            <div>
-              <span className="text-[11px] text-[#8FA998] block font-medium">14:00 Express Coimbatore</span>
-              <span className="text-sm font-bold text-[#C6F04A] mt-0.5 block">Departed (100%)</span>
-              <span className="text-[10px] text-[#8FA998]">Wave W-7241 • 420 orders</span>
-            </div>
-            <CheckCircle2 className="w-6 h-6 text-[#C6F04A]" />
-          </div>
-
-          <div className="p-3 rounded-xl bg-[#02140A] border border-[#F2B544]/40 flex items-center justify-between">
-            <div>
-              <span className="text-[11px] text-[#F2B544] block font-medium">15:30 Chennai South Hub</span>
-              <span className="text-sm font-bold text-white mt-0.5 block">Loading (90%)</span>
-              <span className="text-[10px] text-[#F2B544]">1h 12m left • W-7242</span>
-            </div>
-            <div className="w-8 h-8 rounded-full border-2 border-[#F2B544] border-t-transparent animate-spin flex items-center justify-center text-[10px] font-bold text-[#F2B544]">
-              90%
-            </div>
-          </div>
-
-          <div className="p-3 rounded-xl bg-[#02140A] border border-[#0D4428] flex items-center justify-between">
-            <div>
-              <span className="text-[11px] text-[#8FA998] block font-medium">17:00 Bangalore Interstate</span>
-              <span className="text-sm font-bold text-white mt-0.5 block">Staging (70%)</span>
-              <span className="text-[10px] text-[#8FA998]">2h 36m left • W-7243</span>
-            </div>
-            <div className="w-2.5 h-2.5 rounded-full bg-[#C6F04A] animate-pulse" />
-          </div>
-
-          <div className="p-3 rounded-xl bg-[#02140A] border border-[#0D4428] flex items-center justify-between">
-            <div>
-              <span className="text-[11px] text-[#8FA998] block font-medium">19:30 Local Night Express</span>
-              <span className="text-sm font-bold text-gray-400 mt-0.5 block">Queued (15%)</span>
-              <span className="text-[10px] text-[#8FA998]">Wave W-7246 • 380 orders</span>
-            </div>
-            <Clock className="w-5 h-5 text-gray-600" />
-          </div>
-        </div>
-      </div>
-
-      {/* Main Live Fulfilment Board Table */}
-      <div className="rounded-2xl bg-[#062615] border border-[#0D4428] overflow-hidden shadow-xl">
-        <div className="p-5 border-b border-[#0D4428] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h2 className="text-base font-bold text-white flex items-center gap-2">
-              <Layers className="w-4 h-4 text-[#C6F04A]" />
-              Live Fulfilment Waves Board
-            </h2>
-            <p className="text-xs text-[#8FA998] mt-0.5">
-              Showing active packing waves across selected operational facilities.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-[#8FA998]">
-              {filteredWaves.length} Active Waves
-            </span>
-          </div>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-[#0D4428] bg-[#02140A]/80 text-[11px] uppercase tracking-wider text-[#8FA998]">
-                <th className="py-3 px-4 font-semibold">Wave ID</th>
-                <th className="py-3 px-4 font-semibold">Hub Facility</th>
-                <th className="py-3 px-4 font-semibold">Destination Corridor</th>
-                <th className="py-3 px-4 font-semibold">Orders / Progress</th>
-                <th className="py-3 px-4 font-semibold">Dock Gate</th>
-                <th className="py-3 px-4 font-semibold">Carrier / Vehicle</th>
-                <th className="py-3 px-4 font-semibold">Cut-off</th>
-                <th className="py-3 px-4 font-semibold">Wave Status</th>
-                <th className="py-3 px-4 font-semibold text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#0D4428]/60 text-xs">
-              {filteredWaves.map((wave) => {
-                const percent = Math.round((wave.packedOrders / wave.totalOrders) * 100);
-                return (
-                  <tr
-                    key={wave.id}
-                    className="hover:bg-[#08301B]/60 transition-colors group"
-                  >
-                    <td className="py-3.5 px-4 font-bold text-white">
-                      <div className="flex items-center gap-2">
-                        <span>{wave.id}</span>
-                        {wave.priority === 'Critical' && (
-                          <span className="w-2 h-2 rounded-full bg-[#E86B62]" title="Critical Priority" />
-                        )}
-                      </div>
-                    </td>
-
-                    <td className="py-3.5 px-4 font-medium text-[#C6F04A]">
-                      {wave.hub}
-                    </td>
-
-                    <td className="py-3.5 px-4 text-gray-200">
-                      {wave.destination}
-                    </td>
-
-                    <td className="py-3.5 px-4">
-                      <div className="w-36">
-                        <div className="flex items-center justify-between text-[11px] mb-1">
-                          <span className="text-white font-medium">{wave.packedOrders}/{wave.totalOrders}</span>
-                          <span className="text-[#8FA998]">{percent}%</span>
-                        </div>
-                        <div className="w-full h-1.5 rounded-full bg-[#02140A] overflow-hidden">
-                          <div
-                            className={`h-full rounded-full transition-all ${
- percent === 100
- ? 'bg-[#C6F04A]'
- : percent >= 75
- ? 'bg-[#C6F04A]'
- : percent >= 50
- ? 'bg-[#F2B544]'
- : 'bg-[#E86B62]'
- }`}
-                            style={{ width: `${percent}%` }}
-                          />
-                        </div>
-                      </div>
-                    </td>
-
-                    <td className="py-3.5 px-4 font-mono font-medium text-white">
-                      {wave.dockGate}
-                    </td>
-
-                    <td className="py-3.5 px-4 text-gray-300">
-                      <div>{wave.carrier}</div>
-                      <div className="text-[10px] text-[#8FA998] font-mono">{wave.vehicleNo}</div>
-                    </td>
-
-                    <td className="py-3.5 px-4">
-                      <div className="font-semibold text-white">{wave.targetCutoff}</div>
-                      <div className="text-[10px] text-[#8FA998]">{wave.timeRemaining}</div>
-                    </td>
-
-                    <td className="py-3.5 px-4">
-                      <span
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${
- wave.status === 'Departed'
- ? 'bg-[#0E3A22] text-[#C6F04A] border border-[#C6F04A]/30'
- : wave.status === 'Loading'
- ? 'bg-[#0E3A22] text-[#C6F04A] border border-[#C6F04A]/30'
- : wave.status === 'Staging'
- ? 'bg-[#02140A] text-gray-300 border border-[#0D4428]'
- : wave.status === 'Delayed'
- ? 'bg-[#381E0D] text-[#F2B544] border border-[#F2B544]/40'
- : 'bg-[#02140A] text-[#8FA998]'
- }`}
-                      >
-                        {wave.status === 'Loading' && (
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#C6F04A] animate-ping" />
-                        )}
-                        {wave.status}
-                      </span>
-                    </td>
-
-                    <td className="py-3.5 px-4 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          onClick={() => setSelectedWave(wave)}
-                          className="px-2.5 py-1 rounded-lg bg-[#02140A] hover:bg-[#0D4428] border border-[#0D4428] text-white font-medium text-xs transition-colors"
-                        >
-                          Inspect
-                        </button>
-                        {wave.status !== 'Departed' && wave.status !== 'Delayed' ? (
-                          <button
-                            onClick={() => setGateHoldModal(wave.id)}
-                            className="px-2 py-1 rounded-lg bg-[#381E0D]/60 hover:bg-[#381E0D] border border-[#F2B544]/30 text-[#F2B544] font-medium text-xs transition-colors"
-                          >
-                            Hold Gate
-                          </button>
-                        ) : wave.status === 'Delayed' ? (
-                          <button
-                            onClick={() => handleReleaseGate(wave.id)}
-                            className="px-2 py-1 rounded-lg bg-[#0E3A22] hover:bg-[#C6F04A] hover:text-[#062615] border border-[#C6F04A]/40 text-[#C6F04A] font-bold text-xs transition-colors"
-                          >
-                            Release
-                          </button>
-                        ) : null}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Slide-over Inspection Drawer */}
-      {selectedWave && (
-        <div className="fixed inset-0 z-50 flex justify-end">
-          <div
-            className="fixed inset-0 bg-black/70"
-            onClick={() => setSelectedWave(null)}
+            <option value="">All vehicles</option>
+            <option value="bike">Bike</option>
+            <option value="van">Van</option>
+          </select>
+          <input
+            aria-label="Filter by pincode or area"
+            value={area}
+            onChange={(e) => setArea(e.target.value)}
+            placeholder="Area or pincode (e.g. 641004)"
+            className="min-h-[44px] rounded-xl border border-[#D0D5DD] px-3 text-sm"
           />
-          <div className="relative w-full max-w-lg bg-[#062615] border-l border-[#0D4428] text-[#EAF5E9] shadow-2xl flex flex-col h-full z-10 animate-in slide-in-from-right duration-200">
-            {/* Header */}
-            <div className="p-6 border-b border-[#0D4428] flex items-center justify-between">
-              <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#C6F04A]">
-                  Wave Control Drawer
-                </span>
-                <h2 className="text-xl font-bold text-white mt-0.5">{selectedWave.id} Manifest</h2>
-                <p className="text-xs text-[#8FA998]">{selectedWave.destination}</p>
-              </div>
-              <button
-                onClick={() => setSelectedWave(null)}
-                className="p-2 rounded-xl bg-[#02140A] text-[#8FA998] hover:text-white border border-[#0D4428]"
-              >
-                <XCircle className="w-5 h-5" />
-              </button>
-            </div>
+          <input
+            aria-label="Filter by slot code"
+            value={slotCode}
+            onChange={(e) => setSlotCode(e.target.value)}
+            placeholder="Slot code (e.g. S1)"
+            className="min-h-[44px] rounded-xl border border-[#D0D5DD] px-3 text-sm"
+          />
+        </div>
 
-            {/* Content */}
-            <div className="p-6 space-y-6 overflow-y-auto flex-1">
-              <div className="grid grid-cols-2 gap-3 p-4 rounded-xl bg-[#02140A] border border-[#0D4428]">
-                <div>
-                  <span className="text-[11px] text-[#8FA998]">Operating Hub</span>
-                  <p className="font-semibold text-white">{selectedWave.hub}</p>
-                </div>
-                <div>
-                  <span className="text-[11px] text-[#8FA998]">Dock Gate</span>
-                  <p className="font-mono font-bold text-[#C6F04A]">{selectedWave.dockGate}</p>
-                </div>
-                <div>
-                  <span className="text-[11px] text-[#8FA998]">Assigned Carrier</span>
-                  <p className="font-semibold text-white">{selectedWave.carrier}</p>
-                </div>
-                <div>
-                  <span className="text-[11px] text-[#8FA998]">Vehicle Reg.</span>
-                  <p className="font-mono text-white">{selectedWave.vehicleNo}</p>
-                </div>
-              </div>
+        {error && (
+          <div className="rounded-2xl border border-[#FECDCA] bg-[#FEF3F2] p-4 text-sm font-semibold text-[#B42318]">
+            {error}
+          </div>
+        )}
 
-              {/* Progress Detail */}
-              <div className="p-4 rounded-xl bg-[#02140A] border border-[#0D4428] space-y-3">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-[#8FA998]">Packing Completion</span>
-                  <span className="font-bold text-[#C6F04A]">
-                    {selectedWave.packedOrders} / {selectedWave.totalOrders} Orders
-                  </span>
-                </div>
-                <div className="w-full h-2 rounded-full bg-[#062615]">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
+          <section className="lg:col-span-3 space-y-4">
+            <h2 className="flex items-center gap-2 text-base font-bold text-[#073922]">
+              <Clock className="h-5 w-5 text-[#087A4A]" /> Horizontal 30-Minute Time Lanes (Next 3 Hours)
+            </h2>
+            {loading ? (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {[1, 2, 3].map((n) => (
+                  <div key={n} className="h-40 animate-pulse rounded-2xl bg-[#E1E8E3]" />
+                ))}
+              </div>
+            ) : (
+              <div className="flex gap-4 overflow-x-auto pb-2">
+                {timeLanes.map((lane) => (
                   <div
-                    className="h-full rounded-full bg-[#C6F04A]"
-                    style={{
-                      width: `${(selectedWave.packedOrders / selectedWave.totalOrders) * 100}%`,
-                    }}
-                  />
-                </div>
-                <div className="flex justify-between text-[11px] text-[#8FA998]">
-                  <span>Target Cut-off: {selectedWave.targetCutoff}</span>
-                  <span>{selectedWave.timeRemaining}</span>
+                    key={lane.label}
+                    className="min-w-[230px] flex-1 rounded-2xl border border-[#E1E8E3] bg-white p-3"
+                  >
+                    <div className="mb-2 flex items-center justify-between border-b border-[#F2F4F7] pb-2">
+                      <span className="text-xs font-extrabold uppercase text-[#073922]">
+                        {lane.label}
+                      </span>
+                      <span className="rounded-full bg-[#F2F4F7] px-2 py-0.5 text-xs font-bold text-[#344054]">
+                        {lane.cards.length}
+                      </span>
+                    </div>
+                    <div className="space-y-2.5">
+                      {lane.cards.length === 0 ? (
+                        <p className="py-6 text-center text-xs text-[#667085]">No tasks in lane</p>
+                      ) : (
+                        lane.cards.map((card) => (
+                          <div
+                            key={card.taskCode}
+                            className={`rounded-xl border p-3 ${COLOR_STYLES[card.statusColor]}`}
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-extrabold">{card.orderCode}</span>
+                              <span className="text-[11px] font-bold">
+                                {card.progressPct}%
+                              </span>
+                            </div>
+                            <p className="mt-1 text-xs font-semibold">
+                              Ready by {fmtIstTime(card.readyByAt)}
+                            </p>
+                            <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+                              <span className="rounded bg-white/80 px-1.5 py-0.5 font-semibold">
+                                {card.vehicle}
+                              </span>
+                              <span className="rounded bg-white/80 px-1.5 py-0.5 font-semibold">
+                                {card.slotCode}
+                              </span>
+                              {card.bayCode && (
+                                <span className="rounded bg-[#073922] px-1.5 py-0.5 font-bold text-white">
+                                  Bay {card.bayCode}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {report && (
+              <div className="rounded-2xl border border-[#E1E8E3] bg-white p-5">
+                <h2 className="mb-3 flex items-center gap-2 text-base font-bold text-[#073922]">
+                  <PackageCheck className="h-5 w-5 text-[#087A4A]" /> Daily Late Packs by Shift ({report.date})
+                </h2>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {report.shifts.map((s) => (
+                    <div
+                      key={s.name}
+                      className="rounded-xl border border-[#E1E8E3] bg-[#F9FAFB] p-4"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-[#073922]">
+                          {s.name} ({s.from}–{s.to})
+                        </span>
+                        <span className="text-xs font-bold text-[#475467]">
+                          {s.total} shipments
+                        </span>
+                      </div>
+                      <p className="mt-2 text-sm text-[#344054]">
+                        Late: <strong>{s.lateCount}</strong> ({s.latePct}%) · Avg late:{" "}
+                        <strong>{s.avgMinutesLate} min</strong>
+                      </p>
+                    </div>
+                  ))}
                 </div>
               </div>
+            )}
+          </section>
 
-              {/* Pre-dispatch Validation Checklist */}
-              <div className="space-y-2">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-[#8FA998]">
-                  Pre-dispatch Checklist
-                </h4>
-                <div className="space-y-2 text-xs">
-                  <div className="flex items-center justify-between p-3 rounded-lg bg-[#02140A] border border-[#0D4428]">
-                    <span>100% Barcode scan validation</span>
-                    <span className="text-[#C6F04A] font-bold flex items-center gap-1">
-                      <CheckCircle2 className="w-4 h-4" /> Passed
-                    </span>
+          <aside className="space-y-4">
+            <div className="rounded-2xl border border-[#E1E8E3] bg-white p-4">
+              <h3 className="mb-2 flex items-center gap-2 text-sm font-extrabold text-[#B42318]">
+                <AlertTriangle className="h-4 w-4" /> Late &amp; Urgent Alerts ({lateAlerts.length})
+              </h3>
+              {lateAlerts.length === 0 ? (
+                <p className="text-xs text-[#667085]">All shipments on track.</p>
+              ) : (
+                <ul className="space-y-2 text-xs">
+                  {lateAlerts.slice(0, 6).map((a) => (
+                    <li
+                      key={a.taskCode}
+                      className="rounded-lg border border-[#FECDCA] bg-[#FEF3F2] p-2.5 text-[#B42318]"
+                    >
+                      <strong>{a.orderCode}</strong> due {fmtIstTime(a.readyByAt)} ({a.progressPct}%)
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div className="rounded-2xl border border-[#E1E8E3] bg-white p-4">
+              <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-[#073922]">
+                <Layers className="h-4 w-4 text-[#087A4A]" /> Dispatch Bay Map
+              </h3>
+              <div className="grid grid-cols-2 gap-2">
+                {bays.map((b) => (
+                  <div
+                    key={b.code}
+                    className={`rounded-xl border p-2.5 text-xs ${
+                      b.shipments.length > 0
+                        ? "border-[#087A4A] bg-[#ECFDF3]"
+                        : "border-[#E1E8E3] bg-[#F9FAFB]"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between font-bold text-[#073922]">
+                      <span>{b.code}</span>
+                      <Truck className="h-3.5 w-3.5 text-[#087A4A]" />
+                    </div>
+                    <p className="mt-1 text-[11px] text-[#475467]">
+                      {b.shipments.length > 0
+                        ? b.shipments.map((s) => s.orderCode).join(", ")
+                        : "Empty"}
+                    </p>
                   </div>
-                  <div className="flex items-center justify-between p-3 rounded-lg bg-[#02140A] border border-[#0D4428]">
-                    <span>Driver ID & e-Way bill authenticated</span>
-                    <span className="text-[#C6F04A] font-bold flex items-center gap-1">
-                      <CheckCircle2 className="w-4 h-4" /> Verified
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between p-3 rounded-lg bg-[#02140A] border border-[#0D4428]">
-                    <span>Vehicle gross weight sensor reading</span>
-                    <span className="text-[#C6F04A] font-bold flex items-center gap-1">
-                      <CheckCircle2 className="w-4 h-4" /> 3,420 kg (Safe)
-                    </span>
-                  </div>
-                </div>
+                ))}
               </div>
             </div>
-
-            {/* Footer Actions */}
-            <div className="p-6 border-t border-[#0D4428] flex items-center justify-between gap-3 bg-[#02140A]/60">
-              <button
-                onClick={() => setSelectedWave(null)}
-                className="px-4 py-2 rounded-xl bg-[#02140A] border border-[#0D4428] text-gray-300 hover:text-white font-medium text-xs"
-              >
-                Close Drawer
-              </button>
-              {selectedWave.status === 'Delayed' ? (
-                <button
-                  onClick={() => handleReleaseGate(selectedWave.id)}
-                  className="px-4 py-2 rounded-xl bg-[#C6F04A] text-[#062615] font-bold text-xs hover:bg-[#b5e03b]"
-                >
-                  Force Release Gate
-                </button>
-              ) : selectedWave.status !== 'Departed' ? (
-                <button
-                  onClick={() => setGateHoldModal(selectedWave.id)}
-                  className="px-4 py-2 rounded-xl bg-[#381E0D] border border-[#F2B544]/40 text-[#F2B544] font-bold text-xs hover:bg-[#4d2913]"
-                >
-                  Hold Wave Dispatch
-                </button>
-              ) : null}
-            </div>
-          </div>
+          </aside>
         </div>
-      )}
-
-      {/* Confirmation Modal for Gate Hold */}
-      {gateHoldModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75">
-          <div className="w-full max-w-md p-6 rounded-2xl bg-[#062615] border border-[#F2B544]/50 shadow-2xl text-[#EAF5E9] space-y-4">
-            <div className="flex items-center gap-3 text-[#F2B544]">
-              <AlertTriangle className="w-6 h-6" />
-              <h3 className="text-lg font-bold text-white">Confirm Gate Hold</h3>
-            </div>
-            <p className="text-xs text-[#8FA998]">
-              Are you sure you want to hold wave <strong className="text-white">{gateHoldModal}</strong>? This will stop loading at the dock gate, notify the linehaul coordinator, and record an audit event.
-            </p>
-            <div className="flex justify-end gap-3 pt-2">
-              <button
-                onClick={() => setGateHoldModal(null)}
-                className="px-4 py-2 rounded-xl bg-[#02140A] border border-[#0D4428] text-xs font-semibold text-gray-300"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => handleHoldGate(gateHoldModal)}
-                className="px-4 py-2 rounded-xl bg-[#F2B544] text-[#062615] text-xs font-bold hover:bg-[#e0a435]"
-              >
-                Confirm Gate Hold
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      </div>
     </div>
   );
 }

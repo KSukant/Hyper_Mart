@@ -1105,9 +1105,15 @@ async def complete_pack_task(
             "Create at least one package before completing packing",
             http_status=422,
         )
+    from app.services.readiness_service import complete_package_with_checklist
+
     for p in pkgs:
-        p.sealed = True
-        p.sealed_at = now
+        await complete_package_with_checklist(
+            db,
+            package_ref=str(p.id),
+            actor_id=packer_id,
+            actor_role="packer",
+        )
 
     order_items = list(
         (await db.execute(select(OrderItem).where(OrderItem.order_id == order.id))).scalars().all()

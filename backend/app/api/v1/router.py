@@ -48,6 +48,7 @@ from app.api.v1.subscriptions import router as subscriptions_router
 from app.api.v1.support import router as support_router
 from app.api.v1.support_contact import router as support_contact_router
 from app.api.v1.uploads import router as uploads_router
+from app.api.v1.warehouse_readiness import router as warehouse_readiness_router
 from app.api.v1.warranty import router as warranty_router
 
 api_router = APIRouter()
@@ -98,5 +99,6 @@ api_router.include_router(exchange_router)
 api_router.include_router(shipments_router)
 api_router.include_router(phone_orders_router)
 api_router.include_router(bank_transfer_router)
+api_router.include_router(warehouse_readiness_router)
 api_router.include_router(offers_reorder_router)
 api_router.include_router(b2b_router)

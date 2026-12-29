@@ -149,3 +149,8 @@ The web build has its own guard: `vite build` in the normal production mode fail
 ### Round 3A Go-Live Settings (`admin_settings`)
 - **Bank transfer:** Configure `bankTransfer.accountName`, `accountNumber`, `ifsc`, `bankName`, `branch`, and any custom `csvProfiles` before enabling `bankTransfer.enabled` in production.
 - **Offers & capacity / B2B:** Review `capacity.packOrdersPerDay`, `reorder.*`, and `b2b.quoteValidHours` (48h default). Ensure ARQ worker is running for `expire_bank_transfer_holds`, `bank_shortfall_followups`, `compute_reorder_suggestions`, and `expire_b2b_quotes`.
+
+
+## Warehouse Devices Needed (Round 3B)
+- **Pickers:** Android phone/handheld (Chrome / PWA "Add to home screen" on `/warehouse/worker`) with wrist strap or trolley holder.
+- **Packers & QC:** Tablet at a fixed packing counter + USB/Bluetooth keyboard-wedge barcode scanner + thermal label printer.

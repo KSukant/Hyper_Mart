@@ -78,6 +78,12 @@ class OrderShipment(Base):
     )
     separate_bag_required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     tracking_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    ready_by_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    packed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    bay_code: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    late_alert_sent_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

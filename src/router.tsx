@@ -194,6 +194,7 @@ export const router = createBrowserRouter([
           { path: "subscriptions", element: lazyRoute(() => import("@/pages/admin/subscriptions/page")) },
           { path: "exchange", element: lazyRoute(() => import("@/pages/admin/exchange/page")) },
           { path: "settings", element: lazyRoute(() => import("@/pages/admin/settings/page")) },
+          { path: "warehouse-config", element: lazyRoute(() => import("@/pages/admin/warehouse-config/page")) },
           { path: "customers", element: lazyRoute(() => import("@/pages/admin/customers/page")) },
           { path: "outbox", element: lazyRoute(() => import("@/pages/admin/outbox/page")) },
           { path: "locations", element: lazyRoute(() => import("@/pages/admin/locations/page")) },

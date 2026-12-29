@@ -98,6 +98,21 @@ PERMISSION_DEFS: tuple[PermissionDef, ...] = (
     PermissionDef(
         "dispatch.handover", "fulfilment", "Confirm package handover to delivery partner"
     ),
+    PermissionDef("fulfilment.board.view", "fulfilment", "View warehouse readiness board & bays"),
+    PermissionDef(
+        "fulfilment.checklist.complete", "fulfilment", "Complete packing checklist & seal package"
+    ),
+    PermissionDef("fulfilment.picklist.print", "fulfilment", "Print own assigned pick list PDF"),
+    PermissionDef(
+        "warehouse.reports.view",
+        "fulfilment",
+        "View warehouse readiness and late-pack reports",
+    ),
+    PermissionDef(
+        "warehouse.config.manage",
+        "fulfilment",
+        "Manage packing checklists, bays, and travel times",
+    ),
     # Delivery
     PermissionDef("delivery.assign", "delivery", "Assign delivery partner to dispatchable orders"),
     PermissionDef("delivery.complete", "delivery", "Verify delivery code and mark delivered"),
@@ -371,6 +386,8 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "offers.forecast": "all",
         "b2b.quote.price": "all",
         "b2b.view": "all",
+        "fulfilment.board.view": "all",
+        "warehouse.reports.view": "all",
     },
     "warehouse_manager": {
         "returns.qc": "own_warehouse",
@@ -380,23 +397,34 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "dispatch.handover": "own_warehouse",
         "stock.adjust.approve": "own_warehouse",
         "reorder.manage": "own_warehouse",
+        "fulfilment.board.view": "own_warehouse",
+        "fulfilment.checklist.complete": "own_warehouse",
+        "fulfilment.picklist.print": "own_warehouse",
+        "warehouse.reports.view": "own_warehouse",
+        "warehouse.config.manage": "own_warehouse",
     },
     "picker": {
         "fulfilment.substitution.offer": "own_warehouse",
         "task.pick.complete": "assigned_only",
+        "fulfilment.board.view": "own_warehouse",
+        "fulfilment.picklist.print": "own_warehouse",
     },
     "packer": {
         "task.pack.complete": "assigned_only",
+        "fulfilment.board.view": "own_warehouse",
+        "fulfilment.checklist.complete": "own_warehouse",
     },
     "quality_checker": {
         "returns.qc": "own_warehouse",
         "qc.decide": "assigned_only",
         "return.inspect": "own_warehouse",
+        "fulfilment.board.view": "own_warehouse",
     },
     "inventory_officer": {
         "stock.receive": "own_warehouse",
         "stock.adjust.request": "own_warehouse",
         "reorder.manage": "own_warehouse",
+        "fulfilment.board.view": "own_warehouse",
     },
     "delivery_partner": {
         "returns.pickup.check": "assigned_only",

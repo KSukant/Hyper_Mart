@@ -37,6 +37,14 @@ import {
   type InventorySerialItem,
 } from "@/lib/api/custody";
 import { toast } from "@/components/ui/primitives";
+import { GlobalScanInput } from "@/components/warehouse/GlobalScanInput";
+import {
+  completePackageChecklist,
+  getMyPickListPdfUrl,
+  getPackageChecklist,
+  updatePackageChecklist,
+  type PackageChecklistResponse,
+} from "@/lib/api/readiness";
 import { SubstitutionOffer } from "./SubstitutionOffer";
 import { cn } from "@/lib/cn";
 import { useGateStaff } from "./StaffGate";
@@ -192,6 +200,29 @@ export function PickCard({
     <article className="rounded-xl border border-gray-200 p-3" data-testid="pick-card">
       <OrderHeader o={o} />
 
+      {taskStatus === "in_progress" && !readOnly && (
+        <div className="mb-3 space-y-2">
+          <GlobalScanInput
+            placeholder="Scan item barcode to pick"
+            onScan={async (code) => {
+              const match = sortedLines.find((l) => !l.scannedAtPick && (l.barcode === code || l.sku === code));
+              if (!match) return false;
+              const ok = await runAsync(() => scanPickLine(actor, o.id, match.lineId, code), `Scanned ${match.name}`);
+              return ok;
+            }}
+          />
+          <div className="flex justify-end">
+            <a
+              href={getMyPickListPdfUrl()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#D0D5DD] bg-white px-3 text-xs font-semibold text-[#0B5132] hover:bg-[#F9FAFB]"
+            >
+              <Printer className="h-4 w-4" /> Print my list
+            </a>
+          </div>
+        </div>
+      )}
       {taskStatus === "assigned" && (
         <div className="mb-3">
           <BigButton
@@ -685,6 +716,35 @@ export function PackCard({
           )}
 
           <div className="flex flex-wrap gap-2 pt-1">
+            {packages[0]?.id && (
+              <a
+                href={`#checklist-${packages[0].id}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  void getPackageChecklist(packages[0].id).then((res) => {
+                    if (!res.ok) {
+                      toast(res.error.message);
+                      return;
+                    }
+                    const missing = res.data.groups.flatMap((g) => g.items.filter((i) => !i.checked).map((i) => i.key));
+                    if (missing.length > 0) {
+                      const allKeys = res.data.groups.flatMap((g) => g.items.map((i) => i.key));
+                      void updatePackageChecklist(packages[0].id, allKeys).then((u) => {
+                        if (u.ok) toast(`Checklist ticked (${u.data.checkedCount}/${u.data.totalItems})`);
+                      });
+                    } else {
+                      void completePackageChecklist(packages[0].id).then((c) => {
+                        if (c.ok) toast(`Package sealed — Put in ${c.data.bayCode}`);
+                        else toast(c.error.message);
+                      });
+                    }
+                  });
+                }}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#0B5132] px-3 text-xs font-bold text-[#0B5132] hover:bg-[#E8F5EE]"
+              >
+                <PackageCheck className="h-4 w-4" /> Verify &amp; Seal Checklist
+              </a>
+            )}
             <BigButton className="flex-1" disabled={!canComplete} onClick={() => runAsync(() => completePacking(actor, o.id), `Packing completed for ${o.id}. Sent to QC.`).then((ok) => { if (ok) onComplete?.(); })}>
               <PackageCheck className="h-4 w-4" aria-hidden /> Complete Packing
             </BigButton>

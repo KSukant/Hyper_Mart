@@ -126,6 +126,11 @@ async def create_shipments_for_order(
         db.add(row)
         created.append(row)
     await db.flush()
+    from app.services.readiness_service import compute_ready_by_for_shipment
+
+    for row in created:
+        await compute_ready_by_for_shipment(db, order=order, shipment=row)
+    await db.flush()
     return created
 
 

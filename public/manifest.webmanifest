@@ -1,0 +1,20 @@
+{
+  "name": "HyperMart Operations",
+  "short_name": "HyperMart Ops",
+  "start_url": "/warehouse/worker",
+  "display": "standalone",
+  "background_color": "#073922",
+  "theme_color": "#0B5132",
+  "icons": [
+    {
+      "src": "/icon.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

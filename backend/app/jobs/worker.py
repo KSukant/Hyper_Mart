@@ -554,6 +554,18 @@ async def cleanup_expired_records(
     }
 
 
+async def late_pack_alerts(_ctx: dict[str, Any]) -> dict[str, int]:
+    """ARQ cron task: alert Warehouse Managers 15m before ready-by if not packed."""
+    from app.services.readiness_service import late_pack_alerts_in_session
+
+    async def _job(db: AsyncSession, **_kw: Any) -> dict[str, int]:
+        sent = await late_pack_alerts_in_session(db)
+        return {"sent": sent}
+
+    res = await _run_locked_job("late_pack_alerts", _job)
+    return res or {"sent": 0}
+
+
 class WorkerSettings:
     """ARQ worker settings using Redis URL from application configuration."""
 
@@ -589,6 +601,7 @@ class WorkerSettings:
         cron(expire_bank_transfer_holds, minute=set(range(0, 60, 10)), second=50),  # type: ignore[arg-type]
         cron(scan_reorder_suggestions, hour=0, minute=30, second=0),  # type: ignore[arg-type]
         cron(expire_b2b_quotes, minute=10, second=0),  # type: ignore[arg-type]
+        cron(late_pack_alerts, minute=set(range(60)), second=30),  # type: ignore[arg-type]
     ]
 
 

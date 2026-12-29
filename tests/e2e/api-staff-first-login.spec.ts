@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { IS_API_MODE, staffApi } from "./helpers/api";
 
-test.skip(!IS_API_MODE, "API-mode only (run with VITE_DATA_SOURCE=api)");
+test.skip(!IS_API_MODE, "Runs against the hypermart_e2e database");
 
 test("Tier 2 staff first login with temp password -> forced change -> lands in portal", async ({
   page,

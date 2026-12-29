@@ -4,7 +4,7 @@ import { expect, test, type APIRequestContext, type Page } from "@playwright/tes
 const IS_API_MODE = true;
 const API_BASE = "http://127.0.0.1:8000/api/v1";
 
-test.skip(!IS_API_MODE, "API-mode only (run with VITE_DATA_SOURCE=api)");
+test.skip(!IS_API_MODE, "Runs against the hypermart_e2e database");
 
 const RUN_SEED = String(Date.now()).slice(-5);
 let seq = 10;

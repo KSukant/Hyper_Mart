@@ -2,7 +2,7 @@ import { expect, test, type APIRequestContext, type Page } from "@playwright/tes
 import { IS_API_MODE, seedCustomerOrder, staffApi, staffPage, type SeededOrder } from "./helpers/api";
 import { assignPartner, assignPick, crew, deliveryCodeOf, handover, pack, pick, qcDecide, release, toOutForDelivery } from "./helpers/flow";
 
-test.skip(!IS_API_MODE, "Runs only when VITE_DATA_SOURCE=api against hypermart_e2e");
+test.skip(!IS_API_MODE, "Runs against the hypermart_e2e database");
 
 type Pw = { request: { newContext: (opts?: Record<string, unknown>) => Promise<APIRequestContext> } };
 const ok = (page: Page) => page.getByTestId("action-ok").first();

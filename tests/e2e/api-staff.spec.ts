@@ -13,7 +13,7 @@ const row = (page: Page, testId: string, code: string, tag = "li") =>
   page.getByTestId(testId).locator(tag).filter({ hasText: code }).first();
 const ok = (page: Page) => page.getByTestId("action-ok");
 
-test.skip(!IS_API_MODE, "Runs only when VITE_DATA_SOURCE=api against hypermart_e2e");
+test.skip(!IS_API_MODE, "Runs against the hypermart_e2e database");
 
 test.describe("staff portals on the backend: sign-in and guard", () => {
   test("operations manager signs in, survives a reload, and signs out", async ({ page }) => {

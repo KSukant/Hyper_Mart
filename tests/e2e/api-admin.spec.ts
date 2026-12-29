@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { IS_API_MODE, gotoStable, nextPhone, seedCustomerOrder, staffApi, staffPage } from "./helpers/api";
 import { addProductAndFillCheckoutToPayment, loginCustomerUi, placeCheckoutExpectingOrder } from "./helpers/customer";
 
-test.skip(!IS_API_MODE, "Runs only when VITE_DATA_SOURCE=api against hypermart_e2e");
+test.skip(!IS_API_MODE, "Runs against the hypermart_e2e database");
 
 test.describe("admin portal on the backend", () => {
   test("1. ADM-001 signs in with password + authenticator code; dashboard shows backend KPIs and updates live", async ({

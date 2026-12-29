@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { API_BASE, IS_API_MODE, nextPhone } from "./helpers/api";
 
-test.skip(!IS_API_MODE, "API-mode only (run with VITE_DATA_SOURCE=api)");
+test.skip(!IS_API_MODE, "Runs against the hypermart_e2e database");
 
 test("New phone -> OTP -> Create account -> name shown in header", async ({ page, request }) => {
   test.setTimeout(60_000);

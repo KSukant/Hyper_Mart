@@ -1,5 +1,5 @@
 /**
- * Helpers shared by the api-mode specs (VITE_DATA_SOURCE=api, backend on hypermart_e2e).
+ * Helpers shared by the api-mode specs (backend on hypermart_e2e).
  * Credentials come from backend/.env and are never printed.
  */
 import fs from "node:fs";

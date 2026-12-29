@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 const IS_API_MODE = true;
 
-test.skip(!IS_API_MODE, "API-mode only (run with VITE_DATA_SOURCE=api)");
+test.skip(!IS_API_MODE, "Runs against the hypermart_e2e database");
 
 async function sectionOrder(page: import("@playwright/test").Page) {
   const ids = ["overview", "aisles", "catalog", "tools"];

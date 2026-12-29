@@ -127,7 +127,7 @@ async function staffApiClient(
 }
 
 test.describe.serial("Phase 9A: Customer Website on Real Backend (API mode)", () => {
-  test.skip(!IS_API_MODE, "Runs only when VITE_DATA_SOURCE=api against hypermart_e2e");
+  test.skip(!IS_API_MODE, "Runs against the hypermart_e2e database");
 
   test("1. browse, pincode check, guest cart, OTP login + reload restore, COD checkout", async ({
     page,

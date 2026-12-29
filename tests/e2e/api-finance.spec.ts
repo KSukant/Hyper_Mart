@@ -8,7 +8,7 @@ import {
 } from "./helpers/api";
 import { crew, deliveryCodeOf, toOutForDelivery } from "./helpers/flow";
 
-test.skip(!IS_API_MODE, "API-mode only (run with VITE_DATA_SOURCE=api)");
+test.skip(!IS_API_MODE, "Runs against the hypermart_e2e database");
 
 async function csrfOf(ctx: APIRequestContext): Promise<string> {
   const st = await ctx.storageState();

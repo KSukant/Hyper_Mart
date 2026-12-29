@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { IS_API_MODE, seedCustomerOrder, staffApi } from "./helpers/api";
 
-test.skip(!IS_API_MODE, "API-mode only (run with VITE_DATA_SOURCE=api)");
+test.skip(!IS_API_MODE, "Runs against the hypermart_e2e database");
 
 test("Help Center -> raise complaint on order -> support agent replies -> visible in My complaints", async ({
   page,

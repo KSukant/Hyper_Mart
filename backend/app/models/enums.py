@@ -1,10 +1,12 @@
 """Canonical status and enum tuples matching docs/STATE_MACHINES.md & DECISIONS.md §I."""
 
 RECORD_SOURCES = ("real", "sample")
+ORDER_SOURCES = ("real", "sample", "phone")
 
 # Order transitions packing -> qc_pending directly (no separate "packed" order status in backend)
 ORDER_STATUSES = (
     "placed",
+    "awaiting_payment",
     "confirmed",
     "on_hold",
     "released",

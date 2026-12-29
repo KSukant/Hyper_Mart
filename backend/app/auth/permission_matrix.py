@@ -57,6 +57,13 @@ ROLE_DEFS: tuple[RoleDef, ...] = (
     ),
     RoleDef("inventory_officer", "Inventory Officer", "warehouse", 3, "Stock receipt and counts"),
     RoleDef("delivery_partner", "Delivery Partner", "delivery", 3, "Assigned deliveries and COD"),
+    RoleDef(
+        "order_assistant",
+        "Order Assistant",
+        "operations",
+        2,
+        "Phone orders only: customer lookup, OTP confirmation, payment links",
+    ),
 )
 
 STAFF_ROLES: frozenset[str] = frozenset(r.code for r in ROLE_DEFS if r.code != "customer")
@@ -201,6 +208,21 @@ PERMISSION_DEFS: tuple[PermissionDef, ...] = (
     ),
     PermissionDef("audit.view", "admin", "Read system audit logs"),
     PermissionDef("subscriptions.view", "operations", "View Morning Basket subscriptions"),
+    # Phone orders
+    PermissionDef("phone_orders.create", "phone_orders", "Create and confirm phone orders"),
+    PermissionDef("phone_orders.view_own", "phone_orders", "View own phone orders"),
+    PermissionDef("phone_orders.view_all", "phone_orders", "View all phone orders"),
+    PermissionDef("phone_orders.reports", "phone_orders", "View phone order reports"),
+    PermissionDef(
+        "customers.lookup_by_phone",
+        "customers",
+        "Look up masked customer summary by phone number",
+    ),
+    PermissionDef(
+        "customers.create_basic",
+        "customers",
+        "Create a basic customer profile during a phone order",
+    ),
     PermissionDef(
         "samples.manage",
         "system",
@@ -242,6 +264,12 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "ops.calltask.manage": "all",
         "samples.manage": "all",
         "activity.reset": "all",
+        "phone_orders.create": "all",
+        "phone_orders.view_own": "all",
+        "phone_orders.view_all": "all",
+        "phone_orders.reports": "all",
+        "customers.lookup_by_phone": "all",
+        "customers.create_basic": "all",
     },
     "catalogue_manager": {
         "compat.manage": "all",
@@ -250,6 +278,8 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "catalogue.edit": "all",
         "price.edit": "all",
         "price.approve": "all",
+        "phone_orders.view_all": "all",
+        "phone_orders.reports": "all",
     },
     "support_lead": {
         "compat.requests.view": "all",
@@ -270,6 +300,7 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "case.reply": "all",
         "warranty.manage": "all",
         "customer.view_contact": "all",
+        "customers.lookup_by_phone": "all",
     },
     "finance_manager": {
         "returns.partial_refund": "all",
@@ -299,6 +330,8 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "damage.decide": "all",
         "warranty.manage": "all",
         "audit.view": "all",
+        "phone_orders.view_all": "all",
+        "phone_orders.reports": "all",
     },
     "warehouse_manager": {
         "returns.qc": "own_warehouse",
@@ -331,6 +364,13 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "cod.deposit.submit": "own_records",
         "return.pickup": "assigned_only",
         "customer.view_contact": "assigned_only",
+    },
+    "order_assistant": {
+        "phone_orders.create": "own_records",
+        "phone_orders.view_own": "own_records",
+        "customers.lookup_by_phone": "all",
+        "customers.create_basic": "all",
+        "customer.view_contact": "all",
     },
 }
 

@@ -39,6 +39,9 @@ class CheckoutSession(Base, UUIDTimestampMixin):
         nullable=False,
     )
     source: Mapped[str] = mapped_column(String(16), nullable=False, default="cart")
+    created_by_staff_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("staff.id", ondelete="SET NULL"), nullable=True
+    )
     items_json: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False, default=list)
     address_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True),

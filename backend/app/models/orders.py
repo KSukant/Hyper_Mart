@@ -23,6 +23,7 @@ from app.db.base import Base, UUIDTimestampMixin
 from app.models.enums import (
     DEPARTMENTS,
     ORDER_ITEM_STATUSES,
+    ORDER_SOURCES,
     ORDER_STATUSES,
     PAYMENT_METHODS,
     PAYMENT_STATUSES,
@@ -34,7 +35,7 @@ from app.models.enums import (
 class Order(Base, UUIDTimestampMixin):
     __tablename__ = "orders"
     __table_args__ = (
-        CheckConstraint(f"source IN ({sql_in(RECORD_SOURCES)})", name="orders_source_ck"),
+        CheckConstraint(f"source IN ({sql_in(ORDER_SOURCES)})", name="orders_source_ck"),
         CheckConstraint(f"status IN ({sql_in(ORDER_STATUSES)})", name="orders_status_ck"),
         CheckConstraint(
             f"payment_method IN ({sql_in(PAYMENT_METHODS)})", name="orders_pay_method_ck"
@@ -119,6 +120,14 @@ class Order(Base, UUIDTimestampMixin):
     slot_nudge_sent_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    created_by_staff_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("staff.id", ondelete="SET NULL"), nullable=True
+    )
+    phone_confirmed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    phone_confirm_method: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    verbal_notes: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     slot_confirmed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )

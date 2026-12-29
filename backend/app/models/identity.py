@@ -93,6 +93,14 @@ class Customer(Base, UUIDTimestampMixin):
     member_since: Mapped[date | None] = mapped_column(Date, nullable=True)
     cod_refusals: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     blocked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_via: Mapped[str] = mapped_column(String(16), nullable=False, default="self")
+    created_by_staff_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("staff.id", ondelete="SET NULL"), nullable=True
+    )
+    terms_ack_method: Mapped[str] = mapped_column(String(16), nullable=False, default="app")
+    terms_ack_staff_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("staff.id", ondelete="SET NULL"), nullable=True
+    )
 
 
 class CustomerAddress(Base, UUIDTimestampMixin):

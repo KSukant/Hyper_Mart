@@ -106,6 +106,7 @@ from app.models.orders import (  # noqa: F401
     OrderStatusHistory,
 )
 from app.models.payments import Payment, PaymentAttempt, WebhookEvent
+from app.models.phone_orders import PaymentLink, PhoneOrderOtp
 from app.models.refunds import Refund
 from app.models.returns import (
     Return,
@@ -250,5 +251,7 @@ __all__ = [
     "WarrantyRecord",
     "WarrantyTemplate",
     "WebhookEvent",
+    "PaymentLink",
+    "PhoneOrderOtp",
     "Wishlist",
 ]

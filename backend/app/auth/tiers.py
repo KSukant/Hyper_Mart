@@ -10,6 +10,7 @@ TIER_2_ROLES: frozenset[str] = frozenset(
         "support_agent",
         "operations_manager",
         "warehouse_manager",
+        "order_assistant",
     }
 )
 TIER_3_ROLES: frozenset[str] = frozenset(

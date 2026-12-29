@@ -705,6 +705,22 @@ async def load_master_data(
                 "installationBooking": True,
             },
         ),
+        (
+            "phone_orders",
+            "json",
+            {
+                "enabled": True,
+                "number": "",
+                "hours": "08:00-21:00",
+                "otpTtlMinutes": 10,
+                "otpMaxAttempts": 3,
+                "otpLockMinutes": 15,
+                "draftTtlMinutes": 30,
+                "paymentLinkTtlMinutes": 120,
+                "duplicateWindowMinutes": 120,
+                "duplicateSimilarityPct": 60,
+            },
+        ),
     ]
     for s_key, s_type, s_val in settings_entries:
         await _upsert_returning_id(

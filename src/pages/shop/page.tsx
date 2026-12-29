@@ -46,10 +46,6 @@ export default function HomePage() {
     return () => clearInterval(t);
   }, [slides.length]);
 
-  const deals = offersFor(cityId, now)
-    .filter((o) => o.type === "deal")
-    .sort((a, b) => Date.parse(a.endsAt) - Date.parse(b.endsAt));
-
   const food = getProductById("p-food-001")!,
     gadget = getProductById("p-fash-001")!;
   const fresh = getDeliveryPromise(food, area, new Date(now));
@@ -66,7 +62,7 @@ export default function HomePage() {
       <ShopByDepartment />
 
       {/* S3 — Deals ending soon (#deals) */}
-      {deals.length > 0 && <DealsStrip deals={deals} />}
+      <DealsStrip />
 
       {/* S4 — Rewards, Subscribe & Save and Trust Benefits (#rewards) */}
       <RewardsAndSubscriptionSection />

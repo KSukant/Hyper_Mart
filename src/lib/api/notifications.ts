@@ -90,71 +90,98 @@ export async function updateNotificationPreferencesApi(
   return res;
 }
 
-export function connectCustomerSse(onEvent: (eventName: string, data: unknown) => void): () => void {
-  if ((typeof window === "undefined")) {
+type SseListener = (eventName: string, data: unknown) => void;
+
+const sseListeners = new Set<SseListener>();
+let sharedEs: EventSource | null = null;
+let sharedRetryTimer: number | null = null;
+let sharedBackoffMs = 1500;
+let sharedOpened = false;
+let focusBound = false;
+
+function dispatchSse(eventName: string, data: unknown): void {
+  for (const listener of Array.from(sseListeners)) {
+    listener(eventName, data);
+  }
+}
+
+function onWindowFocus(): void {
+  dispatchSse("focus", null);
+}
+
+function openSharedSse(): void {
+  if (sseListeners.size === 0 || sharedEs) return;
+  try {
+    const es = new EventSource("/api/v1/events/customer", { withCredentials: true });
+    sharedEs = es;
+    es.onopen = () => {
+      sharedBackoffMs = 1500;
+      // The server does not replay events missed while disconnected: re-sync.
+      if (sharedOpened) dispatchSse("reconnect", null);
+      sharedOpened = true;
+    };
+    es.onmessage = (ev) => {
+      try {
+        dispatchSse("message", JSON.parse(ev.data));
+      } catch {
+        dispatchSse("message", ev.data);
+      }
+    };
+    es.addEventListener("order.status_changed", (ev) => dispatchSse("order", ev));
+    es.addEventListener("order.updated", (ev) => dispatchSse("order", ev));
+    es.addEventListener("substitution.requested", (ev) => dispatchSse("substitution", ev));
+    es.addEventListener("substitution.decided", (ev) => dispatchSse("substitution", ev));
+    es.addEventListener("notification.order.confirmed", (ev) => dispatchSse("order", ev));
+    es.addEventListener("notification.delivery.update", (ev) => dispatchSse("delivery", ev));
+    es.addEventListener("notification.support.update", (ev) => dispatchSse("support", ev));
+    es.addEventListener("return.updated", (ev) => dispatchSse("return", ev));
+    es.addEventListener("return.handover", (ev) => dispatchSse("return", ev));
+    es.addEventListener("notification.return.update", (ev) => dispatchSse("return", ev));
+    es.addEventListener("notification.refund.approved", (ev) => dispatchSse("refund", ev));
+    es.addEventListener("notification.refund.processed", (ev) => dispatchSse("refund", ev));
+    es.onerror = () => {
+      es.close();
+      if (sharedEs === es) sharedEs = null;
+      if (sseListeners.size > 0 && sharedRetryTimer === null) {
+        sharedRetryTimer = window.setTimeout(() => {
+          sharedRetryTimer = null;
+          sharedBackoffMs = Math.min(30_000, sharedBackoffMs * 2);
+          openSharedSse();
+        }, sharedBackoffMs);
+      }
+    };
+  } catch {
+    // Ignore EventSource errors in unsupported environments
+  }
+}
+
+export function connectCustomerSse(onEvent: SseListener): () => void {
+  if (typeof window === "undefined") {
     return () => {};
   }
 
-  let closed = false;
-  let es: EventSource | null = null;
-  let retryTimer: number | null = null;
-  let backoffMs = 1500;
-  let opened = false;
-
-  const open = () => {
-    if (closed) return;
-    try {
-      es = new EventSource("/api/v1/events/customer", { withCredentials: true });
-      es.onopen = () => {
-        backoffMs = 1500;
-        // The server does not replay events missed while disconnected: re-sync.
-        if (opened) onEvent("reconnect", null);
-        opened = true;
-      };
-      es.onmessage = (ev) => {
-        try {
-          onEvent("message", JSON.parse(ev.data));
-        } catch {
-          onEvent("message", ev.data);
-        }
-      };
-      es.addEventListener("order.status_changed", (ev) => onEvent("order", ev));
-      es.addEventListener("order.updated", (ev) => onEvent("order", ev));
-      es.addEventListener("substitution.requested", (ev) => onEvent("substitution", ev));
-      es.addEventListener("substitution.decided", (ev) => onEvent("substitution", ev));
-      es.addEventListener("notification.order.confirmed", (ev) => onEvent("order", ev));
-      es.addEventListener("notification.delivery.update", (ev) => onEvent("delivery", ev));
-      es.addEventListener("notification.support.update", (ev) => onEvent("support", ev));
-      es.addEventListener("return.updated", (ev) => onEvent("return", ev));
-      es.addEventListener("return.handover", (ev) => onEvent("return", ev));
-      es.addEventListener("notification.return.update", (ev) => onEvent("return", ev));
-      es.addEventListener("notification.refund.approved", (ev) => onEvent("refund", ev));
-      es.addEventListener("notification.refund.processed", (ev) => onEvent("refund", ev));
-      es.onerror = () => {
-        es?.close();
-        es = null;
-        if (!closed) {
-          retryTimer = window.setTimeout(() => {
-            backoffMs = Math.min(30_000, backoffMs * 2);
-            open();
-          }, backoffMs);
-        }
-      };
-    } catch {
-      // Ignore EventSource errors in unsupported environments
-    }
-  };
-
-  const onFocus = () => {
-    onEvent("focus", null);
-  };
-  window.addEventListener("focus", onFocus);
-  open();
+  sseListeners.add(onEvent);
+  if (!focusBound) {
+    window.addEventListener("focus", onWindowFocus);
+    focusBound = true;
+  }
+  openSharedSse();
 
   return () => {
-    closed = true;
-    window.removeEventListener("focus", onFocus);
-    if (retryTimer !== null) window.clearTimeout(retryTimer);
-    es?.close();
+    sseListeners.delete(onEvent);
+    if (sseListeners.size === 0) {
+      if (focusBound) {
+        window.removeEventListener("focus", onWindowFocus);
+        focusBound = false;
+      }
+      if (sharedRetryTimer !== null) {
+        window.clearTimeout(sharedRetryTimer);
+        sharedRetryTimer = null;
+      }
+      sharedEs?.close();
+      sharedEs = null;
+      sharedOpened = false;
+      sharedBackoffMs = 1500;
+    }
   };
 }

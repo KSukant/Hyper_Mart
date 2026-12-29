@@ -197,6 +197,11 @@ async def test_samples_guards_admin_staff_and_audit_viewer(client: AsyncClient) 
         OTP_HMAC_SECRET="y" * 32,
         TOTP_ENCRYPTION_KEY=get_settings().TOTP_ENCRYPTION_KEY,
         OTP_DELIVERY_MODE="msg91",
+        STORAGE_BACKEND="s3",
+        S3_BUCKET="hm-prod",
+        S3_ACCESS_KEY_ID="dummy_access_key",
+        S3_SECRET_ACCESS_KEY="dummy_secret_key",
+        S3_PUBLIC_BASE_URL="https://cdn.example.test",
     )
     with pytest.raises(AppError) as e_prod:
         _guard_dev_staging(prod_settings, for_http=True)
@@ -246,12 +251,12 @@ async def test_samples_guards_admin_staff_and_audit_viewer(client: AsyncClient) 
         assert upd.json()["data"]["roleCode"] == "packer"
         assert upd.json()["data"]["active"] is False
 
-        # Cannot downgrade Super Admin or deactivate self
+        # Cannot downgrade Super Admin (self-change returns 409) or deactivate self (403)
         assert (
             await client.patch(
                 "/api/v1/admin/staff/ADM-001", headers=adm_h, json={"roleCode": "picker"}
             )
-        ).status_code == 403
+        ).status_code == 409
         assert (
             await client.patch("/api/v1/admin/staff/ADM-001", headers=adm_h, json={"active": False})
         ).status_code == 403

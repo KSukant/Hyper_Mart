@@ -512,6 +512,84 @@ ENDPOINTS: list[EndpointDef] = [
     # Order actions
     ("oa_track_public", "GET", "/api/v1/track/nonexistent-token-0000", "public", None),
     ("c6_courier_rules", "GET", "/api/v1/admin/courier-rules", ["settings.manage"], None),
+    # Step 8: technician visit, waitlist, rent enquiries
+    (
+        "s8_tech_visit",
+        "POST",
+        "/api/v1/support/cases",
+        "customer",
+        {
+            "orderCode": None,
+            "category": "service_visit",
+            "message": "Technician visit check",
+            "contactPreference": "phone",
+        },
+    ),
+    (
+        "s8_waitlist_join",
+        "POST",
+        "/api/v1/me/waitlist",
+        "customer",
+        {"product": "nonexistent-product", "size": "M"},
+    ),
+    ("s8_waitlist_adm", "GET", "/api/v1/admin/waitlist", ["catalogue.edit"], None),
+    (
+        "s8_rent_new",
+        "POST",
+        "/api/v1/me/rent-enquiries",
+        "customer",
+        {"product": "nonexistent-product", "size": "M"},
+    ),
+    ("s8_rent_adm", "GET", "/api/v1/admin/rent-enquiries", ["catalogue.edit"], None),
+    # Step 8b: Admin Users (staff list, invite/activation, role change, deactivate, reset TOTP)
+    ("s8b_staff_list", "GET", "/api/v1/admin/staff", ["staff.manage"], None),
+    (
+        "s8b_staff_invite",
+        "POST",
+        "/api/v1/admin/staff",
+        ["staff.manage"],
+        {
+            "employeeId": "ADM-001",
+            "name": "Verify Access",
+            "roleCode": "picker",
+            "portal": "warehouse",
+        },
+    ),
+    (
+        "s8b_staff_act_link",
+        "POST",
+        "/api/v1/admin/staff/NONEXISTENT-999/activation-link",
+        ["staff.manage"],
+        None,
+    ),
+    (
+        "s8b_staff_activate",
+        "POST",
+        "/api/v1/staff/activate",
+        "public",
+        {"token": "nonexistent-token-00000000000000", "newSecret": "482915"},
+    ),
+    (
+        "s8b_staff_role",
+        "PATCH",
+        "/api/v1/admin/staff/NONEXISTENT-999",
+        ["staff.manage"],
+        {"roleCode": "picker"},
+    ),
+    (
+        "s8b_staff_active",
+        "PATCH",
+        "/api/v1/admin/staff/NONEXISTENT-999",
+        ["staff.manage"],
+        {"active": False},
+    ),
+    (
+        "s8b_staff_totp_rst",
+        "POST",
+        "/api/v1/admin/staff/NONEXISTENT-999/reset-totp",
+        ["staff.secret.reset"],
+        None,
+    ),
 ]
 
 
@@ -668,7 +746,10 @@ async def run_verify_access() -> int:
                     )
                 actual = resp.status_code
                 # For authorized calls to dummy IDs (404), passing auth/RBAC is what matters
-                ok = (actual in (200, 201, 404, 409)) if expected == 200 else (actual == expected)
+                allowed_ok: tuple[int, ...] = (200, 201, 404, 409)
+                if ep_name == "s8b_staff_activate":
+                    allowed_ok = (200, 400)
+                ok = (actual in allowed_ok) if expected == 200 else (actual == expected)
                 if not ok:
                     mismatches += 1
                 mark = "OK" if ok else "MISMATCH"

@@ -52,7 +52,9 @@ def upgrade() -> None:
     op.drop_constraint("orders_source_ck", "orders", type_="check")
     op.create_check_constraint("orders_source_ck", "orders", f"source IN ({sql_in(ORDER_SOURCES)})")
     op.drop_constraint("orders_status_ck", "orders", type_="check")
-    op.create_check_constraint("orders_status_ck", "orders", f"status IN ({sql_in(ORDER_STATUSES)})")
+    op.create_check_constraint(
+        "orders_status_ck", "orders", f"status IN ({sql_in(ORDER_STATUSES)})"
+    )
 
     # 2. checkout_sessions: staff attribution
     op.add_column(

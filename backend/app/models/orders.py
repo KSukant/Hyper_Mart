@@ -135,6 +135,13 @@ class Order(Base, UUIDTimestampMixin):
     reservation_expires_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    buyer_gstin: Mapped[str | None] = mapped_column(String(15), nullable=True)
+    buyer_legal_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    buyer_billing_address: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    invoice_type: Mapped[str] = mapped_column(String(8), nullable=False, default="b2c")
+    quote_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("b2b_quotes.id", ondelete="SET NULL"), nullable=True
+    )
 
 
 class OrderItem(Base, UUIDTimestampMixin):

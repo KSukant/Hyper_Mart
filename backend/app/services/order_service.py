@@ -261,6 +261,8 @@ async def _build_order_detail(db: AsyncSession, order: Order, *, mask_pii: bool)
         "status": order.status,
         "paymentMethod": order.payment_method,
         "paymentStatus": order.payment_status,
+        "invoiceType": getattr(order, "invoice_type", "b2c"),
+        "buyerGstin": getattr(order, "buyer_gstin", None),
         "cityCode": order.city_code,
         "warehouseCode": order.warehouse_code,
         "slot": {

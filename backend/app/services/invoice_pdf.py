@@ -84,8 +84,9 @@ def _fmt_rs(paise: int) -> str:
 
 def render_invoice_pdf_bytes(invoice: dict[str, Any]) -> bytes:
     """Render a clean single-page or multi-line GST Tax Invoice as valid PDF 1.4 bytes."""
+    is_b2b = invoice.get("invoiceType") == "b2b" or bool(invoice.get("buyerGstin"))
     lines: list[tuple[bool, int, str]] = [
-        (True, 15, "HYPERMART RETAIL PVT. LTD. - TAX INVOICE"),
+        (True, 15, "HYPERMART RETAIL PVT. LTD. - TAX INVOICE" + (" (B2B)" if is_b2b else "")),
         (False, 9, "Seller GSTIN: 33AABCH0000A1Z5 (Placeholder) | Coimbatore Hub, Tamil Nadu"),
         (False, 9, "Place of Supply: Tamil Nadu (State Code 33)"),
         (False, 9, "-" * 92),
@@ -99,14 +100,33 @@ def render_invoice_pdf_bytes(invoice: dict[str, Any]) -> bytes:
             10,
             f"Order Code: {invoice['orderCode']}   |   Customer: {invoice['customerName']}",
         ),
-        (False, 9, "-" * 92),
-        (
-            True,
-            9,
-            "Item                           HSN      Qty   Taxable     CGST      SGST      Total",
-        ),
-        (False, 9, "-" * 92),
     ]
+    if is_b2b:
+        buyer_name = str(invoice.get("buyerLegalName") or invoice["customerName"])
+        buyer_gstin = str(invoice.get("buyerGstin") or "")
+        buyer_addr = invoice.get("buyerBillingAddress") or {}
+        addr_str = (
+            f"{buyer_addr.get('line1', '')}, {buyer_addr.get('area', '')}, "
+            f"{buyer_addr.get('city', 'Coimbatore')} {buyer_addr.get('pincode', '')}"
+        ).strip(", ")
+        lines.extend(
+            [
+                (True, 9, f"Buyer Legal Name: {buyer_name}   |   Buyer GSTIN: {buyer_gstin}"),
+                (False, 9, f"Billing Address: {addr_str}"),
+            ]
+        )
+    lines.extend(
+        [
+            (False, 9, "-" * 92),
+            (
+                True,
+                9,
+                "Item                           HSN      Qty   "
+                "Taxable     CGST      SGST      Total",
+            ),
+            (False, 9, "-" * 92),
+        ]
+    )
 
     for item in invoice["items"]:
         name = str(item["name"])[:28].ljust(28)

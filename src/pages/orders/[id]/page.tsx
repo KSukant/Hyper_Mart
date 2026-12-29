@@ -285,6 +285,11 @@ function OrderDetail() {
           <span>
             Ordered on {formatDay(o.placedAt)}, {formatTime(o.placedAt)}
           </span>
+          {o.invoiceType === "b2b" && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#073922] px-2.5 py-0.5 text-[11px] font-bold text-[#9ee86f]">
+              GST invoice (B2B){o.buyerGstin ? ` · ${o.buyerGstin}` : ""}
+            </span>
+          )}
           {(() => {
             const phoneHist = hmOrder?.statusHistory.find((h) =>
               h.note?.toLowerCase().includes("phone order")

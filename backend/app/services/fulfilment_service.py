@@ -1455,6 +1455,10 @@ async def decide_qc_inspection(
         "invoiceNo": invoice_no,
         "fy": fy,
         "orderCode": order.order_code,
+        "invoiceType": getattr(order, "invoice_type", "b2c"),
+        "buyerGstin": getattr(order, "buyer_gstin", None),
+        "buyerLegalName": getattr(order, "buyer_legal_name", None),
+        "buyerBillingAddress": getattr(order, "buyer_billing_address", None),
         "issuedAt": now.isoformat(),
         "items": [
             {

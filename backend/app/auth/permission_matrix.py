@@ -237,6 +237,10 @@ PERMISSION_DEFS: tuple[PermissionDef, ...] = (
         "offers.forecast", "catalogue", "Run sale forecast and view live offer telemetry"
     ),
     PermissionDef("reorder.manage", "inventory", "View, order, and dismiss reorder suggestions"),
+    # Business (B2B) accounts & quotes (Round 3A Part 3)
+    PermissionDef("b2b.approve", "b2b", "Approve, reject, or suspend business accounts"),
+    PermissionDef("b2b.quote.price", "b2b", "Price, send, or cancel B2B quotes"),
+    PermissionDef("b2b.view", "b2b", "View business applications and B2B quotes"),
     PermissionDef(
         "samples.manage",
         "system",
@@ -287,6 +291,9 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "bank.view": "all",
         "offers.forecast": "all",
         "reorder.manage": "all",
+        "b2b.approve": "all",
+        "b2b.quote.price": "all",
+        "b2b.view": "all",
     },
     "catalogue_manager": {
         "compat.manage": "all",
@@ -311,6 +318,7 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "warranty.manage": "all",
         "audit.view": "all",
         "customer.view_contact": "all",
+        "b2b.view": "all",
     },
     "support_agent": {
         "order.cancel.pre_pack": "all",
@@ -332,8 +340,8 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "bank.match": "all",
         "bank.match.approve": "all",
         "bank.view": "all",
-        "offers.forecast": "all",
-        "reorder.manage": "all",
+        "b2b.approve": "all",
+        "b2b.view": "all",
     },
     "finance_executive": {
         "cod.deposit.verify": "all",
@@ -341,8 +349,7 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "bank.import": "all",
         "bank.match": "all",
         "bank.view": "all",
-        "offers.forecast": "all",
-        "reorder.manage": "all",
+        "b2b.view": "all",
     },
     "operations_manager": {
         "substitution.monitor": "all",
@@ -362,6 +369,8 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "phone_orders.view_all": "all",
         "phone_orders.reports": "all",
         "offers.forecast": "all",
+        "b2b.quote.price": "all",
+        "b2b.view": "all",
     },
     "warehouse_manager": {
         "returns.qc": "own_warehouse",

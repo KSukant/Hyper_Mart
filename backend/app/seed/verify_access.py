@@ -772,6 +772,61 @@ ENDPOINTS: list[EndpointDef] = [
         ["reorder.manage"],
         {"reason": "probe"},
     ),
+    # Round 3A Part 3: Business (B2B) accounts & quotes
+    ("b2b_me_get", "GET", "/api/v1/me/business-account", "customer", None),
+    ("b2b_me_quotes", "GET", "/api/v1/me/quotes", "customer", None),
+    ("b2b_me_quote_get", "GET", "/api/v1/me/quotes/QT-000000-0000", "customer", None),
+    ("b2b_me_quote_accept", "POST", "/api/v1/me/quotes/QT-000000-0000/accept", "customer", {}),
+    ("b2b_me_quote_decline", "POST", "/api/v1/me/quotes/QT-000000-0000/decline", "customer", {}),
+    ("b2b_me_quote_reorder", "POST", "/api/v1/me/quotes/QT-000000-0000/reorder", "customer", {}),
+    ("b2b_staff_apps", "GET", "/api/v1/b2b/applications", ["b2b.view"], None),
+    (
+        "b2b_staff_app_approve",
+        "POST",
+        "/api/v1/b2b/applications/00000000-0000-0000-0000-000000000000/approve",
+        ["b2b.approve"],
+        {},
+    ),
+    (
+        "b2b_staff_app_reject",
+        "POST",
+        "/api/v1/b2b/applications/00000000-0000-0000-0000-000000000000/reject",
+        ["b2b.approve"],
+        {"reason": "probe"},
+    ),
+    (
+        "b2b_staff_app_suspend",
+        "POST",
+        "/api/v1/b2b/applications/00000000-0000-0000-0000-000000000000/suspend",
+        ["b2b.approve"],
+        {"reason": "probe"},
+    ),
+    ("b2b_staff_quotes", "GET", "/api/v1/b2b/quotes", ["b2b.view"], None),
+    (
+        "b2b_staff_quote_price",
+        "PUT",
+        "/api/v1/b2b/quotes/QT-000000-0000/price",
+        ["b2b.quote.price"],
+        {
+            "pricedLines": [
+                {"skuId": "00000000-0000-0000-0000-000000000000", "qty": 1, "unitPricePaise": 1000}
+            ]
+        },
+    ),
+    (
+        "b2b_staff_quote_send",
+        "POST",
+        "/api/v1/b2b/quotes/QT-000000-0000/send",
+        ["b2b.quote.price"],
+        {},
+    ),
+    (
+        "b2b_staff_quote_cancel",
+        "POST",
+        "/api/v1/b2b/quotes/QT-000000-0000/cancel",
+        ["b2b.quote.price"],
+        {"reason": "probe"},
+    ),
 ]
 
 

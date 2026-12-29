@@ -430,6 +430,15 @@ async def _build_session_quote(
     prev_quote: dict[str, Any] | None = None,
     at: datetime | None = None,
 ) -> tuple[dict[str, Any], str | None, int, list[str]]:
+    if prev_quote and any(it.get("quotedUnitPricePaise") is not None for it in items_snapshot):
+        locked = dict(prev_quote)
+        locked["codEligible"] = False
+        locked["codBlockedReason"] = "Cash on Delivery is not available for business quote orders"
+        locked["bankTransferAllowed"] = True
+        locked["bankTransferReason"] = None
+        locked["changes"] = []
+        return locked, None, 0, []
+
     q_lines = [
         {
             "skuCode": item["skuCode"],
@@ -1499,6 +1508,32 @@ async def pay_checkout_session(
         from app.services.shipment_service import create_shipments_for_order
 
         await create_shipments_for_order(db, order=order, items_snapshot=sess.items_json)
+
+        if sess.quote_id is not None:
+            from app.models.b2b import B2bQuote, B2bQuoteEvent, BusinessAccount
+
+            q_row = await db.scalar(select(B2bQuote).where(B2bQuote.id == sess.quote_id))
+            if q_row is not None:
+                ba_row = await db.scalar(
+                    select(BusinessAccount).where(BusinessAccount.id == q_row.business_account_id)
+                )
+                order.quote_id = q_row.id
+                order.invoice_type = "b2b"
+                if ba_row is not None:
+                    order.buyer_gstin = ba_row.gstin
+                    order.buyer_legal_name = ba_row.legal_name
+                    order.buyer_billing_address = ba_row.billing_address
+                q_row.status = "converted"
+                q_row.order_id = order.id
+                db.add(
+                    B2bQuoteEvent(
+                        quote_id=q_row.id,
+                        event="converted",
+                        actor_type="customer",
+                        actor_id=customer.customer_code,
+                        note=f"Order {order.order_code} placed",
+                    )
+                )
 
         from app.services.offers_promise_service import claim_offer_units
 

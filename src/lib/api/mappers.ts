@@ -208,6 +208,8 @@ export interface BackendOrderPayload {
   slotDate?: string;
   warehouseCode?: string;
   invoiceNo?: string | null;
+  invoiceType?: string | null;
+  buyerGstin?: string | null;
   deliveryCode?: string | null;
   substitutionPref?: string | null;
   canCancel?: boolean;
@@ -344,6 +346,8 @@ export function mapBackendOrderToLegacy(raw: BackendOrderPayload, customerId = "
     cityId: "cbe",
     warehouseId: raw.warehouseCode ?? "WH-CBE-01",
     addressId: addr.id,
+    invoiceType: raw.invoiceType ?? null,
+    buyerGstin: raw.buyerGstin ?? null,
     status,
     lines: mappedLines,
     charges: {

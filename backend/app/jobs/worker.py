@@ -525,6 +525,17 @@ async def scan_reorder_suggestions(
     return res or {"created": 0}
 
 
+async def expire_b2b_quotes(_ctx: dict[str, Any], *, at: datetime | None = None) -> dict[str, int]:
+    """ARQ cron task (hourly): expire priced B2B quotes past valid_until."""
+    from app.services.b2b_service import expire_b2b_quotes_in_session
+
+    async def _job(db: AsyncSession, **_kw: Any) -> dict[str, int]:
+        return await expire_b2b_quotes_in_session(db, now=at)
+
+    res = await _run_locked_job("expire_b2b_quotes", _job, at=at)
+    return res or {"expired": 0}
+
+
 async def cleanup_expired_records(
     _ctx: dict[str, Any], *, at: datetime | None = None
 ) -> dict[str, int]:
@@ -577,6 +588,7 @@ class WorkerSettings:
         cron(expire_payment_links, minute=set(range(0, 60, 5)), second=45),  # type: ignore[arg-type]
         cron(expire_bank_transfer_holds, minute=set(range(0, 60, 10)), second=50),  # type: ignore[arg-type]
         cron(scan_reorder_suggestions, hour=0, minute=30, second=0),  # type: ignore[arg-type]
+        cron(expire_b2b_quotes, minute=10, second=0),  # type: ignore[arg-type]
     ]
 
 

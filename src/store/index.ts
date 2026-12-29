@@ -179,6 +179,8 @@ export interface PlacedOrder extends Order {
   shipments: { label: string; date: string; slotLabel: string; productIds: string[] }[];
   address: SavedAddress; gift?: { recipientName: string; message: string; hidePrice: boolean };
   installationSlot?: string; codConfirmation?: boolean; refund?: { amount: number; expected: string; status: string };
+  invoiceType?: string | null;
+  buyerGstin?: string | null;
 }
 interface OrdersState {
   orders: PlacedOrder[];

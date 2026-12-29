@@ -97,6 +97,13 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "safetyDays": 2,
         "alertWhenDaysLeftBelow": 3,
     },
+    "b2b": {
+        "enabled": True,
+        "approvalSlaHours": 24,
+        "quoteValidDays": 3,
+        "quoteResponseSlaHours": 8,
+        "minQuoteValuePaise": 0,
+    },
     "compat": {
         "categories": [
             "phone_cover",

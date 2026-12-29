@@ -120,6 +120,7 @@ export const router = createBrowserRouter([
       { path: "/account/wishlist", element: lazyRoute(() => import("@/pages/account/wishlist/page")) },
       { path: "/account/subscriptions", element: lazyRoute(() => import("@/pages/account/subscriptions/page")) },
       { path: "/account/devices", element: lazyRoute(() => import("@/pages/account/devices/page")) },
+      { path: "/account/business", element: lazyRoute(() => import("@/pages/account/business/page")) },
       { path: "/feedback", element: lazyRoute(() => import("@/pages/feedback/page")) },
       { path: "/pass/:token", element: lazyRoute(() => import("@/pages/pass/[token]/page")) },
       { path: "/account/:slug", element: lazyRoute(() => import("@/pages/account/[slug]/page")) },
@@ -208,6 +209,8 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: lazyRoute(() => import("@/pages/portal/page")) },
           { path: "audit-history", element: lazyRoute(() => import("@/pages/portal/audit-history/page")) },
+          { path: "b2b/approvals", element: lazyRoute(() => import("@/pages/portal/b2b/approvals/page")) },
+          { path: "b2b/quotes", element: lazyRoute(() => import("@/pages/portal/b2b/quotes/page")) },
           { path: "bank-matching", element: lazyRoute(() => import("@/pages/portal/bank-matching/page")) },
           { path: "cod-settlement", element: lazyRoute(() => import("@/pages/portal/cod-settlement/page")) },
           { path: "complaints", element: lazyRoute(() => import("@/pages/portal/complaints/page")) },

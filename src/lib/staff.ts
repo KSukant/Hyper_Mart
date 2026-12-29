@@ -110,6 +110,7 @@ const FINANCE_PAGES = [
   "/portal/payment-exceptions/**",
   "/portal/reconciliation-reports/**",
   "/portal/bank-matching/**",
+  "/portal/b2b/**",
   "/portal/finance/**",
 ];
 const OPERATIONS_PAGES = [
@@ -125,6 +126,7 @@ const OPERATIONS_PAGES = [
   "/portal/returns/**",
   "/portal/team-performance/**",
   "/portal/audit-history/**",
+  "/portal/b2b/**",
   "/portal/phone-orders/report",
 ];
 

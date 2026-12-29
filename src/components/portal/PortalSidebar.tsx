@@ -26,6 +26,7 @@ import {
   Layers,
   Package,
   PhoneCall,
+  Building2,
 } from 'lucide-react';
 import { Logo } from '@/components/layout/Logo';
 import { usePortalContextStore } from '@/store/portalContextStore';
@@ -92,6 +93,7 @@ const FINANCE_NAV_GROUPS: NavGroup[] = [
       { id: 'payment-exceptions', label: 'Payment Exceptions', href: '/portal/payment-exceptions', icon: AlertOctagon, badge: '9', permission: 'finance.payment_exception.read' },
       { id: 'reconciliation', label: 'Gateway Reconciliation', href: '/portal/reconciliation-reports', icon: FileSpreadsheet, permission: 'finance.reconciliation.read' },
       { id: 'bank-matching', label: 'Bank Matching Board', href: '/portal/bank-matching', icon: ReceiptText, permission: 'bank.view' },
+      { id: 'b2b-approvals', label: 'B2B Approvals', href: '/portal/b2b/approvals', icon: Building2, permission: 'b2b.approve' },
     ],
   },
   {
@@ -120,6 +122,7 @@ const OPERATIONS_NAV_GROUPS: NavGroup[] = [
       { id: 'fulfilment-control', label: 'Fulfilment Control Tower', href: '/portal/fulfilment', icon: Truck, permission: 'operations.fulfilment.read' },
       { id: 'cod-protection', label: 'COD Protection', href: '/portal/cod-protection', icon: ShieldCheck, permission: 'operations.orders.read' },
       { id: 'substitutions', label: 'Substitutions', href: '/portal/substitutions', icon: Truck, permission: 'operations.orders.read' },
+      { id: 'b2b-quotes', label: 'B2B Quote Desk', href: '/portal/b2b/quotes', icon: FileSpreadsheet, permission: 'b2b.quote.price' },
     ],
   },
   {

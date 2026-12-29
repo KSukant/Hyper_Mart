@@ -55,6 +55,7 @@ class Order(Base, UUIDTimestampMixin):
         Index("ix_orders_customer_created", "customer_id", "created_at"),
         Index("ix_orders_status_created", "status", "created_at"),
         Index("ix_orders_warehouse_status", "warehouse_code", "status"),
+        Index("ix_orders_created_by_staff", "created_by_staff_id", "created_at"),
     )
 
     order_code: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)

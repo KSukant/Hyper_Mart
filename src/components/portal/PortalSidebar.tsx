@@ -91,6 +91,7 @@ const FINANCE_NAV_GROUPS: NavGroup[] = [
       { id: 'cod-settlement', label: 'COD Settlement', href: '/portal/cod-settlement', icon: DollarSign, badge: '2 holds', badgeColor: 'bg-rose-500 text-white', permission: 'finance.cod.read' },
       { id: 'payment-exceptions', label: 'Payment Exceptions', href: '/portal/payment-exceptions', icon: AlertOctagon, badge: '9', permission: 'finance.payment_exception.read' },
       { id: 'reconciliation', label: 'Gateway Reconciliation', href: '/portal/reconciliation-reports', icon: FileSpreadsheet, permission: 'finance.reconciliation.read' },
+      { id: 'bank-matching', label: 'Bank Matching Board', href: '/portal/bank-matching', icon: ReceiptText, permission: 'bank.view' },
     ],
   },
   {

@@ -8,6 +8,7 @@ from app.api.v1.admin_settings import router as admin_settings_router
 from app.api.v1.admin_staff import router as admin_staff_router
 from app.api.v1.admin_tools import router as admin_tools_router
 from app.api.v1.auth import router as auth_router
+from app.api.v1.bank_transfer import router as bank_transfer_router
 from app.api.v1.batch4 import router as batch4_router
 from app.api.v1.cart import router as cart_router
 from app.api.v1.catalogue import router as catalogue_router
@@ -94,3 +95,4 @@ api_router.include_router(warranty_router)
 api_router.include_router(exchange_router)
 api_router.include_router(shipments_router)
 api_router.include_router(phone_orders_router)
+api_router.include_router(bank_transfer_router)

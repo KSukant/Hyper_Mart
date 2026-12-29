@@ -38,6 +38,7 @@ import type { OrderStatus } from "@/types";
 import { OrderFreshnessCard } from "@/components/orders/OrderFreshnessCard";
 import { OrderArrivalBanner } from "@/components/orders/OrderArrivalBanner";
 import { OrderSlotNudgeCard } from "@/components/orders/OrderSlotNudgeCard";
+import { BankTransferCard } from "@/components/orders/BankTransferCard";
 import { confirmCodOrderApi } from "@/lib/api/codProtection";
 import { requestTechnicianVisitApi } from "@/lib/api/serviceRequests";
 import { fetchMyOrderCustodyApi, submitDamageClaimApi, type OrderCustodyTimeline } from "@/lib/api/custody";
@@ -298,6 +299,10 @@ function OrderDetail() {
           })()}
         </div>
       </div>
+
+      {(o.payment.method === "bank_transfer" || hmOrder?.paymentMethod === "bank_transfer") && (
+        <BankTransferCard orderCode={o.id} onMatched={reloadOrderDetail} />
+      )}
 
       {/* ── Screen 9: Order Confirmed Status Banner (Fashion Demo) ── */}
       {o.status === "confirmed" && isFashionDemo && (

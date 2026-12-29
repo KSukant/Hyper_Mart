@@ -688,6 +688,54 @@ ENDPOINTS: list[EndpointDef] = [
     ("po_pay_start", "POST", "/api/v1/pay/nonexistent-token-0000/start", "public", None),
     ("po_adm_list", "GET", "/api/v1/admin/phone-orders", ["phone_orders.view_all"], None),
     ("po_adm_report", "GET", "/api/v1/admin/phone-orders/report", ["phone_orders.reports"], None),
+    # Round 3A Part 1: Bank transfer & Finance statement matching
+    ("bt_me_get", "GET", "/api/v1/me/orders/HM-000000-0000/bank-transfer", "customer", None),
+    (
+        "bt_me_utr",
+        "POST",
+        "/api/v1/me/orders/HM-000000-0000/bank-transfer/utr",
+        "customer",
+        {"utr": "HDFC123456789012"},
+    ),
+    ("bt_fin_imports_list", "GET", "/api/v1/finance/bank-statements", ["bank.view"], None),
+    ("bt_fin_lines", "GET", "/api/v1/finance/bank-lines", ["bank.view"], None),
+    ("bt_fin_exps", "GET", "/api/v1/finance/bank-expectations", ["bank.view"], None),
+    (
+        "bt_fin_confirm",
+        "POST",
+        "/api/v1/finance/bank-lines/00000000-0000-0000-0000-000000000000/confirm",
+        ["bank.match"],
+        {},
+    ),
+    (
+        "bt_fin_manual",
+        "POST",
+        "/api/v1/finance/bank-lines/00000000-0000-0000-0000-000000000000/manual-match",
+        ["bank.match"],
+        {"orderCode": "HM-000000-0000", "reason": "probe"},
+    ),
+    (
+        "bt_fin_ignore",
+        "POST",
+        "/api/v1/finance/bank-lines/00000000-0000-0000-0000-000000000000/ignore",
+        ["bank.match"],
+        {"reason": "probe"},
+    ),
+    (
+        "bt_fin_approve",
+        "POST",
+        "/api/v1/finance/bank-matches/00000000-0000-0000-0000-000000000000/approve",
+        ["bank.match.approve"],
+        {},
+    ),
+    (
+        "bt_fin_reject",
+        "POST",
+        "/api/v1/finance/bank-matches/00000000-0000-0000-0000-000000000000/reject",
+        ["bank.match.approve"],
+        {"reason": "probe"},
+    ),
+    ("bt_fin_recon", "GET", "/api/v1/finance/bank-reconciliation", ["bank.view"], None),
 ]
 
 

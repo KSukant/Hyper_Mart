@@ -323,7 +323,8 @@ export function mapBackendOrderToLegacy(raw: BackendOrderPayload, customerId = "
     raw.paymentMethod === "cod" ||
     raw.paymentMethod === "card" ||
     raw.paymentMethod === "netbanking" ||
-    raw.paymentMethod === "wallet"
+    raw.paymentMethod === "wallet" ||
+    raw.paymentMethod === "bank_transfer"
       ? raw.paymentMethod
       : "upi";
 
@@ -442,7 +443,8 @@ export function mapBackendOrderToHm(raw: BackendOrderPayload, customerId = ""): 
     raw.paymentMethod === "cod" ||
     raw.paymentMethod === "card" ||
     raw.paymentMethod === "netbanking" ||
-    raw.paymentMethod === "wallet"
+    raw.paymentMethod === "wallet" ||
+    raw.paymentMethod === "bank_transfer"
       ? raw.paymentMethod
       : "upi";
   const paymentStatus: HmPaymentStatus =

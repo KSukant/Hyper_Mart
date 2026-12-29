@@ -223,6 +223,15 @@ PERMISSION_DEFS: tuple[PermissionDef, ...] = (
         "customers",
         "Create a basic customer profile during a phone order",
     ),
+    # Bank transfer & payment matching (Round 3A Part 1)
+    PermissionDef("bank.import", "finance", "Upload bank statement CSVs"),
+    PermissionDef("bank.match", "finance", "Match or ignore bank statement lines"),
+    PermissionDef(
+        "bank.match.approve",
+        "finance",
+        "Approve or reject manual bank matches above threshold (Finance Manager only)",
+    ),
+    PermissionDef("bank.view", "finance", "View bank transfer expectations and reconciliation"),
     PermissionDef(
         "samples.manage",
         "system",
@@ -270,6 +279,7 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "phone_orders.reports": "all",
         "customers.lookup_by_phone": "all",
         "customers.create_basic": "all",
+        "bank.view": "all",
     },
     "catalogue_manager": {
         "compat.manage": "all",
@@ -310,10 +320,17 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "refund.approve": "all",
         "refund.release": "all",
         "audit.view": "all",
+        "bank.import": "all",
+        "bank.match": "all",
+        "bank.match.approve": "all",
+        "bank.view": "all",
     },
     "finance_executive": {
         "cod.deposit.verify": "all",
         "refund.prepare": "all",
+        "bank.import": "all",
+        "bank.match": "all",
+        "bank.view": "all",
     },
     "operations_manager": {
         "substitution.monitor": "all",

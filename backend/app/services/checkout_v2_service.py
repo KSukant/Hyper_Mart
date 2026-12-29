@@ -78,7 +78,9 @@ class CreateCheckoutSessionIn(StrictRequestModel):
     addressId: UUID | None = None
     slotDate: date | None = None
     slotCode: str | None = Field(default=None, max_length=32)
-    paymentMethod: Literal["upi", "card", "netbanking", "wallet", "cod"] | None = None
+    paymentMethod: Literal["upi", "card", "netbanking", "wallet", "cod", "bank_transfer"] | None = (
+        None
+    )
     paymentSubmethod: str | None = Field(default=None, max_length=32)
 
 
@@ -87,7 +89,9 @@ class PatchCheckoutSessionIn(StrictRequestModel):
     addressId: UUID | None = None
     slotDate: date | None = None
     slotCode: str | None = Field(default=None, max_length=32)
-    paymentMethod: Literal["upi", "card", "netbanking", "wallet", "cod"] | None = None
+    paymentMethod: Literal["upi", "card", "netbanking", "wallet", "cod", "bank_transfer"] | None = (
+        None
+    )
     paymentSubmethod: str | None = Field(default=None, max_length=32)
     offerCode: str | None = Field(default=None, max_length=32)
     useCredits: bool | None = None
@@ -112,7 +116,9 @@ class PatchCheckoutSessionIn(StrictRequestModel):
 
 class PaySessionIn(StrictRequestModel):
     expectedQuoteVersion: int = Field(..., ge=1)
-    paymentMethod: Literal["upi", "card", "netbanking", "wallet", "cod"] | None = None
+    paymentMethod: Literal["upi", "card", "netbanking", "wallet", "cod", "bank_transfer"] | None = (
+        None
+    )
     paymentSubmethod: str | None = Field(default=None, max_length=32)
     codOtp: str | None = Field(default=None, max_length=12)
 
@@ -488,8 +494,12 @@ async def _build_session_quote(
             cod_eligible = bool(pin_row.cod_eligible)
             cod_blocked_reason = pin_row.cod_blocked_reason
 
+    from app.services.bank_transfer_service import check_bank_transfer_eligibility
     from app.services.shipment_service import plan_shipments_for_items
 
+    bt_allowed, bt_reason = await check_bank_transfer_eligibility(
+        db, redis, customer_id=customer.id, payable_paise=final_total
+    )
     shipment_plan = await plan_shipments_for_items(db, items_snapshot=items_snapshot)
     full_quote: dict[str, Any] = {
         **raw_quote,
@@ -499,6 +509,8 @@ async def _build_session_quote(
         "otherOffers": other_offers,
         "codEligible": cod_eligible,
         "codBlockedReason": cod_blocked_reason,
+        "bankTransferAllowed": bt_allowed,
+        "bankTransferReason": bt_reason,
         "shipmentPlan": shipment_plan,
     }
     changes = _diff_quotes(prev_quote, full_quote)
@@ -1223,6 +1235,19 @@ async def pay_checkout_session(
     summary = fresh_quote["summary"]
     payable_paise = int(summary["totalPaise"])
 
+    if method == "bank_transfer":
+        from app.services.bank_transfer_service import check_bank_transfer_eligibility
+
+        bt_ok, bt_reason = await check_bank_transfer_eligibility(
+            db, redis, customer_id=customer_id, payable_paise=payable_paise
+        )
+        if not bt_ok:
+            raise AppError(
+                "BANK_TRANSFER_NOT_ALLOWED",
+                str(bt_reason or "Bank transfer is unavailable"),
+                http_status=422,
+            )
+
     cod_gate: dict[str, Any] | None = None
     if method == "cod":
         from app.services.cod_protection_service import evaluate_cod_gate
@@ -1470,6 +1495,30 @@ async def pay_checkout_session(
         from app.services.shipment_service import create_shipments_for_order
 
         await create_shipments_for_order(db, order=order, items_snapshot=sess.items_json)
+
+    if method == "bank_transfer":
+        from app.services.bank_transfer_service import create_expectation_for_order
+
+        await create_expectation_for_order(db, redis, order=order, customer=customer, at=now)
+        sess.status = "converted"
+        await record_checkout_event(db, session_id=sess.id, event="paid", at=now)
+        await publish_realtime_event(
+            redis,
+            event="checkout.status",
+            customer_code=customer.customer_code,
+            order_code=order.order_code,
+            extra={
+                "sessionCode": sess.session_code,
+                "status": "awaiting_bank_transfer",
+            },
+        )
+        await db.flush()
+        return {
+            "sessionCode": sess.session_code,
+            "status": "converted",
+            "orderCode": order.order_code,
+            "payment": None,
+        }
 
     if method == "cod" and not (cod_gate and cod_gate["require20PctAdvance"]):
         order.status = "confirmed"

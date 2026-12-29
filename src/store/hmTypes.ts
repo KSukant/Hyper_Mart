@@ -35,7 +35,7 @@ export type HmItemStatus =
   | "substituted"
   | "weight_adjusted";
 
-export type HmPaymentMethod = "upi" | "card" | "netbanking" | "wallet" | "cod";
+export type HmPaymentMethod = "upi" | "card" | "netbanking" | "wallet" | "cod" | "bank_transfer";
 
 export type HmPaymentStatus =
   | "initiated"

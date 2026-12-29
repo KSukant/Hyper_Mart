@@ -675,6 +675,10 @@ async def remove_sample_orders(
                     "(SELECT id FROM orders WHERE source = 'sample')"
                 ),
                 (
+                    "DELETE FROM bank_transfer_expectations WHERE order_id IN "
+                    "(SELECT id FROM orders WHERE source = 'sample')"
+                ),
+                (
                     "DELETE FROM phone_order_otps WHERE session_id IN "
                     "(SELECT id FROM checkout_sessions WHERE order_code IN "
                     "(SELECT order_code FROM orders WHERE source = 'sample'))"

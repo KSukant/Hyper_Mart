@@ -75,7 +75,7 @@ async function replayOneScenario(sc: SampleScenario): Promise<string> {
       pincode: sc.pincode,
       cityId: "cbe",
       isMember: customer.isMember,
-      paymentMethod: sc.paymentMethod,
+      paymentMethod: sc.paymentMethod === "bank_transfer" ? "upi" : sc.paymentMethod,
       upiId: sc.upiId,
       address,
       slot: { date: slotDate, slotId: sc.slotId },

@@ -208,6 +208,7 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: lazyRoute(() => import("@/pages/portal/page")) },
           { path: "audit-history", element: lazyRoute(() => import("@/pages/portal/audit-history/page")) },
+          { path: "bank-matching", element: lazyRoute(() => import("@/pages/portal/bank-matching/page")) },
           { path: "cod-settlement", element: lazyRoute(() => import("@/pages/portal/cod-settlement/page")) },
           { path: "complaints", element: lazyRoute(() => import("@/pages/portal/complaints/page")) },
           { path: "customer-care", element: lazyRoute(() => import("@/pages/portal/customer-care/page")) },

@@ -7,6 +7,7 @@ ORDER_SOURCES = ("real", "sample", "phone")
 ORDER_STATUSES = (
     "placed",
     "awaiting_payment",
+    "awaiting_bank_transfer",
     "confirmed",
     "on_hold",
     "released",
@@ -39,7 +40,24 @@ ORDER_ITEM_STATUSES = (
     "weight_adjusted",
 )
 
-PAYMENT_METHODS = ("upi", "card", "netbanking", "wallet", "cod")
+PAYMENT_METHODS = ("upi", "card", "netbanking", "wallet", "cod", "bank_transfer")
+BANK_EXPECTATION_STATUSES = (
+    "awaiting",
+    "partially_paid",
+    "paid",
+    "overpaid",
+    "expired",
+    "cancelled",
+)
+BANK_LINE_STATUSES = (
+    "auto_matched",
+    "suggested",
+    "unmatched",
+    "manually_matched",
+    "ignored",
+    "pending_approval",
+)
+PAYMENT_MATCH_METHODS = ("auto_code", "auto_utr", "suggested_confirmed", "manual")
 PAYMENT_STATUSES = (
     "initiated",
     "pending",

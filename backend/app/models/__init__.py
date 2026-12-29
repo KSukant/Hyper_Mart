@@ -1,5 +1,11 @@
 """Import all SQLAlchemy models so Alembic autogenerate detects every table."""
 
+from app.models.bank_transfer import (
+    BankStatementImport,
+    BankStatementLine,
+    BankTransferExpectation,
+    PaymentMatch,
+)
 from app.models.batch4 import (
     BeautyRoutine,
     CustomerProfile,
@@ -253,5 +259,9 @@ __all__ = [
     "WebhookEvent",
     "PaymentLink",
     "PhoneOrderOtp",
+    "BankTransferExpectation",
+    "BankStatementImport",
+    "BankStatementLine",
+    "PaymentMatch",
     "Wishlist",
 ]

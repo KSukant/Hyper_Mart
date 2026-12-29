@@ -303,7 +303,7 @@ export interface MembershipPlan {
 }
 
 export interface PaymentMethod {
-  id: "upi" | "card" | "netbanking" | "wallet" | "cod";
+  id: "upi" | "card" | "netbanking" | "wallet" | "cod" | "bank_transfer";
   label: string;
   description: string;
   enabled: boolean;

@@ -499,6 +499,19 @@ async def expire_payment_links(_ctx: dict[str, Any], *, at: datetime | None = No
     return int(res) if res is not None else 0
 
 
+async def expire_bank_transfer_holds(
+    _ctx: dict[str, Any], *, at: datetime | None = None
+) -> dict[str, int]:
+    """ARQ cron task (10 min): expire unpaid bank transfer holds and release stock."""
+    from app.services.bank_transfer_service import expire_bank_transfer_holds_in_session
+
+    async def _job(db: AsyncSession, **_kw: Any) -> dict[str, int]:
+        return await expire_bank_transfer_holds_in_session(db, now=at)
+
+    res = await _run_locked_job("expire_bank_transfer_holds", _job, at=at)
+    return res or {"cancelled": 0, "refundTasks": 0}
+
+
 async def cleanup_expired_records(
     _ctx: dict[str, Any], *, at: datetime | None = None
 ) -> dict[str, int]:
@@ -549,6 +562,7 @@ class WorkerSettings:
         cron(run_subscription_low_balance_alerts, hour=12, minute=30, second=0),  # type: ignore[arg-type]
         cron(expire_phone_order_drafts, minute=set(range(0, 60, 5)), second=40),  # type: ignore[arg-type]
         cron(expire_payment_links, minute=set(range(0, 60, 5)), second=45),  # type: ignore[arg-type]
+        cron(expire_bank_transfer_holds, minute=set(range(0, 60, 10)), second=50),  # type: ignore[arg-type]
     ]
 
 

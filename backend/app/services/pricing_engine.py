@@ -57,6 +57,32 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "addItemsCodMinutes": 5,
         "extraPaymentMinutes": 10,
     },
+    "bankTransfer": {
+        "enabled": True,
+        "minOrderPaise": 1000000,
+        "holdHours": 24,
+        "accountName": "",
+        "accountNumber": "",
+        "ifsc": "",
+        "bankName": "",
+        "branch": "",
+        "closeMatchDays": 2,
+        "managerApprovalAbovePaise": 5000000,
+        "shortfallLinkHours": 24,
+        "csvProfiles": {
+            "default": {
+                "date": ["Txn Date", "Transaction Date", "Date", "Value Date"],
+                "valueDate": ["Value Date", "Val Date"],
+                "narration": ["Narration", "Description", "Particulars", "Remarks"],
+                "credit": ["Credit", "Deposit Amt.", "Deposit", "CR"],
+                "debit": ["Debit", "Withdrawal Amt.", "Withdrawal", "DR"],
+                "amount": ["Amount", "Txn Amount"],
+                "drCr": ["Dr/Cr", "Type", "CR/DR"],
+                "utr": ["UTR", "Ref No.", "Chq./Ref.No.", "Reference"],
+                "payerName": ["Payer Name", "Counterparty", "Name"],
+            }
+        },
+    },
     "compat": {
         "categories": [
             "phone_cover",

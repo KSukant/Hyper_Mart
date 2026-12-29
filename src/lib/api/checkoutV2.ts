@@ -29,7 +29,7 @@ export interface SmartDefaults {
   defaultAddress: SmartDefaultAddress | null;
   fastestSlot: SmartSlot | null;
   lastSlotCode: string | null;
-  lastPaymentMethod: "upi" | "card" | "netbanking" | "wallet" | "cod" | null;
+  lastPaymentMethod: "upi" | "card" | "netbanking" | "wallet" | "cod" | "bank_transfer" | null;
   availableCreditsPaise: number;
   expressEligible: boolean;
   expressBlockReason: string | null;
@@ -101,6 +101,8 @@ export interface CheckoutQuote {
   lines: CheckoutQuoteLine[];
   codEligible?: boolean;
   codBlockedReason?: string | null;
+  bankTransferAllowed?: boolean;
+  bankTransferReason?: string | null;
   shipmentPlan?: {
     splitRequired: boolean;
     shipments: CheckoutShipmentPlanSlot[];
@@ -159,7 +161,7 @@ export interface CheckoutSessionData {
   } | null;
   slotDate: string | null;
   slotCode: string | null;
-  paymentMethod: "upi" | "card" | "netbanking" | "wallet" | "cod" | null;
+  paymentMethod: "upi" | "card" | "netbanking" | "wallet" | "cod" | "bank_transfer" | null;
   paymentSubmethod: string | null;
   appliedOfferCode: string | null;
   manualOfferChoice: boolean;
@@ -254,7 +256,7 @@ export async function createCheckoutSessionApi(payload: {
   addressId?: string;
   slotDate?: string;
   slotCode?: string;
-  paymentMethod?: "upi" | "card" | "netbanking" | "wallet" | "cod";
+  paymentMethod?: "upi" | "card" | "netbanking" | "wallet" | "cod" | "bank_transfer";
 }): Promise<ApiResult<CheckoutSessionData>> {
   return apiRequest<CheckoutSessionData>("POST", "/checkout/sessions", payload);
 }
@@ -297,7 +299,7 @@ export async function payCheckoutSessionApi(
   sessionCode: string,
   payload: {
     expectedQuoteVersion: number;
-    paymentMethod?: "upi" | "card" | "netbanking" | "wallet" | "cod";
+    paymentMethod?: "upi" | "card" | "netbanking" | "wallet" | "cod" | "bank_transfer";
     paymentSubmethod?: string | null;
     codOtp?: string | null;
   },

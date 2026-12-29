@@ -108,6 +108,8 @@ const FINANCE_PAGES = [
   "/portal/cod-settlement/**",
   "/portal/refund-processing/**",
   "/portal/payment-exceptions/**",
+  "/portal/reconciliation-reports/**",
+  "/portal/bank-matching/**",
   "/portal/finance/**",
 ];
 const OPERATIONS_PAGES = [

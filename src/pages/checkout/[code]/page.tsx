@@ -53,6 +53,11 @@ const PAY_METHODS = [
   { id: "netbanking", label: "Netbanking", sub: "All major Indian banks" },
   { id: "wallet", label: "Wallets", sub: "Paytm, Amazon Pay" },
   { id: "cod", label: "Cash on Delivery", sub: "Pay by cash or UPI at door" },
+  {
+    id: "bank_transfer",
+    label: "Bank Transfer (NEFT / IMPS / RTGS)",
+    sub: "We'll keep your items for 24 hours while you transfer.",
+  },
 ] as const;
 
 export default function SmartCheckoutPage() {
@@ -433,7 +438,12 @@ export default function SmartCheckoutPage() {
     const { status, orderCode, payment } = res.data;
     if (status === "converted" || status === "paid") {
       if (session.source === "cart") clearCart();
-      navigate(`/orders/${orderCode}/confirmed?session=${session.sessionCode}`, { replace: true });
+      navigate(
+        session.paymentMethod === "bank_transfer"
+          ? `/orders/${orderCode}`
+          : `/orders/${orderCode}/confirmed?session=${session.sessionCode}`,
+        { replace: true }
+      );
       return;
     }
     if (!payment) {
@@ -1151,6 +1161,9 @@ export default function SmartCheckoutPage() {
                     {PAY_METHODS.map((m) => {
                       const active = session.paymentMethod === m.id;
                       const codBlocked = m.id === "cod" && session.quote.codEligible === false;
+                      const btBlocked =
+                        m.id === "bank_transfer" && session.quote.bankTransferAllowed === false;
+                      const blocked = codBlocked || btBlocked;
                       const needsAdvance = m.id === "cod" && !codBlocked && codTrust?.codTier === "risky";
                       const advanceRs = needsAdvance ? Math.round(((summary?.totalPaise ?? 0) * 0.2) / 100) : 0;
                       const doorRs = needsAdvance ? Math.round((summary?.totalPaise ?? 0) / 100) - advanceRs : 0;
@@ -1158,10 +1171,10 @@ export default function SmartCheckoutPage() {
                         <button
                           key={m.id}
                           type="button"
-                          disabled={codBlocked}
+                          disabled={blocked}
                           onClick={() => patchSession({ paymentMethod: m.id })}
                           className={`flex min-h-[52px] w-full items-center justify-between rounded-2xl border px-4 py-3 text-left transition ${
-                            codBlocked
+                            blocked
                               ? "cursor-not-allowed border-stone-200 bg-stone-50 opacity-70"
                               : active
                               ? "border-emerald-700 bg-emerald-50"
@@ -1170,15 +1183,17 @@ export default function SmartCheckoutPage() {
                         >
                           <div>
                             <span className="block text-sm font-bold text-ink">{m.label}</span>
-                            <span className={`text-xs ${codBlocked ? "font-semibold text-rose-700" : "text-muted"}`}>
+                            <span className={`text-xs ${blocked ? "font-semibold text-rose-700" : "text-muted"}`}>
                               {codBlocked
                                 ? session.quote.codBlockedReason || "Cash on Delivery is not available for this pincode"
+                                : btBlocked
+                                ? session.quote.bankTransferReason || "Available for orders above ₹10,000 or business accounts"
                                 : needsAdvance
                                 ? `20% online advance (${formatINR(advanceRs)}) + ${formatINR(doorRs)} at door`
                                 : m.sub}
                             </span>
                           </div>
-                          {active && !codBlocked && <CheckCircle2 className="h-5 w-5 text-emerald-700" />}
+                          {active && !blocked && <CheckCircle2 className="h-5 w-5 text-emerald-700" />}
                         </button>
                       );
                     })}

@@ -21,8 +21,7 @@ import { cn } from "@/lib/cn";
 
 const FILTERS = [
   { key: "requested", label: "Needs pricing" },
-  { key: "priced", label: "Drafts" },
-  { key: "sent", label: "Sent" },
+  { key: "priced", label: "Priced / Sent" },
   { key: "accepted", label: "Accepted" },
   { key: "", label: "All" },
 ];

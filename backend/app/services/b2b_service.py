@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import re
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from redis.asyncio import Redis
 from sqlalchemy import func, select
@@ -285,13 +286,15 @@ async def decide_business_account(
 
     db.add(
         AuditLog(
+            audit_code=f"AUD-{uuid4().hex[:10].upper()}",
             source="real",
-            actor_type="staff",
             actor_id=staff_id,
+            actor_role="staff",
             action=f"b2b.account_{action}",
-            entity_type="business_account",
-            entity_id=ba.account_code,
-            after_json={"status": ba.status, "reason": ba.reject_reason},
+            entity="business_account",
+            entity_code=ba.account_code,
+            after_state=json.dumps({"status": ba.status, "reason": ba.reject_reason}),
+            reason=ba.reject_reason,
         )
     )
     await db.flush()
@@ -475,13 +478,16 @@ async def price_and_send_quote(
 
     db.add(
         AuditLog(
+            audit_code=f"AUD-{uuid4().hex[:10].upper()}",
             source="real",
-            actor_type="staff",
             actor_id=staff_id,
+            actor_role="staff",
             action="b2b.quote_priced" if not send_now else "b2b.quote_sent",
-            entity_type="b2b_quote",
-            entity_id=quote.quote_code,
-            after_json={"deliveryFeePaise": quote.delivery_fee_paise, "status": quote.status},
+            entity="b2b_quote",
+            entity_code=quote.quote_code,
+            after_state=json.dumps(
+                {"deliveryFeePaise": quote.delivery_fee_paise, "status": quote.status}
+            ),
         )
     )
     await db.flush()

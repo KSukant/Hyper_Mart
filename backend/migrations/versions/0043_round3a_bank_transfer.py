@@ -37,6 +37,10 @@ def upgrade() -> None:
     op.create_check_constraint(
         "payments_method_ck", "payments", f"method IN ({sql_in(PAYMENT_METHODS)})"
     )
+    op.execute("ALTER TABLE refunds DROP CONSTRAINT IF EXISTS ck_refunds_refunds_method_ck;")
+    op.create_check_constraint(
+        "refunds_method_ck", "refunds", f"method IN ({sql_in(PAYMENT_METHODS)})"
+    )
 
     # 2. bank_transfer_expectations
     op.create_table(
@@ -230,6 +234,8 @@ def upgrade() -> None:
         """
     )
 
+    op.alter_column("payment_links", "created_by_staff_id", nullable=True)
+
     # 6. hypermart_app grants
     op.execute(
         """
@@ -249,6 +255,8 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.execute("DELETE FROM payment_links WHERE created_by_staff_id IS NULL;")
+    op.alter_column("payment_links", "created_by_staff_id", nullable=False)
     op.execute("DROP TRIGGER IF EXISTS trg_payment_matches_append_only ON payment_matches;")
     op.drop_table("payment_matches")
     op.drop_index("ix_bsl_status_date", table_name="bank_statement_lines")

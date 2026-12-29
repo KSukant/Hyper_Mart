@@ -145,3 +145,7 @@ What the client must give us:
 Storage: production refuses `STORAGE_BACKEND=local`, and `STORAGE_BACKEND=s3` needs `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` and `S3_PUBLIC_BASE_URL`.
 
 The web build has its own guard: `vite build` in the normal production mode fails when `VITE_DEV_PAYMENT_SIM` is set (`vite.config.ts`).
+
+### Round 3A Go-Live Settings (`admin_settings`)
+- **Bank transfer:** Configure `bankTransfer.accountName`, `accountNumber`, `ifsc`, `bankName`, `branch`, and any custom `csvProfiles` before enabling `bankTransfer.enabled` in production.
+- **Offers & capacity / B2B:** Review `capacity.packOrdersPerDay`, `reorder.*`, and `b2b.quoteValidHours` (48h default). Ensure ARQ worker is running for `expire_bank_transfer_holds`, `bank_shortfall_followups`, `compute_reorder_suggestions`, and `expire_b2b_quotes`.

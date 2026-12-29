@@ -5,11 +5,12 @@ from __future__ import annotations
 import csv
 import hashlib
 import io
+import json
 import re
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from redis.asyncio import Redis
 from sqlalchemy import select, text, update
@@ -146,9 +147,8 @@ async def create_expectation_for_order(
             order_id=order.id,
             from_status="placed",
             to_status="awaiting_bank_transfer",
-            actor_type="customer",
+            actor_role="customer",
             actor_id=customer.customer_code,
-            actor_name=customer.full_name,
             note=f"Awaiting bank transfer (ref {order.order_code})",
             at=at,
         )
@@ -361,7 +361,6 @@ async def _apply_match_to_expectation(
                 gateway_order_id="bank_statement",
                 gateway_payment_id=pay_ref,
                 reference=pay_ref,
-                paid_at=now,
             )
         )
 
@@ -395,17 +394,20 @@ async def _apply_match_to_expectation(
         )
         db.add(
             AuditLog(
+                audit_code=f"AUD-{uuid4().hex[:10].upper()}",
                 source="real",
-                actor_type="staff" if actor_id != "system" else "system",
                 actor_id=actor_id,
+                actor_role="staff" if actor_id != "system" else "system",
                 action="bank_transfer.late_wallet_credit",
-                entity_type="order",
-                entity_id=order.order_code,
-                after_json={
-                    "amountPaise": line.amount_paise,
-                    "utr": line.utr,
-                    "expStatus": exp.status,
-                },
+                entity="order",
+                entity_code=order.order_code,
+                after_state=json.dumps(
+                    {
+                        "amountPaise": line.amount_paise,
+                        "utr": line.utr,
+                        "expStatus": exp.status,
+                    }
+                ),
             )
         )
         await enqueue_event(
@@ -436,9 +438,8 @@ async def _apply_match_to_expectation(
                 order_id=order.id,
                 from_status="awaiting_bank_transfer",
                 to_status="confirmed",
-                actor_type="staff" if actor_id != "system" else "system",
+                actor_role="staff" if actor_id != "system" else "system",
                 actor_id=actor_id,
-                actor_name=actor_id,
                 note=f"Bank transfer matched ({pay_ref})",
                 at=now,
             )
@@ -527,9 +528,8 @@ async def _apply_match_to_expectation(
                 order_id=order.id,
                 from_status="awaiting_bank_transfer",
                 to_status="confirmed",
-                actor_type="staff" if actor_id != "system" else "system",
+                actor_role="staff" if actor_id != "system" else "system",
                 actor_id=actor_id,
-                actor_name=actor_id,
                 note=f"Bank transfer matched with ₹{_fmt_rs(extra)} wallet credit ({pay_ref})",
                 at=now,
             )
@@ -738,20 +738,23 @@ async def import_bank_statement_csv(
 
     db.add(
         AuditLog(
+            audit_code=f"AUD-{uuid4().hex[:10].upper()}",
             source="real",
-            actor_type="staff",
             actor_id=actor_id,
+            actor_role="staff",
             action="bank_statement.imported",
-            entity_type="bank_statement_import",
-            entity_id=imp_code,
-            after_json={
-                "rowCount": row_count,
-                "creditCount": credit_count,
-                "autoMatched": auto_matched,
-                "suggested": suggested,
-                "unmatched": unmatched,
-                "skippedDuplicates": skipped_dups,
-            },
+            entity="bank_statement_import",
+            entity_code=imp_code,
+            after_state=json.dumps(
+                {
+                    "rowCount": row_count,
+                    "creditCount": credit_count,
+                    "autoMatched": auto_matched,
+                    "suggested": suggested,
+                    "unmatched": unmatched,
+                    "skippedDuplicates": skipped_dups,
+                }
+            ),
         )
     )
     await db.flush()
@@ -854,17 +857,21 @@ async def manual_match_line(
         line.matched_expectation_id = exp.id
         db.add(
             AuditLog(
+                audit_code=f"AUD-{uuid4().hex[:10].upper()}",
                 source="real",
-                actor_type="staff",
                 actor_id=actor_id,
+                actor_role="staff",
                 action="bank_match.pending_approval",
-                entity_type="bank_statement_line",
-                entity_id=str(line.id),
-                after_json={
-                    "orderCode": order_code,
-                    "amountPaise": line.amount_paise,
-                    "reason": reason,
-                },
+                entity="bank_statement_line",
+                entity_code=str(line.id),
+                after_state=json.dumps(
+                    {
+                        "orderCode": order_code,
+                        "amountPaise": line.amount_paise,
+                        "reason": reason,
+                    }
+                ),
+                reason=reason,
             )
         )
         await db.flush()
@@ -888,17 +895,21 @@ async def manual_match_line(
     )
     db.add(
         AuditLog(
+            audit_code=f"AUD-{uuid4().hex[:10].upper()}",
             source="real",
-            actor_type="staff",
             actor_id=actor_id,
+            actor_role="staff",
             action="bank_match.manual",
-            entity_type="bank_statement_line",
-            entity_id=str(line.id),
-            after_json={
-                "orderCode": order_code,
-                "amountPaise": line.amount_paise,
-                "reason": reason,
-            },
+            entity="bank_statement_line",
+            entity_code=str(line.id),
+            after_state=json.dumps(
+                {
+                    "orderCode": order_code,
+                    "amountPaise": line.amount_paise,
+                    "reason": reason,
+                }
+            ),
+            reason=reason,
         )
     )
     await db.flush()
@@ -946,13 +957,14 @@ async def decide_pending_match(
         )
         db.add(
             AuditLog(
+                audit_code=f"AUD-{uuid4().hex[:10].upper()}",
                 source="real",
-                actor_type="staff",
                 actor_id=manager_id,
+                actor_role="staff",
                 action="bank_match.approved",
-                entity_type="payment_match",
-                entity_id=str(pm.id),
-                after_json={"lineId": str(line.id), "expectationId": str(exp.id)},
+                entity="payment_match",
+                entity_code=str(pm.id),
+                after_state=json.dumps({"lineId": str(line.id), "expectationId": str(exp.id)}),
             )
         )
         await db.flush()
@@ -975,13 +987,15 @@ async def decide_pending_match(
     line.matched_expectation_id = None
     db.add(
         AuditLog(
+            audit_code=f"AUD-{uuid4().hex[:10].upper()}",
             source="real",
-            actor_type="staff",
             actor_id=manager_id,
+            actor_role="staff",
             action="bank_match.rejected",
-            entity_type="payment_match",
-            entity_id=str(pm.id),
-            after_json={"lineId": str(line.id), "reason": reason},
+            entity="payment_match",
+            entity_code=str(pm.id),
+            after_state=json.dumps({"lineId": str(line.id), "reason": reason}),
+            reason=reason,
         )
     )
     await db.flush()
@@ -1006,13 +1020,15 @@ async def ignore_bank_line(
     line.matched_expectation_id = None
     db.add(
         AuditLog(
+            audit_code=f"AUD-{uuid4().hex[:10].upper()}",
             source="real",
-            actor_type="staff",
             actor_id=actor_id,
+            actor_role="staff",
             action="bank_line.ignored",
-            entity_type="bank_statement_line",
-            entity_id=str(line.id),
-            after_json={"reason": reason},
+            entity="bank_statement_line",
+            entity_code=str(line.id),
+            after_state=json.dumps({"reason": reason}),
+            reason=reason,
         )
     )
     await db.flush()
@@ -1099,9 +1115,8 @@ async def expire_bank_transfer_holds_in_session(
                     order_id=order.id,
                     from_status="awaiting_bank_transfer",
                     to_status="cancelled",
-                    actor_type="system",
+                    actor_role="system",
                     actor_id="system",
-                    actor_name="system",
                     note="Bank transfer hold expired",
                     at=now,
                 )
@@ -1122,6 +1137,7 @@ async def expire_bank_transfer_holds_in_session(
                     refund_code=rcode,
                     source="real" if order.source == "phone" else order.source,
                     order_id=order.id,
+                    refund_source="cancellation",
                     amount_paise=exp.received_paise,
                     method="bank_transfer",
                     status="approved",

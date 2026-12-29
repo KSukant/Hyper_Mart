@@ -125,6 +125,8 @@ async def reset_e2e_database() -> dict[str, object]:
     summary = await reset_dev_database(confirmed=True, allowed_db="hypermart_e2e")
 
     from app.seed.seed_phone_orders_demo import run_seed as run_phone_orders_demo_seed
+    from app.seed.seed_round3a_demo import run_seed as run_round3a_demo_seed
 
     summary["phoneOrdersDemo"] = await run_phone_orders_demo_seed(allow_dev=False)
+    summary["round3aDemo"] = await run_round3a_demo_seed(allow_dev=False)
     return summary

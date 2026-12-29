@@ -527,3 +527,8 @@ Remaining limits are listed per part in `ROUND2_SOLUTIONS.md`.
 
 ## Project status pointers (2026-12-25)
 Current status of all 40 groups is in Section 1 above. A plain-words summary with tags, client to-dos and known issues is in `PROJECT_STATUS.md`. Everything needed before going live is in `DEPLOY_CHECKLIST.md`.
+
+### Round 3A additions (2026-12-29)
+- **Bank Transfer & Statement Matching:** `REAL` (migrations `0043`, customer UTR + copy details, Finance CSV matching board, overpay wallet credit, underpay shortfall link, >₹50k manager approval).
+- **Offer Deal Caps, Honest Promise & Reorder:** `REAL` (migration `0044`, atomic `offer_claims`, split-line normal overflow, 60s zone delivery promise, Sale Simulator forecast, daily 06:00 IST Reorder Radar).
+- **Business (B2B) Accounts & Quote-Only Bulk Orders:** `REAL` (migration `0045`, mod-36 GSTIN verification, `/bulk`, `/account/business`, `/portal/b2b/approvals`, `/portal/b2b/quotes`, B2B GST Tax Invoice PDF).

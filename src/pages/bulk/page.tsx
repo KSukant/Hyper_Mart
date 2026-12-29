@@ -288,7 +288,7 @@ export default function BulkOrdersPage() {
                   value={gstin}
                   onChange={(e) => setGstin(e.target.value.toUpperCase())}
                   maxLength={15}
-                  placeholder="33AABCU9603R1ZM"
+                  placeholder="33AABCU9603R1ZU"
                   className={cn(inputCls, "font-mono uppercase")}
                   required
                 />

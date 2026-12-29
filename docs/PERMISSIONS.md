@@ -97,6 +97,8 @@ Legend: `All` = entire platform · `WH` = own warehouse (`wh-cbe-01`) · `Own` =
 
 *(15th role `order_assistant` added in migration `0042_phone_orders` with `phone_orders.create`, `phone_orders.view_own`, `customers.lookup_by_phone`, `customers.create_basic`, and audited `customer.view_contact`; `operations_manager` and `super_admin` also hold `phone_orders.view_all` and `phone_orders.reports`, while `support_agent` holds `customers.lookup_by_phone`. See `backend/app/auth/permission_matrix.py` for the authoritative matrix.)*
 
+*(Round 3A permissions added in migrations `0043`–`0045`: `bank.import`, `bank.match`, `bank.view` for Finance Executive/Manager and Admin read-only; `bank.match.approve` locked to `finance_manager` only; `reorder.manage` for Inventory Officer, Operations Manager, Warehouse Manager, Super Admin; `b2b.view` for Finance/Operations/Support Lead/Super Admin; `b2b.approve` for Finance Manager & Super Admin; `b2b.quote.price` for Operations Manager & Super Admin.)*
+
 ## 3. Frontend Enforcement vs Backend Requirements (Gaps)
 
 1. **Client-Side Checks Today:** `src/lib/staff.ts` (`canOpen`) guards routes in React Router and `src/lib/orderFlow.ts` checks `actor.role` inside `performAction()`. However, browser state/cookies are user-controllable, so the FastAPI backend MUST enforce every permission and ownership check server-side via FastAPI dependencies (`require_permission(...)` + row-level ownership/warehouse filtering).

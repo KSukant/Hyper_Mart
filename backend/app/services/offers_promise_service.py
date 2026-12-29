@@ -7,7 +7,7 @@ import math
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from redis.asyncio import Redis
 from sqlalchemy import func, select
@@ -517,13 +517,15 @@ async def decide_reorder_suggestion(
     row.reason = reason
     db.add(
         AuditLog(
+            audit_code=f"AUD-{uuid4().hex[:10].upper()}",
             source="real",
-            actor_type="staff",
             actor_id=actor_id,
+            actor_role="staff",
             action=f"reorder.{status}",
-            entity_type="reorder_suggestion",
-            entity_id=str(row.id),
-            after_json={"suggestedQty": row.suggested_qty, "reason": reason},
+            entity="reorder_suggestion",
+            entity_code=str(row.id),
+            after_state=json.dumps({"suggestedQty": row.suggested_qty, "reason": reason}),
+            reason=reason,
         )
     )
     await db.flush()

@@ -36,10 +36,10 @@ class PhoneOrderOtp(Base, UUIDTimestampMixin):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="sent")
-    created_by_staff_id: Mapped[UUID] = mapped_column(
+    created_by_staff_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True),
         ForeignKey("staff.id", ondelete="RESTRICT"),
-        nullable=False,
+        nullable=True,
     )
     verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
@@ -65,10 +65,10 @@ class PaymentLink(Base, UUIDTimestampMixin):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     status: Mapped[str] = mapped_column(String(24), nullable=False, default="active")
     razorpay_order_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    created_by_staff_id: Mapped[UUID] = mapped_column(
+    created_by_staff_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True),
         ForeignKey("staff.id", ondelete="RESTRICT"),
-        nullable=False,
+        nullable=True,
     )
     sent_via: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False, default=list)
     paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

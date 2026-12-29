@@ -164,3 +164,4 @@ Group 1 and the WhatsApp/SMS part of group 8 are skipped for now because they wa
 - **SEO:** the site is a client-rendered app, so product pages have no server-rendered HTML for search engines.
 - **Screens built under the "no screenshots" rule** were not checked visually by the builder; manual testing covers this.
 - **Code is not pushed** to any remote (see section 1).
+- **Round 3A (2026-12-29, `round3a-complete`):** Added Bank Transfer payment + CSV statement matching board, Offer deal stock caps + per-customer limits + honest delivery promise + Sale Simulator + Reorder Radar, and Business (B2B) GSTIN accounts + quote-only bulk orders + B2B GST tax invoices (migrations `0043`–`0045`, `docs/ROUND3A.md`).

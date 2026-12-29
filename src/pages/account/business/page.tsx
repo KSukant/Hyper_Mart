@@ -51,7 +51,7 @@ function fmtIst(iso: string | null | undefined): string {
 }
 
 function statusTone(status: string): "green" | "lime" | "red" | "grey" {
-  if (status === "sent" || status === "approved" || status === "accepted") return "green";
+  if (status === "approved" || status === "accepted") return "green";
   if (status === "requested" || status === "priced" || status === "pending") return "lime";
   if (status === "expired" || status === "cancelled" || status === "rejected") return "red";
   return "grey";
@@ -486,7 +486,7 @@ export default function BusinessHubPage() {
                       </div>
 
                       <div className="flex flex-wrap gap-2">
-                        {selected.status === "sent" && (
+                        {selected.status === "priced" && selected.validUntil && (
                           <>
                             <button
                               type="button"

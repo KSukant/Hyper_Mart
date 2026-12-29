@@ -1,4 +1,4 @@
-"""Idempotent demo seed for Round 3A (Bank Transfer, Deal Caps/Reorder, B2B) on test/e2e DBs only."""
+"""Idempotent demo seed for Round 3A (Bank Transfer, Deal Caps/Reorder, B2B)."""
 
 from __future__ import annotations
 
@@ -80,7 +80,9 @@ async def seed_round3a_demo_in_session(db: AsyncSession) -> dict[str, object]:
         db.add(cust_c)
         await db.flush()
 
-    addr_a = await db.scalar(select(CustomerAddress).where(CustomerAddress.customer_id == cust_a.id))
+    addr_a = await db.scalar(
+        select(CustomerAddress).where(CustomerAddress.customer_id == cust_a.id)
+    )
     if addr_a is None:
         addr_a = CustomerAddress(
             customer_id=cust_a.id,
@@ -97,7 +99,9 @@ async def seed_round3a_demo_in_session(db: AsyncSession) -> dict[str, object]:
         db.add(addr_a)
         await db.flush()
 
-    addr_c = await db.scalar(select(CustomerAddress).where(CustomerAddress.customer_id == cust_c.id))
+    addr_c = await db.scalar(
+        select(CustomerAddress).where(CustomerAddress.customer_id == cust_c.id)
+    )
     if addr_c is None:
         addr_c = CustomerAddress(
             customer_id=cust_c.id,

@@ -1,8 +1,7 @@
-"""9 focused tests for Round 3A (Bank Transfer, Deal Caps/Honest Promise, B2B Quotes) covering §F."""
+"""9 focused tests for Round 3A (Bank Transfer, Deal Caps/Promise, B2B Quotes) covering §F."""
 
 from __future__ import annotations
 
-import asyncio
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
@@ -14,15 +13,15 @@ from sqlalchemy import select, update
 from app.core.config import get_settings
 from app.core.security import decrypt_secret, encrypt_secret
 from app.db.session import get_redis, get_session_factory
-from app.integrations.razorpay import register_mock_payment, reset_mock_gateway
+from app.integrations.razorpay import reset_mock_gateway
 from app.models.b2b import B2bQuote
 from app.models.bank_transfer import BankTransferExpectation
 from app.models.catalogue import Offer, Price, Product, Sku
 from app.models.identity import Staff
 from app.models.inventory import StockLevel
+from app.models.locations import DeliverySlot, SlotBooking
 from app.models.orders import Order
 from app.models.phone_orders import PaymentLink
-from app.models.locations import DeliverySlot, SlotBooking
 from app.models.wallet import WalletLedger
 from app.services.bank_transfer_service import expire_bank_transfer_holds_in_session
 from app.services.offers_promise_service import next_available_promise
@@ -70,14 +69,16 @@ async def _login_customer(
     await client.patch(
         "/api/v1/customer/profile",
         headers={"X-CSRF-Token": csrf},
-        json={"fullName": full_name, "email": f"{phone.replace('+', '')}@example.test", "acceptTerms": True},
+        json={
+            "fullName": full_name,
+            "email": f"{phone.replace('+', '')}@example.test",
+            "acceptTerms": True,
+        },
     )
     return {"X-CSRF-Token": csrf, "Origin": "http://localhost:3000"}
 
 
-async def _staff_headers(
-    client: AsyncClient, employee_id: str, portal: str
-) -> dict[str, str]:
+async def _staff_headers(client: AsyncClient, employee_id: str, portal: str) -> dict[str, str]:
     settings = get_settings()
     await client.get("/api/v1/auth/csrf")
     csrf = client.cookies["hm_csrf"]
@@ -180,9 +181,7 @@ async def _create_bt_order(
         sku = await db.scalar(select(Sku).where(Sku.sku_code == high_sku))
         assert sku is not None
         await db.execute(
-            update(StockLevel)
-            .where(StockLevel.sku_id == sku.id)
-            .values(on_hand=100, reserved=0)
+            update(StockLevel).where(StockLevel.sku_id == sku.id).values(on_hand=100, reserved=0)
         )
         await db.commit()
 
@@ -227,7 +226,7 @@ async def _create_bt_order(
 
 @pytest.mark.asyncio
 async def test_1_bank_transfer_eligibility_and_order_hold(client: AsyncClient) -> None:
-    """1) < ₹10,000 denied for non-business; >= ₹10,000 held 24h; expiry cancels & releases stock."""
+    """1) < ₹10,000 denied for non-business; >= ₹10,000 held 24h; expiry cancels order."""
     headers = await _login_customer(client, "+919876511001")
     addr_id = await _ensure_address(client, headers)
     low_sku, _, _ = await _find_sku_pair()
@@ -267,7 +266,7 @@ async def test_1_bank_transfer_eligibility_and_order_hold(client: AsyncClient) -
 
 @pytest.mark.asyncio
 async def test_2_statement_csv_matching_engine(client: AsyncClient) -> None:
-    """2) Duplicate CSV rejected; exact code auto-paid; UTR match; close match; duplicate UTR rejected; >₹50k manual match needs manager."""
+    """2) Duplicate CSV rejected; exact/UTR/close match; >₹50k manual match needs manager."""
     c_headers = await _login_customer(client, "+919876511002")
     c_auth = _save_auth(client)
     o1, amt1 = await _create_bt_order(client, c_headers, "+919876511002")
@@ -290,7 +289,7 @@ async def test_2_statement_csv_matching_engine(client: AsyncClient) -> None:
         f"{today_d},{today_d},IMPS/TRANSFER,,{amt2 / 100:.2f},{utr2},200000.00\n"
         f"{today_d},{today_d},IMPS/NO_REF,,{amt3 / 100:.2f},UTR333333333333,300000.00\n"
         f"{today_d},{today_d},NEFT/UNMATCHED,,55000.00,UTR444444444444,355000.00\n"
-    ).encode("utf-8")
+    ).encode()
 
     imp = await client.post(
         "/api/v1/finance/bank-statements",
@@ -317,7 +316,7 @@ async def test_2_statement_csv_matching_engine(client: AsyncClient) -> None:
     csv_dup_utr = (
         "Txn Date,Value Date,Narration,Debit,Credit,UTR,Balance\n"
         f"{today_d},{today_d},NEFT/REPEAT,,1000.00,UTR111111111111,100000.00\n"
-    ).encode("utf-8")
+    ).encode()
     imp2 = await client.post(
         "/api/v1/finance/bank-statements",
         headers=fin_exec,
@@ -351,18 +350,20 @@ async def test_2_statement_csv_matching_engine(client: AsyncClient) -> None:
 
 @pytest.mark.asyncio
 async def test_3_overpaid_and_underpaid(client: AsyncClient) -> None:
-    """3) Overpaid -> wallet credit; underpaid -> shortfall PaymentLink + expiry cancels & refunds."""
+    """3) Overpaid -> wallet credit; underpaid -> shortfall link + expiry cancels."""
     c_headers = await _login_customer(client, "+919876511003")
     o_over, amt_over = await _create_bt_order(client, c_headers, "+919876511003")
     o_under, amt_under = await _create_bt_order(client, c_headers, "+919876511003-u")
 
     fin_exec = await _staff_headers(client, "FIN-202", "finance")
     today_d = date.today().strftime("%d/%m/%Y")
+    over_rs = f"{(amt_over + 50000) / 100:.2f}"
+    under_rs = f"{(amt_under - 50000) / 100:.2f}"
     csv_body = (
         "Txn Date,Value Date,Narration,Debit,Credit,UTR,Balance\n"
-        f"{today_d},{today_d},NEFT/{o_over}/OVER,,{(amt_over + 50000) / 100:.2f},UTROVER111111,100000.00\n"
-        f"{today_d},{today_d},NEFT/{o_under}/UNDER,,{(amt_under - 50000) / 100:.2f},UTRUNDER11111,200000.00\n"
-    ).encode("utf-8")
+        f"{today_d},{today_d},NEFT/{o_over}/OVER,,{over_rs},UTROVER111111,100000.00\n"
+        f"{today_d},{today_d},NEFT/{o_under}/UNDER,,{under_rs},UTRUNDER11111,200000.00\n"
+    ).encode()
     imp = await client.post(
         "/api/v1/finance/bank-statements",
         headers=fin_exec,
@@ -405,7 +406,7 @@ async def test_3_overpaid_and_underpaid(client: AsyncClient) -> None:
 
 @pytest.mark.asyncio
 async def test_4_deal_cap_and_per_customer_limit(client: AsyncClient) -> None:
-    """4) Cap 20 + per-customer limit 2: 2 at deal price, 3rd at normal; concurrent checkout cannot exceed cap."""
+    """4) Cap 20 + limit 2: 2 at deal price, 3rd normal; concurrent checkout respects cap."""
     low_sku, _, _ = await _find_sku_pair()
     async with get_session_factory()() as db:
         sku = await db.scalar(select(Sku).where(Sku.sku_code == low_sku))
@@ -468,12 +469,17 @@ async def test_4_deal_cap_and_per_customer_limit(client: AsyncClient) -> None:
         await db.commit()
 
     sc1 = s1.json()["data"]["sessionCode"]
-    qv1 = s1.json()["data"]["quoteVersion"]
+    s1.json()["data"]["quoteVersion"]
     slot_date, slot_code = _pick_slot(s1.json()["data"])
     p1 = await client.patch(
         f"/api/v1/checkout/sessions/{sc1}",
         headers=h1,
-        json={"paymentMethod": "cod", "slotDate": slot_date, "slotCode": slot_code, "returnRulesAck": True},
+        json={
+            "paymentMethod": "cod",
+            "slotDate": slot_date,
+            "slotCode": slot_code,
+            "returnRulesAck": True,
+        },
     )
     assert p1.status_code == 200, p1.text
     h1_auth = _save_auth(client)
@@ -487,12 +493,17 @@ async def test_4_deal_cap_and_per_customer_limit(client: AsyncClient) -> None:
     )
     assert s2.status_code in (200, 201)
     sc2 = s2.json()["data"]["sessionCode"]
-    qv2 = s2.json()["data"]["quoteVersion"]
+    s2.json()["data"]["quoteVersion"]
 
     p2 = await client.patch(
         f"/api/v1/checkout/sessions/{sc2}",
         headers=h2,
-        json={"paymentMethod": "cod", "slotDate": slot_date, "slotCode": slot_code, "returnRulesAck": True},
+        json={
+            "paymentMethod": "cod",
+            "slotDate": slot_date,
+            "slotCode": slot_code,
+            "returnRulesAck": True,
+        },
     )
     assert p2.status_code == 200, p2.text
     h2_auth = _save_auth(client)
@@ -547,9 +558,7 @@ async def test_5_slots_full_honest_promise(client: AsyncClient) -> None:
         assert promise["reason"] == "Tomorrow's slots are full."
 
         await db.execute(
-            update(SlotBooking)
-            .where(SlotBooking.slot_date == tomorrow)
-            .values(booked_count=0)
+            update(SlotBooking).where(SlotBooking.slot_date == tomorrow).values(booked_count=0)
         )
         await db.commit()
 
@@ -600,7 +609,7 @@ async def test_6_gstin_mod36_and_approval(client: AsyncClient) -> None:
 
 @pytest.mark.asyncio
 async def test_7_quote_only_b2b_flow(client: AsyncClient) -> None:
-    """7) Request quote -> Ops prices -> send -> accept -> locked session (no COD) -> pay -> B2B invoice."""
+    """7) Request quote -> Ops prices -> send -> accept -> locked session -> pay -> B2B."""
     reset_mock_gateway()
     c_headers = await _login_customer(client, "+919876511007")
     c_auth = _save_auth(client)
@@ -611,7 +620,11 @@ async def test_7_quote_only_b2b_flow(client: AsyncClient) -> None:
         json={
             "gstin": "33AABCU9604R1ZT",
             "legalName": "B2B Flow Traders",
-            "billingAddress": {"line1": "44 Avinashi Rd", "city": "Coimbatore", "pincode": "641004"},
+            "billingAddress": {
+                "line1": "44 Avinashi Rd",
+                "city": "Coimbatore",
+                "pincode": "641004",
+            },
             "contactName": "B2B Buyer",
             "contactPhone": "+919876511007",
         },
@@ -628,7 +641,9 @@ async def test_7_quote_only_b2b_flow(client: AsyncClient) -> None:
         sku_id = str(sku.id)
         price_row = await db.scalar(select(Price).where(Price.sku_id == sku.id))
         norm_p = int(price_row.price_paise) if price_row else 10000
-        await db.execute(update(StockLevel).where(StockLevel.sku_id == sku.id).values(on_hand=200, reserved=0))
+        await db.execute(
+            update(StockLevel).where(StockLevel.sku_id == sku.id).values(on_hand=200, reserved=0)
+        )
         await db.commit()
 
     q_res = await client.post(
@@ -644,7 +659,10 @@ async def test_7_quote_only_b2b_flow(client: AsyncClient) -> None:
     pr_res = await client.put(
         f"/api/v1/b2b/quotes/{qcode}/price",
         headers=ops,
-        json={"pricedLines": [{"skuId": sku_id, "qty": 10, "unitPricePaise": quote_unit}], "deliveryFeePaise": 0},
+        json={
+            "pricedLines": [{"skuId": sku_id, "qty": 10, "unitPricePaise": quote_unit}],
+            "deliveryFeePaise": 0,
+        },
     )
     assert pr_res.status_code == 200, pr_res.text
     send_res = await client.post(f"/api/v1/b2b/quotes/{qcode}/send", headers=ops)
@@ -661,19 +679,27 @@ async def test_7_quote_only_b2b_flow(client: AsyncClient) -> None:
     assert sess_res.status_code == 200
     sdata = sess_res.json()["data"]
     assert sdata["quote"]["codEligible"] is False
-    qv = sdata["quoteVersion"]
+    sdata["quoteVersion"]
     slot_date, slot_code = _pick_slot(sdata)
 
     p_res = await client.patch(
         f"/api/v1/checkout/sessions/{scode}",
         headers=c_headers,
-        json={"paymentMethod": "bank_transfer", "slotDate": slot_date, "slotCode": slot_code, "returnRulesAck": True},
+        json={
+            "paymentMethod": "bank_transfer",
+            "slotDate": slot_date,
+            "slotCode": slot_code,
+            "returnRulesAck": True,
+        },
     )
     assert p_res.status_code == 200, p_res.text
     pay_res = await client.post(
         f"/api/v1/checkout/sessions/{scode}/pay",
         headers={**c_headers, "Idempotency-Key": f"b2b-pay-{scode}"},
-        json={"expectedQuoteVersion": p_res.json()["data"]["quoteVersion"], "paymentMethod": "bank_transfer"},
+        json={
+            "expectedQuoteVersion": p_res.json()["data"]["quoteVersion"],
+            "paymentMethod": "bank_transfer",
+        },
     )
     assert pay_res.status_code == 200, pay_res.text
     ocode = pay_res.json()["data"]["orderCode"]
@@ -695,13 +721,19 @@ async def test_8_quote_expiry_and_reorder(client: AsyncClient) -> None:
         json={
             "gstin": "33AABCU9605R1ZS",
             "legalName": "Expiry Reorder Co",
-            "billingAddress": {"line1": "20 Race Course", "city": "Coimbatore", "pincode": "641018"},
+            "billingAddress": {
+                "line1": "20 Race Course",
+                "city": "Coimbatore",
+                "pincode": "641018",
+            },
             "contactName": "Buyer",
             "contactPhone": "+919876511008",
         },
     )
     fin_mgr = await _staff_headers(client, "FIN-201", "finance")
-    await client.post(f"/api/v1/b2b/applications/{ba.json()['data']['id']}/approve", headers=fin_mgr)
+    await client.post(
+        f"/api/v1/b2b/applications/{ba.json()['data']['id']}/approve", headers=fin_mgr
+    )
 
     c_headers = _restore_auth(client, c_auth)
     low_sku, _, _ = await _find_sku_pair()
@@ -709,7 +741,9 @@ async def test_8_quote_expiry_and_reorder(client: AsyncClient) -> None:
         sku = await db.scalar(select(Sku).where(Sku.sku_code == low_sku))
         assert sku is not None
         sku_id = str(sku.id)
-    q_res = await client.post("/api/v1/me/quotes", headers=c_headers, json={"lines": [{"skuId": sku_id, "qty": 5}]})
+    q_res = await client.post(
+        "/api/v1/me/quotes", headers=c_headers, json={"lines": [{"skuId": sku_id, "qty": 5}]}
+    )
     qcode = q_res.json()["data"]["quoteCode"]
 
     async with get_session_factory()() as db:
@@ -744,7 +778,7 @@ async def test_8_quote_expiry_and_reorder(client: AsyncClient) -> None:
 
 @pytest.mark.asyncio
 async def test_9_permissions_and_isolation(client: AsyncClient) -> None:
-    """9) Finance Exec cannot approve >₹50k manual match; Ops Manager cannot approve B2B account; Customer B gets 404 on Customer A's quote."""
+    """9) Finance Exec cannot approve >₹50k match; Ops cannot approve B2B; 404 isolation."""
     c_a = await _login_customer(client, "+919876511009")
     c_a_auth = _save_auth(client)
     ba_a = await client.post(
@@ -763,7 +797,9 @@ async def test_9_permissions_and_isolation(client: AsyncClient) -> None:
 
     # Ops Manager cannot approve B2B account (403)
     ops = await _staff_headers(client, "OPS-301", "operations")
-    assert (await client.post(f"/api/v1/b2b/applications/{ba_id}/approve", headers=ops)).status_code == 403
+    assert (
+        await client.post(f"/api/v1/b2b/applications/{ba_id}/approve", headers=ops)
+    ).status_code == 403
 
     # Approve via Finance Manager, create quote for A
     fin_mgr = await _staff_headers(client, "FIN-201", "finance")
@@ -774,7 +810,9 @@ async def test_9_permissions_and_isolation(client: AsyncClient) -> None:
         sku = await db.scalar(select(Sku).where(Sku.sku_code == low_sku))
         assert sku is not None
         sku_id = str(sku.id)
-    q_a = await client.post("/api/v1/me/quotes", headers=c_a, json={"lines": [{"skuId": sku_id, "qty": 5}]})
+    q_a = await client.post(
+        "/api/v1/me/quotes", headers=c_a, json={"lines": [{"skuId": sku_id, "qty": 5}]}
+    )
     qcode_a = q_a.json()["data"]["quoteCode"]
 
     # Customer B gets 404 on Customer A's quote

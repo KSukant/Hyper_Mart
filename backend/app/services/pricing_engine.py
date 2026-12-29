@@ -261,7 +261,7 @@ def compute_sku_price(
         o
         for o in offers
         if o.active
-        and getattr(o, "status", "active") == "active"
+        and getattr(o, "status", None) in (None, "active")
         and o.product_code == product.product_code
         and (not o.city_codes or city_code in o.city_codes)
         and o.starts_at <= at < o.ends_at

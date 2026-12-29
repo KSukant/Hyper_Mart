@@ -36,10 +36,10 @@ class PhoneOrderOtp(Base, UUIDTimestampMixin):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="sent")
-    created_by_staff_id: Mapped[UUID | None] = mapped_column(
+    created_by_staff_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True),
         ForeignKey("staff.id", ondelete="RESTRICT"),
-        nullable=True,
+        nullable=False,
     )
     verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 

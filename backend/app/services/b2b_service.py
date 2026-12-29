@@ -502,7 +502,9 @@ async def accept_quote(
     now: datetime,
 ) -> dict[str, Any]:
     ba = await db.scalar(select(BusinessAccount).where(BusinessAccount.customer_id == customer.id))
-    if ba is None or ba.status != "approved":
+    if ba is None:
+        raise AppError("NOT_FOUND", "Quote not found", http_status=404)
+    if ba.status != "approved":
         raise AppError("B2B_NOT_APPROVED", "Business account is not approved", http_status=403)
     quote = await db.scalar(
         select(B2bQuote)

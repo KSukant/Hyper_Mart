@@ -127,6 +127,13 @@ from app.models.returns import (
     ReturnPickupCheck,
     ReturnPickupCode,
 )
+from app.models.installations import (
+    FitCheckResult,
+    FitCheckTemplate,
+    InstallationEvent,
+    InstallationRequest,
+    InstallationTerm,
+)
 from app.models.services_hub import RefurbUnit, RegionalTag, SearchSynonym
 from app.models.shipments import CourierRule, OrderShipment
 from app.models.shopping import Cart, CartItem, Wishlist
@@ -225,6 +232,11 @@ __all__ = [
     "ProofOfDelivery",
     "QcInspection",
     "QcResult",
+    "FitCheckResult",
+    "FitCheckTemplate",
+    "InstallationEvent",
+    "InstallationRequest",
+    "InstallationTerm",
     "RefurbUnit",
     "RegionalTag",
     "SearchSynonym",

@@ -566,6 +566,18 @@ async def late_pack_alerts(_ctx: dict[str, Any]) -> dict[str, int]:
     return res or {"sent": 0}
 
 
+async def installation_sla_alerts(_ctx: dict[str, Any]) -> dict[str, int]:
+    """ARQ cron task: alert Support Lead when brand installation exceeds SLA."""
+    from app.services.installation_service import installation_sla_alerts_in_session
+
+    async def _job(db: AsyncSession, **_kw: Any) -> dict[str, int]:
+        breached = await installation_sla_alerts_in_session(db)
+        return {"breached": breached}
+
+    res = await _run_locked_job("installation_sla_alerts", _job)
+    return res or {"breached": 0}
+
+
 class WorkerSettings:
     """ARQ worker settings using Redis URL from application configuration."""
 
@@ -602,6 +614,7 @@ class WorkerSettings:
         cron(scan_reorder_suggestions, hour=0, minute=30, second=0),  # type: ignore[arg-type]
         cron(expire_b2b_quotes, minute=10, second=0),  # type: ignore[arg-type]
         cron(late_pack_alerts, minute=set(range(60)), second=30),  # type: ignore[arg-type]
+        cron(installation_sla_alerts, minute=set(range(0, 60, 15)), second=40),  # type: ignore[arg-type]
     ]
 
 

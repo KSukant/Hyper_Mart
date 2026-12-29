@@ -117,6 +117,11 @@ PERMISSION_DEFS: tuple[PermissionDef, ...] = (
         "refurb.manage", "catalogue", "Intake, inspect, grade, and list refurbished units"
     ),
     PermissionDef("regional.manage", "catalogue", "Manage regional tags and search synonyms"),
+    PermissionDef(
+        "installation.manage",
+        "support",
+        "Manage appliance installation tickets, fit checks, and terms",
+    ),
     # Delivery
     PermissionDef("delivery.assign", "delivery", "Assign delivery partner to dispatchable orders"),
     PermissionDef("delivery.complete", "delivery", "Verify delivery code and mark delivered"),
@@ -338,6 +343,7 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "audit.view": "all",
         "customer.view_contact": "all",
         "b2b.view": "all",
+        "installation.manage": "all",
     },
     "support_agent": {
         "order.cancel.pre_pack": "all",
@@ -346,6 +352,7 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "warranty.manage": "all",
         "customer.view_contact": "all",
         "customers.lookup_by_phone": "all",
+        "installation.manage": "all",
     },
     "finance_manager": {
         "returns.partial_refund": "all",
@@ -392,6 +399,7 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "b2b.view": "all",
         "fulfilment.board.view": "all",
         "warehouse.reports.view": "all",
+        "installation.manage": "all",
     },
     "warehouse_manager": {
         "returns.qc": "own_warehouse",

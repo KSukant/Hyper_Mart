@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import type { Product } from "@/types";
 import { toast } from "@/components/ui/primitives";
+import { submitFitCheckApi } from "@/lib/api/installations";
 import { cn } from "@/lib/cn";
 import type { PdpSelection } from "../types";
 import { getProductHomeFitSpec } from "@/lib/electronicsData";
@@ -60,7 +61,7 @@ export function HomeFitModal({
   const fitsRoom = roomNum >= fitSpec.widthMm;
   const allFit = fitsDoor && fitsPassage && fitsRoom;
 
-  const handleSave = () => {
+  const handleSave = async () => {
     onSave({
       homeFit: {
         door,
@@ -72,7 +73,23 @@ export function HomeFitModal({
         team: teamReq,
       },
     });
-    toast(`Home-fit assessment saved for ${p.name}`);
+    const res = await submitFitCheckApi(p.slug || p.id, {
+      doorWidthMm: doorNum,
+      passageWidthMm: passageNum,
+      wallWidthMm: roomNum,
+      spaceWidthMm: roomNum,
+      floor,
+      lift,
+    });
+    if (res.ok) {
+      toast(
+        res.data.outcome === "pass"
+          ? `Home-fit verified (${res.data.outcome.toUpperCase()}) for ${p.name}`
+          : `Home-fit saved (${res.data.outcome.toUpperCase()}): ${res.data.warnings[0] ?? p.name}`
+      );
+    } else {
+      toast(`Home-fit assessment saved for ${p.name}`);
+    }
     onClose();
   };
 

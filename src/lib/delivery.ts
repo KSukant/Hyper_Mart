@@ -101,9 +101,7 @@ export function getCartCharges(
     if (p.handling.includes("chilled") || p.handling.includes("frozen")) cold = true;
     if (p.handling.includes("two_person")) twoPerson += 1;
     else if (p.handling.includes("heavy")) heavy += Math.ceil(it.qty);
-    if (opts.installation && p.attrs.department === "electronics" && p.attrs.installation?.fee) {
-      installationFee += p.attrs.installation.fee * it.qty;
-    }
+    // Round 3B: HyperMart no longer charges an installation fee; brand installation is included free.
   }
   const threshold = isMember ? deliveryRules.memberFreeDeliveryThreshold : deliveryRules.freeDeliveryThreshold;
   const delivery = items.length === 0 || itemsTotal >= threshold ? 0 : deliveryRules.baseFeeByBand[area.distanceBand];

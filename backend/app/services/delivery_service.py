@@ -890,6 +890,11 @@ async def complete_partner_delivery(
     from app.services.warranty_service import auto_create_warranties_for_order
 
     await auto_create_warranties_for_order(db, order=order, at=now)
+    from app.services.installation_service import (
+        create_installation_requests_for_delivered_order,
+    )
+
+    await create_installation_requests_for_delivered_order(db, order=order, at=now)
     if order.slot_code == "s-sub-05":
         from app.services.subscription_service import on_subscription_order_delivered
 

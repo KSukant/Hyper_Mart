@@ -588,11 +588,8 @@ async def quote_cart(
         elif "heavy" in handling:
             heavy_units += math.ceil(float(qty))
 
-        if installation and product.department == "electronics":
-            inst = (product.attrs_json or {}).get("installation") or {}
-            if inst.get("fee"):
-                inst_unit = round_half_up(Decimal(str(inst["fee"])) * 100)
-                installation_fee += round_half_up(Decimal(inst_unit) * qty)
+        # Round 3B: HyperMart no longer charges an installation fee on new quotes;
+        # brand-authorised installation is included free and tracked via installation_requests.
 
         quoted_lines.append(
             {

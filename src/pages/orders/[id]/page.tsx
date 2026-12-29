@@ -280,9 +280,23 @@ function OrderDetail() {
             &lsaquo; Back to all orders
           </Link>
         </div>
-        <span>
-          Ordered on {formatDay(o.placedAt)}, {formatTime(o.placedAt)}
-        </span>
+        <div className="flex items-center gap-2">
+          <span>
+            Ordered on {formatDay(o.placedAt)}, {formatTime(o.placedAt)}
+          </span>
+          {(() => {
+            const phoneHist = hmOrder?.statusHistory.find((h) =>
+              h.note?.toLowerCase().includes("phone order")
+            );
+            if (!phoneHist) return null;
+            const firstName = (phoneHist.by || "Staff").split(" ")[0];
+            return (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#EAF7EF] px-2.5 py-0.5 text-[11px] font-bold text-[#073922]">
+                Placed by phone with {firstName}
+              </span>
+            );
+          })()}
+        </div>
       </div>
 
       {/* ── Screen 9: Order Confirmed Status Banner (Fashion Demo) ── */}

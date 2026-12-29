@@ -19,6 +19,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { TaskPage } from "@/components/layout/TaskPage";
+import { OrderOnCallBadge } from "@/components/layout/OrderOnCallBadge";
 import { btn } from "@/components/ui/primitives";
 import { HELP_TOPICS, type HelpTopic } from "@/data/helpCenter";
 import { DEFAULT_HELP_FACTS, fetchHelpFactsApi, type HelpFacts } from "@/lib/api/help";
@@ -334,6 +335,7 @@ export default function Help() {
                 <Mail className="h-4 w-4 text-primary" />
                 {facts.supportContact.email}
               </span>
+              <OrderOnCallBadge variant="pill" />
             </div>
           </div>
 

@@ -152,6 +152,7 @@ const PERMISSION_TEXT: Record<Permission, string> = {
   "finance.ledger": "use the ledger",
   "finance.approve": "approve finance actions",
   "ops.release": "release orders",
+  "ops.phone_orders": "take phone orders",
   "wh.assign": "assign warehouse staff",
   "wh.adjust.approve": "approve stock adjustments",
   "wh.handover": "hand parcels to delivery",

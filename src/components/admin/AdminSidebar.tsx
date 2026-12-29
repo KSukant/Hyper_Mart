@@ -20,6 +20,7 @@ import {
   MapPin,
   Bell,
   Calendar,
+  PhoneCall,
 } from "lucide-react";
 import { useGateStaff } from "@/components/hub/StaffGate";
 import { StaffUserChip } from "@/components/hub/StaffUserChip";
@@ -93,6 +94,7 @@ const NAV_GROUPS: NavGroup[] = [
     groupTitle: "Reports",
     items: [
       { label: "Business Reports", href: "/admin/reports", icon: BarChart3 },
+      { label: "Phone Orders", href: "/admin/phone-orders", icon: PhoneCall, apiOnly: true },
     ],
   },
 ];

@@ -13,6 +13,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { FooterLogo } from "./FooterLogo";
+import { OrderOnCallBadge } from "../OrderOnCallBadge";
 import { site } from "@/mocks";
 
 interface FooterMainContentProps {
@@ -133,6 +134,7 @@ export function FooterMainContent({
 
             {/* Direct Contact Channels */}
             <div className="space-y-3 pt-1 text-xs">
+              <OrderOnCallBadge variant="dark" />
               {/* Toll Free */}
               <motion.a
                 href="tel:1800000000"

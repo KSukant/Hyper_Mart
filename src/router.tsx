@@ -90,6 +90,7 @@ function RouteErrorBoundary() {
 
 export const router = createBrowserRouter([
   { path: "/track/:token", element: lazyRoute(() => import("@/pages/track/[token]/page")) },
+  { path: "/pay/:token", element: lazyRoute(() => import("@/pages/pay/[token]/page")) },
   {
     element: <RootLayout />,
     errorElement: <RouteErrorBoundary />,
@@ -195,6 +196,7 @@ export const router = createBrowserRouter([
           { path: "customers", element: lazyRoute(() => import("@/pages/admin/customers/page")) },
           { path: "outbox", element: lazyRoute(() => import("@/pages/admin/outbox/page")) },
           { path: "locations", element: lazyRoute(() => import("@/pages/admin/locations/page")) },
+          { path: "phone-orders", element: lazyRoute(() => import("@/pages/admin/phone-orders/page")) },
           { path: "users", element: lazyRoute(() => import("@/pages/admin/users/page")) },
         ],
       },
@@ -221,6 +223,9 @@ export const router = createBrowserRouter([
           { path: "inventory/ledger", element: lazyRoute(() => import("@/pages/portal/inventory/ledger/page")) },
           { path: "orders", element: lazyRoute(() => import("@/pages/portal/orders/page")) },
           { path: "orders/:id", element: lazyRoute(() => import("@/pages/portal/orders/[id]/page")) },
+          { path: "phone-orders", element: lazyRoute(() => import("@/pages/portal/phone-orders/page")) },
+          { path: "phone-orders/new", element: lazyRoute(() => import("@/pages/portal/phone-orders/new/page")) },
+          { path: "phone-orders/report", element: lazyRoute(() => import("@/pages/portal/phone-orders/report/page")) },
           { path: "payment-exceptions", element: lazyRoute(() => import("@/pages/portal/payment-exceptions/page")) },
           { path: "payment-ledger", element: lazyRoute(() => import("@/pages/portal/payment-ledger/page")) },
           { path: "purchase-orders", element: lazyRoute(() => import("@/pages/portal/purchase-orders/page")) },

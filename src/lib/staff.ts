@@ -15,6 +15,7 @@ export type StaffRole =
   | "finance_manager"
   | "finance_executive"
   | "operations_manager"
+  | "order_assistant"
   | "warehouse_manager"
   | "picker"
   | "packer"
@@ -34,6 +35,7 @@ export type Permission =
   | "finance.approve"
   // operations
   | "ops.release"
+  | "ops.phone_orders"
   // warehouse
   | "wh.assign"
   | "wh.adjust.approve"
@@ -121,6 +123,7 @@ const OPERATIONS_PAGES = [
   "/portal/returns/**",
   "/portal/team-performance/**",
   "/portal/audit-history/**",
+  "/portal/phone-orders/report",
 ];
 
 export const ROLES: Record<StaffRole, RoleInfo> = {
@@ -187,6 +190,14 @@ export const ROLES: Record<StaffRole, RoleInfo> = {
     description: "Releases shop orders to the warehouse and watches fulfilment.",
     permissions: ["ops.release"],
     pages: OPERATIONS_PAGES,
+  },
+  order_assistant: {
+    label: "Order Assistant",
+    portal: "operations",
+    home: "/portal/phone-orders/new",
+    description: "Takes phone orders on call with OTP customer confirmation.",
+    permissions: ["ops.phone_orders"],
+    pages: ["/portal/phone-orders", "/portal/phone-orders/new"],
   },
   warehouse_manager: {
     label: "Warehouse Manager",

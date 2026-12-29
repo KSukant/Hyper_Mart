@@ -6,6 +6,7 @@ import { TrustRibbon } from "./TrustRibbon";
 import { LocationPanel } from "./LocationPanel";
 import { MiniCartDrawer } from "./MiniCartDrawer";
 import { MobileNavigationDrawer } from "./MobileNavigationDrawer";
+import { OrderOnCallBadge } from "./OrderOnCallBadge";
 import { useLocation } from "@/store";
 import { getCity } from "@/lib/catalog";
 
@@ -79,6 +80,7 @@ export function SiteHeader({ showTrustRibbon = false }: { showTrustRibbon?: bool
           </span>
         </button>
         <span className="text-[11px] text-muted font-medium">Fastest 2h slots</span>
+        <OrderOnCallBadge variant="light" className="text-[11px] px-0 py-0" />
       </div>
 
       {/* Global Drawers & Modals */}

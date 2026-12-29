@@ -18,6 +18,7 @@ import { LocationSelector } from "./LocationPanel";
 import { GlobalSearch } from "./GlobalSearch";
 import { AccountMenu } from "./AccountMenu";
 import { CartButton } from "./MiniCartDrawer";
+import { OrderOnCallBadge } from "./OrderOnCallBadge";
 import { useWish } from "@/store";
 import { useActiveSection } from "@/lib/active-section";
 import { DOMAIN_COLOR_SETS, DOMAIN_ORDER } from "@/lib/domainThemes";
@@ -120,6 +121,7 @@ export function PrimaryNavbar({
         </div>
 
         <div className="flex items-center gap-1.5 xl:gap-2.5 shrink-0">
+          <OrderOnCallBadge variant="pill" className="hidden xl:inline-flex" />
           <Link
             to="/account/wishlist"
             aria-label={`Wishlist with ${wishCount} items`}

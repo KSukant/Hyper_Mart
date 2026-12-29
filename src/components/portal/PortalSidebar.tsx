@@ -25,6 +25,7 @@ import {
   Shield,
   Layers,
   Package,
+  PhoneCall,
 } from 'lucide-react';
 import { Logo } from '@/components/layout/Logo';
 import { usePortalContextStore } from '@/store/portalContextStore';
@@ -103,6 +104,14 @@ const FINANCE_NAV_GROUPS: NavGroup[] = [
 
 const OPERATIONS_NAV_GROUPS: NavGroup[] = [
   {
+    title: 'PHONE ORDERS',
+    items: [
+      { id: 'phone-orders-new', label: 'New Phone Order', href: '/portal/phone-orders/new', icon: PhoneCall, permission: 'phone_orders.create' },
+      { id: 'phone-orders-mine', label: 'My Phone Orders', href: '/portal/phone-orders', icon: ClipboardList, permission: 'phone_orders.view_own' },
+      { id: 'phone-orders-report', label: 'Phone Orders Report', href: '/portal/phone-orders/report', icon: FileSpreadsheet, permission: 'phone_orders.reports' },
+    ],
+  },
+  {
     title: 'OPERATIONS COMMAND',
     items: [
       { id: 'operations-dashboard', label: 'Operations Dashboard', href: '/portal', icon: LayoutDashboard, permission: 'operations.dashboard.read' },
@@ -159,6 +168,9 @@ export const PortalSidebar: React.FC = () => {
         return { name: 'Finance Portal', badge: 'FINANCE', role: 'Finance Manager' };
       case 'operations':
       default:
+        if (role === 'order_assistant') {
+          return { name: 'Phone Orders Desk', badge: 'PHONE ORDERS', role: 'Order Assistant' };
+        }
         return { name: 'Operations Manager Portal', badge: 'OPERATIONS', role: 'Operations Manager' };
     }
   };
@@ -209,7 +221,7 @@ export const PortalSidebar: React.FC = () => {
                 {visibleItems.map((item) => {
                   const isActive =
                     pathname === item.href ||
-                    (item.href !== '/portal' && pathname.startsWith(item.href));
+                    (item.href !== '/portal' && item.href !== '/portal/phone-orders' && pathname.startsWith(item.href));
                   const Icon = item.icon;
 
                   return (

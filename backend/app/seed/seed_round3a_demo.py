@@ -193,10 +193,16 @@ async def seed_round3a_demo_in_session(db: AsyncSession) -> dict[str, object]:
                 )
             )
 
-    # 2. Active deal cap 50 / limit 2 at 70% claimed (35/50)
+    # 2. Active deal cap 50 / limit 2 at 70% claimed (35/50) on a non-Fresh-Tomatoes product
     offer = await db.scalar(select(Offer).where(Offer.offer_code == "OFFER-R3A-CAP"))
     if offer is None:
-        prod = await db.scalar(select(Product).where(Product.id == skus[0].product_id))
+        prod = await db.scalar(
+            select(Product)
+            .where(Product.department == "electronics", Product.active.is_(True))
+            .limit(1)
+        )
+        if prod is None:
+            prod = await db.scalar(select(Product).where(Product.id == skus[-1].product_id))
         if prod is not None:
             db.add(
                 Offer(

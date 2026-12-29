@@ -539,6 +539,8 @@ async def remove_sample_orders(
                 "stock_movements",
                 "order_status_history",
                 "wallet_ledger",
+                "payment_matches",
+                "b2b_quote_events",
             ):
                 await conn.execute(text(f"ALTER TABLE {append_tbl} DISABLE TRIGGER USER"))
 
@@ -702,6 +704,8 @@ async def remove_sample_orders(
                 "stock_movements",
                 "order_status_history",
                 "wallet_ledger",
+                "payment_matches",
+                "b2b_quote_events",
             ):
                 await conn.execute(text(f"ALTER TABLE {append_tbl} ENABLE TRIGGER USER"))
     finally:
@@ -741,6 +745,8 @@ async def reset_all_activity(
                 "stock_movements",
                 "order_status_history",
                 "wallet_ledger",
+                "payment_matches",
+                "b2b_quote_events",
             ):
                 await conn.execute(text(f"ALTER TABLE {append_tbl} DISABLE TRIGGER USER"))
 
@@ -765,8 +771,19 @@ async def reset_all_activity(
                     "subscription_items",
                     "subscriptions",
                     "wallet_topups",
+                    "phone_order_otps",
+                    "payment_links",
+                    "payment_matches",
+                    "bank_statement_lines",
+                    "bank_statement_imports",
+                    "bank_transfer_expectations",
+                    "offer_claims",
+                    "reorder_suggestions",
                     "checkout_events",
                     "checkout_sessions",
+                    "b2b_quote_events",
+                    "b2b_quotes",
+                    "business_accounts",
                     "partner_earning_entries",
                     "product_feedback",
                     "case_messages",
@@ -821,6 +838,8 @@ async def reset_all_activity(
                     "stock_movements",
                     "order_status_history",
                     "wallet_ledger",
+                    "payment_matches",
+                    "b2b_quote_events",
                 ):
                     await conn.execute(text(f"ALTER TABLE {append_tbl} ENABLE TRIGGER USER"))
 

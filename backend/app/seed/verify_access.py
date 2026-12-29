@@ -33,6 +33,7 @@ _ROLE_EMPLOYEE: dict[str, str] = {
     "quality_checker": "WH-431",
     "inventory_officer": "WH-441",
     "delivery_partner": "DL-501",
+    "order_assistant": "OA-601",
 }
 
 _PORTAL_FOR_ROLE: dict[str, str] = {
@@ -49,6 +50,7 @@ _PORTAL_FOR_ROLE: dict[str, str] = {
     "quality_checker": "warehouse",
     "inventory_officer": "warehouse",
     "delivery_partner": "delivery",
+    "order_assistant": "operations",
 }
 
 # (label, path, req) or (label, method, path, req, json_body)
@@ -590,6 +592,102 @@ ENDPOINTS: list[EndpointDef] = [
         ["staff.secret.reset"],
         None,
     ),
+    # Phone orders ("Order on call")
+    ("po_public_info", "GET", "/api/v1/phone-orders/public-info", "public", None),
+    (
+        "po_cust_lookup",
+        "POST",
+        "/api/v1/phone-orders/customers/lookup",
+        ["customers.lookup_by_phone"],
+        {"phone": "9876543210"},
+    ),
+    (
+        "po_cust_create",
+        "POST",
+        "/api/v1/phone-orders/customers",
+        ["customers.create_basic"],
+        {
+            "phone": "9876543210",
+            "name": "Verify Access",
+            "address": {"line1": "123 St", "area": "Peelamedu", "pincode": "641004"},
+        },
+    ),
+    (
+        "po_cust_reveal",
+        "POST",
+        "/api/v1/phone-orders/customers/00000000-0000-0000-0000-000000000000/reveal",
+        ["phone_orders.create"],
+        {"field": "phone", "reason": "Verify access check"},
+    ),
+    (
+        "po_prod_search",
+        "GET",
+        "/api/v1/phone-orders/products/search?q=tomato",
+        ["phone_orders.create"],
+        None,
+    ),
+    (
+        "po_sess_create",
+        "POST",
+        "/api/v1/phone-orders/sessions",
+        ["phone_orders.create"],
+        {"customerId": "00000000-0000-0000-0000-000000000000"},
+    ),
+    (
+        "po_sess_last",
+        "POST",
+        "/api/v1/phone-orders/sessions/PO-000000/same-as-last",
+        ["phone_orders.create"],
+        None,
+    ),
+    (
+        "po_sess_patch",
+        "PATCH",
+        "/api/v1/phone-orders/sessions/PO-000000",
+        ["phone_orders.create"],
+        {},
+    ),
+    (
+        "po_sess_send",
+        "POST",
+        "/api/v1/phone-orders/sessions/PO-000000/send-otp",
+        ["phone_orders.create"],
+        None,
+    ),
+    (
+        "po_sess_verify",
+        "POST",
+        "/api/v1/phone-orders/sessions/PO-000000/verify-otp",
+        ["phone_orders.create"],
+        {"otp": "123456", "quoteVersion": 1},
+    ),
+    ("po_mine", "GET", "/api/v1/phone-orders/mine", ["phone_orders.view_own"], None),
+    ("po_detail", "GET", "/api/v1/phone-orders/HM-000000-0000", ["phone_orders.view_own"], None),
+    (
+        "po_link_resend",
+        "POST",
+        "/api/v1/phone-orders/HM-000000-0000/payment-link/resend",
+        ["phone_orders.create"],
+        None,
+    ),
+    (
+        "po_switch_cod",
+        "POST",
+        "/api/v1/phone-orders/HM-000000-0000/switch-to-cod",
+        ["phone_orders.create"],
+        None,
+    ),
+    (
+        "po_cancel",
+        "POST",
+        "/api/v1/phone-orders/HM-000000-0000/cancel",
+        ["phone_orders.create"],
+        {"reason": "Verify access check"},
+    ),
+    ("po_pay_summary", "GET", "/api/v1/pay/nonexistent-token-0000", "public", None),
+    ("po_pay_start", "POST", "/api/v1/pay/nonexistent-token-0000/start", "public", None),
+    ("po_adm_list", "GET", "/api/v1/admin/phone-orders", ["phone_orders.view_all"], None),
+    ("po_adm_report", "GET", "/api/v1/admin/phone-orders/report", ["phone_orders.reports"], None),
 ]
 
 
@@ -703,6 +801,22 @@ async def run_verify_access() -> int:
     _force_test_db_env()
     from app.main import app
     from app.seed.dev_credentials import run_dev_credentials
+    from app.seed.load_master import sync_permissions
+
+    async with get_session_factory()() as db:
+        await sync_permissions(db)
+        oa = await db.scalar(select(Staff).where(Staff.employee_id == "OA-601"))
+        if oa is None:
+            db.add(
+                Staff(
+                    employee_id="OA-601",
+                    name="Kiran Phone Assistant",
+                    role_code="order_assistant",
+                    portal="operations",
+                    active=True,
+                )
+            )
+        await db.commit()
 
     await run_dev_credentials()
 

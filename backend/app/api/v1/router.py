@@ -33,6 +33,7 @@ from app.api.v1.order_actions import router as order_actions_router
 from app.api.v1.order_edits import router as order_edits_router
 from app.api.v1.orders import router as orders_router
 from app.api.v1.payments import router as payments_router
+from app.api.v1.phone_orders import router as phone_orders_router
 from app.api.v1.pricing import router as pricing_router
 from app.api.v1.refunds import router as refunds_router
 from app.api.v1.reports import router as reports_router
@@ -92,3 +93,4 @@ api_router.include_router(admin_staff_router)
 api_router.include_router(warranty_router)
 api_router.include_router(exchange_router)
 api_router.include_router(shipments_router)
+api_router.include_router(phone_orders_router)

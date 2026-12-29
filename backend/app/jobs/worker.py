@@ -477,6 +477,28 @@ async def expire_exchange_quotes(_ctx: dict[str, Any], *, at: datetime | None = 
     return int(res) if res is not None else 0
 
 
+async def expire_phone_order_drafts(_ctx: dict[str, Any], *, at: datetime | None = None) -> int:
+    """ARQ cron task: expire unconfirmed phone order drafts past draftTtlMinutes."""
+    from app.services.phone_orders_service import expire_phone_order_drafts_in_session
+
+    async def _job(db: AsyncSession, **_kw: Any) -> int:
+        return await expire_phone_order_drafts_in_session(db, at=at)
+
+    res = await _run_locked_job("expire_phone_order_drafts", _job, at=at)
+    return int(res) if res is not None else 0
+
+
+async def expire_payment_links(_ctx: dict[str, Any], *, at: datetime | None = None) -> int:
+    """ARQ cron task: expire unpaid phone-order payment links and release stock."""
+    from app.services.phone_orders_service import expire_payment_links_in_session
+
+    async def _job(db: AsyncSession, **_kw: Any) -> int:
+        return await expire_payment_links_in_session(db, at=at)
+
+    res = await _run_locked_job("expire_payment_links", _job, at=at)
+    return int(res) if res is not None else 0
+
+
 async def cleanup_expired_records(
     _ctx: dict[str, Any], *, at: datetime | None = None
 ) -> dict[str, int]:
@@ -525,6 +547,8 @@ class WorkerSettings:
         cron(send_abandoned_checkout_reminders, minute={0, 15, 30, 45}, second=50),  # type: ignore[arg-type]
         cron(run_subscription_cutoff, hour=16, minute=30, second=0),  # type: ignore[arg-type]
         cron(run_subscription_low_balance_alerts, hour=12, minute=30, second=0),  # type: ignore[arg-type]
+        cron(expire_phone_order_drafts, minute=set(range(0, 60, 5)), second=40),  # type: ignore[arg-type]
+        cron(expire_payment_links, minute=set(range(0, 60, 5)), second=45),  # type: ignore[arg-type]
     ]
 
 

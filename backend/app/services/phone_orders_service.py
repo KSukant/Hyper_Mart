@@ -48,7 +48,7 @@ from app.services.checkout_v2_service import (
     patch_checkout_session,
     record_checkout_event,
 )
-from app.services.cod_protection_service import evaluate_cod_gate
+from app.services.cod_protection_service import evaluate_cod_gate, get_or_create_trust
 from app.services.compat_service import assert_compat_ack, order_item_stamp, primary_device
 from app.services.customer_contact import reveal_customer_contact
 from app.services.inventory_service import release_reservation
@@ -134,20 +134,8 @@ async def _audit(
 
 
 async def _cod_trust_label(db: AsyncSession, customer: Customer) -> str:
-    if customer.cod_refusals >= 2:
-        return "risky"
-    paid_cnt = int(
-        (
-            await db.scalar(
-                select(func.count(Order.id)).where(
-                    Order.customer_id == customer.id,
-                    Order.status == "delivered",
-                )
-            )
-        )
-        or 0
-    )
-    return "trusted" if paid_cnt >= 1 else "new"
+    trust = await get_or_create_trust(db, customer.id)
+    return str(trust.cod_tier)
 
 
 async def _build_masked_customer_payload(
@@ -719,6 +707,7 @@ async def patch_phone_session(
         payload=patch_in,
         at=now,
     )
+    await db.commit()
     await db.refresh(sess)
     return await _serialize_phone_session(db, redis, sess=sess, now=now)
 
@@ -1695,23 +1684,31 @@ async def verify_public_payment_link(
     )
 
     if ord_row.status == "cancelled" or link.status == "expired":
-        refund_code = await next_business_code(db, "REF", pad=6)
-        pay_row = await db.scalar(
-            select(Payment)
-            .where(Payment.order_id == ord_row.id)
-            .order_by(Payment.created_at.desc())
+        existing_ref = await db.scalar(
+            select(Refund).where(Refund.order_id == ord_row.id).order_by(Refund.created_at.desc())
         )
-        db.add(
-            Refund(
-                refund_code=refund_code,
-                source="late_payment",
-                order_id=ord_row.id,
-                payment_id=pay_row.id if pay_row else None,
-                amount_paise=int(link.amount_paise),
-                status="approved",
-                reason="Payment received after payment link expired / order cancelled",
+        if existing_ref is not None:
+            refund_code = existing_ref.refund_code
+        else:
+            refund_code = await next_business_code(db, "REF", pad=6)
+            pay_row = await db.scalar(
+                select(Payment)
+                .where(Payment.order_id == ord_row.id)
+                .order_by(Payment.created_at.desc())
             )
-        )
+            db.add(
+                Refund(
+                    refund_code=refund_code,
+                    source="real",
+                    order_id=ord_row.id,
+                    payment_id=pay_row.id if pay_row else None,
+                    refund_source="cancellation",
+                    amount_paise=int(link.amount_paise),
+                    method="upi",
+                    status="approved",
+                    reason="Payment received after payment link expired / order cancelled",
+                )
+            )
         await db.commit()
         return {
             "orderCode": ord_row.order_code,

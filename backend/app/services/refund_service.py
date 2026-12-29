@@ -70,7 +70,7 @@ async def create_refund(
     refund_code = await next_business_code(db, "REF", pad=4)
     refund = Refund(
         refund_code=refund_code,
-        source=order.source,
+        source="sample" if order.source == "sample" else "real",
         order_id=order.id,
         payment_id=locked_pay.id if locked_pay else None,
         refund_source=refund_source,
@@ -118,7 +118,7 @@ async def create_refund(
     db.add(
         AuditLog(
             audit_code=audit_code,
-            source=order.source,
+            source="sample" if order.source == "sample" else "real",
             actor_id=initiated_by,
             actor_role="system" if initiated_by == "system" else "customer",
             action="refund.create",
@@ -238,7 +238,7 @@ async def retry_failed_refunds_in_session(
                     },
                     channels=("in_app",),
                     dedupe_key=f"refund-retry-max:{refund.refund_code}",
-                    source=order.source,
+                    source="sample" if order.source == "sample" else "real",
                     notif_type="error",
                     at=now,
                 )

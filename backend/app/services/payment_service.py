@@ -93,7 +93,7 @@ async def start_online_payment(
     )
     db.add(
         PaymentAttempt(
-            source=order.source,
+            source="sample" if order.source == "sample" else "real",
             payment_id=payment.id,
             attempt_no=max_attempt + 1,
             gateway="razorpay",
@@ -107,7 +107,7 @@ async def start_online_payment(
     db.add(
         AuditLog(
             audit_code=audit_code,
-            source=order.source,
+            source="sample" if order.source == "sample" else "real",
             actor_id=customer.customer_code,
             actor_role="customer",
             action="payment.order_created",
@@ -287,7 +287,7 @@ async def mark_payment_successful(
             },
             channels=("in_app",),
             dedupe_key=f"late-payment:{order.order_code}:{payment.id}",
-            source=order.source,
+            source="sample" if order.source == "sample" else "real",
             notif_type="warning",
             at=now,
         )
@@ -296,7 +296,7 @@ async def mark_payment_successful(
         db.add(
             AuditLog(
                 audit_code=audit_code,
-                source=order.source,
+                source="sample" if order.source == "sample" else "real",
                 actor_id=actor_id,
                 actor_role=actor_role,
                 action="payment.late_payment_refunded",
@@ -351,7 +351,7 @@ async def mark_payment_successful(
 
     db.add(
         OrderStatusHistory(
-            source=order.source,
+            source="sample" if order.source == "sample" else "real",
             order_id=order.id,
             from_status="placed",
             to_status="confirmed",
@@ -366,7 +366,7 @@ async def mark_payment_successful(
     db.add(
         AuditLog(
             audit_code=audit_code,
-            source=order.source,
+            source="sample" if order.source == "sample" else "real",
             actor_id=actor_id,
             actor_role=actor_role,
             action="payment.captured",
@@ -404,7 +404,7 @@ async def mark_payment_successful(
             },
             channels=("in_app", "email"),
             dedupe_key=f"order-confirmed:{order.order_code}",
-            source=order.source,
+            source="sample" if order.source == "sample" else "real",
             at=now,
         )
 

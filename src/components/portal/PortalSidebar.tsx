@@ -127,6 +127,7 @@ const OPERATIONS_NAV_GROUPS: NavGroup[] = [
     items: [
       { id: 'picking-packing', label: 'Picking & Packing Status', href: '/portal/warehouse-readiness', icon: Warehouse, permission: 'operations.warehouse_status.read' },
       { id: 'inventory', label: 'Inventory Management', href: '/portal/inventory', icon: Boxes, permission: 'operations.inventory.read' },
+      { id: 'reorder-radar', label: 'Reorder Radar', href: '/portal/inventory/reorder', icon: Package, permission: 'reorder.manage' },
       { id: 'stock-alerts', label: 'Low Stock & Expiry Alerts', href: '/portal/inventory/alerts', icon: BellRing, badge: '7', badgeColor: 'bg-rose-500 text-white', permission: 'operations.low_stock.read' },
       { id: 'warehouse-exceptions', label: 'Warehouse Exceptions', href: '/portal/exceptions', icon: AlertTriangle, badge: '5 critical', badgeColor: 'bg-rose-500 text-white', permission: 'operations.exception.read' },
     ],

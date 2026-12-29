@@ -736,6 +736,42 @@ ENDPOINTS: list[EndpointDef] = [
         {"reason": "probe"},
     ),
     ("bt_fin_recon", "GET", "/api/v1/finance/bank-reconciliation", ["bank.view"], None),
+    # Round 3A Part 2: Offers forecast/live, public promise, reorder radar
+    ("p2_promise", "GET", "/api/v1/catalogue/promise", "public", None),
+    (
+        "p2_offer_forecast",
+        "POST",
+        "/api/v1/admin/offers/forecast",
+        ["offers.forecast"],
+        {
+            "skuIds": [],
+            "dealPricePaise": 59900,
+            "startsAt": "2026-12-30T00:00:00Z",
+            "endsAt": "2026-12-31T00:00:00Z",
+        },
+    ),
+    (
+        "p2_offer_live",
+        "GET",
+        "/api/v1/admin/offers/00000000-0000-0000-0000-000000000000/live",
+        ["offers.forecast"],
+        None,
+    ),
+    ("p2_reorder_list", "GET", "/api/v1/inventory/reorder-suggestions", ["reorder.manage"], None),
+    (
+        "p2_reorder_order",
+        "POST",
+        "/api/v1/inventory/reorder-suggestions/00000000-0000-0000-0000-000000000000/order",
+        ["reorder.manage"],
+        {},
+    ),
+    (
+        "p2_reorder_dismiss",
+        "POST",
+        "/api/v1/inventory/reorder-suggestions/00000000-0000-0000-0000-000000000000/dismiss",
+        ["reorder.manage"],
+        {"reason": "probe"},
+    ),
 ]
 
 

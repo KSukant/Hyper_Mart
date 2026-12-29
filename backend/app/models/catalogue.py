@@ -237,7 +237,10 @@ class Offer(Base, UUIDTimestampMixin):
     ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     stock_limit: Mapped[int | None] = mapped_column(Integer, nullable=True)
     claimed_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    deal_stock_cap: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    deal_claimed: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     per_customer_limit: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="active")
     stackable: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 

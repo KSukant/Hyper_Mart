@@ -512,6 +512,19 @@ async def expire_bank_transfer_holds(
     return res or {"cancelled": 0, "refundTasks": 0}
 
 
+async def scan_reorder_suggestions(
+    _ctx: dict[str, Any], *, at: datetime | None = None
+) -> dict[str, int]:
+    """ARQ cron task (daily 6:00 IST / 00:30 UTC): compute reorder suggestions."""
+    from app.services.offers_promise_service import scan_reorder_suggestions_in_session
+
+    async def _job(db: AsyncSession, **_kw: Any) -> dict[str, int]:
+        return await scan_reorder_suggestions_in_session(db, get_redis(), now=at)
+
+    res = await _run_locked_job("scan_reorder_suggestions", _job, at=at)
+    return res or {"created": 0}
+
+
 async def cleanup_expired_records(
     _ctx: dict[str, Any], *, at: datetime | None = None
 ) -> dict[str, int]:
@@ -563,6 +576,7 @@ class WorkerSettings:
         cron(expire_phone_order_drafts, minute=set(range(0, 60, 5)), second=40),  # type: ignore[arg-type]
         cron(expire_payment_links, minute=set(range(0, 60, 5)), second=45),  # type: ignore[arg-type]
         cron(expire_bank_transfer_holds, minute=set(range(0, 60, 10)), second=50),  # type: ignore[arg-type]
+        cron(scan_reorder_suggestions, hour=0, minute=30, second=0),  # type: ignore[arg-type]
     ]
 
 

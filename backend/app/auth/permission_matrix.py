@@ -232,6 +232,11 @@ PERMISSION_DEFS: tuple[PermissionDef, ...] = (
         "Approve or reject manual bank matches above threshold (Finance Manager only)",
     ),
     PermissionDef("bank.view", "finance", "View bank transfer expectations and reconciliation"),
+    # Offers & Reorder (Round 3A Part 2)
+    PermissionDef(
+        "offers.forecast", "catalogue", "Run sale forecast and view live offer telemetry"
+    ),
+    PermissionDef("reorder.manage", "inventory", "View, order, and dismiss reorder suggestions"),
     PermissionDef(
         "samples.manage",
         "system",
@@ -280,6 +285,8 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "customers.lookup_by_phone": "all",
         "customers.create_basic": "all",
         "bank.view": "all",
+        "offers.forecast": "all",
+        "reorder.manage": "all",
     },
     "catalogue_manager": {
         "compat.manage": "all",
@@ -290,6 +297,7 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "price.approve": "all",
         "phone_orders.view_all": "all",
         "phone_orders.reports": "all",
+        "offers.forecast": "all",
     },
     "support_lead": {
         "compat.requests.view": "all",
@@ -324,6 +332,8 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "bank.match": "all",
         "bank.match.approve": "all",
         "bank.view": "all",
+        "offers.forecast": "all",
+        "reorder.manage": "all",
     },
     "finance_executive": {
         "cod.deposit.verify": "all",
@@ -331,6 +341,8 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "bank.import": "all",
         "bank.match": "all",
         "bank.view": "all",
+        "offers.forecast": "all",
+        "reorder.manage": "all",
     },
     "operations_manager": {
         "substitution.monitor": "all",
@@ -349,6 +361,7 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "audit.view": "all",
         "phone_orders.view_all": "all",
         "phone_orders.reports": "all",
+        "offers.forecast": "all",
     },
     "warehouse_manager": {
         "returns.qc": "own_warehouse",
@@ -357,6 +370,7 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "exception.resolve": "own_warehouse",
         "dispatch.handover": "own_warehouse",
         "stock.adjust.approve": "own_warehouse",
+        "reorder.manage": "own_warehouse",
     },
     "picker": {
         "fulfilment.substitution.offer": "own_warehouse",
@@ -373,6 +387,7 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
     "inventory_officer": {
         "stock.receive": "own_warehouse",
         "stock.adjust.request": "own_warehouse",
+        "reorder.manage": "own_warehouse",
     },
     "delivery_partner": {
         "returns.pickup.check": "assigned_only",

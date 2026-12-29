@@ -29,6 +29,7 @@ from app.api.v1.help import router as help_router
 from app.api.v1.inventory import router as inventory_router
 from app.api.v1.locations import router as locations_router
 from app.api.v1.notifications import router as notifications_router
+from app.api.v1.offers_reorder import router as offers_reorder_router
 from app.api.v1.operations import router as operations_router
 from app.api.v1.order_actions import router as order_actions_router
 from app.api.v1.order_edits import router as order_edits_router
@@ -96,3 +97,4 @@ api_router.include_router(exchange_router)
 api_router.include_router(shipments_router)
 api_router.include_router(phone_orders_router)
 api_router.include_router(bank_transfer_router)
+api_router.include_router(offers_reorder_router)

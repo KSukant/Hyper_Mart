@@ -97,6 +97,7 @@ from app.models.locations import (
     SlotBooking,
     Warehouse,
 )
+from app.models.offers_reorder import OfferClaim, ReorderSuggestion
 from app.models.operations import ExceptionRecord
 from app.models.order_edits import (
     OpsCallTask,
@@ -263,5 +264,7 @@ __all__ = [
     "BankStatementImport",
     "BankStatementLine",
     "PaymentMatch",
+    "OfferClaim",
+    "ReorderSuggestion",
     "Wishlist",
 ]

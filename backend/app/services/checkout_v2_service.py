@@ -448,6 +448,7 @@ async def _build_session_quote(
         cod=(payment_method == "cod"),
         gift_wrap=gift_wrap,
         installation=bool(installation_slot),
+        customer_id=customer.id,
         at=at,
     )
     summary = dict(raw_quote["summary"])
@@ -514,6 +515,9 @@ async def _build_session_quote(
         "shipmentPlan": shipment_plan,
     }
     changes = _diff_quotes(prev_quote, full_quote)
+    for q_ln in raw_quote.get("lines", []):
+        if q_ln.get("dealSplitNote"):
+            changes.append(str(q_ln["dealSplitNote"]))
     full_quote["changes"] = changes
     return full_quote, applied_code, credits_applied, changes
 
@@ -1495,6 +1499,24 @@ async def pay_checkout_session(
         from app.services.shipment_service import create_shipments_for_order
 
         await create_shipments_for_order(db, order=order, items_snapshot=sess.items_json)
+
+        from app.services.offers_promise_service import claim_offer_units
+
+        for q_ln in fresh_quote.get("lines", []):
+            wo_id = q_ln.get("winningOfferId")
+            d_qty = int(q_ln.get("dealQty") or 0)
+            if wo_id and d_qty > 0:
+                sku_row = await db.scalar(select(Sku).where(Sku.sku_code == q_ln["skuCode"]))
+                if sku_row is not None:
+                    await claim_offer_units(
+                        db,
+                        redis,
+                        offer_id=UUID(str(wo_id)),
+                        order_id=order.id,
+                        customer_id=customer_id,
+                        sku_id=sku_row.id,
+                        qty=d_qty,
+                    )
 
     if method == "bank_transfer":
         from app.services.bank_transfer_service import create_expectation_for_order

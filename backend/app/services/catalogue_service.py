@@ -1032,8 +1032,9 @@ async def create_offer(
         member_extra_pct=body.memberExtraPct,
         starts_at=starts_utc,
         ends_at=ends_utc,
-        stock_limit=body.stockLimit,
-        per_customer_limit=body.perCustomerLimit,
+        stock_limit=body.stockLimit if body.stockLimit is not None else body.dealStockCap,
+        deal_stock_cap=body.dealStockCap if body.dealStockCap is not None else body.stockLimit,
+        per_customer_limit=body.perCustomerLimit if body.perCustomerLimit is not None else 2,
         stackable=body.stackable,
         active=body.active,
     )
@@ -1082,6 +1083,11 @@ async def update_offer(
         offer.label = body.label
     if body.discountPct is not None:
         offer.discount_pct = body.discountPct
+    if body.dealStockCap is not None:
+        offer.deal_stock_cap = body.dealStockCap
+        offer.stock_limit = body.dealStockCap
+    if body.perCustomerLimit is not None:
+        offer.per_customer_limit = body.perCustomerLimit
     if body.memberExtraPct is not None:
         offer.member_extra_pct = body.memberExtraPct
     if body.startsAt is not None:

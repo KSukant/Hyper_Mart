@@ -115,6 +115,7 @@ class OfferCreateRequest(StrictRequestModel):
     startsAt: datetime
     endsAt: datetime
     stockLimit: int | None = Field(default=None, ge=1)
+    dealStockCap: int | None = Field(default=None, ge=1)
     perCustomerLimit: int | None = Field(default=None, ge=1)
     stackable: bool = False
     active: bool = True
@@ -129,4 +130,6 @@ class OfferUpdateRequest(StrictRequestModel):
     endsAt: datetime | None = None
     stackable: bool | None = None
     active: bool | None = None
+    dealStockCap: int | None = Field(default=None, ge=1)
+    perCustomerLimit: int | None = Field(default=None, ge=1)
     reason: str = Field(..., min_length=3, max_length=255)

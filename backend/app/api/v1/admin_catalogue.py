@@ -164,6 +164,12 @@ async def admin_list_offers(
                     "endsAt": o.ends_at.isoformat(),
                     "stackable": o.stackable,
                     "active": o.active,
+                    "status": o.status,
+                    "dealStockCap": o.deal_stock_cap
+                    if o.deal_stock_cap is not None
+                    else o.stock_limit,
+                    "dealClaimed": max(o.deal_claimed, o.claimed_count),
+                    "perCustomerLimit": o.per_customer_limit,
                 }
                 for o in rows
             ]

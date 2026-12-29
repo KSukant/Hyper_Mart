@@ -10,6 +10,7 @@ import { ProductArt } from "./ProductArt";
 import { AddToDeliveryButton } from "@/components/orders/AddToDelivery";
 import { toSkuCode } from "@/lib/api/cart";
 import { PriceBlock, DeliveryLine, AddToCart } from "./parts";
+import { DealMeter, DeliveryPromiseBadge } from "./DealMeter";
 import { formatDay } from "@/lib/format";
 import { getDeliveryPromise } from "@/lib/delivery";
 import { cn } from "@/lib/cn";
@@ -113,12 +114,18 @@ export function ProductCard({
           <PriceBlock info={info} size="sm" />
         </div>
 
-        {/* ONE Fulfilment Chip */}
-        <div className="mt-2">
-          <span className="inline-flex items-center gap-1 rounded-md bg-neutral-100 px-2 py-0.5 text-[11px] font-semibold text-neutral-700">
-            <Truck className="h-3 w-3 text-brand-700 shrink-0" strokeWidth={1.75} />
-            <span className="truncate">{fulfilmentText}</span>
-          </span>
+        {/* ONE Fulfilment Chip (Honest Delivery Promise) */}
+        <div className="mt-2 space-y-1.5">
+          <DeliveryPromiseBadge />
+          {showOfferExtras && info.offer && (
+            <DealMeter
+              pricePaise={Math.round(info.finalPrice * 100)}
+              cap={info.offer.stockLimit}
+              claimed={info.offer.claimedCount ?? 0}
+              perCustomerLimit={info.offer.perCustomerLimit}
+              endsAt={info.offer.endsAt}
+            />
+          )}
         </div>
 
         {/* Add to Cart button */}

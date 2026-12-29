@@ -59,6 +59,26 @@ class NotificationTemplate:
 
 
 TEMPLATES: dict[str, NotificationTemplate] = {
+    "deal_limit_applied": NotificationTemplate(
+        key="deal_limit_applied",
+        version=1,
+        language="en",
+        urgent=False,
+        category="transactional",
+        notif_type="info",
+        subject="Deal limit",
+        body="{item}: {limit} per customer at the deal price. Extra items are at the normal price.",
+    ),
+    "reorder_suggestion": NotificationTemplate(
+        key="reorder_suggestion",
+        version=1,
+        language="en",
+        urgent=True,
+        category="ops",
+        notif_type="warning",
+        subject="Reorder soon",
+        body="{sku}: about {days} days of stock left. Suggested {qty}.",
+    ),
     "bank_transfer_details": NotificationTemplate(
         key="bank_transfer_details",
         version=1,

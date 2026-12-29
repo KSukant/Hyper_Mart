@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
+from uuid import UUID
 
 from redis.asyncio import Redis
 from sqlalchemy import select
@@ -82,6 +83,19 @@ DEFAULT_SETTINGS: dict[str, Any] = {
                 "payerName": ["Payer Name", "Counterparty", "Name"],
             }
         },
+    },
+    "offers": {
+        "defaultPerCustomerLimit": 2,
+        "forecastUpliftPct": 300,
+    },
+    "capacity": {
+        "packOrdersPerDay": 300,
+    },
+    "reorder": {
+        "lookbackDays": 7,
+        "leadTimeDays": 3,
+        "safetyDays": 2,
+        "alertWhenDaysLeftBelow": 3,
     },
     "compat": {
         "categories": [
@@ -240,6 +254,7 @@ def compute_sku_price(
         o
         for o in offers
         if o.active
+        and getattr(o, "status", "active") == "active"
         and o.product_code == product.product_code
         and (not o.city_codes or city_code in o.city_codes)
         and o.starts_at <= at < o.ends_at
@@ -344,6 +359,7 @@ async def quote_cart(
     cod: bool = False,
     gift_wrap: bool = False,
     installation: bool = False,
+    customer_id: UUID | None = None,
     at: datetime | None = None,
 ) -> dict[str, Any]:
     """Compute authoritative server-side cart quote with GST and fees in integer paise."""
@@ -502,7 +518,32 @@ async def quote_cart(
         else:
             effective_units = qty
 
-        line_total_paise = round_half_up(Decimal(pr.final_price_paise) * effective_units)
+        deal_qty: int | None = None
+        normal_qty: int | None = None
+        deal_split_note: str | None = None
+        if pr.winning_offer is not None and not sku.sold_by_weight:
+            from app.services.offers_promise_service import evaluate_offer_for_customer
+
+            normal_unit = (
+                pr.member_price_paise
+                if (is_member and pr.member_price_paise is not None)
+                else pr.price_paise
+            )
+            split = await evaluate_offer_for_customer(
+                db,
+                redis,  # type: ignore[arg-type]
+                offer=pr.winning_offer,
+                customer_id=customer_id,
+                requested_qty=int(qty),
+                normal_unit_paise=normal_unit,
+                deal_unit_paise=pr.final_price_paise,
+            )
+            line_total_paise = int(split["lineTotalPaise"])
+            deal_qty = int(split["dealQty"])
+            normal_qty = int(split["normalQty"])
+            deal_split_note = split["splitNote"]
+        else:
+            line_total_paise = round_half_up(Decimal(pr.final_price_paise) * effective_units)
         line_nm_paise = round_half_up(Decimal(nm.final_price_paise) * effective_units)
         line_mrp_paise = round_half_up(Decimal(pr.mrp_paise) * effective_units)
 
@@ -560,6 +601,10 @@ async def quote_cart(
                 "unitFinalPricePaise": pr.final_price_paise,
                 "appliedOfferCode": pr.winning_offer.offer_code if pr.winning_offer else None,
                 "appliedOfferLabel": pr.winning_offer.label if pr.winning_offer else None,
+                "winningOfferId": str(pr.winning_offer.id) if pr.winning_offer else None,
+                "dealQty": deal_qty,
+                "normalQty": normal_qty,
+                "dealSplitNote": deal_split_note,
                 "lineMrpPaise": line_mrp_paise,
                 "lineTotalPaise": line_total_paise,
                 "discountPaise": max(0, line_mrp_paise - line_total_paise),

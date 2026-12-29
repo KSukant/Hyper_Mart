@@ -253,6 +253,8 @@ export interface OfferInput {
   startsAt: string;
   endsAt: string;
   stackable: boolean;
+  dealStockCap?: number | null;
+  perCustomerLimit?: number | null;
 }
 
 export interface OfferConflict {

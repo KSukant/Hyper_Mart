@@ -222,6 +222,7 @@ export const router = createBrowserRouter([
           { path: "inventory", element: lazyRoute(() => import("@/pages/portal/inventory/page")) },
           { path: "inventory/alerts", element: lazyRoute(() => import("@/pages/portal/inventory/alerts/page")) },
           { path: "inventory/ledger", element: lazyRoute(() => import("@/pages/portal/inventory/ledger/page")) },
+          { path: "inventory/reorder", element: lazyRoute(() => import("@/pages/portal/inventory/reorder/page")) },
           { path: "orders", element: lazyRoute(() => import("@/pages/portal/orders/page")) },
           { path: "orders/:id", element: lazyRoute(() => import("@/pages/portal/orders/[id]/page")) },
           { path: "phone-orders", element: lazyRoute(() => import("@/pages/portal/phone-orders/page")) },

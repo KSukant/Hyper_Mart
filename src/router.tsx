@@ -134,7 +134,11 @@ export const router = createBrowserRouter([
       { path: "/privacy", element: lazyRoute(() => import("@/pages/legal/[...slug]/page")) },
       { path: "/refund-policy", element: lazyRoute(() => import("@/pages/legal/[...slug]/page")) },
       { path: "/shipping-policy", element: lazyRoute(() => import("@/pages/legal/[...slug]/page")) },
+      { path: "/services", element: lazyRoute(() => import("@/pages/services/page")) },
+      { path: "/services/refurbished", element: lazyRoute(() => import("@/pages/services/refurbished/page")) },
       { path: "/services/*", element: lazyRoute(() => import("@/pages/services/[...slug]/page")) },
+      { path: "/food/home-made", element: lazyRoute(() => import("@/pages/food/home-made/page")) },
+      { path: "/makers/:slug", element: lazyRoute(() => import("@/pages/makers/[slug]/page")) },
 
       // Unified Staff Authentication
       { path: "/staff-activate", element: lazyRoute(() => import("@/pages/staff-activate/page"), <GateLoading />) },
@@ -299,6 +303,7 @@ export const router = createBrowserRouter([
           { path: "picking/queue", element: lazyRoute(() => import("@/pages/warehouse/picking/queue/page")) },
           { path: "picking-packing", element: lazyRoute(() => import("@/pages/warehouse/picking-packing/page")) },
           { path: "picking-packing/detail", element: lazyRoute(() => import("@/pages/warehouse/picking-packing/detail/page")) },
+          { path: "refurb", element: lazyRoute(() => import("@/pages/warehouse/refurb/page")) },
           { path: "quality", element: lazyRoute(() => import("@/pages/warehouse/quality/page")) },
           { path: "quality/rejected", element: lazyRoute(() => import("@/pages/warehouse/quality/rejected/page")) },
           { path: "quality/reports", element: lazyRoute(() => import("@/pages/warehouse/quality/reports/page")) },

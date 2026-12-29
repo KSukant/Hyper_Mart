@@ -914,6 +914,44 @@ ENDPOINTS: list[EndpointDef] = [
         ["warehouse.config.manage"],
         {"zones": []},
     ),
+    # Round 3B Part 2: Services hub, refurbished, home-made & regional, smart search
+    ("r3b_services_hub", "GET", "/api/v1/services/hub", "public", None),
+    ("r3b_refurb_list", "GET", "/api/v1/refurbished", "public", None),
+    ("r3b_refurb_get", "GET", "/api/v1/refurbished/RF-000000-0000", "public", None),
+    ("r3b_homemade", "GET", "/api/v1/food/home-made", "public", None),
+    ("r3b_maker_get", "GET", "/api/v1/makers/nonexistent-maker", "public", None),
+    ("r3b_smart_search", "GET", "/api/v1/search/smart?q=murukku", "public", None),
+    ("r3b_staff_refurb_list", "GET", "/api/v1/staff/refurbished", ["refurb.manage"], None),
+    (
+        "r3b_staff_refurb_intake",
+        "POST",
+        "/api/v1/staff/refurbished",
+        ["refurb.manage"],
+        {"skuCode": "NONEXISTENT", "serialNumber": "SN-0", "pricePaise": 1000},
+    ),
+    (
+        "r3b_staff_refurb_inspect",
+        "POST",
+        "/api/v1/staff/refurbished/RF-000000-0000/inspect",
+        ["refurb.manage"],
+        {"checks": [], "grade": "A", "pricePaise": 1000, "publish": False},
+    ),
+    ("r3b_adm_reg_tags_get", "GET", "/api/v1/admin/regional-tags", ["regional.manage"], None),
+    (
+        "r3b_adm_reg_tags_put",
+        "PUT",
+        "/api/v1/admin/regional-tags",
+        ["regional.manage"],
+        {"tags": []},
+    ),
+    ("r3b_adm_syn_get", "GET", "/api/v1/admin/search-synonyms", ["regional.manage"], None),
+    (
+        "r3b_adm_syn_put",
+        "PUT",
+        "/api/v1/admin/search-synonyms",
+        ["regional.manage"],
+        {"entries": []},
+    ),
 ]
 
 

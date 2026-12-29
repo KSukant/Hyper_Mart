@@ -113,6 +113,10 @@ PERMISSION_DEFS: tuple[PermissionDef, ...] = (
         "fulfilment",
         "Manage packing checklists, bays, and travel times",
     ),
+    PermissionDef(
+        "refurb.manage", "catalogue", "Intake, inspect, grade, and list refurbished units"
+    ),
+    PermissionDef("regional.manage", "catalogue", "Manage regional tags and search synonyms"),
     # Delivery
     PermissionDef("delivery.assign", "delivery", "Assign delivery partner to dispatchable orders"),
     PermissionDef("delivery.complete", "delivery", "Verify delivery code and mark delivered"),
@@ -402,6 +406,7 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "fulfilment.picklist.print": "own_warehouse",
         "warehouse.reports.view": "own_warehouse",
         "warehouse.config.manage": "own_warehouse",
+        "refurb.manage": "own_warehouse",
     },
     "picker": {
         "fulfilment.substitution.offer": "own_warehouse",
@@ -419,6 +424,7 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "qc.decide": "assigned_only",
         "return.inspect": "own_warehouse",
         "fulfilment.board.view": "own_warehouse",
+        "refurb.manage": "own_warehouse",
     },
     "inventory_officer": {
         "stock.receive": "own_warehouse",

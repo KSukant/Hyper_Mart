@@ -149,6 +149,8 @@ class Product(Base, UUIDTimestampMixin):
     maker_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("makers.id", ondelete="SET NULL"), nullable=True
     )
+    regional_tag: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    is_homemade: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     status: Mapped[str] = mapped_column(String(24), nullable=False, default="active")
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     accessory_type: Mapped[str | None] = mapped_column(String(32), nullable=True)

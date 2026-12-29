@@ -43,6 +43,7 @@ from app.api.v1.reports import router as reports_router
 from app.api.v1.returns import router as returns_router
 from app.api.v1.returns_v2 import router as returns_v2_router
 from app.api.v1.samples import router as samples_router
+from app.api.v1.services_hub import router as services_hub_router
 from app.api.v1.shipments import router as shipments_router
 from app.api.v1.subscriptions import router as subscriptions_router
 from app.api.v1.support import router as support_router
@@ -100,5 +101,6 @@ api_router.include_router(shipments_router)
 api_router.include_router(phone_orders_router)
 api_router.include_router(bank_transfer_router)
 api_router.include_router(warehouse_readiness_router)
+api_router.include_router(services_hub_router)
 api_router.include_router(offers_reorder_router)
 api_router.include_router(b2b_router)

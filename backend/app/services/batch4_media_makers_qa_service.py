@@ -126,6 +126,7 @@ async def create_maker(db: AsyncSession, payload: MakerIn) -> dict[str, Any]:
         raise AppError("DUPLICATE_CODE", "Maker code already exists", http_status=409)
     m = Maker(
         code=payload.code.strip(),
+        slug=payload.code.strip().lower(),
         name=payload.name.strip(),
         location=payload.location.strip(),
         story=payload.story.strip(),

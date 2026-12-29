@@ -127,6 +127,7 @@ from app.models.returns import (
     ReturnPickupCheck,
     ReturnPickupCode,
 )
+from app.models.services_hub import RefurbUnit, RegionalTag, SearchSynonym
 from app.models.shipments import CourierRule, OrderShipment
 from app.models.shopping import Cart, CartItem, Wishlist
 from app.models.subscriptions import (
@@ -224,6 +225,9 @@ __all__ = [
     "ProofOfDelivery",
     "QcInspection",
     "QcResult",
+    "RefurbUnit",
+    "RegionalTag",
+    "SearchSynonym",
     "Refund",
     "Return",
     "ReturnInspection",

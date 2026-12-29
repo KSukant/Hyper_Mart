@@ -100,8 +100,13 @@ class Maker(Base, UUIDTimestampMixin):
     __tablename__ = "makers"
 
     code: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
+    slug: Mapped[str] = mapped_column(String(80), unique=True, nullable=False)
     name: Mapped[str] = mapped_column(String(160), nullable=False)
     location: Mapped[str] = mapped_column(String(160), nullable=False)
+    city: Mapped[str] = mapped_column(String(80), nullable=False, default="Coimbatore")
+    kitchen_type: Mapped[str] = mapped_column(String(40), nullable=False, default="home_kitchen")
+    verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    fssai_no: Mapped[str | None] = mapped_column(String(32), nullable=True)
     story: Mapped[str] = mapped_column(Text, nullable=False, default="")
     founded_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
     photo_key: Mapped[str | None] = mapped_column(Text, nullable=True)

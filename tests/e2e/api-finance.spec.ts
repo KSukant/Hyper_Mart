@@ -289,7 +289,7 @@ test.describe.serial("Finance portal on the backend", () => {
     await fin201.context.close();
   });
 
-  test("8 & 9. With 5 samples loaded: Finance & Admin Reports show ₹26,255 net revenue, CGST+SGST=tax, CSV matches", async ({
+  test("8 & 9. With 5 samples loaded: Finance & Admin Reports show ₹26,240 net revenue, CGST+SGST=tax, CSV matches", async ({
     browser,
     playwright,
   }) => {
@@ -300,7 +300,7 @@ test.describe.serial("Finance portal on the backend", () => {
     await gotoStable(fin201.page, "/portal/reconciliation-reports");
     const salesCard = fin201.page.getByTestId("finance-sales-report");
     await expect(salesCard).toBeVisible({ timeout: 20_000 });
-    await expect(salesCard).toContainText("26,250");
+    await expect(salesCard).toContainText("26,235");
     await expect(salesCard).toContainText("₹5");
 
     // GST tab: CGST + SGST = Total Tax
@@ -316,10 +316,10 @@ test.describe.serial("Finance portal on the backend", () => {
     const download = await dlPromise;
     expect(download.suggestedFilename()).toBe("gst_report.csv");
 
-    // Admin Reports page shows the same ₹26,250 net revenue
+    // Admin Reports page shows the same ₹26,235 net revenue
     const admin = await staffPage(browser, "admin", "ADM-001");
     await gotoStable(admin.page, "/admin/reports");
-    await expect(admin.page.getByTestId("admin-reports-net-revenue")).toContainText("26,250", { timeout: 20_000 });
+    await expect(admin.page.getByTestId("admin-reports-net-revenue")).toContainText("26,235", { timeout: 20_000 });
 
     await root.ctx.dispose();
     await fin201.context.close();

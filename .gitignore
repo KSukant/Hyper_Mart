@@ -27,3 +27,5 @@ DEV_LOGINS.md
 preview_*.txt
 backend/uploads/
 backups/
+*.egg-info/
+*.dump

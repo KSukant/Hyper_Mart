@@ -1,7 +1,7 @@
 # Publish Snapshot Exclusion Report
 
-- **Source HEAD:** `1bab884` (`food-real-complete`)
-- **Included files:** 1265 (29.23 MB)
+- **Source HEAD:** `7599455` (`food-real-complete`)
+- **Included files:** 1267 (29.26 MB)
 - **Excluded tracked files:** 193 (182.14 MB)
 
 ## Summary by Reason

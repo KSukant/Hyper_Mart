@@ -289,9 +289,11 @@ export function FreshJourneyView() {
       handleChangeFilter("diet", filters.diet === "veg" ? undefined : "veg");
       scrollToSectionId("catalog");
     } else if (title === "Substitution choice") {
-      navigate("/account/subscriptions");
+      scrollToSectionId("catalog");
+      toast("Choose 'Ask me', 'Allow similar', or 'Skip & refund' on any food item.");
     } else {
-      toast("Every packaged and fresh item lists batch best-before & depot grading.");
+      scrollToSectionId("catalog");
+      toast("Open any item to see live warehouse best-before dates and storage guidance.");
     }
   };
 

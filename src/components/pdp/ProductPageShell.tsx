@@ -77,7 +77,6 @@ import { FreshnessModal } from "./modals/lazy";
 import { QuantityAndWeighingModal } from "./modals/lazy";
 import { ShelfLifeAndDeliveryModal } from "./modals/lazy";
 import { SubstitutionPreferenceModal } from "./modals/lazy";
-import { SubscribeAndRepeatModal } from "./modals/lazy";
 import { FitAndFabricModal } from "./modals/lazy";
 import { AvailabilityMatrixModal } from "./modals/lazy";
 import { RentalEnquiryModal } from "./modals/lazy";
@@ -1531,14 +1530,6 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
         product={product}
         selection={selection}
         onSave={handleSelect}
-      />
-      <SubscribeAndRepeatModal
-        open={subscribeOpen}
-        onClose={() => setSubscribeOpen(false)}
-        product={product}
-        selection={selection}
-        onSave={handleSelect}
-        unitPrice={priceInfo.finalPrice}
       />
       <FitAndFabricModal
         open={fitOpen}

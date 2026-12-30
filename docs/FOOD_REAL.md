@@ -117,3 +117,14 @@ The bug is confirmed: `_skip()` subtracted ₹100 (10,000 paise) from `payable_p
 - **Frontend:**
   - `src/config/site.ts`, `src/mocks/rules.ts`: updated free delivery threshold to ₹300 and cold-chain fee to ₹0.
   - `src/components/maps/AddressPinPicker.tsx` (lazy Leaflet + OSM map pin picker) wired into `AddressDrawer.tsx`.
+
+
+---
+
+## 6. Part 6: Fake Popups, Tiles, Cart Cards & Dead Code Cleanup
+- `FreshJourneyView.tsx`: fixed `"Substitution choice"` and `"Best-before dates"` tiles to surface real guidance instead of navigating to subscriptions or showing fake depot-grading copy.
+- `SubscribeAndRepeatModal.tsx`: removed fake subscription modal (along with `"Save 5%"` in `DomainPanel.tsx` and `FoodCartItem.tsx`); eligible items use `SubscribeMorningSheet`.
+- `src/mocks/offers.ts`: removed fake food near-expiry offer `of-005`.
+- `FoodCartItem.tsx`: removed `"₹15 included"` and `"Farm fresh check under 6 hrs"`.
+- `src/store/index.ts`: `useCart.update()` now persists `grade`, `ripeness`, `substitution`, and `weightGrams` via `updateCartItemApi`.
+- Removed dead files: `SubscribeAndRepeatModal.tsx`, `src/components/grocery/categories/CategoryExplorer.tsx`, and `src/components/grocery/discovery/`.

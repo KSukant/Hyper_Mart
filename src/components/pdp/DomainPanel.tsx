@@ -182,8 +182,8 @@ export function DomainPanel({
     // 7. Subscribe and repeat
     if (a.subscribable) {
       rows.push({
-        label: "Subscribe & save",
-        value: "Save 5% on recurring weekly deliveries · Pause anytime",
+        label: "Subscribe & repeat",
+        value: "Schedule morning deliveries · Pause anytime",
         onClick: onOpenSubscribe,
         isLink: true,
       });

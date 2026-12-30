@@ -72,8 +72,8 @@ export function FoodCartItem({
 
   const storageText =
     isFood && (a.storage === "chilled" || a.storage === "frozen")
-      ? "Chilled (2°C to 4°C) · Cold-chain delivery (₹15 included)"
-      : "Ambient dry storage · Farm fresh check under 6 hrs";
+      ? "Chilled (0–4°C) · Temperature-controlled delivery"
+      : "Ambient dry storage · Checked against warehouse policy";
 
   const lineTotal = byWeight
     ? Math.round(price.finalPrice * (weightGrams / 1000))
@@ -259,7 +259,7 @@ export function FoodCartItem({
                 <div className="flex items-center gap-2">
                   <CalendarClock className="h-4 w-4 text-[#2E7032]" />
                   <span className="font-semibold text-ink">
-                    Subscribe and repeat eligible (5% extra savings)
+                    Subscribe &amp; repeat eligible · Morning delivery
                   </span>
                 </div>
                 <button

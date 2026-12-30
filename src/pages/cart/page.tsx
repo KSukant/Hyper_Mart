@@ -38,7 +38,6 @@ import { FreshnessModal } from "@/components/pdp/modals/lazy";
 import { QuantityAndWeighingModal } from "@/components/pdp/modals/lazy";
 import { ShelfLifeAndDeliveryModal } from "@/components/pdp/modals/lazy";
 import { SubstitutionPreferenceModal } from "@/components/pdp/modals/lazy";
-import { SubscribeAndRepeatModal } from "@/components/pdp/modals/lazy";
 import { AvailabilityMatrixModal } from "@/components/pdp/modals/lazy";
 import { FitAndFabricModal } from "@/components/pdp/modals/lazy";
 import { EditSizeModal } from "@/components/pdp/modals/lazy";
@@ -873,26 +872,11 @@ function CartPageContent() {
             open={substitutionOpen}
             onClose={() => setSubstitutionOpen(false)}
             product={activeItem.product}
-            selection={{
-              substitution: activeItem.item.substitution,
-            }}
+            selection={{}}
             onSave={(patch) => {
               handleFoodSave(patch);
               setSubstitutionOpen(false);
             }}
-          />
-          <SubscribeAndRepeatModal
-            open={subscribeOpen}
-            onClose={() => setSubscribeOpen(false)}
-            product={activeItem.product}
-            selection={{
-              subscription: activeItem.item.subscription,
-            }}
-            onSave={(patch) => {
-              handleFoodSave(patch);
-              setSubscribeOpen(false);
-            }}
-            unitPrice={activeItem.product.price}
           />
 
           {/* Fashion Modals */}

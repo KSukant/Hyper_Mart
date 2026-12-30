@@ -140,6 +140,7 @@ export const useCart = create<CartState>()(persist((set, get) => ({
     }
   },
   update: (key, patch) => {
+    const prev = get().items.find((i) => lineKey(i) === key);
     const updated = get().items.map((i) => (lineKey(i) === key ? { ...i, ...patch } : i));
     const merged: CartItem[] = [];
     for (const item of updated) {
@@ -152,6 +153,23 @@ export const useCart = create<CartState>()(persist((set, get) => ({
       }
     }
     set({ items: merged });
+    if (useAuth.getState().customerId && prev) {
+      const nextItem = { ...prev, ...patch };
+      const pin = useLocation.getState().pincode;
+      void updateCartItemApi(
+        toSkuCode(prev),
+        nextItem.qty,
+        pin,
+        nextItem.weightGrams,
+        {
+          grade: nextItem.grade,
+          ripeness: nextItem.ripeness,
+          substitution: nextItem.substitution,
+        }
+      ).then((r) => {
+        if (r.ok) set({ items: r.data });
+      });
+    }
   },
   saveForLater: (key) => {
     const it = get().items.find((i) => lineKey(i) === key);

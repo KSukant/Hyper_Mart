@@ -28,8 +28,7 @@ export const offers: Offer[] = [
   { id: "of-019", productId: "p-beau-003", cityIds: ALL, type: "deal", label: "Flash deal", discountPct: 15, startsAt: hrs(-4), endsAt: hrs(11.5), stockLimit: 80, claimedCount: 56, perCustomerLimit: 3 },
   { id: "of-020", productId: "p-beau-002", cityIds: ALL, type: "deal", label: "Weekend deal", discountPct: 15, startsAt: hrs(-8), endsAt: hrs(42), perCustomerLimit: 3 },
 
-  // Near-expiry (food and beauty only)
-  { id: "of-005", productId: "p-food-007", cityIds: ["cbe", "che"], type: "near_expiry", label: "Near-expiry", discountPct: 40, startsAt: hrs(-12), endsAt: hrs(72), conditionNote: "Best before date shown on the product page; non-returnable" },
+  // Near-expiry (beauty only in mock fallback; food expiry comes from live stock_batches)
   { id: "of-006", productId: "p-beau-004", cityIds: ["kochi"], type: "near_expiry", label: "Short-dated", discountPct: 30, startsAt: hrs(-24), endsAt: hrs(120), conditionNote: "Expires in 3 months" },
   // Clearance (fashion only)
   { id: "of-007", productId: "p-fash-008", cityIds: ALL, type: "clearance", label: "Clearance", discountPct: 50, startsAt: hrs(-48), endsAt: hrs(240), conditionNote: "Exchange only on clearance items" },

@@ -51,7 +51,6 @@ export const SampleOrFullSizeModal = lazyModal<ComponentProps<typeof import("./S
 export const SeeOnMeModal = lazyModal<ComponentProps<typeof import("./SeeOnMeModal").SeeOnMeModal>>(() => import("./SeeOnMeModal").then((m) => m.SeeOnMeModal));
 export const ShadeAndSuitabilityModal = lazyModal<ComponentProps<typeof import("./ShadeAndSuitabilityModal").ShadeAndSuitabilityModal>>(() => import("./ShadeAndSuitabilityModal").then((m) => m.ShadeAndSuitabilityModal));
 export const ShelfLifeAndDeliveryModal = lazyModal<ComponentProps<typeof import("./ShelfLifeAndDeliveryModal").ShelfLifeAndDeliveryModal>>(() => import("./ShelfLifeAndDeliveryModal").then((m) => m.ShelfLifeAndDeliveryModal));
-export const SubscribeAndRepeatModal = lazyModal<ComponentProps<typeof import("./SubscribeAndRepeatModal").SubscribeAndRepeatModal>>(() => import("./SubscribeAndRepeatModal").then((m) => m.SubscribeAndRepeatModal));
 export const SubstitutionPreferenceModal = lazyModal<ComponentProps<typeof import("./SubstitutionPreferenceModal").SubstitutionPreferenceModal>>(() => import("./SubstitutionPreferenceModal").then((m) => m.SubstitutionPreferenceModal));
 export const SuitabilityModal = lazyModal<ComponentProps<typeof import("./SuitabilityModal").SuitabilityModal>>(() => import("./SuitabilityModal").then((m) => m.SuitabilityModal));
 export const VirtualMirrorModal = lazyModal<ComponentProps<typeof import("@/features/tryon/VirtualMirrorModal").VirtualMirrorModal>>(() => import("@/features/tryon/VirtualMirrorModal").then((m) => m.VirtualMirrorModal));

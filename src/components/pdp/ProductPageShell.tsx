@@ -20,6 +20,7 @@ import {
   CheckCircle2,
   RotateCcw,
   Calendar,
+  Camera,
 } from "lucide-react";
 import type { Product, CartItem } from "@/types";
 import { useNow, useShopper } from "@/lib/hooks";
@@ -85,6 +86,7 @@ import { BeautyRoutineModal } from "./modals/lazy";
 import { BatchAndExpiryModal } from "./modals/lazy";
 import { BeautyDeliveryModal } from "./modals/lazy";
 import { SuitabilityModal } from "./modals/lazy";
+import { VirtualMirrorModal } from "./modals/lazy";
 import { CompatibilityModal } from "./modals/lazy";
 import { HomeFitModal } from "./modals/lazy";
 import { WarrantyModal } from "./modals/lazy";
@@ -187,6 +189,7 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
   const [beautyTrustOpen, setBeautyTrustOpen] = useState(false);
   const [ingredientsOpen, setIngredientsOpen] = useState(false);
   const [shadeModalOpen, setShadeModalOpen] = useState(false);
+  const [tryOnOpen, setTryOnOpen] = useState(false);
   const [sampleModalOpen, setSampleModalOpen] = useState(false);
   const [routineModalOpen, setRoutineModalOpen] = useState(false);
   const [batchExpiryOpen, setBatchExpiryOpen] = useState(false);
@@ -1054,6 +1057,15 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
                   )}
 
                   {/* Size / Volume Variants Link (Trial mini or Full size) */}
+                  {product.tryOnAvailable && (
+                    <button
+                      type="button"
+                      onClick={() => setTryOnOpen(true)}
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl border border-[#9C2F55]/30 bg-[#FFF5F8] px-4 py-2 text-xs font-extrabold text-[#9C2F55] hover:bg-[#FDE8EC] transition"
+                    >
+                      <Camera className="h-4 w-4" /> Try on
+                    </button>
+                  )}
                   {(a.sampleProductId || a.fullSizeProductId) && (
                     <div className="rounded-xl bg-purple-50/70 border border-purple-200/80 p-2.5 text-xs text-purple-950 flex items-center justify-between">
                       <span>
@@ -1546,6 +1558,14 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
         selection={selection}
         onSelectShade={(shadeCode, skuCode) =>
           handleSelect({ shade: shadeCode, ...(skuCode ? { skuCode } : {}) })
+        }
+      />
+      <VirtualMirrorModal
+        open={tryOnOpen}
+        onClose={() => setTryOnOpen(false)}
+        initialSkuCode={selection.skuCode ?? product.beautySkus?.[0]?.skuCode}
+        onSelectSkuOnClose={(skuCode, variantKey) =>
+          handleSelect({ skuCode, shade: variantKey })
         }
       />
       <SampleOrFullSizeModal

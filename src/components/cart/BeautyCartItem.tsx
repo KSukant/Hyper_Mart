@@ -28,7 +28,7 @@ interface BeautyCartItemProps {
   onQtyChange: (newQty: number) => void;
   onRemove: () => void;
   onSaveForLater: () => void;
-  onEdit: (modal: "shade" | "format" | "suitability" | "ingredients" | "batch") => void;
+  onEdit: (modal: "shade" | "format" | "suitability" | "ingredients" | "batch" | "tryon") => void;
 }
 
 export function BeautyCartItem({
@@ -181,13 +181,24 @@ export function BeautyCartItem({
                     </div>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => onEdit("shade")}
-                  className="text-xs font-bold text-muted hover:text-[#7C205F] hover:underline"
-                >
-                  Edit &rsaquo;
-                </button>
+                <div className="flex items-center gap-3">
+                  {p.tryOnAvailable && (
+                    <button
+                      type="button"
+                      onClick={() => onEdit("tryon")}
+                      className="text-xs font-bold text-[#9C2F55] hover:underline"
+                    >
+                      Try on
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => onEdit("shade")}
+                    className="text-xs font-bold text-muted hover:text-[#7C205F] hover:underline"
+                  >
+                    Edit &rsaquo;
+                  </button>
+                </div>
               </div>
 
               {/* 2. Format / Size */}

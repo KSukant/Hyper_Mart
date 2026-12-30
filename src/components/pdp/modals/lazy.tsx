@@ -54,4 +54,5 @@ export const ShelfLifeAndDeliveryModal = lazyModal<ComponentProps<typeof import(
 export const SubscribeAndRepeatModal = lazyModal<ComponentProps<typeof import("./SubscribeAndRepeatModal").SubscribeAndRepeatModal>>(() => import("./SubscribeAndRepeatModal").then((m) => m.SubscribeAndRepeatModal));
 export const SubstitutionPreferenceModal = lazyModal<ComponentProps<typeof import("./SubstitutionPreferenceModal").SubstitutionPreferenceModal>>(() => import("./SubstitutionPreferenceModal").then((m) => m.SubstitutionPreferenceModal));
 export const SuitabilityModal = lazyModal<ComponentProps<typeof import("./SuitabilityModal").SuitabilityModal>>(() => import("./SuitabilityModal").then((m) => m.SuitabilityModal));
+export const VirtualMirrorModal = lazyModal<ComponentProps<typeof import("@/features/tryon/VirtualMirrorModal").VirtualMirrorModal>>(() => import("@/features/tryon/VirtualMirrorModal").then((m) => m.VirtualMirrorModal));
 export const WarrantyModal = lazyModal<ComponentProps<typeof import("./WarrantyModal").WarrantyModal>>(() => import("./WarrantyModal").then((m) => m.WarrantyModal));

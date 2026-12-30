@@ -40,6 +40,9 @@ export interface BeautySkuData {
   packUnit: "ml" | "g" | "pcs" | null;
   format: "full" | "mini" | "sample";
   sampleOfSkuId: string | null;
+  tryOnArea?: "lips" | "lip_liner" | "cheeks" | "eyelids" | "face_base" | null;
+  coveragePct?: number | null;
+  tryOnEnabled?: boolean;
 }
 
 export interface BeautyTrustDoc {

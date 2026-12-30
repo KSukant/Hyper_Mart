@@ -6,7 +6,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -136,11 +136,17 @@ class BeautySkuDataIn(BaseModel):
         | None
     ) = None
     undertone: Literal["cool", "warm", "neutral", "olive"] | None = None
-    finish: Literal["matte", "satin", "gloss", "sheer", "dewy", "natural"] | None = None
+    finish: (
+        Literal["matte", "satin", "gloss", "sheer", "dewy", "natural", "shimmer", "metallic"]
+        | None
+    ) = None
     packSize: float | None = Field(default=None, gt=0)
     packUnit: Literal["ml", "g", "pcs"] | None = None
     format: Literal["full", "mini", "sample"] = "full"
     sampleOfSkuId: str | None = None
+    tryOnArea: Literal["lips", "lip_liner", "cheeks", "eyelids", "face_base"] | None = None
+    coveragePct: int | None = Field(default=None, ge=5, le=100)
+    tryOnEnabled: bool = True
 
     @field_validator("shadeHex")
     @classmethod
@@ -150,6 +156,17 @@ class BeautySkuDataIn(BaseModel):
         if not _HEX_RE.match(v.strip()):
             raise ValueError("shadeHex must be #RRGGBB")
         return v.strip().upper()
+
+    @model_validator(mode="after")
+    def _check_tryon_requirements(self) -> BeautySkuDataIn:
+        if self.tryOnArea is not None:
+            if not self.shadeHex:
+                raise ValueError("shadeHex is required when tryOnArea is set")
+            if not self.finish:
+                raise ValueError("finish is required when tryOnArea is set")
+            if self.coveragePct is None:
+                raise ValueError("coveragePct is required when tryOnArea is set")
+        return self
 
 
 async def _get_beauty_settings(db: AsyncSession) -> dict[str, Any]:
@@ -707,16 +724,26 @@ async def build_product_beauty_bundle(
         ],
     }
 
+    from app.services.beauty_tryon import extract_sku_tryon
+
     beauty_skus: dict[str, Any] = {}
+    try_on_by_sku: dict[str, Any] = {}
+    try_on_available = False
     for s in skus:
         bs = (s.attrs_json or {}).get("beautySku")
         beauty_skus[s.sku_code] = bs
+        to = extract_sku_tryon(s)
+        try_on_by_sku[s.sku_code] = to
+        if to is not None:
+            try_on_available = True
 
     return {
         "beauty": raw_beauty,
         "trust": trust,
         "batchInfo": batch_info,
         "beautySkus": beauty_skus,
+        "tryOnBySku": try_on_by_sku,
+        "tryOnAvailable": try_on_available,
     }
 
 

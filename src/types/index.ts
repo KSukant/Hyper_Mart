@@ -149,6 +149,7 @@ export interface Product {
   beautyTrust?: BeautyTrustData | null;
   beautyBatchInfo?: BeautyBatchInfo | null;
   beautySkus?: BeautyProductSkuItem[];
+  tryOnAvailable?: boolean;
 }
 
 export type HandlingTag = "chilled" | "frozen" | "fragile" | "liquid" | "leak_prone" | "glass" | "heat_sensitive" | "heavy" | "two_person" | "restricted_flammable" | "restricted_battery" | "high_value";

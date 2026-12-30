@@ -513,6 +513,11 @@ async def get_public_product_by_slug(
         out["beauty"] = beauty_bundle["beauty"]
         out["trust"] = beauty_bundle["trust"]
         out["batchInfo"] = beauty_bundle["batchInfo"]
+        out["tryOnAvailable"] = beauty_bundle["tryOnAvailable"]
+        tryon_map = beauty_bundle.get("tryOnBySku") or {}
+        for sk in sku_list:
+            if sk["skuCode"] in tryon_map:
+                sk["tryOn"] = tryon_map[sk["skuCode"]]
     return out
 
 

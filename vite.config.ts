@@ -21,6 +21,14 @@ function assertNoPaymentSimInBuild({ command, mode }: ConfigEnv): void {
         "ship: unset it (also check the .env files). The browser tests build with `--mode e2e` instead.",
     );
   }
+  const fakeTryon = (loadEnv(mode, process.cwd(), "VITE_").VITE_E2E_TRYON_FAKE_LANDMARKS ?? "")
+    .trim()
+    .toLowerCase();
+  if (fakeTryon !== "" && fakeTryon !== "false" && fakeTryon !== "0") {
+    throw new Error(
+      `VITE_E2E_TRYON_FAKE_LANDMARKS=${fakeTryon} is set for a "${mode}" build. Use \`--mode e2e\` only.`,
+    );
+  }
 }
 
 const apiProxy: Record<string, string | ProxyOptions> = {

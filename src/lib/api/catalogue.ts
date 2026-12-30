@@ -89,6 +89,7 @@ export interface BackendProductDetail extends BackendProductSummary {
   beauty?: Record<string, unknown>;
   trust?: BeautyTrustData;
   batchInfo?: BeautyBatchInfo;
+  tryOnAvailable?: boolean;
 }
 
 interface CatalogApiCacheState {
@@ -306,6 +307,7 @@ function toFrontendProduct(
       ...(detail.trust !== undefined ? { beautyTrust: detail.trust } : {}),
       ...(detail.batchInfo !== undefined ? { beautyBatchInfo: detail.batchInfo } : {}),
       ...(beautySkusMapped !== undefined ? { beautySkus: beautySkusMapped } : {}),
+      ...(detail.tryOnAvailable !== undefined ? { tryOnAvailable: detail.tryOnAvailable } : {}),
     };
   }
   const dept = (bp.department === "food" || bp.department === "fashion" || bp.department === "beauty" || bp.department === "electronics"
@@ -345,6 +347,7 @@ function toFrontendProduct(
     ...(detail.trust !== undefined ? { beautyTrust: detail.trust } : {}),
     ...(detail.batchInfo !== undefined ? { beautyBatchInfo: detail.batchInfo } : {}),
     ...(beautySkusMapped !== undefined ? { beautySkus: beautySkusMapped } : {}),
+    ...(detail.tryOnAvailable !== undefined ? { tryOnAvailable: detail.tryOnAvailable } : {}),
   };
 }
 

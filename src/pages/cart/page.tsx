@@ -43,7 +43,7 @@ import { AvailabilityMatrixModal } from "@/components/pdp/modals/lazy";
 import { FitAndFabricModal } from "@/components/pdp/modals/lazy";
 import { EditSizeModal } from "@/components/pdp/modals/lazy";
 import { RentalEnquiryModal } from "@/components/pdp/modals/lazy";
-import { ShadeAndSuitabilityModal } from "@/components/pdp/modals/lazy";
+import { ShadeAndSuitabilityModal, VirtualMirrorModal } from "@/components/pdp/modals/lazy";
 import { SampleOrFullSizeModal } from "@/components/pdp/modals/lazy";
 import { IngredientsAndSafetyModal } from "@/components/pdp/modals/lazy";
 import { BatchAndExpiryModal } from "@/components/pdp/modals/lazy";
@@ -139,6 +139,7 @@ function CartPageContent() {
 
   // Beauty Modals
   const [shadeOpen, setShadeOpen] = useState(false);
+  const [tryOnOpen, setTryOnOpen] = useState(false);
   const [formatOpen, setFormatOpen] = useState(false);
   const [ingredientsOpen, setIngredientsOpen] = useState(false);
   const [batchOpen, setBatchOpen] = useState(false);
@@ -323,10 +324,11 @@ function CartPageContent() {
     lineKey: string,
     product: Product,
     item: CartItem,
-    modal: "shade" | "format" | "suitability" | "ingredients" | "batch"
+    modal: "shade" | "format" | "suitability" | "ingredients" | "batch" | "tryon"
   ) => {
     setActiveItem({ lineKey, product, item });
     if (modal === "shade" || modal === "suitability") setShadeOpen(true);
+    if (modal === "tryon") setTryOnOpen(true);
     if (modal === "format") setFormatOpen(true);
     if (modal === "ingredients") setIngredientsOpen(true);
     if (modal === "batch") setBatchOpen(true);
@@ -967,6 +969,22 @@ function CartPageContent() {
             onClose={() => setBatchOpen(false)}
             product={activeItem.product}
             selection={{}}
+          />
+          <VirtualMirrorModal
+            open={tryOnOpen}
+            onClose={() => setTryOnOpen(false)}
+            initialSkuCode={toSkuCode(activeItem.item)}
+            onUpdateCartSku={(newSku) => {
+              const oldSku = toSkuCode(activeItem.item);
+              if (oldSku && newSku !== oldSku) {
+                void swapCartItemSkuApi(oldSku, newSku, activeItem.item.qty).then((res) => {
+                  if (res.ok) {
+                    useCart.setState({ items: res.data });
+                    toast("Cart shade updated");
+                  }
+                });
+              }
+            }}
           />
 
           {/* Electronics Modals */}

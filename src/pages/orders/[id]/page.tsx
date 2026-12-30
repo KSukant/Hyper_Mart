@@ -1936,17 +1936,10 @@ function OrderDetail() {
           hmOrder?.items.find((it) => it.productId === foodProduct?.id)?.estimatedWeightGrams ??
           0
         }
+        itemId={hmOrder?.items.find((it) => it.productId === foodProduct?.id)?.lineId}
         productImage={foodProduct?.images[0]?.src ?? "/products/food/fresh-tomatoes-1.jpg"}
-        onSubmitted={async () => {
-          const foodLine = hmOrder?.items.find((it) => it.productId === foodProduct?.id);
-          const res = await requestReturn(
-            customerActor(o.customerId, o.address.name),
-            o.id,
-            foodLine ? [foodLine.lineId] : [],
-            `Quality complaint on ${foodProduct?.name ?? "item"}`
-          );
-          setComplaintOpen(false);
-          toast(res.ok ? `Complaint & return logged: ${res.data.id}` : res.error.message);
+        onSubmitted={() => {
+          toast("Quality complaint submitted");
         }}
       />
 

@@ -28,6 +28,39 @@ class ItemGradePhotoIn(BaseModel):
 class FreshnessClaimIn(BaseModel):
     reason: str = Field(..., min_length=5, max_length=1000)
     photoKey: str | None = Field(default=None, max_length=500)
+    affectedQty: int | None = Field(default=None, ge=1)
+    affectedGrams: int | None = Field(default=None, ge=1)
+    resolution: Literal["refund", "replacement", "call_me"] = "refund"
+
+
+async def complaint_deadline(
+    db: AsyncSession, order: Order, oi: OrderItem
+) -> datetime:
+    """Return complaint deadline from delivered_at (or updated_at) using food.complaintHours.*."""
+    from app.models.catalogue import Product, Sku
+    from app.models.governance import Setting
+
+    sku = await db.get(Sku, oi.sku_id)
+    prod = await db.get(Product, sku.product_id) if sku else None
+    attrs = (prod.attrs_json or {}) if prod else {}
+    raw_food = attrs.get("food")
+    food_attrs = raw_food if isinstance(raw_food, dict) else {}
+    cls = str(food_attrs.get("complaintClass") or "").lower()
+    is_fresh = cls == "fresh" or (
+        prod is not None and any(t in (prod.handling or []) for t in ("chilled", "frozen"))
+    )
+    setting_key = "food.complaintHours.fresh" if is_fresh else "food.complaintHours.shortLife"
+    default_hrs = 12 if is_fresh else 24
+    row = await db.scalar(select(Setting).where(Setting.key == setting_key))
+    hours = (
+        int(row.value_json)
+        if row and isinstance(row.value_json, (int, float, str))
+        else default_hrs
+    )
+    delivered_at = getattr(order, "delivered_at", None) or order.updated_at
+    if delivered_at.tzinfo is None:
+        delivered_at = delivered_at.replace(tzinfo=UTC)
+    return delivered_at + timedelta(hours=hours)
 
 
 def _grade_photo_url(object_key: str | None) -> str | None:
@@ -176,11 +209,10 @@ async def submit_freshness_claim(
             "Freshness claims apply only to delivered orders",
             http_status=422,
         )
-    now = datetime.now(UTC)
-    if order.updated_at < now - timedelta(hours=24):
+    if not payload.photoKey or not payload.photoKey.strip():
         raise AppError(
-            "FRESHNESS_WINDOW_EXPIRED",
-            "Freshness guarantee claims must be filed within 24 hours of delivery",
+            "PHOTO_REQUIRED",
+            "At least one photo is required for a fresh produce quality claim",
             http_status=422,
         )
     oi = await db.scalar(
@@ -188,6 +220,14 @@ async def submit_freshness_claim(
     )
     if oi is None:
         raise AppError("NOT_FOUND", "Order item not found", http_status=404)
+    now = datetime.now(UTC)
+    deadline = await complaint_deadline(db, order, oi)
+    if now > deadline:
+        raise AppError(
+            "FRESHNESS_WINDOW_EXPIRED",
+            "Quality complaint window has expired for this item",
+            http_status=422,
+        )
 
     case_code = await next_business_code(db, "CASE", pad=4)
     sc = SupportCase(

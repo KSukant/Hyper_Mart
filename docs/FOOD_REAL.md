@@ -88,3 +88,16 @@ The bug is confirmed: `_skip()` subtracted ₹100 (10,000 paise) from `payable_p
   - `SubstitutionPreferenceModal.tsx`: fetches real `/substitute-preview` candidates.
   - `QuantityAndWeighingModal.tsx` & `FreshnessModal.tsx`: removed fake `"Class-III"` and `"immediately/instantly refunded"` claims.
   - `WorkerDesk.tsx`: required empty grade selector + `raw` / `ready_to_eat` / `very_ripe` ripeness dropdown.
+
+
+---
+
+## 4. Part 4: Complaint Windows from Delivery, Photo-Required Fresh Claims & Order Page
+- **Backend (`batch4_freshness_service.py`, `batch4.py`, `order_service.py`):**
+  - Added `complaint_deadline(db, order, oi)` reading `food.complaintHours.fresh` (12 h) / `food.complaintHours.shortLife` (24 h) from `delivered_at` (with `updated_at` fallback).
+  - Updated `submit_freshness_claim` to enforce `complaint_deadline`, require at least one photo (`422 PHOTO_REQUIRED`), and allow claims on any delivered food item regardless of whether `packed_grade` was recorded.
+  - Added `POST /api/v1/me/orders/{order_code}/items/{item_id}/quality-claims`.
+  - Added `itemId` and `complaintDeadline` to `order_service.py` order detail items.
+- **Frontend:**
+  - `QualityComplaintModal.tsx`: removed all hardcoded/prefilled fake values (`120 g`, `SR98765432`, `12 Apr 2025`, `"Some tomatoes are soft..."`, demo photos); wired real photo upload via `uploadImageApi` and submission to `POST /me/orders/{code}/items/{itemId}/quality-claims`.
+  - `src/pages/help/complaint/page.tsx`: enforces photo upload when `category === "quality_complaint"`.

@@ -518,6 +518,24 @@ async def submit_freshness_claim_route(
     return ok_response(data)
 
 
+@router.post("/me/orders/{order_code}/items/{item_id}/quality-claims", status_code=201)
+async def submit_quality_claim_route(
+    order_code: str,
+    item_id: UUID,
+    payload: FreshnessClaimIn,
+    actor: Annotated[CustomerActor, require_customer()],
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, object]:
+    data = await submit_freshness_claim(
+        db,
+        order_code=order_code,
+        item_id=item_id,
+        customer_id=actor.customer.id,
+        payload=payload,
+    )
+    return ok_response(data)
+
+
 # ---------------------------------------------------------------------------
 # Part 8: Rider Arrival Handshake, Guard Pass & Map Pin
 # ---------------------------------------------------------------------------

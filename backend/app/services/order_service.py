@@ -259,6 +259,14 @@ async def _build_order_detail(db: AsyncSession, order: Order, *, mask_pii: bool)
                 "razorpayOrderId": pa.razorpay_order_id,
                 "expiresAt": pa.expires_at.isoformat() if pa.expires_at else None,
             }
+    from app.services.batch4_freshness_service import complaint_deadline
+
+    deadlines_by_oi: dict[Any, str] = {}
+    if order.status == "delivered":
+        for oi, _, _ in items:
+            if oi.department == "food":
+                deadlines_by_oi[oi.id] = (await complaint_deadline(db, order, oi)).isoformat()
+
     return {
         "orderCode": order.order_code,
         "status": order.status,
@@ -290,7 +298,9 @@ async def _build_order_detail(db: AsyncSession, order: Order, *, mask_pii: bool)
         "items": [
             {
                 "lineCode": oi.line_code,
+                "itemId": str(oi.id),
                 "skuCode": sku.sku_code,
+                "complaintDeadline": deadlines_by_oi.get(oi.id),
                 "productSlug": prod.slug,
                 "name": oi.name,
                 "department": oi.department,

@@ -1374,6 +1374,14 @@ ENDPOINTS: list[EndpointDef] = [
         "public",
         None,
     ),
+    # Food Real Part 4: Quality claims
+    (
+        "fr_quality_claims",
+        "POST",
+        "/api/v1/me/orders/HM-000000-0000/items/00000000-0000-0000-0000-000000000000/quality-claims",
+        "customer",
+        {"reason": "Spoiled produce", "photoKey": "k.jpg"},
+    ),
 ]
 
 

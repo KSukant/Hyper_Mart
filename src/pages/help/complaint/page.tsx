@@ -145,6 +145,10 @@ export default function HelpComplaintPage() {
       setFormError("Please describe the problem in at least 10 characters.");
       return;
     }
+    if (category === "quality_complaint" && !photoRef.trim()) {
+      setFormError("Please upload at least one photo for a fresh produce quality complaint.");
+      return;
+    }
 
     setSubmitting(true);
     const res = await createCustomerComplaintApi({

@@ -72,6 +72,7 @@ from app.models.fulfilment import (
     ZoneTravelTime,
 )
 from app.models.genuine_proof import AuthenticityClaim, AuthenticitySeal, SealVerification
+from app.models.heat_delivery import ConsentText, DailyWeather, DeliveryConsent, DoorRefusal
 from app.models.governance import (
     AuditLog,
     IdSequence,

@@ -138,6 +138,15 @@ class Order(Base, UUIDTimestampMixin):
     buyer_gstin: Mapped[str | None] = mapped_column(String(15), nullable=True)
     buyer_legal_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
     buyer_billing_address: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    drop_preference: Mapped[str] = mapped_column(
+        String(24), nullable=False, default="hand_to_me"
+    )
+    drop_spot: Mapped[str | None] = mapped_column(Text, nullable=True)
+    heat_sensitive: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    heat_pouch_applied: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    heat_box_opened_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     invoice_type: Mapped[str] = mapped_column(String(8), nullable=False, default="b2c")
     quote_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("b2b_quotes.id", ondelete="SET NULL"), nullable=True

@@ -4,7 +4,16 @@ import { fetchRiderMorningRunApi, type MorningRunStop } from "@/lib/api/subscrip
 import { recordOpenBoxDecisionApi, recordRiderPickupProofApi } from "@/lib/api/custody";
 import { riderHandoverExchangeApi, riderInspectExchangeApi } from "@/lib/api/exchange";
 import { receiveRtoApi, unholdOrderApi, unlockDeliveryCodeApi } from "@/lib/api/staffActions";
+import {
+  getHeatStatusApi,
+  riderOpenHeatBoxApi,
+  riderLeftAtDoorApi,
+  riderDoorRefusalApi,
+  riderReturnToWarehouseApi,
+  type HeatStatus,
+} from "@/lib/api/heatDelivery";
 import { useCan } from "@/store/staffSession";
+import { toast } from "@/components/ui/primitives";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { RotateCcw, Truck, CheckCircle2, AlertTriangle } from "lucide-react";
 import { useHm } from "@/store/hm";
@@ -615,9 +624,12 @@ export function DeliveryHubPanel() {
   const [exImei, setExImei] = useState<Record<string, string>>({});
   const [exRevised, setExRevised] = useState<Record<string, string>>({});
   const [exResetOk, setExResetOk] = useState<Record<string, boolean>>({});
+  const [heatStatus, setHeatStatus] = useState<HeatStatus | null>(null);
 
   useEffect(() => {
-    
+    void getHeatStatusApi().then((r) => {
+      if (r.ok) setHeatStatus(r.data);
+    });
     void fetchRiderMorningRunApi().then((res) => {
       if (res.ok) setMorningRun(res.data.stops);
     });
@@ -633,6 +645,11 @@ export function DeliveryHubPanel() {
 
   return (
     <Panel title="My Assigned Deliveries" subtitle="Accept assignments, start delivery after warehouse handover, verify customer 4-digit code & collect COD." testId="delivery-hub">
+      {heatStatus?.isHotDay && (
+        <div className="mb-3 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-bold text-amber-900">
+          HOT DAY MODE ({heatStatus.forecastMaxC}°C) · Keep beauty cool-boxes closed until door (max {heatStatus.boxMaxMinutes} min).
+        </div>
+      )}
       {active.length === 0 ? <EmptyNote>No active deliveries assigned to you right now.</EmptyNote> : (
         <ul className="space-y-3">
           {active.map((d) => {
@@ -665,6 +682,58 @@ export function DeliveryHubPanel() {
                   <div className="flex flex-wrap gap-2">
                     <SmallButton onClick={() => runAsync(() => acceptDeliveryAssignment(actor, d.id), `Accepted ${o.id}.`)}>Accept</SmallButton>
                     <SmallButton tone="danger" onClick={() => setRejectId(rejectId === d.id ? null : d.id)}>Reject</SmallButton>
+                  </div>
+                )}
+
+                {(o.items ?? []).some((it) => it.department === "beauty") && (
+                  <div className="flex flex-wrap gap-1.5 rounded-lg border border-sky-200 bg-sky-50/50 p-2 text-[11px]">
+                    <SmallButton
+                      tone="plain"
+                      onClick={async () => {
+                        const r = await riderOpenHeatBoxApi(o.id);
+                        if (r.ok) toast(`Cool box opened for ${o.id} — timer started`);
+                        else toast(r.error.message || "Failed");
+                      }}
+                    >
+                      Open Cool Box
+                    </SmallButton>
+                    <SmallButton
+                      tone="plain"
+                      onClick={async () => {
+                        const spot = window.prompt("Shaded drop spot (e.g. Shoe rack in shade):")?.trim();
+                        if (!spot) return;
+                        const r = await riderLeftAtDoorApi(o.id, { dropSpot: spot });
+                        if (r.ok) toast(`Left at shaded spot: ${r.data.dropSpot}`);
+                        else toast(r.error.message || "Customer consent required for leave-at-door");
+                      }}
+                    >
+                      Left at Door
+                    </SmallButton>
+                    <SmallButton
+                      tone="plain"
+                      onClick={async () => {
+                        const reason = window.prompt("Door check refusal reason (e.g. Lip balm softened):")?.trim();
+                        if (!reason) return;
+                        const r = await riderDoorRefusalApi(o.id, {
+                          reason,
+                          resolution: "refund_requested",
+                        });
+                        if (r.ok) toast(`Door refusal ${r.data.refusalCode} logged (priority refund requested)`);
+                        else toast(r.error.message || "Failed");
+                      }}
+                    >
+                      Door Refusal
+                    </SmallButton>
+                    <SmallButton
+                      tone="plain"
+                      onClick={async () => {
+                        const r = await riderReturnToWarehouseApi(o.id, "Customer not home in hot weather");
+                        if (r.ok) toast(`Scheduled return to warehouse (free re-delivery)`);
+                        else toast(r.error.message || "Failed");
+                      }}
+                    >
+                      Return to WH (Heat)
+                    </SmallButton>
                   </div>
                 )}
 

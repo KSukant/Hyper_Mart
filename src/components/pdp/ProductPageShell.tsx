@@ -64,6 +64,7 @@ import {
   type ProductMediaItem,
 } from "@/lib/api/batch4";
 import { getProductProvenanceApi, type ProvenanceData } from "@/lib/api/genuineProof";
+import { getHeatStatusApi, type HeatStatus } from "@/lib/api/heatDelivery";
 import { ProvenanceTimeline } from "@/components/beauty/ProvenanceTimeline";
 import { LocationPanel } from "@/components/layout/LocationPanel";
 import { GroceryProductCard } from "@/components/grocery/products/GroceryProductCard";
@@ -123,6 +124,7 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
   const [extraMedia, setExtraMedia] = useState<ProductMediaItem[]>([]);
   const [maker, setMaker] = useState<MakerItem | null>(null);
   const [provenance, setProvenance] = useState<ProvenanceData | null>(null);
+  const [heatStatus, setHeatStatus] = useState<HeatStatus | null>(null);
 
   useEffect(() => {
     
@@ -136,8 +138,12 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
       void getProductProvenanceApi(product.slug).then((res) => {
         if (alive && res.ok) setProvenance(res.data);
       });
+      void getHeatStatusApi().then((res) => {
+        if (alive && res.ok) setHeatStatus(res.data);
+      });
     } else {
       setProvenance(null);
+      setHeatStatus(null);
     }
     return () => {
       alive = false;
@@ -568,6 +574,11 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
               <h1 className="text-2xl font-display font-black text-ink sm:text-3xl tracking-tight leading-tight">
                 {product.name}
               </h1>
+              {domainKey === "beauty" && heatStatus?.isHotDay && (
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-bold text-amber-900">
+                  Hot-day protected ({heatStatus.forecastMaxC}°C) · Cool pouch &amp; shaded hand-over
+                </div>
+              )}
 
               {/* 3. Rating row */}
               <div>

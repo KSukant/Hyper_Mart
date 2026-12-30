@@ -131,6 +131,9 @@ PERMISSION_DEFS: tuple[PermissionDef, ...] = (
     PermissionDef("auth_claim.manage", "support", "Manage authenticity claims"),
     PermissionDef("auth_claim.decide", "support", "Decide authenticity claim outcomes"),
     PermissionDef("batch.hold.manage", "inventory", "Hold or release stock batches"),
+    PermissionDef("heat.manage", "operations", "Manage heat-safe delivery weather mode"),
+    PermissionDef("consent.texts.manage", "governance", "Manage versioned consent texts"),
+    PermissionDef("heat.board.view", "operations", "View heat-safe delivery ops board"),
     # Delivery
     PermissionDef("delivery.assign", "delivery", "Assign delivery partner to dispatchable orders"),
     PermissionDef("delivery.complete", "delivery", "Verify delivery code and mark delivered"),
@@ -305,6 +308,9 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "auth_claim.manage": "all",
         "auth_claim.decide": "all",
         "batch.hold.manage": "all",
+        "heat.manage": "all",
+        "consent.texts.manage": "all",
+        "heat.board.view": "all",
         "catalogue.edit": "all",
         "price.edit": "all",
         "price.approve": "all",
@@ -422,6 +428,8 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "fulfilment.board.view": "all",
         "warehouse.reports.view": "all",
         "installation.manage": "all",
+        "heat.manage": "all",
+        "heat.board.view": "all",
     },
     "warehouse_manager": {
         "returns.qc": "own_warehouse",
@@ -441,6 +449,7 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "seal.print": "own_warehouse",
         "seal.apply": "own_warehouse",
         "batch.hold.manage": "own_warehouse",
+        "heat.board.view": "own_warehouse",
     },
     "picker": {
         "fulfilment.substitution.offer": "own_warehouse",

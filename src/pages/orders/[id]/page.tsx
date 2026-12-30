@@ -56,6 +56,13 @@ import {
   createAuthenticityClaimApi,
   type ProvenanceData,
 } from "@/lib/api/genuineProof";
+import {
+  getConsentTextApi,
+  getHeatStatusApi,
+  setOrderDropPreferenceApi,
+  type ConsentText,
+  type HeatStatus,
+} from "@/lib/api/heatDelivery";
 import { ProvenanceTimeline } from "@/components/beauty/ProvenanceTimeline";
 import { TaskPage } from "@/components/layout/TaskPage";
 import { ProductArt } from "@/components/product/ProductArt";
@@ -2133,6 +2140,9 @@ function OrderDetail() {
           onClose={() => setBeautyProvTarget(null)}
         />
       )}
+      {o.lines.some((l) => getProductById(l.productId)?.department === "beauty") && (
+        <HeatDropPreferenceCard orderCode={o.id} />
+      )}
     </TaskPage>
   );
 }
@@ -2542,6 +2552,116 @@ function BeautyProvenanceModal({
         )}
       </div>
     </Dialog>
+  );
+}
+
+function HeatDropPreferenceCard({ orderCode }: { orderCode: string }) {
+  const [heatStatus, setHeatStatus] = useState<HeatStatus | null>(null);
+  const [pref, setPref] = useState<"hand_to_me" | "leave_at_door" | "call_me">("hand_to_me");
+  const [dropSpot, setDropSpot] = useState("");
+  const [consentOpen, setConsentOpen] = useState(false);
+  const [consentText, setConsentText] = useState<ConsentText | null>(null);
+  const [consentChecked, setConsentChecked] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    void getHeatStatusApi().then((r) => {
+      if (r.ok) setHeatStatus(r.data);
+    });
+  }, []);
+
+  const savePref = async (nextPref: "hand_to_me" | "leave_at_door" | "call_me", accepted = false) => {
+    setSaving(true);
+    const r = await setOrderDropPreferenceApi(orderCode, {
+      dropPreference: nextPref,
+      dropSpot: nextPref === "leave_at_door" ? dropSpot.trim() : undefined,
+      consentAccepted: accepted,
+    });
+    setSaving(false);
+    if (r.ok) {
+      setPref(nextPref);
+      setConsentOpen(false);
+      setConsentChecked(false);
+      toast(`Delivery preference updated: ${nextPref.replaceAll("_", " ")}`);
+    } else {
+      toast(r.error.message || "Could not update preference");
+    }
+  };
+
+  return (
+    <section className="mt-4 rounded-3xl border border-line bg-white p-5 shadow-card space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-extrabold text-ink">Heat-Safe Delivery Preference</h3>
+        {heatStatus?.isHotDay && (
+          <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
+            Hot day ({heatStatus.forecastMaxC}°C) · Cool pouch active
+          </span>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {(["hand_to_me", "call_me", "leave_at_door"] as const).map((opt) => (
+          <button
+            key={opt}
+            type="button"
+            disabled={saving}
+            onClick={async () => {
+              if (opt === "leave_at_door") {
+                const ct = await getConsentTextApi("leave_at_door_heat");
+                if (ct.ok) setConsentText(ct.data);
+                setConsentChecked(false);
+                setConsentOpen(true);
+              } else {
+                await savePref(opt);
+              }
+            }}
+            className={cn(
+              "rounded-xl border px-3.5 py-2 text-xs font-bold capitalize transition",
+              pref === opt ? "border-primary bg-primary/10 text-primary" : "border-line bg-white text-ink hover:bg-bg"
+            )}
+          >
+            {opt.replaceAll("_", " ")}
+          </button>
+        ))}
+      </div>
+
+      {consentOpen && (
+        <Dialog open onClose={() => setConsentOpen(false)} title={consentText?.title || "Leave at door consent"}>
+          <div className="space-y-3 text-xs">
+            <p className="rounded-xl bg-amber-50 p-3 text-amber-950">
+              {consentText?.bodyText || "I ask HyperMart to leave my beauty order at my chosen shaded spot."}
+            </p>
+            <input
+              value={dropSpot}
+              onChange={(e) => setDropSpot(e.target.value)}
+              placeholder="Shaded drop spot (e.g. Inside shoe cabinet by door)"
+              className={inputCls}
+            />
+            <label className="flex items-start gap-2 font-semibold text-ink">
+              <input
+                type="checkbox"
+                checked={consentChecked}
+                onChange={(e) => setConsentChecked(e.target.checked)}
+                className="mt-0.5"
+              />
+              <span>I understand and consent (v{consentText?.version ?? 1})</span>
+            </label>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setConsentOpen(false)} className={btn("ghost", "sm")}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={saving || !consentChecked || dropSpot.trim().length < 2}
+                onClick={() => void savePref("leave_at_door", true)}
+                className={btn("primary", "sm")}
+              >
+                Confirm Leave at door
+              </button>
+            </div>
+          </div>
+        </Dialog>
+      )}
+    </section>
   );
 }
 

@@ -70,3 +70,31 @@
 1. On a beauty PDP, scroll to **Where it came from** to inspect the brand/distributor/warehouse provenance trail.
 2. In the Packer screen, click **Print seals**, then **Apply seal** (or scan the code) before completing packing.
 3. Visit `/v/<SEAL_CODE>` (or click **Genuine & Origin → Verify seal** on an order item) to verify authenticity, or submit a **Suspect it's fake?** claim and review it in `/portal/authenticity-claims`.
+
+---
+
+## Part 3: Heat-Safe Delivery (Weather Mode · Cool Pouch · Consented Leave-at-Door · Door Check)
+
+### Backend
+- **Migration:** `0055_beauty_upgrades_heat`
+  - Tables: `daily_weather`, `consent_texts` (seeded `leave_at_door_heat` v1), `delivery_consents` (append-only + trigger), `door_refusals`.
+  - Columns: `orders` (`drop_preference`, `drop_spot`, `heat_sensitive`, `heat_pouch_applied`, `heat_box_opened_at`), `order_shipments` (`heat_sensitive`, `heat_pouch_applied`, `heat_box_opened_at`), `proof_of_delivery` (`drop_spot`).
+  - Settings: `heat.hotTempC` (`34`), `heat.boxMaxMinutes` (`45`), `heat.recheckHoursBeforeSlot` (`2`), `heat.openMeteoLat`, `heat.openMeteoLon`, `heat.fallbackHotMonths` (`[3,4,5,6]`).
+- **Permissions:** `heat.manage`, `consent.texts.manage`, `heat.board.view`.
+- **Service & Routes:** `backend/app/services/heat_delivery_service.py`, `backend/app/api/v1/heat_delivery.py`
+  - `GET /api/v1/delivery/heat-status`, `GET /api/v1/delivery/consent-texts/{key}` (public)
+  - `POST /api/v1/me/orders/{code}/drop-preference` (customer, logs immutable `delivery_consents`)
+  - `POST /api/v1/fulfilment/packages/{pkg_id}/heat-pouch` (`fulfilment.checklist.complete`) + `assert_heat_pouch_if_needed` (422 `POUCH_REQUIRED` on hot days)
+  - `POST /api/v1/delivery/orders/{code}/{heat-box-open,left-at-door,door-refusal,return-to-warehouse}` (`delivery.complete`)
+  - `GET /api/v1/ops/heat-board` (`heat.board.view`), `PUT /api/v1/admin/heat/override` (`heat.manage`), `PUT /api/v1/admin/consent-texts/{key}` (`consent.texts.manage`)
+  - ARQ Jobs: `fetch_daily_weather`, `heat_recheck_notifications`, `heat_box_timers`.
+
+### Frontend
+- **API & Ops Board:** `src/lib/api/heatDelivery.ts`, `/portal/heat-board` (`src/pages/portal/heat-board/page.tsx`).
+- **Storefront & Orders:** Hot-day chip on beauty PDPs (`ProductPageShell.tsx`); Heat-Safe Delivery preference + unticked consent dialog on Order Detail (`src/pages/orders/[id]/page.tsx`).
+- **Packer & Rider:** `Cool pouch ✓` button in `WorkerDesk.tsx`; HOT DAY banner + `Open Cool Box` / `Left at Door` / `Door Refusal` / `Return to WH (Heat)` in `HubPanels.tsx`.
+
+### How to demo (Part 3)
+1. Open `/portal/heat-board` and toggle **Force Hot Day ON** (with a reason).
+2. View a beauty PDP to see the **Hot-day protected** chip, and on an order detail page switch delivery preference to **Leave at door** via the unticked consent dialog.
+3. In Packer (`WorkerDesk`), mark **Cool pouch ✓**; in Rider (`DeliveryHubPanel`), test **Open Cool Box**, **Left at Door**, or **Door Refusal**.

@@ -51,6 +51,7 @@ import {
   reprintPackageSealApi,
   type PackageSeal,
 } from "@/lib/api/genuineProof";
+import { packerHeatPouchApi } from "@/lib/api/heatDelivery";
 import { SubstitutionOffer } from "./SubstitutionOffer";
 import { cn } from "@/lib/cn";
 import { useGateStaff } from "./StaffGate";
@@ -629,9 +630,19 @@ export function PackCard({
               {o.items.some((x) => x.department === "beauty") && (
                 <div className="space-y-2 rounded-lg border border-emerald-200 bg-white p-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold text-emerald-900">Genuine Seals (Beauty)</span>
-                    <SmallButton
-                      onClick={async () => {
+                    <span className="text-[11px] font-bold text-emerald-900">Genuine Seals &amp; Cool Pouch (Beauty)</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      <SmallButton
+                        onClick={async () => {
+                          const r = await packerHeatPouchApi(pkg.id, true);
+                          if (r.ok) toast(`Cool pouch applied for ${r.data.orderCode}`);
+                          else toast(r.error.message || "Could not mark cool pouch");
+                        }}
+                      >
+                        Cool pouch ✓
+                      </SmallButton>
+                      <SmallButton
+                        onClick={async () => {
                         const r = await printPackageSealsApi(pkg.id);
                         if (r.ok) {
                           setPkgSeals((prev) => ({ ...prev, [pkg.id]: r.data.seals }));
@@ -643,6 +654,7 @@ export function PackCard({
                     >
                       <Printer className="h-3 w-3" /> Print seals
                     </SmallButton>
+                    </div>
                   </div>
                   {(pkgSeals[pkg.id] ?? []).length > 0 && (
                     <div className="space-y-1.5">

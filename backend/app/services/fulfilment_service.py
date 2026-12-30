@@ -1106,6 +1106,9 @@ async def complete_pack_task(
             http_status=422,
         )
     from app.services.genuine_proof_service import assert_package_seals_applied
+    from app.services.heat_delivery_service import assert_heat_pouch_if_needed
+
+    await assert_heat_pouch_if_needed(db, order.id)
 
     for p in pkgs:
         await assert_package_seals_applied(db, p.id)

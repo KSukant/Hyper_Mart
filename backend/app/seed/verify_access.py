@@ -1213,6 +1213,72 @@ ENDPOINTS: list[EndpointDef] = [
         ["batch.hold.manage"],
         {"reason": "Cleared"},
     ),
+    # Beauty Upgrades Part 3: Heat-safe delivery
+    ("bu_heat_status", "GET", "/api/v1/delivery/heat-status", "public", None),
+    (
+        "bu_consent_text",
+        "GET",
+        "/api/v1/delivery/consent-texts/leave_at_door_heat",
+        "public",
+        None,
+    ),
+    (
+        "bu_me_drop_pref",
+        "POST",
+        "/api/v1/me/orders/HM-000000-0000/drop-preference",
+        "customer",
+        {"dropPreference": "hand_to_me"},
+    ),
+    (
+        "bu_pkg_heat_pouch",
+        "POST",
+        "/api/v1/fulfilment/packages/NONEXISTENT/heat-pouch",
+        ["fulfilment.checklist.complete"],
+        {"applied": True},
+    ),
+    (
+        "bu_rider_box_open",
+        "POST",
+        "/api/v1/delivery/orders/HM-000000-0000/heat-box-open",
+        ["delivery.complete"],
+        None,
+    ),
+    (
+        "bu_rider_left_door",
+        "POST",
+        "/api/v1/delivery/orders/HM-000000-0000/left-at-door",
+        ["delivery.complete"],
+        {"dropSpot": "Shaded shoe rack"},
+    ),
+    (
+        "bu_rider_door_refusal",
+        "POST",
+        "/api/v1/delivery/orders/HM-000000-0000/door-refusal",
+        ["delivery.complete"],
+        {"reason": "Melted", "resolution": "redeliver"},
+    ),
+    (
+        "bu_rider_return_wh",
+        "POST",
+        "/api/v1/delivery/orders/HM-000000-0000/return-to-warehouse",
+        ["delivery.complete"],
+        {"reason": "Customer not home"},
+    ),
+    ("bu_ops_heat_board", "GET", "/api/v1/ops/heat-board", ["heat.board.view"], None),
+    (
+        "bu_adm_heat_override",
+        "PUT",
+        "/api/v1/admin/heat/override",
+        ["heat.manage"],
+        {"hotDay": True, "reason": "Probe"},
+    ),
+    (
+        "bu_adm_consent_put",
+        "PUT",
+        "/api/v1/admin/consent-texts/leave_at_door_heat",
+        ["consent.texts.manage"],
+        {"title": "Leave at door", "bodyText": "Consent text for leaving beauty items at door."},
+    ),
 ]
 
 

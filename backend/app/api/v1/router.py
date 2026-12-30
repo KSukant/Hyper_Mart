@@ -29,6 +29,7 @@ from app.api.v1.exchange import router as exchange_router
 from app.api.v1.fulfilment import router as fulfilment_router
 from app.api.v1.genuine_proof import router as genuine_proof_router
 from app.api.v1.health import router as health_router
+from app.api.v1.heat_delivery import router as heat_delivery_router
 from app.api.v1.help import router as help_router
 from app.api.v1.installations import router as installations_router
 from app.api.v1.inventory import router as inventory_router
@@ -68,6 +69,7 @@ api_router.include_router(checkout_router)
 api_router.include_router(checkout_v2_router)
 api_router.include_router(cod_router)
 api_router.include_router(customer_router)
+api_router.include_router(heat_delivery_router)
 api_router.include_router(delivery_router)
 api_router.include_router(fulfilment_router)
 api_router.include_router(inventory_router)

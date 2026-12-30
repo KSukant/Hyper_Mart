@@ -85,6 +85,11 @@ class OrderShipment(Base):
     late_alert_sent_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    heat_sensitive: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    heat_pouch_applied: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    heat_box_opened_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

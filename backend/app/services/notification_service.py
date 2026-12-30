@@ -814,6 +814,29 @@ TEMPLATES: dict[str, NotificationTemplate] = {
         subject="Batch placed on hold",
         body="Batch {batchNo} was placed on hold ({reason}).",
     ),
+    "heat_recheck_drop": NotificationTemplate(
+        key="heat_recheck_drop",
+        version=1,
+        language="en",
+        urgent=True,
+        category="transactional",
+        notif_type="warning",
+        subject="Hot day alert for your beauty delivery",
+        body=(
+            "Today is {tempC}°C in Coimbatore. Order {orderCode} is set to Leave at door — "
+            "switch to Hand to me or confirm a shaded spot."
+        ),
+    ),
+    "heat_door_refusal": NotificationTemplate(
+        key="heat_door_refusal",
+        version=1,
+        language="en",
+        urgent=True,
+        category="transactional",
+        notif_type="warning",
+        subject="Heat-safe door check recorded",
+        body="A door check refusal was recorded for order {orderCode} (resolution: {resolution}).",
+    ),
 }
 
 

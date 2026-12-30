@@ -614,6 +614,41 @@ async def auth_claim_sla_alerts(_ctx: dict[str, Any]) -> dict[str, int]:
     return res or {"breached": 0}
 
 
+async def fetch_daily_weather(_ctx: dict[str, Any]) -> dict[str, Any]:
+    """ARQ cron task: fetch Coimbatore daily forecast max temp for heat-safe delivery."""
+    from app.services.heat_delivery_service import fetch_daily_weather_in_session
+
+    async def _job(db: AsyncSession, **_kw: Any) -> dict[str, Any]:
+        return await fetch_daily_weather_in_session(db)
+
+    res = await _run_locked_job("fetch_daily_weather", _job)
+    return res or {}
+
+
+async def heat_recheck_notifications(_ctx: dict[str, Any]) -> dict[str, int]:
+    """ARQ cron task: remind customers with leave-at-door beauty orders on hot days."""
+    from app.services.heat_delivery_service import heat_recheck_notifications_in_session
+
+    async def _job(db: AsyncSession, **_kw: Any) -> dict[str, int]:
+        sent = await heat_recheck_notifications_in_session(db)
+        return {"sent": sent}
+
+    res = await _run_locked_job("heat_recheck_notifications", _job)
+    return res or {"sent": 0}
+
+
+async def heat_box_timers(_ctx: dict[str, Any]) -> dict[str, int]:
+    """ARQ cron task: alert Ops Manager if opened cool box exceeds max minutes."""
+    from app.services.heat_delivery_service import heat_box_timers_in_session
+
+    async def _job(db: AsyncSession, **_kw: Any) -> dict[str, int]:
+        overdue = await heat_box_timers_in_session(db)
+        return {"overdue": overdue}
+
+    res = await _run_locked_job("heat_box_timers", _job)
+    return res or {"overdue": 0}
+
+
 class WorkerSettings:
     """ARQ worker settings using Redis URL from application configuration."""
 
@@ -654,6 +689,9 @@ class WorkerSettings:
         cron(expire_brand_documents, hour=2, minute=5, second=0),  # type: ignore[arg-type]
         cron(expire_sample_credits, hour=2, minute=10, second=0),  # type: ignore[arg-type]
         cron(auth_claim_sla_alerts, minute=45, second=0),  # type: ignore[arg-type]
+        cron(fetch_daily_weather, hour={0, 6}, minute=5, second=0),  # type: ignore[arg-type]
+        cron(heat_recheck_notifications, minute=20, second=0),  # type: ignore[arg-type]
+        cron(heat_box_timers, minute=set(range(0, 60, 10)), second=15),  # type: ignore[arg-type]
     ]
 
 

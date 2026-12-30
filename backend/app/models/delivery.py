@@ -102,6 +102,7 @@ class ProofOfDelivery(Base, UUIDTimestampMixin):
     partner_id: Mapped[str] = mapped_column(String(32), nullable=False)
     photo_object_key: Mapped[str | None] = mapped_column(Text, nullable=True)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    drop_spot: Mapped[str | None] = mapped_column(Text, nullable=True)
     delivered_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

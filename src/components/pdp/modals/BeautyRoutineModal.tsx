@@ -11,6 +11,11 @@ import {
 } from "lucide-react";
 import type { Product } from "@/types";
 import { addRoutineItemApi, getMyRoutineApi, type RoutineClashWarning } from "@/lib/api/batch4";
+import {
+  getRoutinePreviewApi,
+  patchRoutineItemCoachApi,
+  type RoutinePreviewData,
+} from "@/lib/api/routineCoach";
 import { useAuth } from "@/store";
 import { toast } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
@@ -36,6 +41,9 @@ export function BeautyRoutineModal({
   const [remind, setRemind] = useState(true);
   const [autoAddToCart, setAutoAddToCart] = useState(false);
   const [clashes, setClashes] = useState<RoutineClashWarning[]>([]);
+  const [preview, setPreview] = useState<RoutinePreviewData | null>(null);
+  const [nightReminder, setNightReminder] = useState(false);
+  const [startSlowPlan, setStartSlowPlan] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -43,7 +51,10 @@ export function BeautyRoutineModal({
     void getMyRoutineApi().then((res) => {
       if (res.ok) setClashes(res.data.clashes);
     });
-  }, [open, customer]);
+    void getRoutinePreviewApi(p.slug).then((res) => {
+      if (res.ok) setPreview(res.data);
+    });
+  }, [open, customer, p.slug]);
 
   if (!open) return null;
 
@@ -190,7 +201,90 @@ export function BeautyRoutineModal({
                   />
                   Auto-add to cart when running low (no auto-payment)
                 </label>
+                <label className="flex items-center gap-2.5 font-semibold text-ink cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={nightReminder}
+                    onChange={(e) => setNightReminder(e.target.checked)}
+                    className="rounded border-line"
+                  />
+                  Night routine reminder (before 10 PM)
+                </label>
+                {preview?.introPlan && (
+                  <label className="flex items-center gap-2.5 font-semibold text-[#9C2F55] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={startSlowPlan}
+                      onChange={(e) => setStartSlowPlan(e.target.checked)}
+                      className="rounded border-line"
+                    />
+                    Start-slow plan: {preview.introPlan.label} ({preview.introPlan.week1Days.join(", ")} in Week 1)
+                  </label>
+                )}
               </div>
+
+              {preview && (preview.amRail.length > 0 || preview.pmRail.length > 0) && (
+                <div className="rounded-2xl border border-line bg-bg/50 p-4 space-y-2 text-xs">
+                  <p className="font-extrabold text-ink">Routine Coach Preview</p>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <p className="font-bold text-muted mb-1">AM Order</p>
+                      <ol className="space-y-1">
+                        {preview.amRail.map((step) => (
+                          <li key={step.id} className={cn("flex items-center justify-between rounded-lg px-2 py-1", step.isCandidate ? "bg-emerald-50 font-bold text-emerald-900" : "bg-white")}>
+                            <span>{step.stepLabel}: {step.name}</span>
+                            {step.waitMinutes > 0 && <span className="text-[10px] text-muted">Wait {step.waitMinutes}m</span>}
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                    <div>
+                      <p className="font-bold text-muted mb-1">PM Order</p>
+                      <ol className="space-y-1">
+                        {preview.pmRail.map((step) => (
+                          <li key={step.id} className={cn("flex items-center justify-between rounded-lg px-2 py-1", step.isCandidate ? "bg-emerald-50 font-bold text-emerald-900" : "bg-white")}>
+                            <span>{step.stepLabel}: {step.name}</span>
+                            {step.waitMinutes > 0 && <span className="text-[10px] text-muted">Wait {step.waitMinutes}m</span>}
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  </div>
+                  {preview.missingTips.length > 0 && (
+                    <div className="rounded-xl bg-white p-2.5 border border-line space-y-1">
+                      {preview.missingTips.slice(0, 2).map((tip) => (
+                        <p key={`${tip.timeOfDay}-${tip.stepKey}`} className="text-[11px] text-muted">
+                          <strong className="text-ink">{tip.timeOfDay} Tip ({tip.label}):</strong> {tip.tip}
+                          {tip.suggestedProduct && (
+                            <Link to={`/product/${tip.suggestedProduct.slug}`} onClick={onClose} className="ml-1 font-bold text-primary hover:underline">
+                              Try {tip.suggestedProduct.name}
+                            </Link>
+                          )}
+                        </p>
+                      ))}
+                    </div>
+                  )}
+                  {preview.clashes.map((cl, i) => (
+                    <div key={i} className="flex items-center justify-between gap-2 rounded-xl bg-amber-50 border border-amber-200 p-2 text-[11px] text-amber-900">
+                      <span>{cl.activeA} + {cl.activeB}: {cl.reason}</span>
+                      {!cl.itemId.startsWith("preview-") && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await patchRoutineItemCoachApi(cl.itemId, { moveTo: cl.moveTo });
+                            const refreshed = await getRoutinePreviewApi(p.slug);
+                            if (refreshed.ok) setPreview(refreshed.data);
+                            toast(`Moved to ${cl.moveTo.toUpperCase()}`);
+                          }}
+                          className="shrink-0 rounded bg-amber-700 px-2 py-0.5 font-bold text-white"
+                        >
+                          Move to {cl.moveTo.toUpperCase()}
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
 
               {clashes.length > 0 && (
                 <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3.5 space-y-1.5 text-xs text-amber-900">

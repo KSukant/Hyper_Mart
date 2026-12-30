@@ -1279,6 +1279,50 @@ ENDPOINTS: list[EndpointDef] = [
         ["consent.texts.manage"],
         {"title": "Leave at door", "bodyText": "Consent text for leaving beauty items at door."},
     ),
+    # Beauty Upgrades Part 4: Routine coach
+    ("bu_coach_preview", "GET", "/api/v1/me/routine/preview", "customer", None),
+    (
+        "bu_coach_item_patch",
+        "PATCH",
+        "/api/v1/me/routine/items/NONEXISTENT",
+        "customer",
+        {"nightReminder": False},
+    ),
+    (
+        "bu_coach_checkin",
+        "POST",
+        "/api/v1/me/routine/items/NONEXISTENT/checkin",
+        "customer",
+        {"feeling": "great"},
+    ),
+    (
+        "bu_adm_coach_rules_get",
+        "GET",
+        "/api/v1/admin/beauty/routine-rules",
+        ["beauty.content.edit"],
+        None,
+    ),
+    (
+        "bu_adm_coach_rules_put",
+        "PUT",
+        "/api/v1/admin/beauty/routine-rules",
+        ["beauty.content.edit"],
+        {"rules": []},
+    ),
+    (
+        "bu_adm_coach_plans_get",
+        "GET",
+        "/api/v1/admin/beauty/intro-plans",
+        ["beauty.content.edit"],
+        None,
+    ),
+    (
+        "bu_adm_coach_plans_put",
+        "PUT",
+        "/api/v1/admin/beauty/intro-plans",
+        ["beauty.content.edit"],
+        {"plans": []},
+    ),
 ]
 
 

@@ -73,6 +73,7 @@ from app.models.fulfilment import (
 )
 from app.models.genuine_proof import AuthenticityClaim, AuthenticitySeal, SealVerification
 from app.models.heat_delivery import ConsentText, DailyWeather, DeliveryConsent, DoorRefusal
+from app.models.routine_coach import ActiveIntroPlan, RoutineStepRule, SkinCheckin
 from app.models.governance import (
     AuditLog,
     IdSequence,

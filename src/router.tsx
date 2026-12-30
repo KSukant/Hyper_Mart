@@ -206,6 +206,7 @@ export const router = createBrowserRouter([
           { path: "installations-config", element: lazyRoute(() => import("@/pages/admin/installations-config/page")) },
           { path: "brand-documents", element: lazyRoute(() => import("@/pages/admin/brand-documents/page")) },
           { path: "beauty/try-on", element: lazyRoute(() => import("@/pages/admin/beauty-try-on/page")) },
+          { path: "beauty/routine-coach", element: lazyRoute(() => import("@/pages/admin/beauty-routine-coach/page")) },
           { path: "customers", element: lazyRoute(() => import("@/pages/admin/customers/page")) },
           { path: "outbox", element: lazyRoute(() => import("@/pages/admin/outbox/page")) },
           { path: "locations", element: lazyRoute(() => import("@/pages/admin/locations/page")) },

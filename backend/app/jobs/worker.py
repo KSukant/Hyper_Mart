@@ -649,6 +649,30 @@ async def heat_box_timers(_ctx: dict[str, Any]) -> dict[str, int]:
     return res or {"overdue": 0}
 
 
+async def coach_night_reminders(_ctx: dict[str, Any]) -> dict[str, int]:
+    """ARQ cron task: send opted-in PM routine reminders before quiet hours."""
+    from app.services.routine_coach_service import coach_night_reminders_in_session
+
+    async def _job(db: AsyncSession, **_kw: Any) -> dict[str, int]:
+        sent = await coach_night_reminders_in_session(db)
+        return {"sent": sent}
+
+    res = await _run_locked_job("coach_night_reminders", _job)
+    return res or {"sent": 0}
+
+
+async def coach_checkins(_ctx: dict[str, Any]) -> dict[str, int]:
+    """ARQ cron task: send 14-day active intro skin check-in prompts."""
+    from app.services.routine_coach_service import coach_checkins_in_session
+
+    async def _job(db: AsyncSession, **_kw: Any) -> dict[str, int]:
+        sent = await coach_checkins_in_session(db)
+        return {"sent": sent}
+
+    res = await _run_locked_job("coach_checkins", _job)
+    return res or {"sent": 0}
+
+
 class WorkerSettings:
     """ARQ worker settings using Redis URL from application configuration."""
 
@@ -692,6 +716,8 @@ class WorkerSettings:
         cron(fetch_daily_weather, hour={0, 6}, minute=5, second=0),  # type: ignore[arg-type]
         cron(heat_recheck_notifications, minute=20, second=0),  # type: ignore[arg-type]
         cron(heat_box_timers, minute=set(range(0, 60, 10)), second=15),  # type: ignore[arg-type]
+        cron(coach_night_reminders, hour=15, minute=30, second=0),  # type: ignore[arg-type]
+        cron(coach_checkins, hour=4, minute=30, second=0),  # type: ignore[arg-type]
     ]
 
 

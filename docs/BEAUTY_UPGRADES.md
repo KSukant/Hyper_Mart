@@ -98,3 +98,27 @@
 1. Open `/portal/heat-board` and toggle **Force Hot Day ON** (with a reason).
 2. View a beauty PDP to see the **Hot-day protected** chip, and on an order detail page switch delivery preference to **Leave at door** via the unticked consent dialog.
 3. In Packer (`WorkerDesk`), mark **Cool pouch ✓**; in Rider (`DeliveryHubPanel`), test **Open Cool Box**, **Left at Door**, or **Door Refusal**.
+
+---
+
+## Part 4: Routine Coach (Full Preview · Missing-Step Tips · Start-Slow Plans · Night Reminders · Skin Check-In)
+
+### Backend
+- **Migration:** `0056_beauty_upgrades_coach`
+  - Tables: `routine_step_rules` (seeded 5 steps: `cleanser`, `toner`, `serum`, `moisturiser`, `sunscreen`), `active_intro_plans` (seeded: `retinol`, `retinal`, `aha`, `bha`), `skin_checkins`.
+  - Settings: `coach.quietAfterHour` (`22`), `coach.maxRemindersPerDay` (`1`), `coach.defaultReminderHour` (`21`).
+- **Service & Routes:** `backend/app/services/routine_coach_service.py`, `backend/app/api/v1/routine_coach.py`
+  - `GET /api/v1/me/routine/preview?candidateSlug=...` (customer)
+  - `PATCH /api/v1/me/routine/items/{item_id}` (customer: `startedOn`, `planActive`, `planDays`, `nightReminder`, `moveTo`)
+  - `POST /api/v1/me/routine/items/{item_id}/checkin` (customer: `great` / `mild_tingle` / `irritated`)
+  - `GET/PUT /api/v1/admin/beauty/routine-rules` & `GET/PUT /api/v1/admin/beauty/intro-plans` (`beauty.content.edit`)
+  - ARQ Jobs: `coach_night_reminders` (respects `quietAfterHour` 22:00 IST & max 1/day), `coach_checkins`.
+
+### Frontend
+- **API & Admin:** `src/lib/api/routineCoach.ts`, `/admin/beauty/routine-coach` (`src/pages/admin/beauty-routine-coach/page.tsx`).
+- **PDP & Routine:** Upgraded `BeautyRoutineModal.tsx` (AM/PM step rail, wait times, clash Move-to-AM, missing-step tips, start-slow plan, night reminder toggle) and `/account/routine` (`src/pages/account/routine/page.tsx`).
+
+### How to demo (Part 4)
+1. Open **Add to routine** on any beauty PDP to preview AM/PM step order, wait times, missing-step tips, and start-slow plans.
+2. Open `/account/routine` to toggle **Enable Coach Plan** or log a **Skin Check-in**.
+3. Open `/admin/beauty/routine-coach` to edit step rules or active intro plans.

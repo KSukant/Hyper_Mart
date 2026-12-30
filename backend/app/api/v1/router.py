@@ -47,6 +47,7 @@ from app.api.v1.refunds import router as refunds_router
 from app.api.v1.reports import router as reports_router
 from app.api.v1.returns import router as returns_router
 from app.api.v1.returns_v2 import router as returns_v2_router
+from app.api.v1.routine_coach import router as routine_coach_router
 from app.api.v1.samples import router as samples_router
 from app.api.v1.services_hub import router as services_hub_router
 from app.api.v1.shipments import router as shipments_router
@@ -114,3 +115,4 @@ api_router.include_router(beauty_tryon_router)
 api_router.include_router(offers_reorder_router)
 api_router.include_router(b2b_router)
 api_router.include_router(genuine_proof_router)
+api_router.include_router(routine_coach_router)

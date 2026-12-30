@@ -837,6 +837,26 @@ TEMPLATES: dict[str, NotificationTemplate] = {
         subject="Heat-safe door check recorded",
         body="A door check refusal was recorded for order {orderCode} (resolution: {resolution}).",
     ),
+    "coach_night_reminder": NotificationTemplate(
+        key="coach_night_reminder",
+        version=1,
+        language="en",
+        urgent=False,
+        category="reminder",
+        notif_type="info",
+        subject="Tonight's PM beauty routine",
+        body="Scheduled for tonight: {items}. Remember to moisturise after actives.",
+    ),
+    "coach_skin_checkin": NotificationTemplate(
+        key="coach_skin_checkin",
+        version=1,
+        language="en",
+        urgent=False,
+        category="reminder",
+        notif_type="info",
+        subject="2-week skin check-in",
+        body="How is your skin feeling with {product}? Log a quick check-in in your routine.",
+    ),
 }
 
 

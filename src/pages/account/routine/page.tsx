@@ -7,6 +7,12 @@ import {
   type RoutineClashWarning,
   type RoutineStepItem,
 } from "@/lib/api/batch4";
+import {
+  getRoutinePreviewApi,
+  patchRoutineItemCoachApi,
+  submitSkinCheckinApi,
+  type RoutinePreviewData,
+} from "@/lib/api/routineCoach";
 import { useCatalog } from "@/lib/catalog";
 import { useAuth } from "@/store";
 import { toast } from "@/components/ui/primitives";
@@ -22,6 +28,7 @@ export default function BeautyRoutinePage() {
   const [pmSteps, setPmSteps] = useState<RoutineStepItem[]>([]);
   const [autoOrder, setAutoOrder] = useState(false);
   const [clashes, setClashes] = useState<RoutineClashWarning[]>([]);
+  const [coachPreview, setCoachPreview] = useState<RoutinePreviewData | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -42,6 +49,9 @@ export default function BeautyRoutinePage() {
         setAutoOrder(res.data.autoOrder);
         setClashes(res.data.clashes);
       }
+    });
+    void getRoutinePreviewApi().then((r) => {
+      if (r.ok) setCoachPreview(r.data);
     });
   }, [customer]);
 
@@ -252,6 +262,39 @@ export default function BeautyRoutinePage() {
                             />
                             Auto-add to cart
                           </label>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const r = await patchRoutineItemCoachApi(st.productSlug, {
+                                nightReminder: true,
+                                planActive: true,
+                              });
+                              if (r.ok) toast(`Coach reminders & start-slow check-in enabled for ${st.productName}`);
+                            }}
+                            className="font-bold text-[#9C2F55] hover:underline"
+                          >
+                            Enable Coach Plan
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const r = await submitSkinCheckinApi(st.productSlug, { feeling: "great" });
+                              if (r.ok) toast(r.data.advice);
+                            }}
+                            className="font-bold text-emerald-700 hover:underline"
+                          >
+                            Skin Check-in: Great
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const r = await submitSkinCheckinApi(st.productSlug, { feeling: "irritated" });
+                              if (r.ok) toast(r.data.advice);
+                            }}
+                            className="font-bold text-amber-700 hover:underline"
+                          >
+                            Skin Irritated?
+                          </button>
                         </div>
                       </div>
                       <button
@@ -269,6 +312,21 @@ export default function BeautyRoutinePage() {
             </section>
           ))}
         </div>
+      )}
+      {coachPreview && coachPreview.missingTips.length > 0 && (
+        <section className="rounded-3xl border border-line/80 bg-white p-5 space-y-2 text-xs">
+          <h2 className="text-sm font-extrabold text-ink">Routine Coach Missing-Step Tips</h2>
+          {coachPreview.missingTips.map((tip) => (
+            <p key={`${tip.timeOfDay}-${tip.stepKey}`} className="text-muted">
+              <strong className="text-ink">{tip.timeOfDay} · {tip.label}:</strong> {tip.tip}
+              {tip.suggestedProduct && (
+                <Link to={`/product/${tip.suggestedProduct.slug}`} className="ml-1.5 font-bold text-primary hover:underline">
+                  View {tip.suggestedProduct.name}
+                </Link>
+              )}
+            </p>
+          ))}
+        </section>
       )}
     </main>
   );

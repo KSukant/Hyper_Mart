@@ -143,7 +143,7 @@ export default function Account() {
     { href: "/account/subscriptions", icon: Repeat, title: "Subscriptions", text: "Milk, eggs and staples on repeat" },
     { href: "/account/addresses", icon: MapPin, title: "Saved addresses", text: `${c.addresses.length} saved · ${c.addresses.map((a) => a.label).join(", ")}` },
     { href: "/account/fit-profile", icon: Ruler, title: "Fit profile", text: c.fitProfile ? `${c.fitProfile.heightCm} cm · top ${c.fitProfile.usualTopSize} · waist ${c.fitProfile.usualWaist}` : "Add your sizes for better fit advice" },
-    { href: "/account/beauty-routine", icon: Sparkles, title: "Beauty profile", text: c.beautyProfile ? `${c.beautyProfile.skinType} skin · ${c.beautyProfile.preferredShades.length} saved shades` : "Save your skin type and shades" },
+    { href: "/account/me", icon: Sparkles, title: "Beauty profile", text: c.beautyProfile ? `${c.beautyProfile.skinType} skin · ${c.beautyProfile.preferredShades.length} saved shades` : "Save your skin type and shades" },
     { href: "/account/devices", icon: Smartphone, title: "My devices", text: c.savedDevices?.length ? c.savedDevices.map((d) => d.model).join(", ") : "Save devices for compatibility checks" },
   ];
   return (

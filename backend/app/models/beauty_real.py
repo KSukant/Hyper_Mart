@@ -15,6 +15,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    UniqueConstraint,
     func,
     text,
 )
@@ -130,3 +131,21 @@ class SampleCredit(Base, UUIDTimestampMixin):
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="active")
     valid_until: Mapped[date] = mapped_column(Date, nullable=False)
     used_order_id: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True), nullable=True)
+
+
+class BeautyActiveConflict(Base, UUIDTimestampMixin):
+    __tablename__ = "active_conflicts"
+    __table_args__ = (
+        UniqueConstraint("active_a", "active_b", name="uq_active_conflicts_pair"),
+        CheckConstraint(
+            "severity IN ('avoid_together', 'alternate_nights', 'caution')",
+            name="active_conflicts_severity_ck",
+        ),
+    )
+
+    active_a: Mapped[str] = mapped_column(String(48), nullable=False)
+    active_b: Mapped[str] = mapped_column(String(48), nullable=False)
+    severity: Mapped[str] = mapped_column(String(24), nullable=False, default="caution")
+    note: Mapped[str] = mapped_column(Text, nullable=False)
+    source: Mapped[str] = mapped_column(String(64), nullable=False, default="general_guidance")
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)

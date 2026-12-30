@@ -16,7 +16,9 @@ from app.services.beauty_real_service import (
     BeautyProductDataIn,
     BeautySkuDataIn,
     create_brand_document,
+    delete_active_conflict,
     get_avoid_ingredients,
+    list_active_conflicts,
     list_batch_qc_checks,
     list_brand_documents,
     list_my_sample_credits,
@@ -25,6 +27,7 @@ from app.services.beauty_real_service import (
     update_avoid_ingredients,
     update_product_beauty,
     update_sku_beauty,
+    upsert_active_conflict,
     verify_brand_document,
 )
 
@@ -217,3 +220,53 @@ async def me_put_avoid_ingredients(
     )
     await db.commit()
     return ok_response({"ingredients": items})
+
+
+class ActiveConflictIn(StrictRequestModel):
+    activeA: str = Field(..., min_length=1, max_length=48)
+    activeB: str = Field(..., min_length=1, max_length=48)
+    severity: str = Field(default="caution", pattern="^(avoid_together|alternate_nights|caution)$")
+    note: str = Field(..., min_length=3, max_length=500)
+    source: str = Field(default="general_guidance", max_length=64)
+    active: bool = True
+
+
+@router.get("/admin/beauty/conflicts")
+async def admin_list_active_conflicts(
+    actor: Annotated[PermissionActor, require_permission("beauty.content.edit")],
+    db: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    _ = actor
+    return ok_response({"conflicts": await list_active_conflicts(db)})
+
+
+@router.post("/admin/beauty/conflicts", status_code=201)
+async def admin_upsert_active_conflict(
+    body: ActiveConflictIn,
+    actor: Annotated[PermissionActor, require_permission("beauty.content.edit")],
+    db: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    row = await upsert_active_conflict(
+        db,
+        active_a=body.activeA,
+        active_b=body.activeB,
+        severity=body.severity,
+        note=body.note,
+        source=body.source,
+        active=body.active,
+        actor_employee_id=actor.employee_id,
+    )
+    return ok_response(row)
+
+
+@router.delete("/admin/beauty/conflicts/{conflict_id}")
+async def admin_delete_active_conflict(
+    conflict_id: UUID,
+    actor: Annotated[PermissionActor, require_permission("beauty.content.edit")],
+    db: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    return ok_response(
+        await delete_active_conflict(
+            db, conflict_id=conflict_id, actor_employee_id=actor.employee_id
+        )
+    )

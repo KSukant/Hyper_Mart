@@ -17,7 +17,13 @@ from app.models.batch4 import (
     ProductQuestion,
     UseCaseRule,
 )
-from app.models.beauty_real import BatchQcCheck, BrandDocument, OrderItemBatch, SampleCredit
+from app.models.beauty_real import (
+    BatchQcCheck,
+    BeautyActiveConflict,
+    BrandDocument,
+    OrderItemBatch,
+    SampleCredit,
+)
 from app.models.catalogue import (
     Brand,
     Category,
@@ -167,6 +173,7 @@ __all__ = [
     "CheckoutEvent",
     "CheckoutSession",
     "BatchQcCheck",
+    "BeautyActiveConflict",
     "BrandDocument",
     "Brand",
     "Cart",

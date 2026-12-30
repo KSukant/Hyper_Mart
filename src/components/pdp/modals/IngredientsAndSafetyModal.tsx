@@ -39,7 +39,7 @@ export function IngredientsAndSafetyModal({
   useEffect(() => {
     if (!open || !customer) return;
     void getAvoidIngredientsApi().then((res) => {
-      if (res.ok) setAvoidList(res.data.avoidIngredients);
+      if (res.ok) setAvoidList(res.data.ingredients);
     });
   }, [open, customer]);
 
@@ -69,7 +69,7 @@ export function IngredientsAndSafetyModal({
     const res = await updateAvoidIngredientsApi(next);
     setSavingAvoid(false);
     if (res.ok) {
-      setAvoidList(res.data.avoidIngredients);
+      setAvoidList(res.data.ingredients);
       toast(
         avoidSet.has(lower)
           ? `Removed ${ingredient} from avoid list`

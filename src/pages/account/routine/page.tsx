@@ -48,14 +48,19 @@ export default function BeautyRoutinePage() {
   const addStep = () => {
     const prod = beautyProducts.find((p) => p.slug === selectedSlug) ?? beautyProducts[0];
     if (!prod) return;
-    const ings = prod.attrs.department === "beauty" ? prod.attrs.keyIngredients ?? [] : [];
+    const ings =
+      prod.beauty?.actives ??
+      (prod.attrs.department === "beauty" ? prod.attrs.keyIngredients ?? [] : []);
+    const estDays = prod.beauty?.estimatedDaysPerPack ?? 45;
     const step: RoutineStepItem = {
       slot,
       productSlug: prod.slug,
       productName: prod.name,
       activeIngredients: ings,
       openedAt: new Date().toISOString().slice(0, 10),
-      estDays: 45,
+      estDays,
+      remind: true,
+      autoAddToCart: false,
     };
     if (period === "AM") setAmSteps((prev) => [...prev, step]);
     else setPmSteps((prev) => [...prev, step]);
@@ -111,7 +116,7 @@ export default function BeautyRoutinePage() {
       {clashes.length > 0 && (
         <div role="alert" className="rounded-2xl border border-amber-300 bg-amber-50 p-4 space-y-1.5">
           <p className="flex items-center gap-1.5 text-xs font-extrabold text-amber-900">
-            <AlertTriangle className="h-4 w-4 text-amber-700" /> Ingredient clash notice
+            <AlertTriangle className="h-4 w-4 text-amber-700" /> Common ingredient conflicts (general guidance)
           </p>
           {clashes.map((c, idx) => (
             <p key={idx} className="text-xs text-amber-900">
@@ -216,6 +221,38 @@ export default function BeautyRoutinePage() {
                             ~{st.daysRemaining} days remaining
                           </p>
                         )}
+                        <div className="mt-2 flex flex-wrap gap-3 text-[11px] text-muted">
+                          <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={st.remind !== false}
+                              onChange={(e) =>
+                                setter((prev) =>
+                                  prev.map((row, i) =>
+                                    i === idx ? { ...row, remind: e.target.checked } : row
+                                  )
+                                )
+                              }
+                            />
+                            Running-low reminder
+                          </label>
+                          <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(st.autoAddToCart)}
+                              onChange={(e) =>
+                                setter((prev) =>
+                                  prev.map((row, i) =>
+                                    i === idx
+                                      ? { ...row, autoAddToCart: e.target.checked }
+                                      : row
+                                  )
+                                )
+                              }
+                            />
+                            Auto-add to cart
+                          </label>
+                        </div>
                       </div>
                       <button
                         type="button"

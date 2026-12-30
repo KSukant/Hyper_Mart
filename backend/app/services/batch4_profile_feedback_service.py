@@ -510,6 +510,19 @@ async def get_product_insights(
         result["segments"] = {"byHeightBand": by_height}
 
     elif domain == "beauty":
+        from app.services.beauty_real_service import _get_beauty_settings
+
+        cfg = await _get_beauty_settings(db)
+        min_ans = int(cfg.get("statsMinAnswers") or MIN_CONFIDENCE_N)
+        reason_labels = {
+            "broke_out": "Broke out",
+            "too_oily": "Too oily",
+            "too_drying": "Too drying",
+            "irritation": "Caused irritation",
+            "great_texture": "Great texture",
+            "visible_results": "Visible results",
+            "nice_fragrance": "Nice fragrance",
+        }
         suited_counts = Counter(r.tags.get("suited") for r in rows if r.tags.get("suited"))
         reason_counts = Counter(reason for r in rows for reason in (r.tags.get("reasons") or []))
         by_skin: dict[str, dict[str, Any]] = {}
@@ -519,8 +532,8 @@ async def get_product_insights(
             sc = Counter(r.tags.get("suited") for r in sub)
             by_skin[skin] = {
                 "n": sn,
-                "enoughData": sn >= MIN_CONFIDENCE_N,
-                "suitedPct": round(100 * sc.get("yes", 0) / sn) if sn >= MIN_CONFIDENCE_N else None,
+                "enoughData": sn >= min_ans,
+                "suitedPct": round(100 * sc.get("yes", 0) / sn) if sn >= min_ans else None,
             }
         by_undertone: dict[str, dict[str, Any]] = {}
         for tone in ("warm", "cool", "neutral"):
@@ -531,16 +544,23 @@ async def get_product_insights(
             tc = Counter(r.tags.get("shade_match") for r in sub)
             by_undertone[tone] = {
                 "n": sn,
-                "enoughData": sn >= MIN_CONFIDENCE_N,
+                "enoughData": sn >= min_ans,
                 "perfectPct": round(100 * tc.get("perfect", 0) / sn)
-                if sn >= MIN_CONFIDENCE_N
+                if sn >= min_ans
                 else None,
             }
         result["summary"] = {
             "suitedPct": round(100 * suited_counts.get("yes", 0) / total_n)
-            if total_n >= MIN_CONFIDENCE_N
+            if total_n >= min_ans
             else None,
-            "topReasons": [{"code": k, "count": v} for k, v in reason_counts.most_common(5)],
+            "topReasons": [
+                {
+                    "code": k,
+                    "label": reason_labels.get(k, k.replace("_", " ").title()),
+                    "count": v,
+                }
+                for k, v in reason_counts.most_common(5)
+            ],
         }
         result["segments"] = {"bySkinType": by_skin, "byUndertone": by_undertone}
 

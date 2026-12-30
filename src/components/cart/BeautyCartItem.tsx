@@ -44,25 +44,49 @@ export function BeautyCartItem({
   const isBeauty = a.department === "beauty";
   const brand = brandName(p);
 
-  // Shade info
-  const shadeCode = item.variantKey.startsWith("shade:")
-    ? item.variantKey.replace("shade:", "")
-    : isBeauty && a.shades?.[0]?.code
-    ? a.shades[0].code
-    : "04";
+  const b = p.beauty;
+  const bi = p.beautyBatchInfo;
 
-  const shadeObj = isBeauty && a.shades ? a.shades.find((s) => s.code === shadeCode) : null;
-  const shadeName = shadeObj?.name ?? "Red Velvet";
-  const shadeHex = shadeObj?.hex ?? "#A3234F";
-  const shadeUndertone = shadeObj?.undertone ? `${shadeObj.undertone} undertone` : "Neutral undertone";
+  // Shade info from real beautySkus or variantKey
+  const matchedSku = (p.beautySkus ?? []).find(
+    (sk) =>
+      sk.variantKey === item.variantKey ||
+      sk.beauty?.shadeName === item.variantKey
+  );
+  const shadeName =
+    matchedSku?.beauty?.shadeName ??
+    (item.variantKey && item.variantKey !== "default" ? item.variantKey : null);
+  const shadeHex = matchedSku?.beauty?.shadeHex ?? "#D4A57E";
+  const shadeUndertone = matchedSku?.beauty?.undertone
+    ? `${matchedSku.beauty.undertone} undertone`
+    : null;
 
   // Format info
-  const isSample = item.variantKey.includes("sample") || p.id.includes("mini");
-  const formatText = isSample ? "Sample vial (10 ml / travel trial)" : `Full size (${p.unit})`;
+  const fmt = matchedSku?.beauty?.format ?? "full";
+  const packLabel =
+    matchedSku?.beauty?.packSize && matchedSku?.beauty?.packUnit
+      ? `${matchedSku.beauty.packSize} ${matchedSku.beauty.packUnit}`
+      : p.unit;
+  const formatText =
+    fmt === "sample"
+      ? `Sample (${packLabel})`
+      : fmt === "mini"
+        ? `Mini (${packLabel})`
+        : `Full size (${packLabel})`;
 
-  // Batch info from stock if available
-  const batchNo = "HM-B2409";
-  const expiryText = "24 months from mfg date (Best before Nov 2026)";
+  // Real batch info
+  const batchSummary =
+    bi && bi.sellableBatchCount > 0 && bi.earliestBatchNo
+      ? `Batch ${bi.earliestBatchNo}${
+          bi.earliestExpiry
+            ? ` · Exp ${new Date(bi.earliestExpiry).toLocaleDateString("en-IN", {
+                month: "short",
+                year: "numeric",
+                timeZone: "Asia/Kolkata",
+              })}`
+            : ""
+        }`
+      : "Batch assigned when packed";
 
   const lineTotal = price.finalPrice * item.qty;
 
@@ -140,13 +164,20 @@ export function BeautyCartItem({
                   <div>
                     <span className="block text-[11px] text-muted">Selected shade</span>
                     <div className="flex items-center gap-1.5 font-bold text-ink">
-                      <span
-                        className="h-2.5 w-2.5 rounded-full border border-black/10 inline-block shrink-0"
-                        style={{ backgroundColor: shadeHex }}
-                      />
-                      <span>
-                        {shadeName} ({shadeCode}) · {shadeUndertone}
-                      </span>
+                      {shadeName ? (
+                        <>
+                          <span
+                            className="h-2.5 w-2.5 rounded-full border border-black/10 inline-block shrink-0"
+                            style={{ backgroundColor: shadeHex }}
+                          />
+                          <span>
+                            {shadeName}
+                            {shadeUndertone ? ` · ${shadeUndertone}` : ""}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-muted font-normal">Standard variant</span>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -177,23 +208,35 @@ export function BeautyCartItem({
                 </button>
               </div>
 
-              {/* 3. Suitability */}
+              {/* 3. Suitability & Claims */}
               <div className="flex items-center justify-between py-2.5">
                 <div className="flex items-center gap-2.5">
                   <ShieldCheck className="h-4 w-4 text-[#7C205F] shrink-0" />
                   <div>
-                    <span className="block text-[11px] text-muted">Skin suitability</span>
+                    <span className="block text-[11px] text-muted">Claims &amp; suitability</span>
                     <strong className="block text-ink font-bold">
-                      {isBeauty && a.skinTypes ? a.skinTypes.join(", ") : "All skin types"} · Dermatologically verified
+                      {b?.claims && b.claims.length > 0
+                        ? b.claims
+                            .slice(0, 2)
+                            .map(
+                              (c) =>
+                                `${c.label} (${
+                                  c.source === "document" ? "Document on file" : "Brand claim"
+                                })`
+                            )
+                            .join(" · ")
+                        : isBeauty && a.skinTypes?.length
+                          ? a.skinTypes.join(", ")
+                          : "See product details"}
                     </strong>
                   </div>
                 </div>
                 <button
                   type="button"
-                  onClick={() => onEdit("suitability")}
+                  onClick={() => onEdit("shade")}
                   className="text-xs font-bold text-muted hover:text-[#7C205F] hover:underline"
                 >
-                  Edit &rsaquo;
+                  Suits you? &rsaquo;
                 </button>
               </div>
 
@@ -202,9 +245,12 @@ export function BeautyCartItem({
                 <div className="flex items-center gap-2.5">
                   <FileText className="h-4 w-4 text-[#7C205F] shrink-0" />
                   <div>
-                    <span className="block text-[11px] text-muted">Ingredients &amp; allergen</span>
+                    <span className="block text-[11px] text-muted">Ingredients &amp; safety</span>
                     <strong className="block text-ink font-bold line-clamp-1">
-                      {isBeauty && a.keyIngredients ? a.keyIngredients.join(", ") : "Paraben-free"} · Patch test advised
+                      {b?.ingredients?.length
+                        ? b.ingredients.slice(0, 3).join(", ")
+                        : "Ingredients not provided yet"}
+                      {b?.patchTestAdvised ? " · Patch test advised" : ""}
                     </strong>
                   </div>
                 </div>
@@ -213,7 +259,7 @@ export function BeautyCartItem({
                   onClick={() => onEdit("ingredients")}
                   className="text-xs font-bold text-muted hover:text-[#7C205F] hover:underline"
                 >
-                  Edit &rsaquo;
+                  View &rsaquo;
                 </button>
               </div>
 
@@ -223,9 +269,7 @@ export function BeautyCartItem({
                   <Clock className="h-4 w-4 text-[#7C205F] shrink-0" />
                   <div>
                     <span className="block text-[11px] text-muted">Batch &amp; expiry</span>
-                    <strong className="block text-ink font-bold">
-                      Batch {batchNo} · {expiryText}
-                    </strong>
+                    <strong className="block text-ink font-bold">{batchSummary}</strong>
                   </div>
                 </div>
                 <button
@@ -233,7 +277,7 @@ export function BeautyCartItem({
                   onClick={() => onEdit("batch")}
                   className="text-xs font-bold text-muted hover:text-[#7C205F] hover:underline"
                 >
-                  Edit &rsaquo;
+                  View &rsaquo;
                 </button>
               </div>
             </div>

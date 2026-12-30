@@ -310,6 +310,33 @@ export default function FeedbackPage() {
                     );
                   })}
                 </div>
+                <div className="space-y-1.5">
+                  <p className="text-xs font-bold text-muted">Shade match (if applicable)</p>
+                  <div className="flex flex-wrap gap-2">
+                    {(
+                      [
+                        ["perfect", "Perfect match"],
+                        ["too_light", "Too light"],
+                        ["too_dark", "Too dark"],
+                        ["undertone_off", "Undertone off"],
+                      ] as const
+                    ).map(([val, lbl]) => (
+                      <button
+                        key={val}
+                        type="button"
+                        onClick={() => setTag(item.orderItemId, "shade_match", val)}
+                        className={cn(
+                          "min-h-[40px] rounded-xl px-3 text-xs font-semibold ring-1",
+                          d.shade_match === val
+                            ? "bg-[#17201B] text-white ring-[#17201B]"
+                            : "bg-white text-ink ring-line"
+                        )}
+                      >
+                        {lbl}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
             )}
 

@@ -59,10 +59,12 @@ export function BeautyPeopleLikeYou({ product }: { product: Product }) {
   >;
   const byUndertone = (insights?.segments?.byUndertone ?? {}) as Record<
     string,
-    { n: number; enoughData: boolean; suitedPct: number | null }
+    { n: number; enoughData: boolean; perfectPct: number | null }
   >;
   const topReasons = ((insights?.summary?.topReasons ?? []) as Array<{
-    tag: string;
+    code?: string;
+    label?: string;
+    tag?: string;
     count: number;
   }>).slice(0, 4);
 
@@ -111,8 +113,8 @@ export function BeautyPeopleLikeYou({ product }: { product: Product }) {
           {undertone && (
             <p className="text-xs text-[#6B4A57]">
               Undertone check ({undertone}):{" "}
-              {undertoneSegment?.enoughData && undertoneSegment.suitedPct !== null
-                ? `${undertoneSegment.suitedPct}% with ${undertone} undertone liked this`
+              {undertoneSegment?.enoughData && undertoneSegment.perfectPct !== null
+                ? `${undertoneSegment.perfectPct}% with ${undertone} undertone liked this`
                 : "collecting more undertone feedback"}
             </p>
           )}
@@ -124,18 +126,19 @@ export function BeautyPeopleLikeYou({ product }: { product: Product }) {
       <div className="space-y-2">
         {Object.entries(SKIN_LABELS).map(([key, label]) => {
           const seg = bySkin[key];
-          const pct = seg?.enoughData && seg.suitedPct !== null ? seg.suitedPct : null;
+          if (!seg?.enoughData || seg.suitedPct === null) return null;
+          const pct = seg.suitedPct;
           return (
             <div key={key} className="flex items-center gap-3 text-xs">
               <span className="w-24 shrink-0 font-semibold text-[#4F182C]">{label}</span>
               <div className="h-2 flex-1 overflow-hidden rounded-full bg-white border border-[#ECB5C7]/70">
                 <div
                   className="h-full rounded-full bg-[#9C2F55] transition-all"
-                  style={{ width: `${pct ?? 0}%` }}
+                  style={{ width: `${pct}%` }}
                 />
               </div>
               <span className="w-24 text-right text-[11px] font-semibold text-[#6B4A57]">
-                {pct !== null ? `${pct}% (${seg.n})` : seg?.n ? `${seg.n} rated` : "—"}
+                {pct}% ({seg.n})
               </span>
             </div>
           );
@@ -144,14 +147,18 @@ export function BeautyPeopleLikeYou({ product }: { product: Product }) {
 
       {topReasons.length > 0 && (
         <div className="flex flex-wrap gap-1.5 pt-1">
-          {topReasons.map((r) => (
-            <span
-              key={r.tag}
-              className="rounded-full border border-[#ECB5C7] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#4F182C]"
-            >
-              {REASON_LABELS[r.tag] ?? r.tag} ({r.count})
-            </span>
-          ))}
+          {topReasons.map((r) => {
+            const key = r.code ?? r.tag ?? "reason";
+            const text = r.label ?? REASON_LABELS[key] ?? key.replace(/_/g, " ");
+            return (
+              <span
+                key={key}
+                className="rounded-full border border-[#ECB5C7] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#4F182C]"
+              >
+                {text} ({r.count})
+              </span>
+            );
+          })}
         </div>
       )}
 

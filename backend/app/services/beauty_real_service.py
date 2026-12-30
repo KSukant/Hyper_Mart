@@ -14,7 +14,13 @@ from app.core.errors import AppError
 from app.core.ids import next_business_code
 from app.core.time import today_ist
 from app.models.batch4 import CustomerProfile, ProductFeedback
-from app.models.beauty_real import BatchQcCheck, BrandDocument, OrderItemBatch, SampleCredit
+from app.models.beauty_real import (
+    BatchQcCheck,
+    BeautyActiveConflict,
+    BrandDocument,
+    OrderItemBatch,
+    SampleCredit,
+)
 from app.models.catalogue import Brand, Product, Sku
 from app.models.governance import AuditLog, Setting
 from app.models.inventory import StockBatch, StockLevel
@@ -1026,3 +1032,103 @@ async def get_order_beauty_batches(
             }
         )
     return out
+
+
+def _serialize_conflict(c: BeautyActiveConflict) -> dict[str, Any]:
+    return {
+        "id": str(c.id),
+        "activeA": c.active_a,
+        "activeB": c.active_b,
+        "severity": c.severity,
+        "note": c.note,
+        "source": c.source,
+        "active": c.active,
+    }
+
+
+async def list_active_conflicts(
+    db: AsyncSession, *, active_only: bool = False
+) -> list[dict[str, Any]]:
+    stmt = select(BeautyActiveConflict).order_by(
+        BeautyActiveConflict.active_a, BeautyActiveConflict.active_b
+    )
+    if active_only:
+        stmt = stmt.where(BeautyActiveConflict.active.is_(True))
+    rows = (await db.scalars(stmt)).all()
+    return [_serialize_conflict(r) for r in rows]
+
+
+async def upsert_active_conflict(
+    db: AsyncSession,
+    *,
+    active_a: str,
+    active_b: str,
+    severity: str,
+    note: str,
+    source: str = "general_guidance",
+    active: bool = True,
+    actor_employee_id: str,
+) -> dict[str, Any]:
+    a_norm, b_norm = sorted([active_a.strip().lower(), active_b.strip().lower()])
+    if not a_norm or not b_norm or a_norm == b_norm:
+        raise AppError("VALIDATION_ERROR", "Provide two distinct actives", http_status=422)
+    row = await db.scalar(
+        select(BeautyActiveConflict).where(
+            BeautyActiveConflict.active_a == a_norm,
+            BeautyActiveConflict.active_b == b_norm,
+        )
+    )
+    if row is None:
+        row = BeautyActiveConflict(
+            active_a=a_norm,
+            active_b=b_norm,
+            severity=severity,
+            note=note.strip(),
+            source=source.strip() or "general_guidance",
+            active=active,
+        )
+        db.add(row)
+    else:
+        row.severity = severity
+        row.note = note.strip()
+        row.source = source.strip() or row.source
+        row.active = active
+    await db.flush()
+    db.add(
+        AuditLog(
+            actor_id=actor_employee_id,
+            actor_role="admin",
+            action="beauty.active_conflict.upsert",
+            entity_type="active_conflict",
+            entity_id=str(row.id),
+            before_state=None,
+            after_state=json.dumps(_serialize_conflict(row)),
+            reason=f"{a_norm}+{b_norm}",
+        )
+    )
+    await db.commit()
+    return _serialize_conflict(row)
+
+
+async def delete_active_conflict(
+    db: AsyncSession, *, conflict_id: UUID, actor_employee_id: str
+) -> dict[str, Any]:
+    row = await db.get(BeautyActiveConflict, conflict_id)
+    if row is None:
+        raise AppError("NOT_FOUND", "Active conflict not found", http_status=404)
+    before = _serialize_conflict(row)
+    await db.delete(row)
+    db.add(
+        AuditLog(
+            actor_id=actor_employee_id,
+            actor_role="admin",
+            action="beauty.active_conflict.delete",
+            entity_type="active_conflict",
+            entity_id=str(conflict_id),
+            before_state=json.dumps(before),
+            after_state=None,
+            reason="deleted",
+        )
+    )
+    await db.commit()
+    return {"deleted": True}

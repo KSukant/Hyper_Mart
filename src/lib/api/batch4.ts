@@ -425,11 +425,15 @@ export interface RoutineStepItem {
   openedAt?: string | null;
   estDays: number;
   daysRemaining?: number | null;
+  remind?: boolean;
+  autoAddToCart?: boolean;
 }
 
 export interface RoutineClashWarning {
   period: string;
   ingredients: string;
+  severity?: string;
+  source?: string;
   message: string;
 }
 
@@ -452,6 +456,15 @@ export async function saveMyRoutineApi(payload: {
   autoOrder: boolean;
 }) {
   return apiRequest<RoutineData>("PUT", "/me/routine", payload);
+}
+
+export async function addRoutineItemApi(payload: {
+  productSlug: string;
+  period: "AM" | "PM" | "BOTH";
+  remind?: boolean;
+  autoAddToCart?: boolean;
+}) {
+  return apiRequest<RoutineData>("POST", "/me/routine/items", payload);
 }
 
 export async function checkRoutineCartClashesApi(slugs: string[]) {

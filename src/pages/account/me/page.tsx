@@ -53,7 +53,7 @@ export default function MeProfilePage() {
       if (r.ok) setSampleCredits(r.data.credits);
     });
     void getAvoidIngredientsApi().then((r) => {
-      if (r.ok) setAvoidIngredients(r.data.avoidIngredients);
+      if (r.ok) setAvoidIngredients(r.data.ingredients);
     });
     fetchProfile().then((p) => {
       if (!p) return;
@@ -437,7 +437,7 @@ export default function MeProfilePage() {
                 onClick={() => {
                   const next = avoidIngredients.filter((x) => x !== ing);
                   void updateAvoidIngredientsApi(next).then((r) => {
-                    if (r.ok) setAvoidIngredients(r.data.avoidIngredients);
+                    if (r.ok) setAvoidIngredients(r.data.ingredients);
                   });
                 }}
                 className="rounded-full border border-rose-300 bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-100"
@@ -463,7 +463,7 @@ export default function MeProfilePage() {
               const next = Array.from(new Set([...avoidIngredients, val]));
               void updateAvoidIngredientsApi(next).then((r) => {
                 if (r.ok) {
-                  setAvoidIngredients(r.data.avoidIngredients);
+                  setAvoidIngredients(r.data.ingredients);
                   setNewAvoidInput("");
                   toast("Avoid list updated");
                 }

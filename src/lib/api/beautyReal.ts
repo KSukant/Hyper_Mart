@@ -241,16 +241,16 @@ export async function listSampleCreditsApi() {
 }
 
 export async function getAvoidIngredientsApi() {
-  return apiRequest<{ avoidIngredients: string[] }>(
+  return apiRequest<{ ingredients: string[] }>(
     "GET",
     "/me/beauty-profile/avoid-ingredients"
   );
 }
 
-export async function updateAvoidIngredientsApi(avoidIngredients: string[]) {
-  return apiRequest<{ avoidIngredients: string[] }>(
+export async function updateAvoidIngredientsApi(ingredients: string[]) {
+  return apiRequest<{ ingredients: string[] }>(
     "PUT",
     "/me/beauty-profile/avoid-ingredients",
-    { avoidIngredients }
+    { ingredients }
   );
 }

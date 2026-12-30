@@ -68,6 +68,18 @@ ENDPOINTS: list[EndpointDef] = [
         "customer",
         {"slotCode": "S1", "slotDate": "2026-12-31"},
     ),
+    (
+        "admin_beauty_conflicts",
+        "/api/v1/admin/beauty/conflicts",
+        ["beauty.content.edit"],
+    ),
+    (
+        "me_routine_items",
+        "/api/v1/me/routine/items",
+        "POST",
+        "customer",
+        {"productSlug": "nonexistent-slug", "period": "AM"},
+    ),
     ("admin_settings", "/api/v1/admin/settings", ["settings.manage"]),
     ("admin_rbac", "/api/v1/admin/rbac/roles", ["rbac.manage"]),
     ("admin_audit", "/api/v1/admin/audit-logs", ["audit.view"]),

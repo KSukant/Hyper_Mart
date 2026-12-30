@@ -54,7 +54,13 @@ npm.cmd run backend:seed:verify-permissions
 npm.cmd run backend:verify-access        # Verify all 14 roles × endpoints on hypermart_test
 npm.cmd run backend:security             # bandit + pip-audit
 npm.cmd run db:backup -- hypermart       # Backup DB to backups/
+node scripts/publish-snapshot.mjs --dry-run  # Build exclusion report, secrets scan & size check
+node scripts/publish-snapshot.mjs            # Publish clean snapshot to RhodnetAI/Sukant-works/HyperMart
 ```
+
+## Publishing a Clean Snapshot
+
+`scripts/publish-snapshot.mjs` builds a clean snapshot from `git ls-files` (excluding unused `public/` media, videos, `backups/`, `*.dump`, `*.sql`, `*.egg-info/`, `tsconfig.tsbuildinfo`, root `FOOD_GROCERY_*.md`, `scripts/*.png`, `.env*` except `.env.example`, `DEV_LOGINS.md`, `*.pem`/`*.key`, and build/upload folders), writes the exclusion report to `docs/reports/publish-excluded.md`, scans all included files for secrets, verifies every file is under 50 MB, and pushes the snapshot to `https://github.com/RhodnetAI/Sukant-works` (`HyperMart/` on `main`, no force-push). Pass `--dry-run` to preview exclusions, sizes, and secret checks without cloning or pushing, and `--tag <name>` to customize the commit tag label.
 
 ## Pages
 

@@ -732,7 +732,7 @@ async def reserve_stock(
         from app.services.beauty_real_service import _get_beauty_settings
 
         cfg = await _get_beauty_settings(db)
-        min_days = int(cfg["minShelfLifeDays"])
+        min_days = int(cfg["beauty.minShelfLifeDays"])
         cutoff = today_ist() + timedelta(days=min_days)
         for sid, qty in ordered:
             if sku_depts.get(sid) != "beauty":

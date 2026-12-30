@@ -162,8 +162,10 @@ async def _get_beauty_settings(db: AsyncSession) -> dict[str, Any]:
         "beauty.requireBatchQcBeforeSale": True,
     }
     rows = (
-        await db.execute(select(Setting).where(Setting.key.in_(list(defaults.keys()))))
-    ).scalars().all()
+        (await db.execute(select(Setting).where(Setting.key.in_(list(defaults.keys())))))
+        .scalars()
+        .all()
+    )
     for r in rows:
         if r.value_json is not None:
             defaults[r.key] = r.value_json
@@ -308,10 +310,14 @@ async def list_brand_documents(
     if status:
         conds.append(BrandDocument.status == status.strip())
     rows = (
-        await db.execute(
-            select(BrandDocument).where(*conds).order_by(BrandDocument.created_at.desc())
+        (
+            await db.execute(
+                select(BrandDocument).where(*conds).order_by(BrandDocument.created_at.desc())
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return [_serialize_brand_doc(d) for d in rows]
 
 
@@ -490,12 +496,16 @@ async def record_batch_qc_check(
 
 async def list_batch_qc_checks(db: AsyncSession, *, batch_id: UUID) -> list[dict[str, Any]]:
     rows = (
-        await db.execute(
-            select(BatchQcCheck)
-            .where(BatchQcCheck.stock_batch_id == batch_id)
-            .order_by(BatchQcCheck.checked_at.desc())
+        (
+            await db.execute(
+                select(BatchQcCheck)
+                .where(BatchQcCheck.stock_batch_id == batch_id)
+                .order_by(BatchQcCheck.checked_at.desc())
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return [
         {
             "id": str(r.id),
@@ -659,12 +669,16 @@ async def build_product_beauty_bundle(
     )
     import_licence = any(d.doc_type == "cdsco_import_licence" for d in covering_docs)
     fb_rows = (
-        await db.execute(
-            select(ProductFeedback)
-            .where(ProductFeedback.product_id == product.id)
-            .order_by(ProductFeedback.created_at.desc())
+        (
+            await db.execute(
+                select(ProductFeedback)
+                .where(ProductFeedback.product_id == product.id)
+                .order_by(ProductFeedback.created_at.desc())
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
 
     trust = {
         "authorisedSeller": authorised,
@@ -916,8 +930,8 @@ async def allocate_beauty_batches_for_order(
 
     ref_today = today or today_ist()
     cfg = await _get_beauty_settings(db)
-    min_shelf_days = int(cfg["minShelfLifeDays"])
-    require_qc = bool(cfg["requireBatchQcBeforeSale"])
+    min_shelf_days = int(cfg["beauty.minShelfLifeDays"])
+    require_qc = bool(cfg["beauty.requireBatchQcBeforeSale"])
     cutoff = ref_today + timedelta(days=min_shelf_days)
 
     rows = (
@@ -961,8 +975,7 @@ async def allocate_beauty_batches_for_order(
             batch_ids = [b.id for b in batches]
             qc_rows = (
                 await db.scalars(
-                    select(BatchQcCheck)
-                    .where(
+                    select(BatchQcCheck).where(
                         BatchQcCheck.stock_batch_id.in_(batch_ids),
                         BatchQcCheck.seal_ok.is_(True),
                         BatchQcCheck.packaging_ok.is_(True),
@@ -1096,11 +1109,13 @@ async def upsert_active_conflict(
     await db.flush()
     db.add(
         AuditLog(
+            audit_code=await next_business_code(db, "audit"),
+            source="real",
             actor_id=actor_employee_id,
             actor_role="admin",
             action="beauty.active_conflict.upsert",
-            entity_type="active_conflict",
-            entity_id=str(row.id),
+            entity="active_conflict",
+            entity_code=str(row.id),
             before_state=None,
             after_state=json.dumps(_serialize_conflict(row)),
             reason=f"{a_norm}+{b_norm}",
@@ -1120,11 +1135,13 @@ async def delete_active_conflict(
     await db.delete(row)
     db.add(
         AuditLog(
+            audit_code=await next_business_code(db, "audit"),
+            source="real",
             actor_id=actor_employee_id,
             actor_role="admin",
             action="beauty.active_conflict.delete",
-            entity_type="active_conflict",
-            entity_id=str(conflict_id),
+            entity="active_conflict",
+            entity_code=str(conflict_id),
             before_state=json.dumps(before),
             after_state=None,
             reason="deleted",

@@ -664,6 +664,18 @@ async def remove_sample_orders(
                 ),
                 "DELETE FROM picking_tasks WHERE source = 'sample'",
                 "DELETE FROM order_status_history WHERE source = 'sample'",
+                (
+                    "DELETE FROM order_item_batches WHERE order_item_id IN "
+                    "(SELECT id FROM order_items WHERE source = 'sample')"
+                ),
+                (
+                    "DELETE FROM sample_credits WHERE source_order_item_id IN "
+                    "(SELECT id FROM order_items WHERE source = 'sample')"
+                ),
+                (
+                    "UPDATE sample_credits SET used_order_id = NULL WHERE used_order_id IN "
+                    "(SELECT id FROM orders WHERE source = 'sample')"
+                ),
                 "DELETE FROM order_items WHERE source = 'sample'",
                 (
                     "DELETE FROM stock_reservations WHERE order_code IN "
@@ -830,6 +842,8 @@ async def reset_all_activity(
                     "picking_lines",
                     "picking_tasks",
                     "order_status_history",
+                    "order_item_batches",
+                    "sample_credits",
                     "order_items",
                     "stock_reservations",
                     "stock_adjustments",

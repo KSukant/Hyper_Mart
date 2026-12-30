@@ -63,8 +63,8 @@ ENDPOINTS: list[EndpointDef] = [
     ("cart", "/api/v1/cart", "customer"),
     (
         "cart_preferred_slot",
-        "/api/v1/cart/preferred-slot",
         "PATCH",
+        "/api/v1/cart/preferred-slot",
         "customer",
         {"slotCode": "S1", "slotDate": "2026-12-31"},
     ),
@@ -75,8 +75,8 @@ ENDPOINTS: list[EndpointDef] = [
     ),
     (
         "me_routine_items",
-        "/api/v1/me/routine/items",
         "POST",
+        "/api/v1/me/routine/items",
         "customer",
         {"productSlug": "nonexistent-slug", "period": "AM"},
     ),

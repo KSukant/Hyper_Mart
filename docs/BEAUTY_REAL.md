@@ -26,3 +26,32 @@
 | 12 | Cart beauty card | `cart_items`, `stock_batches` | `BeautyCartItem.tsx:64,65,99,187` (`HM-B2409`, `Nov 2026`, `Dermatologically verified`) | Shared `batchInfo`, real `claims` with source labels, `Suits you?` sheet, real shade/format popups |
 | 13 | Sealed returns | `returns_service.py` | Rule already real | Surface rule text on PDP under batch row |
 | — | Dead code | — | `BeautyPanel` in `panels.tsx`, `DomainTrustCard.tsx`, `DomainAttributePanel.tsx` | Port honest labels, then delete dead files |
+
+## 1. Architecture & Implementation Summary
+
+- **Migrations:**
+  - `0049_beauty_real_foundation`: `brand_documents`, `batch_qc_checks` (append-only), `order_item_batches`, Beauty `settings` (`beauty.sampleCreditDays`, `beauty.minShelfLifeDays`, `beauty.runningLowDays`, `beauty.defaultDaysPerPack`, `beauty.statsMinAnswers`, `beauty.requireBatchQcBeforeSale`).
+  - `0050_beauty_real_sample_credits`: `sample_credits` table.
+  - `0051_beauty_real_part3`: `carts.preferred_slot_code`, `carts.preferred_slot_date`.
+  - `0052_beauty_real_conflicts`: `active_conflicts` table with seeded general-guidance pairs.
+- **Backend Endpoints:**
+  - `PUT /api/v1/admin/products/{product_id}/beauty` (`beauty.content.edit`)
+  - `PUT /api/v1/admin/skus/{sku_id}/beauty` (`beauty.content.edit`)
+  - `GET/POST /api/v1/admin/brand-documents`, `POST /api/v1/admin/brand-documents/{doc_id}/verify`, `POST .../reject` (`brand.documents.manage`, `brand.documents.verify`)
+  - `GET/POST/DELETE /api/v1/admin/beauty/conflicts` (`beauty.content.edit`)
+  - `POST/GET /api/v1/warehouse/batches/{batch_id}/qc-check` / `qc-checks` (`batch.qc.record`)
+  - `GET /api/v1/me/sample-credits` (customer)
+  - `GET/PUT /api/v1/me/beauty-profile/avoid-ingredients` (customer)
+  - `PATCH /api/v1/cart/items/{sku_code}` with optional `newSkuCode` (customer)
+  - `PATCH /api/v1/cart/preferred-slot` (customer)
+  - `POST /api/v1/me/routine/items` (customer)
+- **Jobs & Services:**
+  - `expire_brand_documents_in_session` & `expire_sample_credits_in_session` (ARQ daily cron)
+  - `allocate_beauty_batches_for_order` (FEFO excluding `< beauty.minShelfLifeDays`) & `reserve_stock` shelf-life guard
+  - `issue_sample_credits_for_delivered_order` & `apply_sample_credits_to_quote`
+  - `process_routine_low_stock_notifications` (respects per-step `remind` and `autoAddToCart`, never auto-pays)
+- **Frontend:**
+  - `ShadeAndSuitabilityModal`, `SampleOrFullSizeModal`, `IngredientsAndSafetyModal`, `BatchAndExpiryModal`, `BeautyTrustModal`, `BeautyDeliveryModal`, `BeautyRoutineModal`
+  - `BeautySanctuaryView`, `BeautyProductCard`, `BeautyCartItem`, `BeautyPeopleLikeYou`, `/account/me`, `/account/routine`, `/feedback`, `/admin/brand-documents`
+- **Demo Seed:** `backend/app/seed/seed_beauty_real_demo.py` (wired into `reset_e2e_database`, never dev).
+

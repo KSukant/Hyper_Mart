@@ -78,9 +78,7 @@ class RoutineCartCheckIn(BaseModel):
 
 async def _load_conflict_pairs(db: AsyncSession) -> list[tuple[str, str, str, str, str]]:
     rows = (
-        await db.scalars(
-            select(BeautyActiveConflict).where(BeautyActiveConflict.active.is_(True))
-        )
+        await db.scalars(select(BeautyActiveConflict).where(BeautyActiveConflict.active.is_(True)))
     ).all()
     if not rows:
         return [(a, b, "caution", "general_guidance", msg) for a, b, msg in CLASH_PAIRS]
@@ -169,7 +167,7 @@ async def get_my_routine(db: AsyncSession, *, customer_id: UUID) -> dict[str, An
     pairs = await _load_conflict_pairs(db)
     cfg = await _get_beauty_settings(db)
     return _serialize_routine(
-        r, datetime.now(UTC), pairs, int(cfg.get("runningLowDays") or 7)
+        r, datetime.now(UTC), pairs, int(cfg.get("beauty.runningLowDays") or 7)
     )
 
 
@@ -198,7 +196,7 @@ async def upsert_my_routine(
     pairs = await _load_conflict_pairs(db)
     cfg = await _get_beauty_settings(db)
     return _serialize_routine(
-        r, datetime.now(UTC), pairs, int(cfg.get("runningLowDays") or 7)
+        r, datetime.now(UTC), pairs, int(cfg.get("beauty.runningLowDays") or 7)
     )
 
 
@@ -215,9 +213,7 @@ async def add_routine_item(
 
     attrs = prod.attrs_json or {}
     cfg = await _get_beauty_settings(db)
-    est_days = int(
-        attrs.get("estimatedDaysPerPack") or cfg.get("defaultDaysPerPack") or 45
-    )
+    est_days = int(attrs.get("estimatedDaysPerPack") or cfg.get("beauty.defaultDaysPerPack") or 45)
     actives = attrs.get("actives") or attrs.get("keyIngredients") or []
     step_slot = str(attrs.get("routineStep") or "Treatment")
     step_obj = {
@@ -249,7 +245,7 @@ async def add_routine_item(
     await db.refresh(r)
     pairs = await _load_conflict_pairs(db)
     return _serialize_routine(
-        r, datetime.now(UTC), pairs, int(cfg.get("runningLowDays") or 7)
+        r, datetime.now(UTC), pairs, int(cfg.get("beauty.runningLowDays") or 7)
     )
 
 
@@ -296,7 +292,7 @@ async def process_routine_low_stock_notifications(db: AsyncSession) -> int:
 
     now = datetime.now(UTC)
     cfg = await _get_beauty_settings(db)
-    low_days = int(cfg.get("runningLowDays") or 7)
+    low_days = int(cfg.get("beauty.runningLowDays") or 7)
     pairs = await _load_conflict_pairs(db)
     routines = (await db.scalars(select(BeautyRoutine))).all()
     sent = 0
@@ -357,9 +353,7 @@ async def process_routine_low_stock_notifications(db: AsyncSession) -> int:
                 if sku is None:
                     continue
                 existing_ci = await db.scalar(
-                    select(CartItem).where(
-                        CartItem.cart_id == cart.id, CartItem.sku_id == sku.id
-                    )
+                    select(CartItem).where(CartItem.cart_id == cart.id, CartItem.sku_id == sku.id)
                 )
                 if existing_ci is None:
                     db.add(CartItem(cart_id=cart.id, sku_id=sku.id, qty=1, grade="A"))
@@ -371,9 +365,7 @@ async def process_routine_low_stock_notifications(db: AsyncSession) -> int:
                     recipient_type="customer",
                     recipient_id=cust.customer_code,
                     link="/cart",
-                    data={
-                        "message": f"Added {', '.join(added_names)} to your cart for restock."
-                    },
+                    data={"message": f"Added {', '.join(added_names)} to your cart for restock."},
                     channels=("in_app",),
                     dedupe_key=f"routine.added_to_cart:{cust.customer_code}:{uuid4().hex[:8]}",
                     source="real",

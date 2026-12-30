@@ -513,7 +513,7 @@ async def get_product_insights(
         from app.services.beauty_real_service import _get_beauty_settings
 
         cfg = await _get_beauty_settings(db)
-        min_ans = int(cfg.get("statsMinAnswers") or MIN_CONFIDENCE_N)
+        min_ans = int(cfg.get("beauty.statsMinAnswers") or MIN_CONFIDENCE_N)
         reason_labels = {
             "broke_out": "Broke out",
             "too_oily": "Too oily",
@@ -545,9 +545,7 @@ async def get_product_insights(
             by_undertone[tone] = {
                 "n": sn,
                 "enoughData": sn >= min_ans,
-                "perfectPct": round(100 * tc.get("perfect", 0) / sn)
-                if sn >= min_ans
-                else None,
+                "perfectPct": round(100 * tc.get("perfect", 0) / sn) if sn >= min_ans else None,
             }
         result["summary"] = {
             "suitedPct": round(100 * suited_counts.get("yes", 0) / total_n)

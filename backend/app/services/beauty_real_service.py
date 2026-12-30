@@ -1,0 +1,697 @@
+from __future__ import annotations
+
+import json
+import re
+from datetime import UTC, date, datetime, timedelta
+from typing import Any, Literal
+from uuid import UUID
+
+from pydantic import BaseModel, Field, field_validator
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.errors import AppError
+from app.core.ids import next_business_code
+from app.models.batch4 import ProductFeedback
+from app.models.beauty_real import BatchQcCheck, BrandDocument
+from app.models.catalogue import Brand, Product, Sku
+from app.models.governance import AuditLog, Setting
+from app.models.inventory import StockBatch, StockLevel
+
+VALID_ACTIVES = frozenset(
+    {
+        "retinol",
+        "retinal",
+        "aha",
+        "glycolic",
+        "lactic",
+        "bha",
+        "salicylic",
+        "vitamin_c",
+        "niacinamide",
+        "benzoyl_peroxide",
+        "azelaic",
+        "peptides",
+        "ceramides",
+        "hyaluronic",
+    }
+)
+
+_HEX_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
+
+
+class BeautyClaimIn(BaseModel):
+    key: str = Field(..., min_length=1, max_length=64)
+    label: str = Field(..., min_length=1, max_length=120)
+    source: Literal["brand_claim", "document"] = "brand_claim"
+    documentId: str | None = None
+
+
+class BeautyProductDataIn(BaseModel):
+    beautyType: Literal[
+        "lip",
+        "face_base",
+        "eye",
+        "cheek",
+        "nail",
+        "skincare",
+        "haircare",
+        "bodycare",
+        "fragrance",
+        "tools",
+        "other",
+    ] = "other"
+    ingredients: list[str] = Field(default_factory=list)
+    allergens: list[str] = Field(default_factory=list)
+    fragranceFree: bool | None = None
+    actives: list[str] = Field(default_factory=list)
+    howToUse: str = ""
+    whoShouldAvoid: str | None = None
+    patchTestAdvised: bool | None = None
+    claims: list[BeautyClaimIn] = Field(default_factory=list)
+    paoMonths: int | None = Field(default=None, ge=1, le=60)
+    usesPerPack: int | None = Field(default=None, ge=1, le=1000)
+    estimatedDaysPerPack: int | None = Field(default=None, ge=1, le=730)
+    routineStep: (
+        Literal[
+            "cleanser",
+            "toner",
+            "serum",
+            "treatment",
+            "moisturiser",
+            "sunscreen",
+            "mask",
+            "eye_cream",
+            "lip_care",
+            "hair_wash",
+            "hair_treatment",
+        ]
+        | None
+    ) = None
+    routineTime: Literal["am", "pm", "both"] | None = None
+    manufacturerName: str | None = None
+    manufacturerAddress: str | None = None
+    customerCareEmail: str | None = None
+    customerCarePhone: str | None = None
+
+    @field_validator("actives")
+    @classmethod
+    def _check_actives(cls, v: list[str]) -> list[str]:
+        out: list[str] = []
+        for a in v:
+            norm = a.strip().lower()
+            if norm not in VALID_ACTIVES:
+                raise ValueError(f"Unsupported active '{a}'")
+            out.append(norm)
+        return list(dict.fromkeys(out))
+
+
+class BeautySkuDataIn(BaseModel):
+    shadeName: str | None = Field(default=None, max_length=80)
+    shadeHex: str | None = None
+    shadeFamily: (
+        Literal[
+            "nude",
+            "pink",
+            "red",
+            "berry",
+            "coral",
+            "brown",
+            "plum",
+            "fair",
+            "light",
+            "medium",
+            "tan",
+            "deep",
+        ]
+        | None
+    ) = None
+    undertone: Literal["cool", "warm", "neutral", "olive"] | None = None
+    finish: Literal["matte", "satin", "gloss", "sheer", "dewy", "natural"] | None = None
+    packSize: float | None = Field(default=None, gt=0)
+    packUnit: Literal["ml", "g", "pcs"] | None = None
+    format: Literal["full", "mini", "sample"] = "full"
+    sampleOfSkuId: str | None = None
+
+    @field_validator("shadeHex")
+    @classmethod
+    def _check_hex(cls, v: str | None) -> str | None:
+        if v is None or v == "":
+            return None
+        if not _HEX_RE.match(v.strip()):
+            raise ValueError("shadeHex must be #RRGGBB")
+        return v.strip().upper()
+
+
+async def _get_beauty_settings(db: AsyncSession) -> dict[str, Any]:
+    defaults: dict[str, Any] = {
+        "beauty.sampleCreditDays": 30,
+        "beauty.minShelfLifeDays": 90,
+        "beauty.runningLowDays": 5,
+        "beauty.defaultDaysPerPack": 45,
+        "beauty.statsMinAnswers": 5,
+        "beauty.requireBatchQcBeforeSale": True,
+    }
+    rows = (
+        await db.execute(select(Setting).where(Setting.key.in_(list(defaults.keys()))))
+    ).scalars().all()
+    for r in rows:
+        if r.value_json is not None:
+            defaults[r.key] = r.value_json
+    return defaults
+
+
+async def update_product_beauty(
+    db: AsyncSession,
+    *,
+    product_ref: str,
+    payload: BeautyProductDataIn,
+    actor_id: str,
+    actor_role: str,
+) -> dict[str, Any]:
+    prod: Product | None = None
+    try:
+        prod = await db.get(Product, UUID(product_ref))
+    except ValueError:
+        prod = await db.scalar(
+            select(Product).where(
+                (Product.product_code == product_ref) | (Product.slug == product_ref)
+            )
+        )
+    if prod is None:
+        raise AppError("NOT_FOUND", f"Product {product_ref} not found", http_status=404)
+
+    for claim in payload.claims:
+        if claim.source == "document":
+            if not claim.documentId:
+                raise AppError(
+                    "VALIDATION_ERROR",
+                    "Document-backed claims require a verified documentId",
+                    http_status=422,
+                )
+            doc = await db.get(BrandDocument, UUID(claim.documentId))
+            if doc is None or doc.status != "verified":
+                raise AppError(
+                    "VALIDATION_ERROR",
+                    "Claim references an unverified or missing brand document",
+                    http_status=422,
+                )
+
+    now = datetime.now(UTC)
+    beauty_dict = payload.model_dump()
+    beauty_dict["contentReviewedAt"] = now.isoformat()
+    beauty_dict["contentReviewedBy"] = actor_id
+
+    attrs = dict(prod.attrs_json or {})
+    attrs["beauty"] = beauty_dict
+    attrs["ingredients"] = payload.ingredients
+    attrs["allergens"] = payload.allergens
+    if payload.manufacturerName:
+        attrs["manufacturer"] = payload.manufacturerName
+    prod.attrs_json = attrs
+
+    db.add(
+        AuditLog(
+            audit_code=await next_business_code(db, "audit"),
+            source="real",
+            actor_id=actor_id,
+            actor_role=actor_role,
+            action="beauty.content.edit",
+            entity="product",
+            entity_code=prod.product_code,
+            after_state=json.dumps({"beautyType": payload.beautyType, "actives": payload.actives}),
+            reason="Updated product beauty details",
+        )
+    )
+    await db.flush()
+    return beauty_dict
+
+
+async def update_sku_beauty(
+    db: AsyncSession,
+    *,
+    sku_ref: str,
+    payload: BeautySkuDataIn,
+    actor_id: str,
+    actor_role: str,
+) -> dict[str, Any]:
+    sku: Sku | None = None
+    try:
+        sku = await db.get(Sku, UUID(sku_ref))
+    except ValueError:
+        sku = await db.scalar(select(Sku).where(Sku.sku_code == sku_ref))
+    if sku is None:
+        raise AppError("NOT_FOUND", f"SKU {sku_ref} not found", http_status=404)
+
+    if payload.sampleOfSkuId:
+        target = await db.get(Sku, UUID(payload.sampleOfSkuId))
+        if target is None or target.product_id != sku.product_id:
+            raise AppError(
+                "VALIDATION_ERROR",
+                "sampleOfSkuId must belong to the same product",
+                http_status=422,
+            )
+
+    sku_dict = payload.model_dump()
+    attrs = dict(sku.attrs_json or {})
+    attrs["beautySku"] = sku_dict
+    sku.attrs_json = attrs
+
+    db.add(
+        AuditLog(
+            audit_code=await next_business_code(db, "audit"),
+            source="real",
+            actor_id=actor_id,
+            actor_role=actor_role,
+            action="beauty.sku.edit",
+            entity="sku",
+            entity_code=sku.sku_code,
+            after_state=json.dumps({"shadeName": payload.shadeName, "format": payload.format}),
+            reason="Updated SKU beauty details",
+        )
+    )
+    await db.flush()
+    return sku_dict
+
+
+def _serialize_brand_doc(d: BrandDocument) -> dict[str, Any]:
+    return {
+        "id": str(d.id),
+        "brand": d.brand,
+        "docType": d.doc_type,
+        "title": d.title,
+        "validFrom": d.valid_from.isoformat(),
+        "validUntil": d.valid_until.isoformat() if d.valid_until else None,
+        "covers": d.covers,
+        "status": d.status,
+        "verifiedBy": d.verified_by,
+        "verifiedAt": d.verified_at.isoformat() if d.verified_at else None,
+        "rejectReason": d.reject_reason,
+    }
+
+
+async def list_brand_documents(
+    db: AsyncSession, *, brand: str | None = None, status: str | None = None
+) -> list[dict[str, Any]]:
+    conds: list[Any] = []
+    if brand:
+        conds.append(BrandDocument.brand == brand.strip())
+    if status:
+        conds.append(BrandDocument.status == status.strip())
+    rows = (
+        await db.execute(
+            select(BrandDocument).where(*conds).order_by(BrandDocument.created_at.desc())
+        )
+    ).scalars().all()
+    return [_serialize_brand_doc(d) for d in rows]
+
+
+async def create_brand_document(
+    db: AsyncSession,
+    *,
+    brand: str,
+    doc_type: str,
+    title: str,
+    file_key: str,
+    valid_from: date,
+    valid_until: date | None,
+    covers: dict[str, Any],
+    actor_id: str,
+    actor_role: str,
+) -> dict[str, Any]:
+    doc = BrandDocument(
+        brand=brand.strip(),
+        doc_type=doc_type,
+        title=title.strip(),
+        file_key=file_key.strip(),
+        valid_from=valid_from,
+        valid_until=valid_until,
+        covers=covers or {"allProducts": True},
+        status="pending",
+    )
+    db.add(doc)
+    await db.flush()
+    db.add(
+        AuditLog(
+            audit_code=await next_business_code(db, "audit"),
+            source="real",
+            actor_id=actor_id,
+            actor_role=actor_role,
+            action="brand_document.upload",
+            entity="brand_document",
+            entity_code=str(doc.id),
+            after_state=json.dumps({"brand": doc.brand, "docType": doc.doc_type}),
+            reason="Uploaded brand document",
+        )
+    )
+    await db.flush()
+    return _serialize_brand_doc(doc)
+
+
+async def verify_brand_document(
+    db: AsyncSession, *, doc_id: UUID, actor_id: str, actor_role: str
+) -> dict[str, Any]:
+    doc = await db.get(BrandDocument, doc_id)
+    if doc is None:
+        raise AppError("NOT_FOUND", "Brand document not found", http_status=404)
+    doc.status = "verified"
+    doc.verified_by = actor_id
+    doc.verified_at = datetime.now(UTC)
+    doc.reject_reason = None
+    db.add(
+        AuditLog(
+            audit_code=await next_business_code(db, "audit"),
+            source="real",
+            actor_id=actor_id,
+            actor_role=actor_role,
+            action="brand_document.verify",
+            entity="brand_document",
+            entity_code=str(doc.id),
+            after_state=json.dumps({"status": "verified"}),
+            reason="Verified brand document",
+        )
+    )
+    await db.flush()
+    return _serialize_brand_doc(doc)
+
+
+async def reject_brand_document(
+    db: AsyncSession, *, doc_id: UUID, reason: str, actor_id: str, actor_role: str
+) -> dict[str, Any]:
+    doc = await db.get(BrandDocument, doc_id)
+    if doc is None:
+        raise AppError("NOT_FOUND", "Brand document not found", http_status=404)
+    doc.status = "rejected"
+    doc.reject_reason = reason.strip()
+    db.add(
+        AuditLog(
+            audit_code=await next_business_code(db, "audit"),
+            source="real",
+            actor_id=actor_id,
+            actor_role=actor_role,
+            action="brand_document.reject",
+            entity="brand_document",
+            entity_code=str(doc.id),
+            after_state=json.dumps({"status": "rejected", "reason": reason}),
+            reason=reason,
+        )
+    )
+    await db.flush()
+    return _serialize_brand_doc(doc)
+
+
+async def expire_brand_documents_in_session(db: AsyncSession, *, today: date | None = None) -> int:
+    ref = today or datetime.now(UTC).date()
+    docs = list(
+        (
+            await db.execute(
+                select(BrandDocument).where(
+                    BrandDocument.status == "verified",
+                    BrandDocument.valid_until.is_not(None),
+                    BrandDocument.valid_until < ref,
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    for d in docs:
+        d.status = "expired"
+    await db.flush()
+    return len(docs)
+
+
+async def record_batch_qc_check(
+    db: AsyncSession,
+    *,
+    batch_id: UUID,
+    seal_ok: bool,
+    packaging_ok: bool,
+    expiry_label_matches: bool,
+    note: str,
+    photo_key: str | None,
+    actor_id: str,
+    actor_role: str,
+) -> dict[str, Any]:
+    batch = await db.get(StockBatch, batch_id)
+    if batch is None:
+        raise AppError("NOT_FOUND", "Stock batch not found", http_status=404)
+    qc = BatchQcCheck(
+        stock_batch_id=batch.id,
+        seal_ok=seal_ok,
+        packaging_ok=packaging_ok,
+        expiry_label_matches=expiry_label_matches,
+        note=note,
+        photo_key=photo_key,
+        checked_by=actor_id,
+    )
+    db.add(qc)
+    await db.flush()
+    db.add(
+        AuditLog(
+            audit_code=await next_business_code(db, "audit"),
+            source="real",
+            actor_id=actor_id,
+            actor_role=actor_role,
+            action="batch_qc.record",
+            entity="stock_batch",
+            entity_code=batch.batch_no,
+            after_state=json.dumps(
+                {
+                    "sealOk": seal_ok,
+                    "packagingOk": packaging_ok,
+                    "expiryLabelMatches": expiry_label_matches,
+                }
+            ),
+            reason="Recorded beauty batch QC check",
+        )
+    )
+    await db.flush()
+    return {
+        "id": str(qc.id),
+        "stockBatchId": str(qc.stock_batch_id),
+        "sealOk": qc.seal_ok,
+        "packagingOk": qc.packaging_ok,
+        "expiryLabelMatches": qc.expiry_label_matches,
+        "note": qc.note,
+        "checkedBy": qc.checked_by,
+        "checkedAt": qc.checked_at.isoformat(),
+    }
+
+
+async def list_batch_qc_checks(db: AsyncSession, *, batch_id: UUID) -> list[dict[str, Any]]:
+    rows = (
+        await db.execute(
+            select(BatchQcCheck)
+            .where(BatchQcCheck.stock_batch_id == batch_id)
+            .order_by(BatchQcCheck.checked_at.desc())
+        )
+    ).scalars().all()
+    return [
+        {
+            "id": str(r.id),
+            "stockBatchId": str(r.stock_batch_id),
+            "sealOk": r.seal_ok,
+            "packagingOk": r.packaging_ok,
+            "expiryLabelMatches": r.expiry_label_matches,
+            "note": r.note,
+            "checkedBy": r.checked_by,
+            "checkedAt": r.checked_at.isoformat(),
+        }
+        for r in rows
+    ]
+
+
+def _doc_covers_product(doc: BrandDocument, product: Product, brand_name: str) -> bool:
+    doc_b = doc.brand.strip().lower()
+    if doc_b not in (product.brand_code.strip().lower(), brand_name.strip().lower()):
+        return False
+    covers = doc.covers or {}
+    if covers.get("allProducts", True):
+        return True
+    pids = [str(x) for x in (covers.get("productIds") or [])]
+    return str(product.id) in pids or product.product_code in pids
+
+
+async def build_product_beauty_bundle(
+    db: AsyncSession,
+    *,
+    product: Product,
+    skus: list[Sku],
+    warehouse_code: str = "wh-cbe-01",
+) -> dict[str, Any]:
+    cfg = await _get_beauty_settings(db)
+    min_shelf_days = int(cfg["beauty.minShelfLifeDays"])
+    today = datetime.now(UTC).date()
+    min_expiry = today + timedelta(days=min_shelf_days)
+
+    attrs = product.attrs_json or {}
+    raw_beauty = dict(attrs.get("beauty") or {})
+    if "ingredients" not in raw_beauty:
+        raw_beauty["ingredients"] = list(attrs.get("ingredients") or [])
+    if "allergens" not in raw_beauty:
+        raw_beauty["allergens"] = list(attrs.get("allergens") or [])
+    if "fragranceFree" not in raw_beauty:
+        raw_beauty["fragranceFree"] = None
+
+    brand = await db.scalar(select(Brand).where(Brand.brand_code == product.brand_code))
+    brand_name = brand.name if brand else product.brand_code
+
+    # Active verified brand documents
+    verified_docs = list(
+        (
+            await db.execute(
+                select(BrandDocument).where(
+                    BrandDocument.status == "verified",
+                    (BrandDocument.valid_until.is_(None) | (BrandDocument.valid_until >= today)),
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    covering_docs = [d for d in verified_docs if _doc_covers_product(d, product, brand_name)]
+    doc_ids = {str(d.id) for d in covering_docs}
+
+    # Normalize claims: if linked doc is not active+verified, fall back to brand_claim
+    claims_out: list[dict[str, Any]] = []
+    for cl in raw_beauty.get("claims") or []:
+        if not isinstance(cl, dict):
+            continue
+        src = cl.get("source", "brand_claim")
+        did = cl.get("documentId")
+        if src == "document" and (not did or str(did) not in doc_ids):
+            src = "brand_claim"
+            did = None
+        claims_out.append(
+            {
+                "key": cl.get("key", ""),
+                "label": cl.get("label", ""),
+                "source": src,
+                "documentId": did,
+            }
+        )
+    raw_beauty["claims"] = claims_out
+
+    # Batch info from sellable stock_batches (>= minShelfLifeDays)
+    sku_ids = [s.id for s in skus]
+    sellable_batches: list[StockBatch] = []
+    if sku_ids:
+        sl_ids = list(
+            (
+                await db.execute(
+                    select(StockLevel.id).where(
+                        StockLevel.sku_id.in_(sku_ids),
+                        StockLevel.warehouse_code == warehouse_code,
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        if sl_ids:
+            sellable_batches = list(
+                (
+                    await db.execute(
+                        select(StockBatch)
+                        .where(
+                            StockBatch.stock_level_id.in_(sl_ids),
+                            StockBatch.qty > 0,
+                            (
+                                StockBatch.expiry_date.is_(None)
+                                | (StockBatch.expiry_date >= min_expiry)
+                            ),
+                        )
+                        .order_by(StockBatch.expiry_date.asc().nullslast())
+                    )
+                )
+                .scalars()
+                .all()
+            )
+
+    earliest_expiry: str | None = None
+    earliest_batch_no: str | None = None
+    latest_qc: dict[str, Any] | None = None
+    for b in sellable_batches:
+        if b.expiry_date and earliest_expiry is None:
+            earliest_expiry = b.expiry_date.isoformat()
+            earliest_batch_no = b.batch_no
+        if latest_qc is None:
+            qc = await db.scalar(
+                select(BatchQcCheck)
+                .where(
+                    BatchQcCheck.stock_batch_id == b.id,
+                    BatchQcCheck.seal_ok.is_(True),
+                    BatchQcCheck.packaging_ok.is_(True),
+                    BatchQcCheck.expiry_label_matches.is_(True),
+                )
+                .order_by(BatchQcCheck.checked_at.desc())
+            )
+            if qc is not None:
+                latest_qc = {
+                    "checkedAt": qc.checked_at.isoformat(),
+                    "checkedBy": qc.checked_by,
+                    "sealOk": qc.seal_ok,
+                }
+
+    batch_info = {
+        "sellableBatchCount": len(sellable_batches),
+        "earliestExpiry": earliest_expiry,
+        "earliestBatchNo": earliest_batch_no,
+        "paoMonths": raw_beauty.get("paoMonths"),
+        "minShelfLifeDays": min_shelf_days,
+        "sealChecked": latest_qc is not None,
+        "lastQcCheck": latest_qc,
+    }
+
+    # Trust object
+    authorised = any(
+        d.doc_type in ("authorisation_letter", "distributor_invoice") for d in covering_docs
+    )
+    import_licence = any(d.doc_type == "cdsco_import_licence" for d in covering_docs)
+    fb_rows = (
+        await db.execute(
+            select(ProductFeedback)
+            .where(ProductFeedback.product_id == product.id)
+            .order_by(ProductFeedback.created_at.desc())
+        )
+    ).scalars().all()
+
+    trust = {
+        "authorisedSeller": authorised,
+        "importLicenceOnFile": import_licence,
+        "batchChecked": latest_qc is not None,
+        "documentCount": len(covering_docs),
+        "documents": [
+            {
+                "id": str(d.id),
+                "docType": d.doc_type,
+                "title": d.title,
+                "verifiedAt": d.verified_at.isoformat() if d.verified_at else None,
+                "validUntil": d.valid_until.isoformat() if d.valid_until else None,
+            }
+            for d in covering_docs
+        ],
+        "reviewCount": len(fb_rows),
+        "recentReviews": [
+            {
+                "suitedResult": (r.tags or {}).get("suitedResult") or (r.tags or {}).get("suited"),
+                "note": (r.tags or {}).get("note") or "",
+                "createdAt": r.created_at.isoformat(),
+            }
+            for r in fb_rows[:2]
+            if (r.tags or {}).get("note")
+        ],
+    }
+
+    beauty_skus: dict[str, Any] = {}
+    for s in skus:
+        bs = (s.attrs_json or {}).get("beautySku")
+        beauty_skus[s.sku_code] = bs
+
+    return {
+        "beauty": raw_beauty,
+        "trust": trust,
+        "batchInfo": batch_info,
+        "beautySkus": beauty_skus,
+    }

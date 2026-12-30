@@ -1038,6 +1038,62 @@ ENDPOINTS: list[EndpointDef] = [
             "active": True,
         },
     ),
+    # Beauty Real Part 1: beauty content, brand documents, batch QC
+    (
+        "br_adm_prod_beauty_put",
+        "PUT",
+        "/api/v1/admin/products/NONEXISTENT/beauty",
+        ["beauty.content.edit"],
+        {"beautyType": "other"},
+    ),
+    (
+        "br_adm_sku_beauty_put",
+        "PUT",
+        "/api/v1/admin/skus/NONEXISTENT/beauty",
+        ["beauty.content.edit"],
+        {"format": "full"},
+    ),
+    ("br_adm_docs_get", "GET", "/api/v1/admin/brand-documents", ["brand.documents.manage"], None),
+    (
+        "br_adm_docs_post",
+        "POST",
+        "/api/v1/admin/brand-documents",
+        ["brand.documents.manage"],
+        {
+            "brand": "Lakme",
+            "docType": "authorisation_letter",
+            "title": "Auth",
+            "validFrom": "2026-01-01",
+        },
+    ),
+    (
+        "br_adm_docs_verify",
+        "POST",
+        "/api/v1/admin/brand-documents/00000000-0000-0000-0000-000000000000/verify",
+        ["brand.documents.verify"],
+        None,
+    ),
+    (
+        "br_adm_docs_reject",
+        "POST",
+        "/api/v1/admin/brand-documents/00000000-0000-0000-0000-000000000000/reject",
+        ["brand.documents.verify"],
+        {"reason": "Expired"},
+    ),
+    (
+        "br_wh_batch_qc_post",
+        "POST",
+        "/api/v1/warehouse/batches/00000000-0000-0000-0000-000000000000/qc-check",
+        ["batch.qc.record"],
+        {"sealOk": True, "packagingOk": True, "expiryLabelMatches": True},
+    ),
+    (
+        "br_wh_batch_qc_get",
+        "GET",
+        "/api/v1/warehouse/batches/00000000-0000-0000-0000-000000000000/qc-checks",
+        ["batch.qc.record"],
+        None,
+    ),
 ]
 
 

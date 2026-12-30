@@ -1,0 +1,182 @@
+from __future__ import annotations
+
+from datetime import date
+from typing import Any
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query
+from pydantic import Field
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.auth.permissions import PermissionActor, require_permission
+from app.db.session import get_session
+from app.schemas.common import StrictRequestModel, ok_response
+from app.services.beauty_real_service import (
+    BeautyProductDataIn,
+    BeautySkuDataIn,
+    create_brand_document,
+    list_batch_qc_checks,
+    list_brand_documents,
+    record_batch_qc_check,
+    reject_brand_document,
+    update_product_beauty,
+    update_sku_beauty,
+    verify_brand_document,
+)
+
+router = APIRouter(tags=["beauty-real"])
+
+
+class BrandDocumentCreateIn(StrictRequestModel):
+    brand: str = Field(..., min_length=1, max_length=80)
+    docType: str = Field(
+        ...,
+        pattern="^(authorisation_letter|distributor_invoice|cdsco_import_licence|manufacturing_licence|test_report|certification)$",
+    )
+    title: str = Field(..., min_length=2, max_length=200)
+    fileKey: str = Field(default="", max_length=255)
+    validFrom: date
+    validUntil: date | None = None
+    covers: dict[str, Any] = Field(default_factory=lambda: {"allProducts": True})
+
+
+class RejectDocIn(StrictRequestModel):
+    reason: str = Field(..., min_length=2, max_length=300)
+
+
+class BatchQcIn(StrictRequestModel):
+    sealOk: bool = True
+    packagingOk: bool = True
+    expiryLabelMatches: bool = True
+    note: str = Field(default="", max_length=400)
+    photoKey: str | None = Field(default=None, max_length=255)
+
+
+@router.put("/admin/products/{product_id}/beauty")
+async def admin_update_product_beauty(
+    product_id: str,
+    body: BeautyProductDataIn,
+    actor: PermissionActor = require_permission("beauty.content.edit"),
+    db: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    data = await update_product_beauty(
+        db,
+        product_ref=product_id,
+        payload=body,
+        actor_id=actor.employee_id,
+        actor_role=actor.role_code,
+    )
+    await db.commit()
+    return ok_response(data)
+
+
+@router.put("/admin/skus/{sku_id}/beauty")
+async def admin_update_sku_beauty(
+    sku_id: str,
+    body: BeautySkuDataIn,
+    actor: PermissionActor = require_permission("beauty.content.edit"),
+    db: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    data = await update_sku_beauty(
+        db,
+        sku_ref=sku_id,
+        payload=body,
+        actor_id=actor.employee_id,
+        actor_role=actor.role_code,
+    )
+    await db.commit()
+    return ok_response(data)
+
+
+@router.get("/admin/brand-documents")
+async def admin_list_brand_documents(
+    brand: str | None = Query(default=None),
+    status: str | None = Query(default=None),
+    _actor: PermissionActor = require_permission("brand.documents.manage"),
+    db: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    return ok_response({"documents": await list_brand_documents(db, brand=brand, status=status)})
+
+
+@router.post("/admin/brand-documents")
+async def admin_create_brand_document(
+    body: BrandDocumentCreateIn,
+    actor: PermissionActor = require_permission("brand.documents.manage"),
+    db: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    doc = await create_brand_document(
+        db,
+        brand=body.brand,
+        doc_type=body.docType,
+        title=body.title,
+        file_key=body.fileKey,
+        valid_from=body.validFrom,
+        valid_until=body.validUntil,
+        covers=body.covers,
+        actor_id=actor.employee_id,
+        actor_role=actor.role_code,
+    )
+    await db.commit()
+    return ok_response(doc)
+
+
+@router.post("/admin/brand-documents/{doc_id}/verify")
+async def admin_verify_brand_document(
+    doc_id: UUID,
+    actor: PermissionActor = require_permission("brand.documents.verify"),
+    db: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    doc = await verify_brand_document(
+        db, doc_id=doc_id, actor_id=actor.employee_id, actor_role=actor.role_code
+    )
+    await db.commit()
+    return ok_response(doc)
+
+
+@router.post("/admin/brand-documents/{doc_id}/reject")
+async def admin_reject_brand_document(
+    doc_id: UUID,
+    body: RejectDocIn,
+    actor: PermissionActor = require_permission("brand.documents.verify"),
+    db: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    doc = await reject_brand_document(
+        db,
+        doc_id=doc_id,
+        reason=body.reason,
+        actor_id=actor.employee_id,
+        actor_role=actor.role_code,
+    )
+    await db.commit()
+    return ok_response(doc)
+
+
+@router.post("/warehouse/batches/{batch_id}/qc-check")
+async def warehouse_record_batch_qc(
+    batch_id: UUID,
+    body: BatchQcIn,
+    actor: PermissionActor = require_permission("batch.qc.record"),
+    db: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    data = await record_batch_qc_check(
+        db,
+        batch_id=batch_id,
+        seal_ok=body.sealOk,
+        packaging_ok=body.packagingOk,
+        expiry_label_matches=body.expiryLabelMatches,
+        note=body.note,
+        photo_key=body.photoKey,
+        actor_id=actor.employee_id,
+        actor_role=actor.role_code,
+    )
+    await db.commit()
+    return ok_response(data)
+
+
+@router.get("/warehouse/batches/{batch_id}/qc-checks")
+async def warehouse_list_batch_qc(
+    batch_id: UUID,
+    _actor: PermissionActor = require_permission("batch.qc.record"),
+    db: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    return ok_response({"checks": await list_batch_qc_checks(db, batch_id=batch_id)})

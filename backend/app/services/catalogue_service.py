@@ -446,7 +446,19 @@ async def get_public_product_by_slug(
             }
         )
 
-    return {
+    beauty_bundle: dict[str, Any] | None = None
+    if product.department == "beauty":
+        from app.services.beauty_real_service import build_product_beauty_bundle
+
+        beauty_bundle = await build_product_beauty_bundle(
+            db, product=product, skus=list(skus), warehouse_code=warehouse_code
+        )
+        for sku_item in sku_list:
+            bs = beauty_bundle["beautySkus"].get(sku_item["skuCode"])
+            if bs is not None:
+                sku_item["beautySku"] = bs
+
+    out = {
         "productCode": product.product_code,
         "slug": product.slug,
         "name": product.name,
@@ -497,6 +509,11 @@ async def get_public_product_by_slug(
         ],
         "skus": sku_list,
     }
+    if beauty_bundle is not None:
+        out["beauty"] = beauty_bundle["beauty"]
+        out["trust"] = beauty_bundle["trust"]
+        out["batchInfo"] = beauty_bundle["batchInfo"]
+    return out
 
 
 async def list_categories_tree(

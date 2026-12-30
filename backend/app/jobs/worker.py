@@ -578,6 +578,18 @@ async def installation_sla_alerts(_ctx: dict[str, Any]) -> dict[str, int]:
     return res or {"breached": 0}
 
 
+async def expire_brand_documents(_ctx: dict[str, Any]) -> dict[str, int]:
+    """ARQ cron task: daily expiry of brand_documents past valid_until."""
+    from app.services.beauty_real_service import expire_brand_documents_in_session
+
+    async def _job(db: AsyncSession, **_kw: Any) -> dict[str, int]:
+        expired = await expire_brand_documents_in_session(db)
+        return {"expired": expired}
+
+    res = await _run_locked_job("expire_brand_documents", _job)
+    return res or {"expired": 0}
+
+
 class WorkerSettings:
     """ARQ worker settings using Redis URL from application configuration."""
 
@@ -615,6 +627,7 @@ class WorkerSettings:
         cron(expire_b2b_quotes, minute=10, second=0),  # type: ignore[arg-type]
         cron(late_pack_alerts, minute=set(range(60)), second=30),  # type: ignore[arg-type]
         cron(installation_sla_alerts, minute=set(range(0, 60, 15)), second=40),  # type: ignore[arg-type]
+        cron(expire_brand_documents, hour=2, minute=5, second=0),  # type: ignore[arg-type]
     ]
 
 

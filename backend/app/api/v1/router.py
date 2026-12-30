@@ -11,6 +11,7 @@ from app.api.v1.auth import router as auth_router
 from app.api.v1.b2b import router as b2b_router
 from app.api.v1.bank_transfer import router as bank_transfer_router
 from app.api.v1.batch4 import router as batch4_router
+from app.api.v1.beauty_real import router as beauty_real_router
 from app.api.v1.cart import router as cart_router
 from app.api.v1.catalogue import router as catalogue_router
 from app.api.v1.checkout import router as checkout_router
@@ -104,5 +105,6 @@ api_router.include_router(bank_transfer_router)
 api_router.include_router(warehouse_readiness_router)
 api_router.include_router(services_hub_router)
 api_router.include_router(installations_router)
+api_router.include_router(beauty_real_router)
 api_router.include_router(offers_reorder_router)
 api_router.include_router(b2b_router)

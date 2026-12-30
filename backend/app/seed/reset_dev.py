@@ -126,6 +126,7 @@ async def reset_e2e_database() -> dict[str, object]:
 
     from app.seed.seed_beauty_real_demo import run_seed as run_beauty_real_demo_seed
     from app.seed.seed_beauty_upgrades_demo import run_seed as run_beauty_upgrades_demo_seed
+    from app.seed.seed_food_real_demo import run_seed as run_food_real_demo_seed
     from app.seed.seed_phone_orders_demo import run_seed as run_phone_orders_demo_seed
     from app.seed.seed_round3a_demo import run_seed as run_round3a_demo_seed
     from app.seed.seed_round3b_demo import run_seed as run_round3b_demo_seed
@@ -135,4 +136,5 @@ async def reset_e2e_database() -> dict[str, object]:
     summary["round3bDemo"] = await run_round3b_demo_seed(allow_dev=False)
     summary["beautyRealDemo"] = await run_beauty_real_demo_seed(allow_dev=False)
     summary["beautyUpgradesDemo"] = await run_beauty_upgrades_demo_seed(allow_dev=False)
+    summary["foodRealDemo"] = await run_food_real_demo_seed(allow_dev=False)
     return summary

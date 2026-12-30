@@ -1,4 +1,7 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import { apiRequest } from "@/lib/api/http";
+import { toast } from "@/components/ui/primitives";
 import {
   FolderKanban,
   Package,
@@ -28,6 +31,32 @@ export default function CatalogueOverviewPage() {
   const hmAudit = useHm((s) => s.auditLog);
   const audit = hmAudit.filter((a) => a.entity === "catalog" || a.action.includes("catalog"));
   const hmStock = useHm((s) => s.stock);
+  const [foodItems, setFoodItems] = useState<
+    Array<{
+      productCode: string;
+      name: string;
+      storage: string;
+      complaintClass: string;
+      typicalShelfLifeDays: number | null;
+      shelfLifeAfterOpening: string;
+      allergens: string[];
+      completeness: { filled: number; total: number };
+    }>
+  >([]);
+  const [editingCode, setEditingCode] = useState<string | null>(null);
+  const [editStorage, setEditStorage] = useState("ambient");
+  const [editComplaintClass, setEditComplaintClass] = useState("shortLife");
+  const [editDays, setEditDays] = useState("");
+  const [editAfterOpen, setEditAfterOpen] = useState("");
+  const [editAllergens, setEditAllergens] = useState("");
+
+  useEffect(() => {
+    void apiRequest<{ items: typeof foodItems }>("GET", "/admin/catalogue/food-details").then(
+      (res) => {
+        if (res.ok) setFoodItems(res.data.items ?? []);
+      }
+    );
+  }, []);
   const foodCount = products.filter((p) => p.department === "food").length;
   const beautyCount = products.filter((p) => p.department === "beauty").length;
   const electronicsCount = products.filter((p) => p.department === "electronics").length;
@@ -211,6 +240,166 @@ export default function CatalogueOverviewPage() {
             </tbody>
           </table>
         </div>
+      </div>
+
+      {/* Food Details Editor */}
+      <div className="rounded-3xl border border-neutral-200/80 bg-white p-6 shadow-xs space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="font-display text-lg font-extrabold text-neutral-900">
+              Food details &amp; shelf-life completeness
+            </h2>
+            <p className="text-xs text-neutral-500">
+              Manage storage, complaint class, typical shelf life, and allergens for food items.
+            </p>
+          </div>
+          <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">
+            {foodItems.length} food items
+          </span>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead>
+              <tr className="border-b border-neutral-100 text-[11px] font-bold uppercase text-neutral-400">
+                <th className="py-2.5">Product</th>
+                <th className="py-2.5">Storage</th>
+                <th className="py-2.5">Class</th>
+                <th className="py-2.5">Completeness</th>
+                <th className="py-2.5 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-neutral-100">
+              {foodItems.slice(0, 12).map((fi) => (
+                <tr key={fi.productCode}>
+                  <td className="py-2.5 font-bold text-neutral-900">{fi.name}</td>
+                  <td className="py-2.5 capitalize text-neutral-600">{fi.storage}</td>
+                  <td className="py-2.5 text-neutral-600">{fi.complaintClass}</td>
+                  <td className="py-2.5">
+                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-bold">
+                      {fi.completeness.filled}/{fi.completeness.total}
+                    </span>
+                  </td>
+                  <td className="py-2.5 text-right">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingCode(fi.productCode);
+                        setEditStorage(fi.storage);
+                        setEditComplaintClass(fi.complaintClass);
+                        setEditDays(fi.typicalShelfLifeDays ? String(fi.typicalShelfLifeDays) : "");
+                        setEditAfterOpen(fi.shelfLifeAfterOpening || "");
+                        setEditAllergens((fi.allergens || []).join(", "));
+                      }}
+                      className="font-bold text-emerald-700 hover:underline"
+                    >
+                      Edit
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {editingCode && (
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <strong className="text-xs font-extrabold text-neutral-900">
+                Editing {editingCode}
+              </strong>
+              <button
+                type="button"
+                onClick={() => setEditingCode(null)}
+                className="text-xs font-bold text-neutral-500 hover:text-neutral-900"
+              >
+                Cancel
+              </button>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-4 text-xs">
+              <select
+                value={editStorage}
+                onChange={(e) => setEditStorage(e.target.value)}
+                className="rounded-lg border border-neutral-300 bg-white px-2.5 py-2"
+              >
+                <option value="ambient">Ambient</option>
+                <option value="chilled">Chilled</option>
+                <option value="frozen">Frozen</option>
+              </select>
+              <select
+                value={editComplaintClass}
+                onChange={(e) => setEditComplaintClass(e.target.value)}
+                className="rounded-lg border border-neutral-300 bg-white px-2.5 py-2"
+              >
+                <option value="fresh">Fresh (12h)</option>
+                <option value="shortLife">Short-life (24h)</option>
+              </select>
+              <input
+                type="number"
+                placeholder="Typical days"
+                value={editDays}
+                onChange={(e) => setEditDays(e.target.value)}
+                className="rounded-lg border border-neutral-300 bg-white px-2.5 py-2"
+              />
+              <input
+                type="text"
+                placeholder="Allergens (comma-separated)"
+                value={editAllergens}
+                onChange={(e) => setEditAllergens(e.target.value)}
+                className="rounded-lg border border-neutral-300 bg-white px-2.5 py-2"
+              />
+            </div>
+            <div className="flex items-center gap-3">
+              <input
+                type="text"
+                placeholder="After opening guidance"
+                value={editAfterOpen}
+                onChange={(e) => setEditAfterOpen(e.target.value)}
+                className="flex-1 rounded-lg border border-neutral-300 bg-white px-2.5 py-2 text-xs"
+              />
+              <button
+                type="button"
+                onClick={async () => {
+                  const res = await apiRequest<{ completeness: { filled: number; total: number } }>(
+                    "PUT",
+                    `/admin/catalogue/products/${encodeURIComponent(editingCode)}/food-details`,
+                    {
+                      storage: editStorage,
+                      complaintClass: editComplaintClass,
+                      ...(editDays ? { typicalShelfLifeDays: Number(editDays) } : {}),
+                      shelfLifeAfterOpening: editAfterOpen || undefined,
+                      allergens: editAllergens
+                        .split(",")
+                        .map((s) => s.trim())
+                        .filter(Boolean),
+                    }
+                  );
+                  if (res.ok) {
+                    toast("Food details saved");
+                    setFoodItems((prev) =>
+                      prev.map((x) =>
+                        x.productCode === editingCode
+                          ? {
+                              ...x,
+                              storage: editStorage,
+                              complaintClass: editComplaintClass,
+                              completeness: res.data.completeness,
+                            }
+                          : x
+                      )
+                    );
+                    setEditingCode(null);
+                  } else {
+                    toast(res.error.message || "Failed to save", "error");
+                  }
+                }}
+                className="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800"
+              >
+                Save details
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

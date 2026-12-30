@@ -1404,6 +1404,21 @@ ENDPOINTS: list[EndpointDef] = [
         ["addresses.distance.recompute"],
         None,
     ),
+    # Food Real Part 7: Food details editor
+    (
+        "fr_adm_food_details_get",
+        "GET",
+        "/api/v1/admin/catalogue/food-details",
+        ["food.content.edit"],
+        None,
+    ),
+    (
+        "fr_adm_food_details_put",
+        "PUT",
+        "/api/v1/admin/catalogue/products/NONEXISTENT/food-details",
+        ["food.content.edit"],
+        {"storage": "chilled"},
+    ),
 ]
 
 

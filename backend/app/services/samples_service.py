@@ -869,6 +869,7 @@ async def reset_all_activity(
                     "door_refusals",
                     "delivery_consents",
                     "skin_checkins",
+                    "disposal_tasks",
                     "order_item_batches",
                     "sample_credits",
                     "order_items",

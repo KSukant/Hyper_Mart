@@ -128,3 +128,16 @@ The bug is confirmed: `_skip()` subtracted ₹100 (10,000 paise) from `payable_p
 - `FoodCartItem.tsx`: removed `"₹15 included"` and `"Farm fresh check under 6 hrs"`.
 - `src/store/index.ts`: `useCart.update()` now persists `grade`, `ripeness`, `substitution`, and `weightGrams` via `updateCartItemApi`.
 - Removed dead files: `SubscribeAndRepeatModal.tsx`, `src/components/grocery/categories/CategoryExplorer.tsx`, and `src/components/grocery/discovery/`.
+
+
+---
+
+## 7. Part 7: Food Details Editor & 40+ Product Seed
+- **Admin Endpoints (`backend/app/api/v1/expiry.py`, permission `food.content.edit`):**
+  - `GET /api/v1/admin/catalogue/food-details`: lists food products with `storage`, `complaintClass`, `typicalShelfLifeDays`, `shelfLifeAfterOpening`, `allergens`, `ingredients`, and completeness score.
+  - `PUT /api/v1/admin/catalogue/products/{product_code}/food-details`: updates `attrs_json.food` and emits `catalogue.food_details_updated` audit log.
+- **Seed & Cleanup (`seed_food_real_demo.py`, `reset_dev.py`, `samples_service.py`):**
+  - Seeds 35 additional food products (bringing food catalogue to 40+ items) with active, short-dated, and expired `StockBatch` rows, allergens, and 3 pinned customer addresses (~3, ~7, ~13 km `haversine`). Wired into `reset_e2e_database` (refuses dev DB).
+  - Added `disposal_tasks` to `samples_service.py` cleanup.
+- **Frontend (`src/pages/admin/catalogue/page.tsx`):**
+  - Added Food Details Editor panel with completeness meter and inline save.

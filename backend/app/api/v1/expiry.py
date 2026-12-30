@@ -157,3 +157,125 @@ async def api_recompute_distances(
     updated = await recompute_estimated_distances_in_session(db)
     await db.commit()
     return ok_response({"updated": updated})
+
+
+class FoodDetailsUpdateIn(StrictRequestModel):
+    storage: str | None = Field(default=None, max_length=24)
+    complaintClass: str | None = Field(default=None, max_length=24)
+    typicalShelfLifeDays: int | None = Field(default=None, ge=1, le=1825)
+    shelfLifeAfterOpening: str | None = Field(default=None, max_length=120)
+    allergens: list[str] | None = None
+    ingredients: str | None = Field(default=None, max_length=2000)
+    nutrition: dict[str, Any] | None = None
+
+
+def _food_dict(attrs: dict[str, Any]) -> dict[str, Any]:
+    raw = attrs.get("food")
+    return raw if isinstance(raw, dict) else {}
+
+
+def _food_completeness(attrs: dict[str, Any]) -> tuple[int, int]:
+    food = _food_dict(attrs)
+    fields = [
+        food.get("storage") or attrs.get("storage"),
+        food.get("complaintClass"),
+        food.get("typicalShelfLifeDays") or attrs.get("shelfLifeDays"),
+        food.get("shelfLifeAfterOpening"),
+        food.get("allergens") or attrs.get("allergens"),
+        food.get("ingredients") or attrs.get("ingredients"),
+        food.get("nutrition") or attrs.get("nutrition"),
+    ]
+    filled = sum(1 for v in fields if v not in (None, "", [], {}))
+    return filled, len(fields)
+
+
+@router.get("/admin/catalogue/food-details")
+async def api_list_food_details(
+    actor: Annotated[PermissionActor, require_permission("food.content.edit")],
+    db: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    _ = actor
+    from sqlalchemy import select
+
+    from app.models.catalogue import Product
+
+    rows = list(
+        (
+            await db.scalars(
+                select(Product)
+                .where(Product.department == "food")
+                .order_by(Product.product_code.asc())
+            )
+        ).all()
+    )
+    items = []
+    for p in rows:
+        attrs = dict(p.attrs_json or {})
+        food = _food_dict(attrs)
+        filled, total = _food_completeness(attrs)
+        items.append(
+            {
+                "productCode": p.product_code,
+                "slug": p.slug,
+                "name": p.name,
+                "storage": food.get("storage") or attrs.get("storage") or "ambient",
+                "complaintClass": food.get("complaintClass") or "shortLife",
+                "typicalShelfLifeDays": food.get("typicalShelfLifeDays")
+                or attrs.get("shelfLifeDays"),
+                "shelfLifeAfterOpening": food.get("shelfLifeAfterOpening") or "",
+                "allergens": food.get("allergens") or attrs.get("allergens") or [],
+                "ingredients": food.get("ingredients") or attrs.get("ingredients") or "",
+                "completeness": {"filled": filled, "total": total},
+            }
+        )
+    return ok_response({"items": items})
+
+
+@router.put("/admin/catalogue/products/{product_code}/food-details")
+async def api_update_food_details(
+    product_code: str,
+    body: FoodDetailsUpdateIn,
+    actor: Annotated[PermissionActor, require_permission("food.content.edit")],
+    db: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    import json
+
+    from sqlalchemy import select
+
+    from app.core.errors import AppError
+    from app.core.ids import next_business_code
+    from app.models.catalogue import Product
+    from app.models.governance import AuditLog
+
+    p = await db.scalar(
+        select(Product).where(Product.product_code == product_code, Product.department == "food")
+    )
+    if p is None:
+        raise AppError(code="NOT_FOUND", message="Food product not found", http_status=404)
+    attrs = dict(p.attrs_json or {})
+    food = dict(_food_dict(attrs))
+    updates = body.model_dump(exclude_none=True)
+    food.update(updates)
+    attrs["food"] = food
+    p.attrs_json = attrs
+    db.add(
+        AuditLog(
+            audit_code=await next_business_code(db, "AUD"),
+            actor_id=actor.employee_id,
+            actor_role=actor.role_code,
+            action="catalogue.food_details_updated",
+            entity="product",
+            entity_code=p.product_code,
+            after_state=json.dumps(updates),
+            reason="Admin food details updated",
+        )
+    )
+    await db.commit()
+    filled, total = _food_completeness(attrs)
+    return ok_response(
+        {
+            "productCode": p.product_code,
+            "food": food,
+            "completeness": {"filled": filled, "total": total},
+        }
+    )

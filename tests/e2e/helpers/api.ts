@@ -215,6 +215,21 @@ export async function seedCustomerOrder(
   const skuCode = listing.find((p) => p.slug === slug)?.defaultSkuCode ?? "";
   expect(skuCode, `sku for ${slug}`).toBeTruthy();
 
+  const availRes = await ctx.get(`/api/v1/inventory/availability?skuCode=${encodeURIComponent(skuCode)}`);
+  const availJson = availRes.ok() ? ((await availRes.json()) as { data?: { available?: number; items?: Array<{ skuCode?: string; available?: number }> } }) : null;
+  const availItem = availJson?.data?.items?.find((i) => i.skuCode === skuCode);
+  const availQty = availItem?.available ?? availJson?.data?.available ?? 0;
+  if (availQty < qty + 5) {
+    const wh = await staffApi(playwright, "WH-441", "warehouse");
+    const expiryDate = new Date(Date.now() + 180 * 86_400_000).toISOString().slice(0, 10);
+    await wh.post("/inventory/receive", {
+      warehouseCode: "wh-cbe-01",
+      referenceCode: `RCV-TOPUP-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      lines: [{ skuCode, qty: 30, batchNo: `BATCH-TOPUP-${Date.now()}`, expiryDate }],
+    });
+    await wh.ctx.dispose();
+  }
+
   const addr = await post("/api/v1/customer/addresses", {
     label: "Home",
     recipientName: "E2E Customer",

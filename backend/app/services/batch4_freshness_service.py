@@ -48,7 +48,6 @@ async def save_item_grade_photo(
     staff_emp_id: str,
     payload: ItemGradePhotoIn,
 ) -> dict[str, Any]:
-    del staff_emp_id
     order = await db.scalar(select(Order).where(Order.order_code == order_code))
     if order is None:
         raise AppError("NOT_FOUND", "Order not found", http_status=404)
@@ -61,8 +60,38 @@ async def save_item_grade_photo(
     now = datetime.now(UTC)
     oi.grade_photo_key = payload.photoKey.strip()
     oi.packed_grade = payload.packedGrade
-    oi.packed_ripeness = payload.packedRipeness.strip() if payload.packedRipeness else None
+    if payload.packedRipeness:
+        rip = payload.packedRipeness.strip().lower()
+        if rip not in ("raw", "ready_to_eat", "very_ripe"):
+            raise AppError(
+                "VALIDATION_ERROR",
+                "packedRipeness must be one of raw, ready_to_eat, very_ripe",
+                http_status=422,
+            )
+        oi.packed_ripeness = rip
+    else:
+        oi.packed_ripeness = None
     oi.packed_at = now
+
+    # Credit grade downgrade at packing via order_adjustments
+    grade_rank = {"A": 0, "B": 1, "C": 2}
+    ordered_g = (oi.grade or "A").upper()
+    packed_g = (oi.packed_grade or ordered_g).upper()
+    if grade_rank.get(packed_g, 0) > grade_rank.get(ordered_g, 0):
+        from app.services.order_adjustments import apply_item_adjustment
+
+        disc_by_grade = {"A": 0, "B": 10, "C": 25}
+        diff_pct = max(0, disc_by_grade.get(packed_g, 0) - disc_by_grade.get(ordered_g, 0))
+        credit_paise = int(round(oi.line_total_paise * diff_pct / 100))
+        if credit_paise > 0:
+            _ = staff_emp_id
+            await apply_item_adjustment(
+                db,
+                order_item_id=oi.id,
+                reason="quality_claim",
+                amount_paise=credit_paise,
+                source_ref=f"pack-grade:{oi.id}",
+            )
 
     cust_target = await resolve_customer_notification_target(db, order.customer_id)
     if cust_target:

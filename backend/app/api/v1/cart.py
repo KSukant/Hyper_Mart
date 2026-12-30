@@ -12,11 +12,13 @@ from app.auth.deps import CustomerActor
 from app.auth.permissions import require_customer
 from app.db.session import get_redis, get_session
 from app.schemas.common import StrictRequestModel, ok_response
+from app.schemas.line_options import LineOptions, RipenessOption, SubstitutionOption
 from app.services.cart_service import (
     add_cart_item,
     build_cart_response,
     clear_cart,
     merge_guest_cart,
+    patch_cart,
     remove_cart_item,
     set_preferred_slot,
     update_cart_item,
@@ -30,6 +32,9 @@ class CartAddItemRequest(StrictRequestModel):
     qty: int = Field(default=1, ge=1)
     weightGrams: int | None = Field(default=None, ge=1, le=100000)
     grade: str = Field(default="A", min_length=1, max_length=4)
+    ripeness: RipenessOption | None = None
+    substitution: SubstitutionOption | None = None
+    options: LineOptions | None = None
     pincode: str | None = None
 
 
@@ -39,6 +44,9 @@ class CartUpdateItemRequest(StrictRequestModel):
     compatAckOtherDevice: bool | None = None
     weightGrams: int | None = Field(default=None, ge=0, le=100000)
     grade: str = Field(default="A", min_length=1, max_length=4)
+    ripeness: RipenessOption | None = None
+    substitution: SubstitutionOption | None = None
+    options: LineOptions | None = None
     pincode: str | None = None
 
 
@@ -47,6 +55,9 @@ class CartMergeLine(StrictRequestModel):
     qty: int = Field(default=1, ge=1)
     weightGrams: int | None = Field(default=None, ge=1, le=100000)
     grade: str = Field(default="A", min_length=1, max_length=4)
+    ripeness: RipenessOption | None = None
+    substitution: SubstitutionOption | None = None
+    options: LineOptions | None = None
 
 
 class CartMergeRequest(StrictRequestModel):
@@ -54,10 +65,37 @@ class CartMergeRequest(StrictRequestModel):
     pincode: str | None = None
 
 
+class CartPatchRequest(StrictRequestModel):
+    substitutionDefault: SubstitutionOption | None = None
+    preferredSlotCode: str | None = Field(default=None, min_length=1, max_length=16)
+    preferredSlotDate: date | None = None
+    pincode: str | None = None
+
+
 class CartPreferredSlotRequest(StrictRequestModel):
     slotCode: str = Field(..., min_length=1, max_length=16)
     slotDate: date
     pincode: str | None = None
+
+
+@router.patch("")
+async def patch_my_cart(
+    body: CartPatchRequest,
+    actor: CustomerActor = require_customer(),
+    db: AsyncSession = Depends(get_session),
+    redis: Redis = Depends(get_redis),
+) -> dict[str, Any]:
+    return ok_response(
+        await patch_cart(
+            db,
+            redis,
+            customer=actor.customer,
+            substitution_default=body.substitutionDefault,
+            slot_code=body.preferredSlotCode,
+            slot_date=body.preferredSlotDate,
+            pincode=body.pincode,
+        )
+    )
 
 
 @router.patch("/preferred-slot")
@@ -98,6 +136,18 @@ async def add_item_to_cart(
     db: AsyncSession = Depends(get_session),
     redis: Redis = Depends(get_redis),
 ) -> dict[str, Any]:
+    wg = (
+        body.options.weightGrams
+        if body.options and body.options.weightGrams
+        else body.weightGrams
+    )
+    gr = body.options.grade if body.options and body.options.grade else body.grade
+    rip = body.options.ripeness if body.options and body.options.ripeness else body.ripeness
+    sub = (
+        body.options.substitution
+        if body.options and body.options.substitution
+        else body.substitution
+    )
     return ok_response(
         await add_cart_item(
             db,
@@ -105,8 +155,11 @@ async def add_item_to_cart(
             customer=actor.customer,
             sku_code=body.skuCode,
             qty=body.qty,
-            weight_grams=body.weightGrams,
-            grade=body.grade,
+            weight_grams=wg,
+            grade=gr,
+            ripeness=rip,
+            substitution=sub,
+            options=body.options.model_dump(exclude_none=True) if body.options else None,
             pincode=body.pincode,
         )
     )
@@ -120,6 +173,18 @@ async def update_item_in_cart(
     db: AsyncSession = Depends(get_session),
     redis: Redis = Depends(get_redis),
 ) -> dict[str, Any]:
+    wg = (
+        body.options.weightGrams
+        if body.options and body.options.weightGrams
+        else body.weightGrams
+    )
+    gr = body.options.grade if body.options and body.options.grade else body.grade
+    rip = body.options.ripeness if body.options and body.options.ripeness else body.ripeness
+    sub = (
+        body.options.substitution
+        if body.options and body.options.substitution
+        else body.substitution
+    )
     return ok_response(
         await update_cart_item(
             db,
@@ -128,8 +193,11 @@ async def update_item_in_cart(
             sku_code=sku_code,
             new_sku_code=body.newSkuCode,
             qty=body.qty if body.qty is not None else 1,
-            weight_grams=body.weightGrams,
-            grade=body.grade,
+            weight_grams=wg,
+            grade=gr,
+            ripeness=rip,
+            substitution=sub,
+            options=body.options.model_dump(exclude_none=True) if body.options else None,
             pincode=body.pincode,
             compat_ack=body.compatAckOtherDevice,
             qty_given=body.qty is not None,

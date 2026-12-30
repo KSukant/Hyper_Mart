@@ -1,8 +1,17 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, X, ArrowRight, CheckCircle2 } from "lucide-react";
 import type { Product } from "@/types";
+import { apiRequest } from "@/lib/api/http";
 import type { PdpSelection } from "../types";
 import { cn } from "@/lib/cn";
+
+interface SubstituteCandidate {
+  productCode: string;
+  slug: string;
+  name: string;
+  skuCode: string;
+  available: number;
+}
 
 interface SubstitutionPreferenceModalProps {
   open: boolean;
@@ -20,6 +29,22 @@ export function SubstitutionPreferenceModal({
   onSave,
 }: SubstitutionPreferenceModalProps) {
   const [sub, setSub] = useState<"ask" | "skip" | "similar">(selection.substitution ?? "ask");
+  const [candidates, setCandidates] = useState<SubstituteCandidate[]>([]);
+  const [loadingPreview, setLoadingPreview] = useState(false);
+
+  useEffect(() => {
+    if (!open || !p.slug) return;
+    setLoadingPreview(true);
+    void apiRequest<{ candidates: SubstituteCandidate[] }>(
+      "GET",
+      `/catalogue/products/${encodeURIComponent(p.slug)}/substitute-preview`
+    )
+      .then((res) => {
+        if (res.ok) setCandidates(res.data.candidates ?? []);
+      })
+      .finally(() => setLoadingPreview(false));
+  }, [open, p.slug]);
+
   if (!open) return null;
 
   const imageSrc = p.images[0]?.src ?? "/products/food/fresh-tomatoes-1.jpg";
@@ -121,8 +146,7 @@ export function SubstitutionPreferenceModal({
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs font-bold truncate text-ink">{p.name}</p>
-                    <p className="text-xs font-semibold text-muted">₹ 69</p>
-                    <p className="text-[10px] text-muted">Qty: 1</p>
+                    <p className="text-xs font-semibold text-muted">₹ {p.price}</p>
                   </div>
                 </div>
               </div>
@@ -131,17 +155,23 @@ export function SubstitutionPreferenceModal({
 
               {/* Possible Substitute */}
               <div className="flex-1 rounded-xl bg-white p-2.5 border border-line/60">
-                <span className="text-[10px] font-bold text-muted block mb-1.5">Possible substitute</span>
-                <div className="flex items-center gap-2">
-                  <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-bg">
-                    <img src={imageSrc} alt="Organic Tomatoes" className="absolute inset-0 h-full w-full object-contain p-1" loading="lazy" decoding="async" />
+                <span className="text-[10px] font-bold text-muted block mb-1.5">In-stock substitutes</span>
+                {loadingPreview ? (
+                  <div className="h-11 rounded-lg bg-bg animate-pulse" />
+                ) : candidates.length === 0 ? (
+                  <p className="text-xs text-muted">No in-stock substitutes available in this category right now.</p>
+                ) : (
+                  <div className="space-y-1">
+                    {candidates.slice(0, 2).map((c) => (
+                      <div key={c.skuCode} className="min-w-0">
+                        <p className="text-xs font-bold truncate text-ink">{c.name}</p>
+                        <p className="text-[10px] text-emerald-700 font-semibold">
+                          In stock ({c.available})
+                        </p>
+                      </div>
+                    ))}
                   </div>
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold truncate text-ink">Organic Tomatoes</p>
-                    <p className="text-xs font-bold text-ink">₹ 75 <span className="text-[10px] text-emerald-700 font-semibold">(+ ₹ 6)</span></p>
-                    <p className="text-[10px] text-muted">Qty: 1</p>
-                  </div>
-                </div>
+                )}
               </div>
             </div>
           </div>

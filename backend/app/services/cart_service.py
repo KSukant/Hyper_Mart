@@ -15,6 +15,7 @@ from app.models.identity import Customer, CustomerAddress
 from app.models.inventory import StockLevel
 from app.models.locations import Pincode, Warehouse
 from app.models.shopping import Cart, CartItem
+from app.schemas.line_options import normalize_grade, options_key_from
 from app.services.compat_service import cart_compat
 from app.services.pricing_engine import (
     compute_sku_price,
@@ -203,6 +204,9 @@ async def build_cart_response(
                 **ql,
                 "variantKey": sku.variant_key,
                 "grade": matched_item.grade,
+                "ripeness": matched_item.ripeness,
+                "substitution": matched_item.substitution,
+                "options": matched_item.options_json or {},
                 "maxQtyPerOrder": prod.max_qty_per_order,
                 "maxWeightGrams": max_wg,
                 "flags": {
@@ -234,6 +238,7 @@ async def build_cart_response(
         "lines": enriched_lines,
         "summary": quoted["summary"],
         "hasIssues": has_issues,
+        "substitutionDefault": cart.substitution_default if cart else None,
         "preferredSlot": (
             {
                 "slotCode": cart.preferred_slot_code,
@@ -257,6 +262,27 @@ async def set_preferred_slot(
     cart = await _get_or_create_cart(db, customer.id)
     cart.preferred_slot_code = slot_code.strip()
     cart.preferred_slot_date = slot_date
+    await db.commit()
+    return await build_cart_response(db, redis, customer=customer, pincode=pincode)
+
+
+async def patch_cart(
+    db: AsyncSession,
+    redis: Redis | None,
+    *,
+    customer: Customer,
+    substitution_default: str | None = None,
+    slot_code: str | None = None,
+    slot_date: date | None = None,
+    pincode: str | None = None,
+) -> dict[str, Any]:
+    cart = await _get_or_create_cart(db, customer.id)
+    if substitution_default is not None:
+        cart.substitution_default = substitution_default
+    if slot_code is not None:
+        cart.preferred_slot_code = slot_code.strip()
+    if slot_date is not None:
+        cart.preferred_slot_date = slot_date
     await db.commit()
     return await build_cart_response(db, redis, customer=customer, pincode=pincode)
 
@@ -300,10 +326,16 @@ async def add_cart_item(
     qty: int = 1,
     weight_grams: int | None = None,
     grade: str = "A",
+    ripeness: str | None = None,
+    substitution: str | None = None,
+    options: dict[str, Any] | None = None,
     pincode: str | None = None,
 ) -> dict[str, Any]:
     if qty <= 0:
         raise AppError(code="VALIDATION_ERROR", message="qty must be positive", http_status=422)
+
+    norm_grade = normalize_grade(grade)
+    opt_key = options_key_from(norm_grade, ripeness, substitution)
 
     sku = await db.scalar(select(Sku).where(Sku.sku_code == sku_code, Sku.active.is_(True)))
     if sku is None:
@@ -314,7 +346,10 @@ async def add_cart_item(
 
     cart = await _get_or_create_cart(db, customer.id)
     existing_items = (await db.scalars(select(CartItem).where(CartItem.cart_id == cart.id))).all()
-    existing = next((x for x in existing_items if x.sku_id == sku.id and x.grade == grade), None)
+    existing = next(
+        (x for x in existing_items if x.sku_id == sku.id and x.options_key == opt_key),
+        None,
+    )
 
     settings_map = await get_effective_settings(db, redis)
     max_lines = int(
@@ -348,7 +383,12 @@ async def add_cart_item(
 
     _, city_code, _, _ = await _resolve_cart_context(db, customer.id, pincode)
     snap_price, snap_offer = await _snapshot_unit_price(
-        db, sku=sku, prod=prod, city_code=city_code, is_member=customer.is_member, grade=grade
+        db,
+        sku=sku,
+        prod=prod,
+        city_code=city_code,
+        is_member=customer.is_member,
+        grade=norm_grade,
     )
 
     if existing is None:
@@ -358,7 +398,11 @@ async def add_cart_item(
                 sku_id=sku.id,
                 qty=new_qty,
                 weight_grams=new_wg,
-                grade=grade,
+                grade=norm_grade,
+                ripeness=ripeness,
+                substitution=substitution,
+                options_json=options or {},
+                options_key=opt_key,
                 added_unit_price_paise=snap_price,
                 added_offer_code=snap_offer,
             )
@@ -384,6 +428,9 @@ async def update_cart_item(
     qty: int = 1,
     weight_grams: int | None = None,
     grade: str = "A",
+    ripeness: str | None = None,
+    substitution: str | None = None,
+    options: dict[str, Any] | None = None,
     pincode: str | None = None,
     compat_ack: bool | None = None,
     qty_given: bool = True,
@@ -397,13 +444,26 @@ async def update_cart_item(
     if cart is None:
         raise AppError(code="NOT_FOUND", message="Cart item not found", http_status=404)
 
+    norm_grade = normalize_grade(grade)
     item = await db.scalar(
         select(CartItem).where(
-            CartItem.cart_id == cart.id, CartItem.sku_id == sku.id, CartItem.grade == grade
+            CartItem.cart_id == cart.id, CartItem.sku_id == sku.id, CartItem.grade == norm_grade
         )
     )
     if item is None:
+        item = await db.scalar(
+            select(CartItem).where(CartItem.cart_id == cart.id, CartItem.sku_id == sku.id)
+        )
+    if item is None:
         raise AppError(code="NOT_FOUND", message="Cart item not found", http_status=404)
+
+    if ripeness is not None:
+        item.ripeness = ripeness
+    if substitution is not None:
+        item.substitution = substitution
+    if options is not None:
+        item.options_json = options
+    item.options_key = options_key_from(item.grade, item.ripeness, item.substitution)
 
     if compat_ack is not None:
         item.compat_ack_other_device = compat_ack

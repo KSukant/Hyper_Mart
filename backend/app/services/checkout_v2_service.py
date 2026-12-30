@@ -68,7 +68,9 @@ class SessionItemIn(StrictRequestModel):
     skuCode: str = Field(..., min_length=1, max_length=64)
     qty: int = Field(default=1, ge=1, le=50)
     weightGrams: int | None = Field(default=None, ge=250, le=50000)
+    grade: str = Field(default="A", min_length=1, max_length=4)
     ripeness: str | None = Field(default=None, max_length=32)
+    substitution: str | None = Field(default=None, max_length=32)
     variantLabel: str | None = Field(default=None, max_length=120)
 
 
@@ -175,7 +177,9 @@ async def _resolve_items_snapshot(
                     "skuCode": item.skuCode,
                     "qty": item.qty,
                     "weightGrams": item.weightGrams,
+                    "grade": item.grade,
                     "ripeness": item.ripeness,
+                    "substitution": item.substitution,
                     "variantLabel": item.variantLabel,
                 }
             )
@@ -207,7 +211,11 @@ async def _resolve_items_snapshot(
                             "skuCode": sku.sku_code,
                             "qty": ci.qty,
                             "weightGrams": ci.weight_grams,
-                            "ripeness": None,
+                            "grade": ci.grade or "A",
+                            "ripeness": ci.ripeness,
+                            "substitution": ci.substitution
+                            or (cart.substitution_default if cart else None),
+                            "options": ci.options_json or {},
                             "variantLabel": sku.sku_name,
                         }
                     )
@@ -218,7 +226,9 @@ async def _resolve_items_snapshot(
                         "skuCode": item.skuCode,
                         "qty": item.qty,
                         "weightGrams": item.weightGrams,
+                        "grade": item.grade,
                         "ripeness": item.ripeness,
+                        "substitution": item.substitution,
                         "variantLabel": item.variantLabel,
                     }
                 )
@@ -255,7 +265,10 @@ async def _resolve_items_snapshot(
                 "soldByWeight": bool(sku.sold_by_weight),
                 "qty": int(line["qty"]),
                 "weightGrams": int(line["weightGrams"]) if line["weightGrams"] else None,
+                "grade": line.get("grade") or "A",
                 "ripeness": line.get("ripeness"),
+                "substitutionPref": line.get("substitution"),
+                "options": line.get("options") or {},
                 "variantLabel": line.get("variantLabel") or sku.sku_name,
                 "handling": list(prod.handling or []),
                 "attrs": dict(prod.attrs_json or {}),
@@ -444,6 +457,7 @@ async def _build_session_quote(
             "skuCode": item["skuCode"],
             "qty": int(item["qty"]),
             "weightGrams": item.get("weightGrams"),
+            "grade": item.get("grade") or "A",
         }
         for item in items_snapshot
     ]
@@ -1481,6 +1495,12 @@ async def pay_checkout_session(
                     line_total_paise=int(line["lineTotalPaise"]),
                     sold_by_weight=bool(snap["soldByWeight"]),
                     estimated_weight_grams=line.get("weightGrams"),
+                    grade=snap.get("grade") or "A",
+                    ripeness=snap.get("ripeness"),
+                    options_json=snap.get("options") or {},
+                    price_per_kg_paise=int(line["unitFinalPricePaise"])
+                    if snap["soldByWeight"]
+                    else None,
                 )
             )
 

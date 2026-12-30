@@ -161,7 +161,7 @@ export function FreshnessModal({
                 </div>
 
                 <p className="text-[10px] text-[#446A49] leading-relaxed pt-1">
-                  * Final billed amount is determined by actual certified scale weight during packing. Difference is instantly refunded.
+                  * Final billed amount is determined by actual scale weight during packing. Underweight differences are credited via order adjustment; overweight within +10% is not charged extra.
                 </p>
               </div>
 

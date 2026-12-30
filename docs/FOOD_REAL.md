@@ -70,3 +70,21 @@ The bug is confirmed: `_skip()` subtracted ₹100 (10,000 paise) from `payable_p
   - `ShelfLifeAndDeliveryModal.tsx`: displays live `freshnessInfo`, IST date options, real `/locations/slots`, saves `preferredSlotId`, and removes hardcoded `TM250412A`, `2–8°C`, `24 hours`, and `₹50`.
   - `src/pages/warehouse/quality/page.tsx`: fetches real counts from `/inventory/expiry-summary`.
   - `src/pages/orders/[id]/page.tsx`: displays real allocated `batches` / `batchNo` instead of hardcoded `TM250412A` / `12 Apr 2025`.
+
+
+---
+
+## 3. Part 3: Grade, Ripeness, Weight & Substitution E2E
+- **Migration:** `0059_food_real_options` — added `carts.substitution_default`, `cart_items.{ripeness, substitution, options_json, options_key}` (replacing `uq_cart_items_sku_grade` with `uq_cart_items_sku_options`), and `order_items.{grade, ripeness, price_per_kg_paise, options_json}`.
+- **Typed Schema & Pricing:**
+  - `backend/app/schemas/line_options.py` (`LineOptions`, `options_key_from`).
+  - `backend/app/services/pricing_engine.py`: Grade discounts (`A 0%, B -10%, C -25%`, capped at 35%) measured from Grade A selling price instead of MRP.
+  - `backend/app/api/v1/catalogue.py`: `GET /catalogue/products/{slug}/option-prices`, `GET /catalogue/products/{slug}/substitute-preview`.
+- **Cart → Checkout → Fulfilment → Orders:**
+  - `PATCH /api/v1/cart` (`substitutionDefault`, `preferredSlotCode`, `preferredSlotDate`).
+  - `cart_service.py`, `checkout_v2_service.py`, `order_service.py`, `fulfilment_service.py`: preserve `grade`, `ripeness`, `substitution`, `options`, `weightGrams` end-to-end; `record_pick_weight` returns a +5% to +10% overweight warning; `batch4_freshness_service.py` validates `packedRipeness` enum and records a `quality_claim` adjustment credit if packed grade is lower than ordered grade.
+- **Frontend:**
+  - `src/lib/api/cart.ts`, `src/store/index.ts`: send and map `grade`, `ripeness`, `substitution`, `patchCartApi`.
+  - `SubstitutionPreferenceModal.tsx`: fetches real `/substitute-preview` candidates.
+  - `QuantityAndWeighingModal.tsx` & `FreshnessModal.tsx`: removed fake `"Class-III"` and `"immediately/instantly refunded"` claims.
+  - `WorkerDesk.tsx`: required empty grade selector + `raw` / `ready_to_eat` / `very_ripe` ripeness dropdown.

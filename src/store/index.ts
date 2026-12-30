@@ -73,7 +73,11 @@ export const useCart = create<CartState>()(persist((set, get) => ({
     }
     if ((useAuth.getState().customerId)) {
       const pin = useLocation.getState().pincode;
-      void addCartItemApi(toSkuCode(item), item.qty, pin, item.weightGrams).then((r) => {
+      void addCartItemApi(toSkuCode(item), item.qty, pin, item.weightGrams, {
+        grade: item.grade,
+        ripeness: item.ripeness,
+        substitution: item.substitution,
+      }).then((r) => {
         if (r.ok) set({ items: r.data });
       });
     }

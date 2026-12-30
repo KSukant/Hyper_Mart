@@ -190,7 +190,7 @@ export function QuantityAndWeighingModal({
               <div className="text-xs leading-relaxed text-amber-900">
                 <strong className="block font-bold">Sold by Certified Weight</strong>
                 <span>
-                  Our fulfilment staff place produce on calibrated Class-III digital scales before packing. Your final billed amount matches actual weight.
+                  Our fulfilment staff place produce on calibrated warehouse digital scales before packing. Your final billed amount matches actual weight.
                 </span>
               </div>
             </div>
@@ -206,7 +206,7 @@ export function QuantityAndWeighingModal({
               <div className="text-xs leading-relaxed text-emerald-900">
                 <strong className="block font-bold">Automatic Adjustment &amp; Refund</strong>
                 <span>
-                  If actual packed weight is lower than estimated, the exact rupee difference is refunded back immediately to your payment source.
+                  If actual packed weight is lower than estimated, the exact rupee difference is credited via order adjustment (prepaid refunds are released by our finance team). Overweight within +10% is not charged extra.
                 </span>
               </div>
             </div>

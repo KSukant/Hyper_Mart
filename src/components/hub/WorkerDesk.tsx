@@ -428,7 +428,7 @@ export function PackCard({
   const [pkgSeals, setPkgSeals] = useState<Record<string, PackageSeal[]>>({});
   const [sealScanInput, setSealScanInput] = useState("");
   const [previewLabelPkgId, setPreviewLabelPkgId] = useState<string | null>(null);
-  const [gradeByLine, setGradeByLine] = useState<Record<string, "A" | "B" | "C">>({});
+  const [gradeByLine, setGradeByLine] = useState<Record<string, "A" | "B" | "C" | "">>({});
   const [ripenessByLine, setRipenessByLine] = useState<Record<string, string>>({});
   const [serialsByLine, setSerialsByLine] = useState<Record<string, string>>({});
   const [beforeSealKey, setBeforeSealKey] = useState<string>("");
@@ -514,25 +514,30 @@ export function PackCard({
                   <div className="flex items-center gap-1">
                     <select
                       aria-label={`Grade for ${l.name}`}
-                      value={gradeByLine[l.lineId] ?? "A"}
+                      value={gradeByLine[l.lineId] ?? ""}
                       onChange={(e) =>
-                        setGradeByLine({ ...gradeByLine, [l.lineId]: e.target.value as "A" | "B" | "C" })
+                        setGradeByLine({ ...gradeByLine, [l.lineId]: e.target.value as "A" | "B" | "C" | "" })
                       }
-                      className="h-7 rounded border border-gray-300 bg-white px-1 text-[11px] font-bold"
+                      className="h-9 rounded border border-gray-300 bg-white px-2 text-xs font-bold"
                     >
+                      <option value="">Select grade…</option>
                       <option value="A">Grade A</option>
                       <option value="B">Grade B</option>
                       <option value="C">Grade C</option>
                     </select>
-                    <input
+                    <select
                       aria-label={`Ripeness for ${l.name}`}
                       value={ripenessByLine[l.lineId] ?? ""}
                       onChange={(e) =>
                         setRipenessByLine({ ...ripenessByLine, [l.lineId]: e.target.value })
                       }
-                      placeholder="Ripeness"
-                      className="h-7 w-20 rounded border border-gray-300 bg-white px-1.5 text-[11px]"
-                    />
+                      className="h-9 rounded border border-gray-300 bg-white px-2 text-xs"
+                    >
+                      <option value="">Ripeness…</option>
+                      <option value="raw">Raw</option>
+                      <option value="ready_to_eat">Ready to eat</option>
+                      <option value="very_ripe">Very ripe</option>
+                    </select>
                     <label className="cursor-pointer rounded border border-emerald-600 bg-emerald-50 px-2 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100">
                       Grade photo
                       <input
@@ -543,6 +548,11 @@ export function PackCard({
                           const f = e.target.files?.[0];
                           e.target.value = "";
                           if (!f) return;
+                          const selectedGrade = gradeByLine[l.lineId];
+                          if (!selectedGrade) {
+                            toast("Please select a grade before uploading a grade photo.");
+                            return;
+                          }
                           const up = await uploadGradePhotoApi(f);
                           if (!up.ok) {
                             toast(up.error.message);
@@ -550,7 +560,7 @@ export function PackCard({
                           }
                           const res = await saveItemGradePhotoApi(o.id, l.lineId, {
                             photoKey: up.data.objectKey,
-                            packedGrade: gradeByLine[l.lineId] ?? "A",
+                            packedGrade: selectedGrade,
                             packedRipeness: ripenessByLine[l.lineId] || undefined,
                           });
                           toast(res.ok ? `Grade photo saved for ${l.name}.` : res.error.message);

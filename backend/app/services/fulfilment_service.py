@@ -199,6 +199,9 @@ async def get_my_pick_tasks(db: AsyncSession, *, picker_id: str) -> list[dict[st
                         "pickedQty": pl.picked_qty,
                         "shortQty": pl.short_qty,
                         "batchNo": oi.batch_no,
+                        "grade": oi.grade,
+                        "ripeness": oi.ripeness,
+                        "substitutionPref": oi.substitution_pref,
                         "soldByWeight": oi.sold_by_weight,
                         "estimatedWeightGrams": oi.estimated_weight_grams,
                         "actualWeightGrams": pl.actual_weight_grams,
@@ -412,11 +415,17 @@ async def record_pick_weight(
             at=now,
         )
     )
+    weight_warning: str | None = None
+    if actual_weight_grams * 20 > expected_grams * 21:
+        weight_warning = (
+            "Slightly overweight (+5% to +10%); no extra charge to customer"
+        )
     return {
         "lineCode": oi.line_code,
         "expectedGrams": expected_grams,
         "actualGrams": actual_weight_grams,
         "itemStatus": oi.item_status,
+        "weightWarning": weight_warning,
     }
 
 
@@ -789,6 +798,13 @@ async def _order_lines_and_packages(
             "pickedQty": oi.picked_qty,
             "packedQty": oi.scanned_at_pack_qty,
             "itemStatus": oi.item_status,
+            "grade": oi.grade,
+            "ripeness": oi.ripeness,
+            "packedGrade": oi.packed_grade,
+            "packedRipeness": oi.packed_ripeness,
+            "substitutionPref": oi.substitution_pref,
+            "estimatedWeightGrams": oi.estimated_weight_grams,
+            "actualWeightGrams": oi.actual_weight_grams,
         }
         for oi, s in item_rows
         if oi.item_status != "cancelled"

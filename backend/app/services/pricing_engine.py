@@ -235,13 +235,28 @@ def compute_sku_price(
 
     base_paise = int(price_row.price_paise)
     if per_kg:
-        chosen_grade = grade or "A"
+        chosen_grade = (grade or "A").upper()
         grades = attrs.get("grades") or []
+        grade_a_entry = next((g for g in grades if g.get("grade") == "A"), None)
+        if grade_a_entry and grade_a_entry.get("pricePerKg") is not None:
+            grade_a_base_paise = round_half_up(Decimal(str(grade_a_entry["pricePerKg"])) * 100)
+        elif attrs.get("pricePerKg") is not None:
+            grade_a_base_paise = round_half_up(Decimal(str(attrs["pricePerKg"])) * 100)
+        else:
+            grade_a_base_paise = int(price_row.price_paise)
+
         matched = next((g for g in grades if g.get("grade") == chosen_grade), None)
         if matched and matched.get("pricePerKg") is not None:
             base_paise = round_half_up(Decimal(str(matched["pricePerKg"])) * 100)
-        elif attrs.get("pricePerKg") is not None and grade is None:
-            base_paise = round_half_up(Decimal(str(attrs["pricePerKg"])) * 100)
+        elif chosen_grade == "B":
+            base_paise = apply_discount_pct(grade_a_base_paise, 10)
+        elif chosen_grade == "C":
+            base_paise = apply_discount_pct(grade_a_base_paise, 25)
+        else:
+            base_paise = grade_a_base_paise
+
+        min_grade_floor_paise = apply_discount_pct(grade_a_base_paise, 35)
+        base_paise = max(base_paise, min_grade_floor_paise)
 
     product_member_paise: int | None = None
     if price_row.member_price_paise is not None:
@@ -299,9 +314,6 @@ def compute_sku_price(
     )
     final_price = member_price if (is_member and member_price is not None) else best_offer_price
     mrp_paise = max(int(price_row.mrp_paise), base_paise) if per_kg else int(price_row.mrp_paise)
-    if per_kg and (grade or "A").upper() == "C" and mrp_paise > 0:
-        min_grade_c_paise = apply_discount_pct(mrp_paise, 35)
-        final_price = max(final_price, min_grade_c_paise)
     discount_pct = (
         round_half_up(Decimal(mrp_paise - final_price) * 100 / Decimal(mrp_paise))
         if mrp_paise > final_price and mrp_paise > 0

@@ -1,4 +1,5 @@
 from datetime import date
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import (
@@ -11,6 +12,7 @@ from sqlalchemy import (
     String,
     UniqueConstraint,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -28,6 +30,7 @@ class Cart(Base, UUIDTimestampMixin):
     )
     preferred_slot_code: Mapped[str | None] = mapped_column(String(16), nullable=True)
     preferred_slot_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    substitution_default: Mapped[str | None] = mapped_column(String(32), nullable=True)
 
 
 class CartItem(Base, UUIDTimestampMixin):
@@ -35,7 +38,7 @@ class CartItem(Base, UUIDTimestampMixin):
     __table_args__ = (
         CheckConstraint("qty > 0", name="cart_items_qty_pos"),
         CheckConstraint("weight_grams IS NULL OR weight_grams > 0", name="cart_items_weight_pos"),
-        UniqueConstraint("cart_id", "sku_id", "grade", name="uq_cart_items_sku_grade"),
+        UniqueConstraint("cart_id", "sku_id", "options_key", name="uq_cart_items_sku_options"),
     )
 
     cart_id: Mapped[UUID] = mapped_column(
@@ -47,6 +50,14 @@ class CartItem(Base, UUIDTimestampMixin):
     qty: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     weight_grams: Mapped[int | None] = mapped_column(Integer, nullable=True)
     grade: Mapped[str] = mapped_column(String(4), nullable=False, default="A")
+    ripeness: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    substitution: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    options_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default="{}"
+    )
+    options_key: Mapped[str] = mapped_column(
+        String(128), nullable=False, default="A::", server_default="A::"
+    )
     added_unit_price_paise: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     added_offer_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
     compat_ack_other_device: Mapped[bool] = mapped_column(

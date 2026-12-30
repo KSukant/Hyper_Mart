@@ -303,6 +303,11 @@ async def _build_order_detail(db: AsyncSession, order: Order, *, mask_pii: bool)
                 "returnPolicyCode": oi.return_policy_code,
                 "itemStatus": oi.item_status,
                 "substitutionPref": oi.substitution_pref,
+                "grade": oi.grade,
+                "ripeness": oi.ripeness,
+                "packedGrade": oi.packed_grade,
+                "packedRipeness": oi.packed_ripeness,
+                "options": oi.options_json or {},
                 "variants": variants_by_product.get(prod.id, []),
                 "batches": beauty_batches.get(oi.id, []),
                 # Warehouse progress is for staff screens only.

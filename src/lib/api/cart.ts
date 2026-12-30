@@ -23,6 +23,9 @@ export interface BackendCartLine {
   qty: number;
   soldByWeight?: boolean;
   weightGrams?: number | null;
+  grade?: string | null;
+  ripeness?: string | null;
+  substitution?: string | null;
   unitPricePaise?: number;
   unitFinalPricePaise?: number;
   lineTotalPaise?: number;
@@ -125,6 +128,20 @@ function resolveProductAndVariant(line: BackendCartLine): { productId: string; v
   }
 }
 
+function mapSubFromBackend(sub: string | null | undefined): CartItem["substitution"] | undefined {
+  if (sub === "remove_refund" || sub === "skip") return "skip";
+  if (sub === "best_match" || sub === "similar") return "similar";
+  if (sub === "ask") return "ask";
+  return undefined;
+}
+
+function mapSubToBackend(sub: string | undefined): "best_match" | "ask" | "remove_refund" | undefined {
+  if (sub === "skip" || sub === "remove_refund") return "remove_refund";
+  if (sub === "similar" || sub === "best_match") return "best_match";
+  if (sub === "ask") return "ask";
+  return undefined;
+}
+
 export function mapBackendCartToItems(raw: BackendCartResponse): CartItem[] {
   const flagsMap: Record<string, string[]> = {};
   const rawLines = raw.lines ?? raw.items ?? [];
@@ -134,11 +151,17 @@ export function mapBackendCartToItems(raw: BackendCartResponse): CartItem[] {
       flagsMap[it.skuCode] = f;
     }
     const resolved = resolveProductAndVariant(it);
+    const mappedSub = mapSubFromBackend(it.substitution);
     return {
       productId: resolved.productId,
       variantKey: resolved.variantKey,
       qty: it.soldByWeight ? 1 : it.qty,
       ...(it.weightGrams != null ? { weightGrams: it.weightGrams } : {}),
+      ...(it.grade === "A" || it.grade === "B" || it.grade === "C" ? { grade: it.grade } : {}),
+      ...(it.ripeness === "raw" || it.ripeness === "ready_to_eat" || it.ripeness === "very_ripe"
+        ? { ripeness: it.ripeness }
+        : {}),
+      ...(mappedSub ? { substitution: mappedSub } : {}),
     };
   });
 
@@ -176,12 +199,17 @@ export async function addCartItemApi(
   skuCode: string,
   qty: number,
   pincode?: string,
-  weightGrams?: number
+  weightGrams?: number,
+  options?: { grade?: "A" | "B" | "C"; ripeness?: string; substitution?: string }
 ): Promise<ApiResult<CartItem[]>> {
+  const sub = mapSubToBackend(options?.substitution);
   const res = await apiRequest<BackendCartResponse>("POST", "/cart/items", {
     skuCode,
     qty: weightGrams != null ? 1 : Math.max(1, Math.round(qty)),
     ...(weightGrams != null ? { weightGrams: Math.round(weightGrams) } : {}),
+    ...(options?.grade ? { grade: options.grade } : {}),
+    ...(options?.ripeness ? { ripeness: options.ripeness } : {}),
+    ...(sub ? { substitution: sub } : {}),
     ...(pincode ? { pincode } : {}),
   });
   if (!res.ok) return res;
@@ -192,18 +220,29 @@ export async function updateCartItemApi(
   skuCode: string,
   qty: number,
   pincode?: string,
-  weightGrams?: number
+  weightGrams?: number,
+  options?: { grade?: "A" | "B" | "C"; ripeness?: string; substitution?: string }
 ): Promise<ApiResult<CartItem[]>> {
-  const normalizedQty = qty <= 0 ? 0 : Math.max(1, Math.round(qty));
-  const res = await apiRequest<BackendCartResponse>(
-    "PATCH",
-    `/cart/items/${encodeURIComponent(skuCode)}`,
-    {
-      qty: weightGrams != null ? (weightGrams <= 0 ? 0 : 1) : normalizedQty,
-      ...(weightGrams != null ? { weightGrams: Math.round(weightGrams) } : {}),
-      ...(pincode ? { pincode } : {}),
-    }
-  );
+  const sub = mapSubToBackend(options?.substitution);
+  const res = await apiRequest<BackendCartResponse>("PATCH", `/cart/items/${encodeURIComponent(skuCode)}`, {
+    qty: weightGrams != null ? 1 : Math.max(0, Math.round(qty)),
+    ...(weightGrams != null ? { weightGrams: Math.round(weightGrams) } : {}),
+    ...(options?.grade ? { grade: options.grade } : {}),
+    ...(options?.ripeness ? { ripeness: options.ripeness } : {}),
+    ...(sub ? { substitution: sub } : {}),
+    ...(pincode ? { pincode } : {}),
+  });
+  if (!res.ok) return res;
+  return { ok: true, data: mapBackendCartToItems(res.data) };
+}
+
+export async function patchCartApi(patch: {
+  substitutionDefault?: "best_match" | "ask" | "remove_refund";
+  preferredSlotCode?: string;
+  preferredSlotDate?: string;
+  pincode?: string;
+}): Promise<ApiResult<CartItem[]>> {
+  const res = await apiRequest<BackendCartResponse>("PATCH", "/cart", patch);
   if (!res.ok) return res;
   return { ok: true, data: mapBackendCartToItems(res.data) };
 }

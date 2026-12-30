@@ -1352,6 +1352,28 @@ ENDPOINTS: list[EndpointDef] = [
         ["fulfilment.batch.override"],
         {"batchNo": "B-01", "reason": "Manual override"},
     ),
+    # Food Real Part 3: Cart patch & catalogue option-prices / substitute-preview
+    (
+        "fr_cart_patch",
+        "PATCH",
+        "/api/v1/cart",
+        "customer",
+        {"substitutionDefault": "best_match"},
+    ),
+    (
+        "fr_option_prices",
+        "GET",
+        "/api/v1/catalogue/products/NONEXISTENT/option-prices",
+        "public",
+        None,
+    ),
+    (
+        "fr_subst_preview",
+        "GET",
+        "/api/v1/catalogue/products/NONEXISTENT/substitute-preview",
+        "public",
+        None,
+    ),
 ]
 
 

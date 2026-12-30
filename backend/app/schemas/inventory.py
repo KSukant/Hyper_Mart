@@ -16,6 +16,7 @@ class ReceiveLineInput(StrictRequestModel):
     mfgDate: date | None = None
     expiryDate: date | None = None
     binCode: str | None = None
+    confirmShortShelfLife: bool = False
 
 
 class ReceiveGoodsRequest(StrictRequestModel):

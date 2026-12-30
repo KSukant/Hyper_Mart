@@ -198,6 +198,7 @@ async def get_my_pick_tasks(db: AsyncSession, *, picker_id: str) -> list[dict[st
                         "requiredQty": pl.required_qty,
                         "pickedQty": pl.picked_qty,
                         "shortQty": pl.short_qty,
+                        "batchNo": oi.batch_no,
                         "soldByWeight": oi.sold_by_weight,
                         "estimatedWeightGrams": oi.estimated_weight_grams,
                         "actualWeightGrams": pl.actual_weight_grams,
@@ -337,6 +338,12 @@ async def scan_pick_item(
     pl.picked_qty += qty
     oi.picked_qty += qty
     oi.scanned_at_pick = True
+
+    from app.services.expiry_service import decrement_batch_on_pick
+
+    await decrement_batch_on_pick(
+        db, order_item=oi, warehouse_code=order.warehouse_code, qty=qty
+    )
 
     return {
         "lineCode": oi.line_code,

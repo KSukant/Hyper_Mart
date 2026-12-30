@@ -2,6 +2,7 @@ from datetime import date, datetime
 from uuid import UUID
 
 from sqlalchemy import (
+    BigInteger,
     CheckConstraint,
     Date,
     DateTime,
@@ -76,6 +77,10 @@ class StockBatch(Base, UUIDTimestampMixin):
     __tablename__ = "stock_batches"
     __table_args__ = (
         CheckConstraint("qty >= 0", name="stock_batches_qty_nonneg"),
+        CheckConstraint(
+            "status IN ('active','on_hold','short_dated','expired','disposed')",
+            name="stock_batches_status_ck",
+        ),
         UniqueConstraint("stock_level_id", "batch_no", name="uq_stock_batches_level_batch"),
         Index("ix_stock_batches_expiry", "stock_level_id", "expiry_date"),
     )
@@ -178,3 +183,30 @@ class StockReservation(Base, UUIDTimestampMixin):
     qty: Mapped[int] = mapped_column(Integer, nullable=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     released_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class DisposalTask(Base, UUIDTimestampMixin):
+    __tablename__ = "disposal_tasks"
+    __table_args__ = (
+        CheckConstraint("status IN ('open','done')", name="disposal_tasks_status_ck"),
+        UniqueConstraint("stock_batch_id", name="uq_disposal_tasks_batch"),
+    )
+
+    task_code: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
+    stock_batch_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("stock_batches.id", ondelete="RESTRICT"), nullable=False
+    )
+    sku_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("skus.id", ondelete="RESTRICT"), nullable=False
+    )
+    warehouse_code: Mapped[str] = mapped_column(String(32), nullable=False, default="wh-cbe-01")
+    batch_no: Mapped[str] = mapped_column(String(64), nullable=False)
+    expiry_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    qty: Mapped[int] = mapped_column(Integer, nullable=False)
+    value_paise: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="open")
+    disposed_qty: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    photo_key: Mapped[str | None] = mapped_column(Text, nullable=True)
+    done_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

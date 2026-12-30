@@ -104,6 +104,11 @@ PERMISSION_DEFS: tuple[PermissionDef, ...] = (
     ),
     PermissionDef("fulfilment.picklist.print", "fulfilment", "Print own assigned pick list PDF"),
     PermissionDef(
+        "fulfilment.batch.override", "fulfilment", "Override FEFO pick batch with reason"
+    ),
+    PermissionDef("inventory.disposal.manage", "inventory", "Manage expired batch disposal tasks"),
+    PermissionDef("inventory.expiry.view", "inventory", "View warehouse expiry summary"),
+    PermissionDef(
         "warehouse.reports.view",
         "fulfilment",
         "View warehouse readiness and late-pack reports",
@@ -311,6 +316,9 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "heat.manage": "all",
         "consent.texts.manage": "all",
         "heat.board.view": "all",
+        "inventory.disposal.manage": "all",
+        "fulfilment.batch.override": "all",
+        "inventory.expiry.view": "all",
         "catalogue.edit": "all",
         "price.edit": "all",
         "price.approve": "all",
@@ -430,6 +438,7 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "installation.manage": "all",
         "heat.manage": "all",
         "heat.board.view": "all",
+        "inventory.expiry.view": "all",
     },
     "warehouse_manager": {
         "returns.qc": "own_warehouse",
@@ -450,12 +459,16 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "seal.apply": "own_warehouse",
         "batch.hold.manage": "own_warehouse",
         "heat.board.view": "own_warehouse",
+        "inventory.disposal.manage": "own_warehouse",
+        "fulfilment.batch.override": "own_warehouse",
+        "inventory.expiry.view": "own_warehouse",
     },
     "picker": {
         "fulfilment.substitution.offer": "own_warehouse",
         "task.pick.complete": "assigned_only",
         "fulfilment.board.view": "own_warehouse",
         "fulfilment.picklist.print": "own_warehouse",
+        "inventory.expiry.view": "own_warehouse",
     },
     "packer": {
         "task.pack.complete": "assigned_only",
@@ -463,6 +476,7 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "fulfilment.checklist.complete": "own_warehouse",
         "seal.print": "own_warehouse",
         "seal.apply": "own_warehouse",
+        "inventory.expiry.view": "own_warehouse",
     },
     "quality_checker": {
         "returns.qc": "own_warehouse",
@@ -471,12 +485,15 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "fulfilment.board.view": "own_warehouse",
         "refurb.manage": "own_warehouse",
         "batch.qc.record": "own_warehouse",
+        "inventory.expiry.view": "own_warehouse",
     },
     "inventory_officer": {
         "stock.receive": "own_warehouse",
         "stock.adjust.request": "own_warehouse",
         "reorder.manage": "own_warehouse",
         "fulfilment.board.view": "own_warehouse",
+        "inventory.disposal.manage": "own_warehouse",
+        "inventory.expiry.view": "own_warehouse",
     },
     "delivery_partner": {
         "returns.pickup.check": "assigned_only",

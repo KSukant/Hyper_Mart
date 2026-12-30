@@ -518,6 +518,13 @@ async def get_public_product_by_slug(
         for sk in sku_list:
             if sk["skuCode"] in tryon_map:
                 sk["tryOn"] = tryon_map[sk["skuCode"]]
+    if skus:
+        from app.services.expiry_service import build_freshness_info, requires_expiry
+
+        if requires_expiry(product) or product.department == "food":
+            out["freshnessInfo"] = await build_freshness_info(
+                db, sku=skus[0], prod=product, warehouse_code=warehouse_code
+            )
     return out
 
 

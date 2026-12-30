@@ -352,6 +352,53 @@ async def receive_goods(
         if sku is None:
             raise AppError(code="NOT_FOUND", message="SKU not found", http_status=404)
 
+        prod = await db.scalar(select(Product).where(Product.id == sku.product_id))
+        from app.services.expiry_service import min_shelf_life_days, requires_expiry
+
+        if prod is not None and requires_expiry(prod) and (not ln.batchNo or not ln.expiryDate):
+            raise AppError(
+                code="EXPIRY_REQUIRED",
+                message="Batch number and expiry date are required for food and beauty items",
+                http_status=422,
+            )
+        if ln.expiryDate is not None:
+            today = today_ist()
+            if ln.expiryDate < today:
+                raise AppError(
+                    code="EXPIRED_STOCK",
+                    message=f"Expired stock ({ln.expiryDate.isoformat()}) cannot be received",
+                    http_status=422,
+                )
+            if prod is not None and requires_expiry(prod):
+                min_days = await min_shelf_life_days(db, prod)
+                days_left = (ln.expiryDate - today).days
+                if days_left < min_days * 2:
+                    if not ln.confirmShortShelfLife:
+                        raise AppError(
+                            code="SHORT_SHELF_LIFE_CONFIRM",
+                            message=(
+                                f"Only {days_left} days shelf life remaining "
+                                f"(minimum recommended {min_days * 2} days); "
+                                "pass confirmShortShelfLife=true to confirm"
+                            ),
+                            http_status=422,
+                        )
+                    await _emit_audit(
+                        db,
+                        actor_id=actor.employee_id,
+                        actor_role=actor.role_code,
+                        action="inventory.short_shelf_life_received",
+                        entity="sku",
+                        entity_code=sku.sku_code,
+                        after_state={
+                            "batchNo": ln.batchNo,
+                            "expiryDate": ln.expiryDate.isoformat(),
+                            "daysLeft": days_left,
+                            "qty": ln.qty,
+                        },
+                        reason="Short shelf-life stock confirmed at receiving",
+                    )
+
         st = await db.scalar(
             select(StockLevel)
             .where(StockLevel.sku_id == sku.id, StockLevel.warehouse_code == body.warehouseCode)
@@ -717,59 +764,30 @@ async def reserve_stock(
                 http_status=409,
             )
 
-    # For beauty SKUs with batch tracking, exclude batches below beauty.minShelfLifeDays
-    sku_depts = dict(
-        (
-            await db.execute(
-                select(Sku.id, Product.department)
-                .join(Product, Product.id == Sku.product_id)
-                .where(Sku.id.in_(sku_ids))
-            )
-        ).all()
-    )
-    beauty_sids = [sid for sid, _ in ordered if sku_depts.get(sid) == "beauty"]
-    if beauty_sids:
-        from app.services.beauty_real_service import _get_beauty_settings
+    # Enforce sellable batch stock (non-expired, non-short-dated, non-held)
+    from app.services.expiry_service import sellable_stock
 
-        cfg = await _get_beauty_settings(db)
-        min_days = int(cfg["beauty.minShelfLifeDays"])
-        cutoff = today_ist() + timedelta(days=min_days)
-        for sid, qty in ordered:
-            if sku_depts.get(sid) != "beauty":
-                continue
-            st = by_sku[sid]
-            total_batches = int(
-                (
-                    await db.scalar(
-                        select(func.coalesce(func.sum(StockBatch.qty), 0)).where(
-                            StockBatch.stock_level_id == st.id
-                        )
+    for sid, qty in ordered:
+        st = by_sku[sid]
+        total_batches = int(
+            (
+                await db.scalar(
+                    select(func.coalesce(func.sum(StockBatch.qty), 0)).where(
+                        StockBatch.stock_level_id == st.id
                     )
                 )
-                or 0
             )
-            if total_batches > 0:
-                sellable_batches = int(
-                    (
-                        await db.scalar(
-                            select(func.coalesce(func.sum(StockBatch.qty), 0)).where(
-                                StockBatch.stock_level_id == st.id,
-                                StockBatch.qty > 0,
-                                StockBatch.status == "active",
-                                (StockBatch.expiry_date.is_(None))
-                                | (StockBatch.expiry_date >= cutoff),
-                            )
-                        )
-                    )
-                    or 0
+            or 0
+        )
+        if total_batches > 0:
+            sellable = await sellable_stock(db, sku_id=sid, warehouse_code=warehouse_code)
+            if sellable < qty:
+                code = sku_codes.get(sid, str(sid))
+                raise AppError(
+                    code="OUT_OF_STOCK",
+                    message=f"Insufficient shelf-life stock for {code}",
+                    http_status=409,
                 )
-                if sellable_batches < qty:
-                    code = sku_codes.get(sid, str(sid))
-                    raise AppError(
-                        code="OUT_OF_STOCK",
-                        message=f"Insufficient shelf-life stock for {code}",
-                        http_status=409,
-                    )
 
     expires_at = datetime.now(UTC) + timedelta(seconds=ttl_seconds)
     for sid, qty in ordered:

@@ -50,3 +50,23 @@ The bug is confirmed: `_skip()` subtracted ₹100 (10,000 paise) from `payable_p
   - `fulfilment_service.py` (`complete_pack_task`, `report_shortage`): credits only unhandled remaining shortages (`short_pick`) and underweight (`underweight`), never double-crediting.
 - **Data repair script:** `backend/scripts/repair_double_credits.py` (report-only CSV to `backend/reports/double_credit_audit.csv`).
 - **Verification:** `test_01_double_credit_bug`, all 10 `test_round2_solutions.py`, and all 3 `test_operations_warehouse_qc.py` passed (`14 passed`).
+
+
+---
+
+## 2. Part 2: Required Expiry, FEFO Allocation, Real Best-Before & Order Batches
+- **Migration:** `0058_food_real_expiry` — extended `stock_batches_status_ck` (`active`, `on_hold`, `short_dated`, `expired`, `disposed`), added `disposal_tasks` table with `hypermart_app` grants, seeded `food.*` settings (`food.minShelfLifeDays`, `food.tempText.*`, `food.gradeCapPct`, `food.complaintHours.*`, etc.).
+- **Service & Jobs:**
+  - `backend/app/services/expiry_service.py`: `requires_expiry`, `min_shelf_life_days`, `sellable_stock`, `allocate_fefo_batches`, `decrement_batch_on_pick`, `build_freshness_info`, `run_expiry_status_daily_in_session`, `get_expiry_summary`, `list_disposal_tasks`, `complete_disposal_task`, `override_pick_batch`.
+  - `backend/app/jobs/worker.py`: `expiry_status_daily` cron job at 00:15 IST (`18:45 UTC`).
+  - `backend/app/services/inventory_service.py`: `receive_goods` enforces `EXPIRY_REQUIRED` (422), `EXPIRED_STOCK` (422), and `SHORT_SHELF_LIFE_CONFIRM` (422 + audit log on confirm); `reserve_stock` enforces `sellable_stock` across all batch-tracked items.
+  - `backend/app/services/checkout_v2_service.py`, `fulfilment_service.py`, `catalogue_service.py`: FEFO allocation on order creation, batch decrement on pick scan, `batchNo` in picker tasks, and `freshnessInfo` in product detail.
+- **Routes & Permissions (`backend/app/api/v1/expiry.py`):**
+  - `GET /api/v1/inventory/expiry-summary` (`inventory.expiry.view`)
+  - `GET /api/v1/inventory/disposal-tasks` (`inventory.disposal.manage`)
+  - `POST /api/v1/inventory/disposal-tasks/{task_id}/done` (`inventory.disposal.manage`)
+  - `POST /api/v1/fulfilment/picks/{pick_line_id}/batch-override` (`fulfilment.batch.override`)
+- **Frontend:**
+  - `ShelfLifeAndDeliveryModal.tsx`: displays live `freshnessInfo`, IST date options, real `/locations/slots`, saves `preferredSlotId`, and removes hardcoded `TM250412A`, `2–8°C`, `24 hours`, and `₹50`.
+  - `src/pages/warehouse/quality/page.tsx`: fetches real counts from `/inventory/expiry-summary`.
+  - `src/pages/orders/[id]/page.tsx`: displays real allocated `batches` / `batchNo` instead of hardcoded `TM250412A` / `12 Apr 2025`.

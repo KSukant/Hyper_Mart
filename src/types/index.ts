@@ -115,6 +115,17 @@ export interface ProductImage {
   kind: "main" | "angle" | "detail" | "label" | "scale" | "natural_light" | "lifestyle";
 }
 
+export interface FreshnessInfo {
+  earliestExpiry: string | null;
+  daysLeftAtDelivery: number | null;
+  guaranteedMinDays: number;
+  storage: string;
+  storageText: string;
+  shelfLifeAfterOpening: string | null;
+  typicalShelfLifeDays: number | null;
+  requiresExpiry: boolean;
+}
+
 export interface Product {
   id: ID;
   slug: string;
@@ -148,6 +159,7 @@ export interface Product {
   beauty?: BeautyProductData | null;
   beautyTrust?: BeautyTrustData | null;
   beautyBatchInfo?: BeautyBatchInfo | null;
+  freshnessInfo?: FreshnessInfo | null;
   beautySkus?: BeautyProductSkuItem[];
   tryOnAvailable?: boolean;
 }
@@ -396,6 +408,7 @@ export interface Order {
     returnPolicyId: ID;
     returnPolicyVersion: number;
     batchNo?: string;
+    batches?: { batchNo: string; expiryDate?: string | null; qty: number }[];
     serialNo?: string;
     grade?: "A" | "B" | "C";
     ripeness?: string;

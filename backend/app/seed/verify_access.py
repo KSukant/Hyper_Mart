@@ -1323,6 +1323,35 @@ ENDPOINTS: list[EndpointDef] = [
         ["beauty.content.edit"],
         {"plans": []},
     ),
+    # Food Real Part 2: Expiry & Disposal
+    (
+        "fr_expiry_summary",
+        "GET",
+        "/api/v1/inventory/expiry-summary",
+        ["inventory.expiry.view"],
+        None,
+    ),
+    (
+        "fr_disposal_list",
+        "GET",
+        "/api/v1/inventory/disposal-tasks",
+        ["inventory.disposal.manage"],
+        None,
+    ),
+    (
+        "fr_disposal_done",
+        "POST",
+        "/api/v1/inventory/disposal-tasks/00000000-0000-0000-0000-000000000000/done",
+        ["inventory.disposal.manage"],
+        {"disposedQty": 1, "reason": "disposed"},
+    ),
+    (
+        "fr_pick_batch_override",
+        "POST",
+        "/api/v1/fulfilment/picks/00000000-0000-0000-0000-000000000000/batch-override",
+        ["fulfilment.batch.override"],
+        {"batchNo": "B-01", "reason": "Manual override"},
+    ),
 ]
 
 

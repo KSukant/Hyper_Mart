@@ -3,7 +3,7 @@ import { products as masterProducts, skuCodeForProduct } from "@/data/catalog";
 import { stock as staticStock } from "@/data/inventory";
 import { offers as staticOffers } from "@/data/offers";
 import { pincodes as staticPincodes } from "@/data/locations";
-import type { DeliverySlot, Offer, PincodeArea, Product } from "@/types";
+import type { DeliverySlot, FreshnessInfo, Offer, PincodeArea, Product } from "@/types";
 import { codRules, deliveryRules } from "@/mocks/rules";
 import { apiRequest } from "./http";
 import { paiseToRupees, rupeesToPaise } from "./mappers";
@@ -89,6 +89,7 @@ export interface BackendProductDetail extends BackendProductSummary {
   beauty?: Record<string, unknown>;
   trust?: BeautyTrustData;
   batchInfo?: BeautyBatchInfo;
+  freshnessInfo?: FreshnessInfo;
   tryOnAvailable?: boolean;
 }
 
@@ -306,6 +307,7 @@ function toFrontendProduct(
       ...(beautyMapped !== undefined ? { beauty: beautyMapped } : {}),
       ...(detail.trust !== undefined ? { beautyTrust: detail.trust } : {}),
       ...(detail.batchInfo !== undefined ? { beautyBatchInfo: detail.batchInfo } : {}),
+      ...(detail.freshnessInfo !== undefined ? { freshnessInfo: detail.freshnessInfo } : {}),
       ...(beautySkusMapped !== undefined ? { beautySkus: beautySkusMapped } : {}),
       ...(detail.tryOnAvailable !== undefined ? { tryOnAvailable: detail.tryOnAvailable } : {}),
     };
@@ -346,6 +348,7 @@ function toFrontendProduct(
     ...(beautyMapped !== undefined ? { beauty: beautyMapped } : {}),
     ...(detail.trust !== undefined ? { beautyTrust: detail.trust } : {}),
     ...(detail.batchInfo !== undefined ? { beautyBatchInfo: detail.batchInfo } : {}),
+    ...(detail.freshnessInfo !== undefined ? { freshnessInfo: detail.freshnessInfo } : {}),
     ...(beautySkusMapped !== undefined ? { beautySkus: beautySkusMapped } : {}),
     ...(detail.tryOnAvailable !== undefined ? { tryOnAvailable: detail.tryOnAvailable } : {}),
   };

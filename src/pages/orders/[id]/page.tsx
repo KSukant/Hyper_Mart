@@ -1376,16 +1376,25 @@ function OrderDetail() {
                     <div>
                       <span className="text-muted block text-[11px]">Batch / Lot</span>
                       <strong className="text-ink font-extrabold text-sm block">
-                        {foodLine.batchNo ?? "TM250412A"}
+                        {foodLine.batches?.[0]?.batchNo ?? foodLine.batchNo ?? "Allocated at pick"}
                       </strong>
-                      <span className="text-[10px] text-muted block">Packed on 12 Apr 2025</span>
+                      <span className="text-[10px] text-muted block">
+                        {foodLine.batches?.[0]?.expiryDate
+                          ? `Best before ${new Intl.DateTimeFormat("en-IN", {
+                              timeZone: "Asia/Kolkata",
+                              day: "2-digit",
+                              month: "short",
+                              year: "numeric",
+                            }).format(new Date(foodLine.batches[0].expiryDate))}`
+                          : "Batch recorded at warehouse"}
+                      </span>
                     </div>
 
                     <div>
                       <span className="text-muted block text-[11px]">Remaining shelf life</span>
                       <strong className="text-ink font-extrabold text-sm block flex items-center gap-1">
                         <Clock className="h-3.5 w-3.5 text-muted" />
-                        <span>{foodLine.shelfLife ?? "4–6 days"}</span>
+                        <span>{foodLine.shelfLife ?? "Checked against warehouse policy"}</span>
                       </strong>
                       <span className="text-[10px] text-muted block">(from delivery date)</span>
                     </div>

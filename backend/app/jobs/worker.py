@@ -673,6 +673,17 @@ async def coach_checkins(_ctx: dict[str, Any]) -> dict[str, int]:
     return res or {"sent": 0}
 
 
+async def expiry_status_daily(_ctx: dict[str, Any]) -> dict[str, int]:
+    """ARQ cron task: nightly 00:15 IST batch expiry classification and disposal task creation."""
+    from app.services.expiry_service import run_expiry_status_daily_in_session
+
+    async def _job(db: AsyncSession, **_kw: Any) -> dict[str, int]:
+        return await run_expiry_status_daily_in_session(db)
+
+    res = await _run_locked_job("expiry_status_daily", _job)
+    return res or {"shortDated": 0, "expired": 0, "disposalTasks": 0}
+
+
 class WorkerSettings:
     """ARQ worker settings using Redis URL from application configuration."""
 
@@ -718,6 +729,7 @@ class WorkerSettings:
         cron(heat_box_timers, minute=set(range(0, 60, 10)), second=15),  # type: ignore[arg-type]
         cron(coach_night_reminders, hour=15, minute=30, second=0),  # type: ignore[arg-type]
         cron(coach_checkins, hour=4, minute=30, second=0),  # type: ignore[arg-type]
+        cron(expiry_status_daily, hour=18, minute=45, second=0),  # type: ignore[arg-type]
     ]
 
 

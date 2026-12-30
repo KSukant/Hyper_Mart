@@ -101,6 +101,8 @@ Legend: `All` = entire platform · `WH` = own warehouse (`wh-cbe-01`) · `Own` =
 
 *(Beauty Upgrades permissions added in migrations `0054`–`0055`: `seal.print`, `seal.apply` for Packer, Warehouse Manager, Super Admin; `auth_claim.manage` for Support Agent, Support Lead, Super Admin; `auth_claim.decide` for Support Lead, Super Admin; `batch.hold.manage` for Warehouse Manager, Super Admin; `heat.manage` for Admin, Operations Manager, Super Admin; `consent.texts.manage` for Admin, Super Admin; `heat.board.view` for Admin, Operations Manager, Warehouse Manager, Super Admin.)*
 
+*(Food Real Part 2 permissions added in `0058_food_real_expiry`: `inventory.expiry.view` for Inventory Officer, Quality Checker, Warehouse Manager, Operations Manager, Admin, Super Admin; `inventory.disposal.manage` for Inventory Officer, Warehouse Manager, Super Admin; `fulfilment.batch.override` for Warehouse Manager, Picker, Super Admin.)*
+
 ## 3. Frontend Enforcement vs Backend Requirements (Gaps)
 
 1. **Client-Side Checks Today:** `src/lib/staff.ts` (`canOpen`) guards routes in React Router and `src/lib/orderFlow.ts` checks `actor.role` inside `performAction()`. However, browser state/cookies are user-controllable, so the FastAPI backend MUST enforce every permission and ownership check server-side via FastAPI dependencies (`require_permission(...)` + row-level ownership/warehouse filtering).

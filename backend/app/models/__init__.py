@@ -104,6 +104,7 @@ from app.models.installations import (
 )
 from app.models.inventory import (
     Bin,
+    DisposalTask,
     StockAdjustment,
     StockBatch,
     StockLevel,
@@ -173,6 +174,7 @@ __all__ = [
     "AuditLog",
     "BeautyRoutine",
     "Bin",
+    "DisposalTask",
     "CheckoutEvent",
     "CheckoutSession",
     "AuthenticityClaim",

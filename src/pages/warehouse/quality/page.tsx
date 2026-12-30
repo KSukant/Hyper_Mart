@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router";
 import {
   ShieldCheck,
@@ -17,12 +17,28 @@ import {
   Package,
 } from "lucide-react";
 import { WarehouseManagerShell } from "@/components/warehouse/WarehouseManagerShell";
+import { apiRequest } from "@/lib/api/http";
 import { useHm } from "@/store/hm";
 import { cn } from "@/lib/cn";
+
+interface ExpirySummaryData {
+  active: number;
+  shortDated: number;
+  expired: number;
+  disposed: number;
+  openDisposalTasks: number;
+}
 
 export default function QualityOverviewPage() {
   const hmQc = useHm((s) => s.qcTasks);
   const hmOrders = useHm((s) => s.orders);
+  const [expirySummary, setExpirySummary] = useState<ExpirySummaryData | null>(null);
+
+  useEffect(() => {
+    void apiRequest<ExpirySummaryData>("GET", "/inventory/expiry-summary").then((res) => {
+      if (res.ok) setExpirySummary(res.data);
+    });
+  }, []);
   return (
     <WarehouseManagerShell pageNumber={7} pageTitle="Quality Overview">
       <div className="space-y-6">
@@ -297,11 +313,31 @@ export default function QualityOverviewPage() {
 
               <div className="w-full space-y-1.5 text-[11px] mt-3">
                 {[
-                  { reason: "Damaged Packaging", count: "16 (36%)", color: "bg-[#F59E0B]" },
-                  { reason: "Wrong Item", count: "10 (22%)", color: "bg-[#3B82F6]" },
-                  { reason: "Product Defect", count: "8 (18%)", color: "bg-[#EC4899]" },
-                  { reason: "Missing Accessory", count: "6 (13%)", color: "bg-[#8B5CF6]" },
-                  { reason: "Expired / Near Expiry", count: "5 (11%)", color: "bg-[#EF4444]" },
+                  {
+                    reason: "Active batches",
+                    count: expirySummary ? String(expirySummary.active) : "—",
+                    color: "bg-[#10B981]",
+                  },
+                  {
+                    reason: "Short-dated batches",
+                    count: expirySummary ? String(expirySummary.shortDated) : "—",
+                    color: "bg-[#F59E0B]",
+                  },
+                  {
+                    reason: "Expired batches",
+                    count: expirySummary ? String(expirySummary.expired) : "—",
+                    color: "bg-[#EF4444]",
+                  },
+                  {
+                    reason: "Disposed batches",
+                    count: expirySummary ? String(expirySummary.disposed) : "—",
+                    color: "bg-[#8B5CF6]",
+                  },
+                  {
+                    reason: "Open disposal tasks",
+                    count: expirySummary ? String(expirySummary.openDisposalTasks) : "—",
+                    color: "bg-[#3B82F6]",
+                  },
                 ].map((d) => (
                   <div key={d.reason} className="flex items-center justify-between">
                     <div className="flex items-center gap-1.5">

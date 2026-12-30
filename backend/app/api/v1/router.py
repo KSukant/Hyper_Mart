@@ -26,6 +26,7 @@ from app.api.v1.delivery import router as delivery_router
 from app.api.v1.demand import router as demand_router
 from app.api.v1.events import router as events_router
 from app.api.v1.exchange import router as exchange_router
+from app.api.v1.expiry import router as expiry_router
 from app.api.v1.fulfilment import router as fulfilment_router
 from app.api.v1.genuine_proof import router as genuine_proof_router
 from app.api.v1.health import router as health_router
@@ -116,3 +117,4 @@ api_router.include_router(offers_reorder_router)
 api_router.include_router(b2b_router)
 api_router.include_router(genuine_proof_router)
 api_router.include_router(routine_coach_router)
+api_router.include_router(expiry_router)

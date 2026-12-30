@@ -59,6 +59,16 @@ class NotificationTemplate:
 
 
 TEMPLATES: dict[str, NotificationTemplate] = {
+    "expiry_disposal_task": NotificationTemplate(
+        key="expiry_disposal_task",
+        version=1,
+        language="en",
+        urgent=True,
+        category="transactional",
+        notif_type="alert",
+        subject="Expired batch needs disposal",
+        body="Batch {batchNo} ({skuCode}, qty {qty}) expired and requires disposal.",
+    ),
     "b2b_application_received": NotificationTemplate(
         key="b2b_application_received",
         version=1,

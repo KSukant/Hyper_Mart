@@ -1486,10 +1486,22 @@ async def pay_checkout_session(
 
         await db.flush()
         from app.services.beauty_real_service import allocate_beauty_batches_for_order
+        from app.services.expiry_service import allocate_fefo_batches
 
         await allocate_beauty_batches_for_order(
             db, order_id=order.id, warehouse_code=order.warehouse_code
         )
+        all_ois = list(
+            (await db.scalars(select(OrderItem).where(OrderItem.order_id == order.id))).all()
+        )
+        for oi in all_ois:
+            if oi.department != "beauty":
+                await allocate_fefo_batches(
+                    db,
+                    order_item=oi,
+                    warehouse_code=order.warehouse_code,
+                    qty=oi.qty_ordered,
+                )
 
         db.add(
             OrderStatusHistory(

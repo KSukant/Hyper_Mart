@@ -90,3 +90,70 @@ async def api_override_pick_batch(
             actor_role=actor.role_code,
         )
     )
+
+
+class DeliveryFeeUpdateIn(StrictRequestModel):
+    freeOrderPaise: int = Field(..., ge=0)
+    tiers: list[dict[str, Any]] = Field(..., min_length=1)
+
+
+@router.get("/admin/delivery-fee")
+async def api_get_delivery_fee(
+    actor: Annotated[PermissionActor, require_permission("delivery.fee.manage")],
+    db: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    _ = actor
+    from sqlalchemy import select
+
+    from app.models.governance import Setting
+    from app.services.distance_service import DEFAULT_FEE_TIERS, DEFAULT_FREE_ORDER_PAISE
+
+    free_row = await db.scalar(select(Setting).where(Setting.key == "deliveryFee.freeOrderPaise"))
+    tiers_row = await db.scalar(select(Setting).where(Setting.key == "deliveryFee.tiers"))
+    return ok_response(
+        {
+            "freeOrderPaise": int(free_row.value_json)
+            if free_row and isinstance(free_row.value_json, (int, float))
+            else DEFAULT_FREE_ORDER_PAISE,
+            "tiers": tiers_row.value_json
+            if tiers_row and isinstance(tiers_row.value_json, list)
+            else DEFAULT_FEE_TIERS,
+        }
+    )
+
+
+@router.put("/admin/delivery-fee")
+async def api_put_delivery_fee(
+    body: DeliveryFeeUpdateIn,
+    actor: Annotated[PermissionActor, require_permission("delivery.fee.manage")],
+    db: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    _ = actor
+    from sqlalchemy import select
+
+    from app.models.governance import Setting
+
+    for k, vt, v in (
+        ("deliveryFee.freeOrderPaise", "int", body.freeOrderPaise),
+        ("deliveryFee.tiers", "json", body.tiers),
+    ):
+        row = await db.scalar(select(Setting).where(Setting.key == k))
+        if row is None:
+            db.add(Setting(key=k, value_type=vt, value_json=v))
+        else:
+            row.value_json = v
+    await db.commit()
+    return ok_response({"freeOrderPaise": body.freeOrderPaise, "tiers": body.tiers})
+
+
+@router.post("/admin/addresses/recompute-distances")
+async def api_recompute_distances(
+    actor: Annotated[PermissionActor, require_permission("addresses.distance.recompute")],
+    db: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    _ = actor
+    from app.services.distance_service import recompute_estimated_distances_in_session
+
+    updated = await recompute_estimated_distances_in_session(db)
+    await db.commit()
+    return ok_response({"updated": updated})

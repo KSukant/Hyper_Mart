@@ -472,6 +472,7 @@ async def _build_session_quote(
         gift_wrap=gift_wrap,
         installation=bool(installation_slot),
         customer_id=customer.id,
+        distance_km=getattr(address, "distance_km", None) if address else None,
         at=at,
     )
     summary = dict(raw_quote["summary"])

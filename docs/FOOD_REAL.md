@@ -101,3 +101,19 @@ The bug is confirmed: `_skip()` subtracted ₹100 (10,000 paise) from `payable_p
 - **Frontend:**
   - `QualityComplaintModal.tsx`: removed all hardcoded/prefilled fake values (`120 g`, `SR98765432`, `12 Apr 2025`, `"Some tomatoes are soft..."`, demo photos); wired real photo upload via `uploadImageApi` and submission to `POST /me/orders/{code}/items/{itemId}/quality-claims`.
   - `src/pages/help/complaint/page.tsx`: enforces photo upload when `category === "quality_complaint"`.
+
+
+---
+
+## 5. Part 5: Distance-Based Delivery Fee, No Cold-Chain Fee, Van Slots
+- **Migration:** `0060_food_real_delivery_fee` — added `customer_addresses.{distance_km, distance_source, distance_computed_at, distance_from_lat, distance_from_lng, outside_area}` and seeded `warehouse.location`, `deliveryFee.freeOrderPaise` (₹300), `deliveryFee.tiers` (≤5 km ₹25, ≤10 km ₹40, ≤15 km ₹60), and `distance.*` settings.
+- **Distance & Pricing (`distance_service.py`, `pricing_engine.py`):**
+  - Google Routes API (`TWO_WHEELER` → `DRIVE` fallback) with `haversine * 1.3` fallback (`haversine_estimate`) + nightly `recompute_estimated_distances` cron job.
+  - Single `delivery_fee_paise` rule applied across all departments: free at ₹300 for everyone (₹199 member threshold removed per locked decision D7); ₹0 cold-chain fee on all new quotes/orders.
+- **Van Slots (`serviceability.py`):**
+  - Returns `van` slots for shipments containing `heavy`, `two_person`, or `oversized` items, and `bike` slots otherwise.
+- **Admin Endpoints (`expiry.py`):**
+  - `GET/PUT /api/v1/admin/delivery-fee` (`delivery.fee.manage`), `POST /api/v1/admin/addresses/recompute-distances` (`addresses.distance.recompute`).
+- **Frontend:**
+  - `src/config/site.ts`, `src/mocks/rules.ts`: updated free delivery threshold to ₹300 and cold-chain fee to ₹0.
+  - `src/components/maps/AddressPinPicker.tsx` (lazy Leaflet + OSM map pin picker) wired into `AddressDrawer.tsx`.

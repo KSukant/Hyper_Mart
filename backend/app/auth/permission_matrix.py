@@ -108,6 +108,8 @@ PERMISSION_DEFS: tuple[PermissionDef, ...] = (
     ),
     PermissionDef("inventory.disposal.manage", "inventory", "Manage expired batch disposal tasks"),
     PermissionDef("inventory.expiry.view", "inventory", "View warehouse expiry summary"),
+    PermissionDef("delivery.fee.manage", "settings", "Manage distance-based delivery fee tiers"),
+    PermissionDef("addresses.distance.recompute", "settings", "Recompute address road distances"),
     PermissionDef(
         "warehouse.reports.view",
         "fulfilment",
@@ -319,6 +321,8 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "inventory.disposal.manage": "all",
         "fulfilment.batch.override": "all",
         "inventory.expiry.view": "all",
+        "delivery.fee.manage": "all",
+        "addresses.distance.recompute": "all",
         "catalogue.edit": "all",
         "price.edit": "all",
         "price.approve": "all",
@@ -439,6 +443,8 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "heat.manage": "all",
         "heat.board.view": "all",
         "inventory.expiry.view": "all",
+        "delivery.fee.manage": "all",
+        "addresses.distance.recompute": "all",
     },
     "warehouse_manager": {
         "returns.qc": "own_warehouse",

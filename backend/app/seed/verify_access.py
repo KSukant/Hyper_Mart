@@ -1382,6 +1382,28 @@ ENDPOINTS: list[EndpointDef] = [
         "customer",
         {"reason": "Spoiled produce", "photoKey": "k.jpg"},
     ),
+    # Food Real Part 5: Distance & delivery fee
+    (
+        "fr_adm_del_fee_get",
+        "GET",
+        "/api/v1/admin/delivery-fee",
+        ["delivery.fee.manage"],
+        None,
+    ),
+    (
+        "fr_adm_del_fee_put",
+        "PUT",
+        "/api/v1/admin/delivery-fee",
+        ["delivery.fee.manage"],
+        {"freeOrderPaise": 30000, "tiers": [{"maxKm": 5, "feePaise": 2500}]},
+    ),
+    (
+        "fr_adm_recompute_dist",
+        "POST",
+        "/api/v1/admin/addresses/recompute-distances",
+        ["addresses.distance.recompute"],
+        None,
+    ),
 ]
 
 

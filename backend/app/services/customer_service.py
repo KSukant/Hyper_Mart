@@ -60,6 +60,11 @@ def _addr_dict(addr: CustomerAddress, svc: dict[str, Any]) -> dict[str, Any]:
         "state": addr.state,
         "pincode": addr.pincode,
         "access": addr.access_json,
+        "lat": addr.lat,
+        "lng": addr.lng,
+        "distanceKm": addr.distance_km,
+        "distanceSource": addr.distance_source,
+        "outsideArea": addr.outside_area,
         "isDefault": addr.is_default,
         **svc,
     }
@@ -111,8 +116,14 @@ async def create_address(
         state=body.state.strip(),
         pincode=body.pincode,
         access_json=body.access,
+        lat=body.lat,
+        lng=body.lng,
         is_default=make_default,
     )
+    if addr.lat is not None and addr.lng is not None:
+        from app.services.distance_service import compute_and_save_address_distance
+
+        await compute_and_save_address_distance(db, addr)
     db.add(addr)
     await db.commit()
     await db.refresh(addr)
@@ -154,6 +165,14 @@ async def update_address(
         addr.pincode = body.pincode
     if body.access is not None:
         addr.access_json = body.access
+    if body.lat is not None:
+        addr.lat = body.lat
+    if body.lng is not None:
+        addr.lng = body.lng
+    if body.lat is not None or body.lng is not None:
+        from app.services.distance_service import compute_and_save_address_distance
+
+        await compute_and_save_address_distance(db, addr)
     if body.isDefault is True:
         await db.execute(
             update(CustomerAddress)

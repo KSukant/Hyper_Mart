@@ -227,5 +227,15 @@ async def update_address_map_pin(
         )
     addr.lat = payload.lat
     addr.lng = payload.lng
+    from app.services.distance_service import compute_and_save_address_distance
+
+    await compute_and_save_address_distance(db, addr)
     await db.commit()
-    return {"addressId": str(addr.id), "lat": addr.lat, "lng": addr.lng}
+    return {
+        "addressId": str(addr.id),
+        "lat": addr.lat,
+        "lng": addr.lng,
+        "distanceKm": addr.distance_km,
+        "distanceSource": addr.distance_source,
+        "outsideArea": addr.outside_area,
+    }

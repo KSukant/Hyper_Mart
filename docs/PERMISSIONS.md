@@ -101,7 +101,7 @@ Legend: `All` = entire platform · `WH` = own warehouse (`wh-cbe-01`) · `Own` =
 
 *(Beauty Upgrades permissions added in migrations `0054`–`0055`: `seal.print`, `seal.apply` for Packer, Warehouse Manager, Super Admin; `auth_claim.manage` for Support Agent, Support Lead, Super Admin; `auth_claim.decide` for Support Lead, Super Admin; `batch.hold.manage` for Warehouse Manager, Super Admin; `heat.manage` for Admin, Operations Manager, Super Admin; `consent.texts.manage` for Admin, Super Admin; `heat.board.view` for Admin, Operations Manager, Warehouse Manager, Super Admin.)*
 
-*(Food Real Part 2 permissions added in `0058_food_real_expiry`: `inventory.expiry.view` for Inventory Officer, Quality Checker, Warehouse Manager, Operations Manager, Admin, Super Admin; `inventory.disposal.manage` for Inventory Officer, Warehouse Manager, Super Admin; `fulfilment.batch.override` for Warehouse Manager, Picker, Super Admin.)*
+*(Food Real Part 2 permissions added in `0058_food_real_expiry`: `inventory.expiry.view` for Inventory Officer, Quality Checker, Warehouse Manager, Operations Manager, Admin, Super Admin; `inventory.disposal.manage` for Inventory Officer, Warehouse Manager, Super Admin; `fulfilment.batch.override` for Warehouse Manager, Picker, Super Admin. Part 5 permissions added in `0060_food_real_delivery_fee`: `delivery.fee.manage` and `addresses.distance.recompute` for Super Admin.)*
 
 ## 3. Frontend Enforcement vs Backend Requirements (Gaps)
 

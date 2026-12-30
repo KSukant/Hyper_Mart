@@ -150,6 +150,12 @@ async def build_cart_response(
         )
         item_by_key[(sku.sku_code, it.grade)] = it
 
+    default_addr = await db.scalar(
+        select(CustomerAddress)
+        .where(CustomerAddress.customer_id == customer.id)
+        .order_by(CustomerAddress.is_default.desc(), CustomerAddress.created_at.asc())
+        .limit(1)
+    )
     quoted = await quote_cart(
         db,
         redis,
@@ -157,6 +163,8 @@ async def build_cart_response(
         pincode=resolved_pin if serviceable else None,
         city_code=city_code,
         is_member=customer.is_member,
+        customer_id=customer.id,
+        distance_km=default_addr.distance_km if default_addr else None,
         at=at,
     )
 

@@ -1,7 +1,11 @@
-import React, { useEffect } from "react";
+import React, { lazy, Suspense, useEffect, useState } from "react";
 import { X, MapPin, ShieldCheck, AlertTriangle } from "lucide-react";
 import { Field, inputCls } from "@/components/ui/primitives";
 import { getPincodeArea, getCity } from "@/lib/catalog";
+
+const AddressPinPicker = lazy(() =>
+  import("@/components/maps/AddressPinPicker").then((m) => ({ default: m.AddressPinPicker }))
+);
 
 export interface AddressFormState {
   label: "Home" | "Work" | "Other";
@@ -17,6 +21,8 @@ export interface AddressFormState {
   gate: string;
   doorstep: boolean;
   note: string;
+  lat?: number | null;
+  lng?: number | null;
 }
 
 interface AddressDrawerProps {
@@ -40,6 +46,7 @@ export function AddressDrawer({
   cartCityName,
   onSave,
 }: AddressDrawerProps) {
+  const [showMap, setShowMap] = useState(false);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -201,6 +208,26 @@ export function AddressDrawer({
               onChange={(e) => setForm((f) => ({ ...f, landmark: e.target.value }))}
             />
           </Field>
+
+          <div className="space-y-2 pt-1">
+            <button
+              type="button"
+              onClick={() => setShowMap((v) => !v)}
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline min-h-[44px]"
+            >
+              <MapPin className="h-3.5 w-3.5" />
+              {showMap ? "Hide delivery pin map" : "Pin exact delivery location on map (optional)"}
+            </button>
+            {showMap && (
+              <Suspense fallback={<div className="h-44 w-full rounded-xl bg-bg animate-pulse" />}>
+                <AddressPinPicker
+                  lat={form.lat ?? null}
+                  lng={form.lng ?? null}
+                  onChange={(lat, lng) => setForm((f) => ({ ...f, lat, lng }))}
+                />
+              </Suspense>
+            )}
+          </div>
         </div>
 
         <div className="border-t border-line p-4 flex gap-3 bg-white">

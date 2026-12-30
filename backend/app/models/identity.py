@@ -123,6 +123,16 @@ class CustomerAddress(Base, UUIDTimestampMixin):
     access_json: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     lat: Mapped[float | None] = mapped_column(Float, nullable=True)
     lng: Mapped[float | None] = mapped_column(Float, nullable=True)
+    distance_km: Mapped[float | None] = mapped_column(Float, nullable=True)
+    distance_source: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    distance_computed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    distance_from_lat: Mapped[float | None] = mapped_column(Float, nullable=True)
+    distance_from_lng: Mapped[float | None] = mapped_column(Float, nullable=True)
+    outside_area: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
     is_default: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
 

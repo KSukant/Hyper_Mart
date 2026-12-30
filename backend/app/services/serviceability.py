@@ -193,13 +193,16 @@ async def check_pincode_serviceability(
     est_date = (ist_now.date() + timedelta(days=lead)).isoformat()
     cutoff_ms = _cutoff_remaining_ms(wh, ist_now)
 
+    req_vehicle = (
+        "van" if any(t in h_list for t in ("heavy", "two_person", "oversized")) else "bike"
+    )
     slots = (
         await db.scalars(
             select(DeliverySlot)
             .where(
                 DeliverySlot.active.is_(True),
                 DeliverySlot.slot_type == "standard",
-                DeliverySlot.vehicle_type == "bike",
+                DeliverySlot.vehicle_type == req_vehicle,
             )
             .order_by(DeliverySlot.from_time)
         )

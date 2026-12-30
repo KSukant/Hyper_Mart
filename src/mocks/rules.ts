@@ -6,8 +6,8 @@ import { FREE_DELIVERY_THRESHOLD, MEMBER_FREE_DELIVERY_THRESHOLD } from "@/confi
 export const deliveryRules: DeliveryRules = {
   freeDeliveryThreshold: FREE_DELIVERY_THRESHOLD,
   memberFreeDeliveryThreshold: MEMBER_FREE_DELIVERY_THRESHOLD,
-  baseFeeByBand: { A: 30, B: 40, C: 60 },
-  coldChainFee: 15,
+  baseFeeByBand: { A: 25, B: 40, C: 60 },
+  coldChainFee: 0,
   heavyItemFee: 99, // e.g. 5 L oil, atta ≥ 10 kg
   twoPersonFee: 299, // waived for large appliances (shown as "Free two-person delivery")
   smallOrderMinimum: 99,
@@ -38,7 +38,7 @@ export const codRules: CodRules = {
 
 export const membershipPlans: MembershipPlan[] = [
   { id: "rewards-yearly", name: "HyperMart Rewards — Yearly", priceYearly: 299, priceMonthly: 25, trialDays: 30,
-    benefits: ["Member prices on 2,000+ products", "Free delivery on orders above ₹199", "Early access to deals", "Free gift wrap"] },
+    benefits: ["Member prices on 2,000+ products", "Free delivery on orders above ₹300", "Early access to deals", "Free gift wrap"] },
 ];
 
 export const paymentMethods: PaymentMethod[] = [

@@ -19,6 +19,8 @@ class AddressCreateRequest(StrictRequestModel):
     state: str = Field(default="Tamil Nadu", min_length=2, max_length=80)
     pincode: str = Field(..., pattern=r"^\d{6}$")
     access: dict[str, Any] | None = None
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lng: float | None = Field(default=None, ge=-180, le=180)
     isDefault: bool = False
 
 
@@ -34,4 +36,6 @@ class AddressUpdateRequest(StrictRequestModel):
     state: str | None = Field(default=None, min_length=2, max_length=80)
     pincode: str | None = Field(default=None, pattern=r"^\d{6}$")
     access: dict[str, Any] | None = None
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lng: float | None = Field(default=None, ge=-180, le=180)
     isDefault: bool | None = None

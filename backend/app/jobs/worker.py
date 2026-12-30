@@ -684,6 +684,18 @@ async def expiry_status_daily(_ctx: dict[str, Any]) -> dict[str, int]:
     return res or {"shortDated": 0, "expired": 0, "disposalTasks": 0}
 
 
+async def recompute_estimated_distances(_ctx: dict[str, Any]) -> dict[str, int]:
+    """ARQ cron task: upgrade haversine_estimate address distances via Google Routes API."""
+    from app.services.distance_service import recompute_estimated_distances_in_session
+
+    async def _job(db: AsyncSession, **_kw: Any) -> dict[str, int]:
+        updated = await recompute_estimated_distances_in_session(db)
+        return {"updated": updated}
+
+    res = await _run_locked_job("recompute_estimated_distances", _job)
+    return res or {"updated": 0}
+
+
 class WorkerSettings:
     """ARQ worker settings using Redis URL from application configuration."""
 
@@ -730,6 +742,7 @@ class WorkerSettings:
         cron(coach_night_reminders, hour=15, minute=30, second=0),  # type: ignore[arg-type]
         cron(coach_checkins, hour=4, minute=30, second=0),  # type: ignore[arg-type]
         cron(expiry_status_daily, hour=18, minute=45, second=0),  # type: ignore[arg-type]
+        cron(recompute_estimated_distances, hour=19, minute=15, second=0),  # type: ignore[arg-type]
     ]
 
 

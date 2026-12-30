@@ -24,11 +24,11 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     # Shop WhatsApp number (digits with country code, e.g. 919876543210) used by "Rent" enquiries.
     "shop": {"whatsappNumber": ""},
     "deliveryRules": {
-        "freeDeliveryThresholdPaise": 49900,
-        "memberFreeDeliveryThresholdPaise": 19900,
+        "freeDeliveryThresholdPaise": 30000,
+        "memberFreeDeliveryThresholdPaise": 30000,
         "smallOrderMinimumPaise": 9900,
-        "baseFeeByBandPaise": {"A": 3000, "B": 4000, "C": 6000},
-        "coldChainFeePaise": 1500,
+        "baseFeeByBandPaise": {"A": 2500, "B": 4000, "C": 6000},
+        "coldChainFeePaise": 0,
         "heavyItemFeePaise": 9900,
         "giftWrapFeePaise": 3000,
         "gstOnDeliveryFee": False,
@@ -379,6 +379,7 @@ async def quote_cart(
     gift_wrap: bool = False,
     installation: bool = False,
     customer_id: UUID | None = None,
+    distance_km: float | None = None,
     at: datetime | None = None,
 ) -> dict[str, Any]:
     """Compute authoritative server-side cart quote with GST and fees in integer paise."""
@@ -388,7 +389,6 @@ async def quote_cart(
     cod_rules = settings_map["codRules"]
 
     resolved_city = city_code or "cbe"
-    distance_band = "A"
     warehouse_code = "wh-cbe-01"
     dest_state_code = "TN"
 
@@ -401,7 +401,6 @@ async def quote_cart(
                 http_status=422,
             )
         resolved_city = pin_row.city_code or resolved_city
-        distance_band = pin_row.distance_band
         warehouse_code = pin_row.warehouse_code or warehouse_code
 
     city_row = await db.scalar(select(City).where(City.code == resolved_city))
@@ -478,7 +477,6 @@ async def quote_cart(
     cgst_total = 0
     sgst_total = 0
     igst_total = 0
-    cold = False
     heavy_units = 0
     two_person_count = 0
     installation_fee = 0
@@ -593,8 +591,6 @@ async def quote_cart(
         igst_total += line_igst
 
         handling = product.handling or []
-        if "chilled" in handling or "frozen" in handling:
-            cold = True
         if "two_person" in handling:
             two_person_count += 1
         elif "heavy" in handling:
@@ -633,18 +629,14 @@ async def quote_cart(
             }
         )
 
-    threshold = (
-        int(del_rules["memberFreeDeliveryThresholdPaise"])
-        if is_member
-        else int(del_rules["freeDeliveryThresholdPaise"])
+    from app.services.distance_service import delivery_fee_paise
+
+    delivery_fee, threshold, outside_area = await delivery_fee_paise(
+        db, order_value_paise=items_total, distance_km=distance_km
     )
-    base_band_fees = del_rules["baseFeeByBandPaise"]
-    delivery_fee = (
-        0
-        if not quoted_lines or items_total >= threshold
-        else int(base_band_fees.get(distance_band, base_band_fees.get("A", 2900)))
-    )
-    cold_chain_fee = int(del_rules["coldChainFeePaise"]) if cold else 0
+    if not quoted_lines:
+        delivery_fee = 0
+    cold_chain_fee = 0
     heavy_fee = heavy_units * int(del_rules["heavyItemFeePaise"])
     cod_fee = int(cod_rules["feePaise"]) if cod else 0
     gift_wrap_fee = 0 if not gift_wrap else (0 if is_member else int(del_rules["giftWrapFeePaise"]))
@@ -698,5 +690,7 @@ async def quote_cart(
             "freeDeliveryThresholdPaise": threshold,
             "freeDeliveryGapPaise": max(0, threshold - items_total),
             "belowMinimumPaise": max(0, int(del_rules["smallOrderMinimumPaise"]) - items_total),
+            "distanceKm": distance_km,
+            "outsideArea": outside_area,
         },
     }

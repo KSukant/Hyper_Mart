@@ -128,6 +128,7 @@ class Settings(BaseSettings):
     S3_SECRET_ACCESS_KEY: SecretStr | None = None
     S3_PUBLIC_BASE_URL: str | None = None  # CDN / public domain for product media
     S3_SIGNED_URL_TTL_SECONDS: int = Field(default=300, ge=30, le=3600)
+    GOOGLE_MAPS_API_KEY: str = ""
 
     @field_validator("DATABASE_URL")
     @classmethod

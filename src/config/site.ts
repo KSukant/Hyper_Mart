@@ -5,6 +5,6 @@
 
 export const BRAND_NAME = "HyperMart";
 
-export const FREE_DELIVERY_THRESHOLD = 499;
+export const FREE_DELIVERY_THRESHOLD = 300;
 
-export const MEMBER_FREE_DELIVERY_THRESHOLD = 199;
+export const MEMBER_FREE_DELIVERY_THRESHOLD = 300;

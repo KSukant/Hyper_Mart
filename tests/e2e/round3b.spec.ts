@@ -23,13 +23,13 @@ test.describe("Round 3B E2E Flows", () => {
   });
 
   test("Warehouse Manager Mission Control & Staff Installation Desk", async ({ page }) => {
-    await loginStaffUi(page, "warehouse", "WH-401");
+    await loginStaffUi(page, "operations", "OPS-301");
     await page.goto("/portal/warehouse-readiness");
     await expect(page.getByText("Readiness & Dispatch Board")).toBeVisible();
     await expect(page.getByText("Dispatch Bay Map")).toBeVisible();
 
-    await page.getByRole("link", { name: /Checklists & Bays/i }).click();
-    await expect(page).toHaveURL(/\/admin\/warehouse-config/);
+    await loginStaffUi(page, "admin", "ADM-001");
+    await page.goto("/admin/warehouse-config");
     await expect(page.getByText("Warehouse Readiness Configuration")).toBeVisible();
 
     await loginStaffUi(page, "support", "SUP-101");

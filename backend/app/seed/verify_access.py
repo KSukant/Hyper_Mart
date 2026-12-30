@@ -1419,6 +1419,14 @@ ENDPOINTS: list[EndpointDef] = [
         ["food.content.edit"],
         {"storage": "chilled"},
     ),
+    # Food Real Part 8: Public food policy endpoint
+    (
+        "fr_policies_food",
+        "GET",
+        "/api/v1/policies/food",
+        "public",
+        None,
+    ),
 ]
 
 

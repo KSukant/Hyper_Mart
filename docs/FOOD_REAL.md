@@ -141,3 +141,11 @@ The bug is confirmed: `_skip()` subtracted ₹100 (10,000 paise) from `payable_p
   - Added `disposal_tasks` to `samples_service.py` cleanup.
 - **Frontend (`src/pages/admin/catalogue/page.tsx`):**
   - Added Food Details Editor panel with completeness meter and inline save.
+
+
+---
+
+## 8. Part 8: Single `/api/v1/policies/food` Endpoint & Consistency Scan
+- Added public `GET /api/v1/policies/food` (Redis cached 5 min, busted on `PUT /admin/delivery-fee`) returning `freeDeliveryThresholdPaise`, `deliveryFeeTiers`, `coldChainFeePaise`, `maxDeliveryKm`, `complaintHours`, `minShelfLifeDays`, `weightTolerancePct`, `overweightNoExtraCharge`, and `gradeDiscounts`.
+- Added `useFoodPolicy()` hook in `src/lib/api/useFoodPolicy.ts`.
+- Consistency scan across `src/` and `backend/app/` for legacy fake strings (`TM250412A`, `SR98765432`, `Class-III`, `15 included`, `Farm fresh check`, `12 Apr 2025`): 0 matches.

@@ -9,8 +9,8 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.permissions import PermissionActor, require_permission
-from app.db.session import get_session
+from app.auth.permissions import PermissionActor, public, require_permission
+from app.db.session import get_redis, get_session
 from app.schemas.common import StrictRequestModel, ok_response
 from app.services.expiry_service import (
     complete_disposal_task,
@@ -127,6 +127,7 @@ async def api_put_delivery_fee(
     body: DeliveryFeeUpdateIn,
     actor: Annotated[PermissionActor, require_permission("delivery.fee.manage")],
     db: AsyncSession = Depends(get_session),
+    redis: Any = Depends(get_redis),
 ) -> dict[str, Any]:
     _ = actor
     from sqlalchemy import select
@@ -143,7 +144,83 @@ async def api_put_delivery_fee(
         else:
             row.value_json = v
     await db.commit()
+    if redis is not None:
+        await redis.delete("hm:policies:food")
     return ok_response({"freeOrderPaise": body.freeOrderPaise, "tiers": body.tiers})
+
+
+@router.get("/policies/food")
+async def api_get_food_policy(
+    db: AsyncSession = Depends(get_session),
+    redis: Any = Depends(get_redis),
+    _: None = public(),
+) -> dict[str, Any]:
+    import json
+
+    from sqlalchemy import select
+
+    from app.models.governance import Setting
+    from app.services.distance_service import (
+        DEFAULT_FEE_TIERS,
+        DEFAULT_FREE_ORDER_PAISE,
+        DEFAULT_MAX_DELIVERY_KM,
+    )
+    from app.services.expiry_service import DEFAULT_FOOD_SHELF_LIFE_MAP
+
+    cache_key = "hm:policies:food"
+    if redis is not None:
+        cached = await redis.get(cache_key)
+        if cached:
+            return ok_response(json.loads(cached))
+
+    keys = [
+        "deliveryFee.freeOrderPaise",
+        "deliveryFee.tiers",
+        "distance.maxDeliveryKm",
+        "food.complaintHours.fresh",
+        "food.complaintHours.shortLife",
+        "food.minShelfLifeDays",
+        "food.gradeCapPct",
+    ]
+    rows = {
+        r.key: r.value_json
+        for r in (await db.scalars(select(Setting).where(Setting.key.in_(keys)))).all()
+    }
+
+    def _as_int(val: Any, default: int) -> int:
+        return int(val) if isinstance(val, (int, float)) else default
+
+    def _as_float(val: Any, default: float) -> float:
+        return float(val) if isinstance(val, (int, float)) else default
+
+    data: dict[str, Any] = {
+        "freeDeliveryThresholdPaise": _as_int(
+            rows.get("deliveryFee.freeOrderPaise"), DEFAULT_FREE_ORDER_PAISE
+        ),
+        "deliveryFeeTiers": rows["deliveryFee.tiers"]
+        if isinstance(rows.get("deliveryFee.tiers"), list)
+        else DEFAULT_FEE_TIERS,
+        "coldChainFeePaise": 0,
+        "maxDeliveryKm": _as_float(rows.get("distance.maxDeliveryKm"), DEFAULT_MAX_DELIVERY_KM),
+        "complaintHours": {
+            "fresh": _as_int(rows.get("food.complaintHours.fresh"), 12),
+            "shortLife": _as_int(rows.get("food.complaintHours.shortLife"), 24),
+        },
+        "minShelfLifeDays": rows["food.minShelfLifeDays"]
+        if isinstance(rows.get("food.minShelfLifeDays"), dict)
+        else DEFAULT_FOOD_SHELF_LIFE_MAP,
+        "weightTolerancePct": 10,
+        "overweightNoExtraCharge": True,
+        "gradeDiscounts": {
+            "A": 0,
+            "B": 10,
+            "C": 25,
+            "capPct": _as_int(rows.get("food.gradeCapPct"), 35),
+        },
+    }
+    if redis is not None:
+        await redis.set(cache_key, json.dumps(data), ex=300)
+    return ok_response(data)
 
 
 @router.post("/admin/addresses/recompute-distances")

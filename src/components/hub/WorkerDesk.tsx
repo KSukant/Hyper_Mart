@@ -45,6 +45,12 @@ import {
   updatePackageChecklist,
   type PackageChecklistResponse,
 } from "@/lib/api/readiness";
+import {
+  printPackageSealsApi,
+  applyPackageSealApi,
+  reprintPackageSealApi,
+  type PackageSeal,
+} from "@/lib/api/genuineProof";
 import { SubstitutionOffer } from "./SubstitutionOffer";
 import { cn } from "@/lib/cn";
 import { useGateStaff } from "./StaffGate";
@@ -418,6 +424,8 @@ export function PackCard({
   const [pkgWeight, setPkgWeight] = useState("1.0");
   const [sendBackOpen, setSendBackOpen] = useState(false);
   const [sendBackReason, setSendBackReason] = useState("Missing or damaged unit found at packing station");
+  const [pkgSeals, setPkgSeals] = useState<Record<string, PackageSeal[]>>({});
+  const [sealScanInput, setSealScanInput] = useState("");
   const [previewLabelPkgId, setPreviewLabelPkgId] = useState<string | null>(null);
   const [gradeByLine, setGradeByLine] = useState<Record<string, "A" | "B" | "C">>({});
   const [ripenessByLine, setRipenessByLine] = useState<Record<string, string>>({});
@@ -617,6 +625,113 @@ export function PackCard({
                   </label>
                 ))}
               </div>
+
+              {o.items.some((x) => x.department === "beauty") && (
+                <div className="space-y-2 rounded-lg border border-emerald-200 bg-white p-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-emerald-900">Genuine Seals (Beauty)</span>
+                    <SmallButton
+                      onClick={async () => {
+                        const r = await printPackageSealsApi(pkg.id);
+                        if (r.ok) {
+                          setPkgSeals((prev) => ({ ...prev, [pkg.id]: r.data.seals }));
+                          toast(`Printed ${r.data.seals.length} genuine seal(s)`);
+                        } else {
+                          toast(r.error.message || "Could not print seals");
+                        }
+                      }}
+                    >
+                      <Printer className="h-3 w-3" /> Print seals
+                    </SmallButton>
+                  </div>
+                  {(pkgSeals[pkg.id] ?? []).length > 0 && (
+                    <div className="space-y-1.5">
+                      {(pkgSeals[pkg.id] ?? []).map((seal) => (
+                        <div key={seal.id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-gray-200 px-2 py-1 text-[11px]">
+                          <span className="font-mono font-bold text-gray-900">
+                            {seal.code} <span className="font-sans font-normal text-gray-500">({seal.kind})</span>
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            {seal.status === "applied" ? (
+                              <span className="rounded bg-emerald-100 px-1.5 py-0.5 font-bold text-emerald-800">Applied ✓</span>
+                            ) : seal.status === "printed" ? (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const r = await applyPackageSealApi(pkg.id, seal.code);
+                                  if (r.ok) {
+                                    setPkgSeals((prev) => ({
+                                      ...prev,
+                                      [pkg.id]: (prev[pkg.id] ?? []).map((s) => (s.id === seal.id ? r.data : s)),
+                                    }));
+                                    toast(`Seal ${seal.code} applied`);
+                                  } else {
+                                    toast(r.error.message || "Apply failed");
+                                  }
+                                }}
+                                className="rounded bg-emerald-600 px-2 py-0.5 font-bold text-white"
+                              >
+                                Apply seal
+                              </button>
+                            ) : (
+                              <span className="text-gray-400">Void</span>
+                            )}
+                            {seal.status !== "void" && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const r = await reprintPackageSealApi(pkg.id, seal.code);
+                                  if (r.ok) {
+                                    setPkgSeals((prev) => ({
+                                      ...prev,
+                                      [pkg.id]: (prev[pkg.id] ?? []).map((s) => (s.id === seal.id ? r.data : s)),
+                                    }));
+                                    toast(`Reprinted seal ${r.data.code}`);
+                                  } else {
+                                    toast(r.error.message || "Reprint failed");
+                                  }
+                                }}
+                                className="rounded border border-gray-300 px-1.5 py-0.5 font-semibold text-gray-700"
+                              >
+                                Reprint
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                      <div className="flex gap-1.5 pt-1">
+                        <input
+                          value={sealScanInput}
+                          onChange={(e) => setSealScanInput(e.target.value)}
+                          placeholder="Scan / enter seal code"
+                          className="h-7 flex-1 rounded border border-gray-300 px-2 font-mono text-[11px]"
+                        />
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const code = sealScanInput.trim().toUpperCase();
+                            if (!code) return;
+                            const r = await applyPackageSealApi(pkg.id, code);
+                            if (r.ok) {
+                              setPkgSeals((prev) => ({
+                                ...prev,
+                                [pkg.id]: (prev[pkg.id] ?? []).map((s) => (s.code === code ? r.data : s)),
+                              }));
+                              setSealScanInput("");
+                              toast(`Seal ${code} applied`);
+                            } else {
+                              toast(r.error.message || "Apply failed");
+                            }
+                          }}
+                          className="rounded bg-gray-900 px-2.5 py-1 text-[11px] font-bold text-white"
+                        >
+                          Scan Apply
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {previewLabelPkgId === pkg.id && (
                 <div className="rounded-lg border border-dashed border-gray-400 bg-white p-2.5 text-[11px] font-mono">

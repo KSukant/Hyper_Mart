@@ -63,6 +63,8 @@ import {
   type MakerItem,
   type ProductMediaItem,
 } from "@/lib/api/batch4";
+import { getProductProvenanceApi, type ProvenanceData } from "@/lib/api/genuineProof";
+import { ProvenanceTimeline } from "@/components/beauty/ProvenanceTimeline";
 import { LocationPanel } from "@/components/layout/LocationPanel";
 import { GroceryProductCard } from "@/components/grocery/products/GroceryProductCard";
 import { FashionProductCard } from "@/components/fashion/FashionProductCard";
@@ -120,6 +122,7 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
   const addToCartAction = useCart((s) => s.add);
   const [extraMedia, setExtraMedia] = useState<ProductMediaItem[]>([]);
   const [maker, setMaker] = useState<MakerItem | null>(null);
+  const [provenance, setProvenance] = useState<ProvenanceData | null>(null);
 
   useEffect(() => {
     
@@ -129,10 +132,17 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
       setExtraMedia(res.data.media);
       setMaker(res.data.maker);
     });
+    if (product.department === "beauty") {
+      void getProductProvenanceApi(product.slug).then((res) => {
+        if (alive && res.ok) setProvenance(res.data);
+      });
+    } else {
+      setProvenance(null);
+    }
     return () => {
       alive = false;
     };
-  }, [product.slug]);
+  }, [product.slug, product.department]);
 
   // Domain determination for data-domain="food|fashion|electronics|beauty"
   const domainKey =
@@ -523,6 +533,7 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
                 />
               </div>
               {domainKey === "beauty" && <BeautyPeopleLikeYou product={product} />}
+              {domainKey === "beauty" && provenance && <ProvenanceTimeline data={provenance} />}
               {domainKey === "fashion" && <FashionFitTwin product={product} />}
               {domainKey === "electronics" && (
                 <div className="space-y-4">

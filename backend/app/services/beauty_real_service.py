@@ -633,6 +633,7 @@ async def build_product_beauty_bundle(
                         .where(
                             StockBatch.stock_level_id.in_(sl_ids),
                             StockBatch.qty > 0,
+                            StockBatch.status == "active",
                             (
                                 StockBatch.expiry_date.is_(None)
                                 | (StockBatch.expiry_date >= min_expiry)
@@ -993,6 +994,7 @@ async def allocate_beauty_batches_for_order(
                 .where(
                     StockBatch.stock_level_id == sl.id,
                     StockBatch.qty > 0,
+                    StockBatch.status == "active",
                     (StockBatch.expiry_date.is_(None)) | (StockBatch.expiry_date >= cutoff),
                 )
                 .order_by(StockBatch.expiry_date.asc().nullslast())

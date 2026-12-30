@@ -87,6 +87,18 @@ class StockBatch(Base, UUIDTimestampMixin):
     mfg_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     expiry_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     qty: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    supplier_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    brand_document_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("brand_documents.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    received_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    po_ref: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="active")
+    hold_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    held_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    released_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
 
 class StockMovement(Base, UUIDTimestampMixin):

@@ -19,12 +19,16 @@ import { useAdminStore } from "@/store/adminStore";
 import { brands, products } from "@/data/catalog";
 import { useHm, availableOf } from "@/store/hm";
 import { toast } from "@/components/ui/primitives";
+import { adminHoldBatchApi, adminReleaseBatchApi } from "@/lib/api/genuineProof";
 import { cn } from "@/lib/cn";
 
 export default function InventoryOverviewPage() {
   const { activeFacility, setActiveFacility } = useAdminStore(useShallow((s) => ({ activeFacility: s.activeFacility, setActiveFacility: s.setActiveFacility })));
   const [domainFilter, setDomainFilter] = useState("all");
   const [search, setSearch] = useState("");
+  const [batchIdInput, setBatchIdInput] = useState("");
+  const [batchReason, setBatchReason] = useState("");
+  const [batchBusy, setBatchBusy] = useState(false);
   const hmStock = useHm((s) => s.stock);
   const saleableQty = hmStock.reduce((s, r) => s + availableOf(r), 0);
   const reservedQty = hmStock.reduce((s, r) => s + r.reserved, 0);
@@ -293,6 +297,55 @@ export default function InventoryOverviewPage() {
               ))}
             </tbody>
           </table>
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-neutral-200 bg-white p-5 space-y-3">
+        <h2 className="text-sm font-extrabold text-neutral-900">Batch Hold / Release (Genuine Proof)</h2>
+        <p className="text-xs text-neutral-500">
+          Place a stock batch on hold to exclude it from picking &amp; PDP display, or release it after verification.
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            value={batchIdInput}
+            onChange={(e) => setBatchIdInput(e.target.value)}
+            placeholder="Stock Batch UUID"
+            className="h-9 min-w-[240px] rounded-xl border border-neutral-200 px-3 font-mono text-xs"
+          />
+          <input
+            value={batchReason}
+            onChange={(e) => setBatchReason(e.target.value)}
+            placeholder="Reason (e.g. QC audit / brand cleared)"
+            className="h-9 flex-1 min-w-[200px] rounded-xl border border-neutral-200 px-3 text-xs"
+          />
+          <button
+            type="button"
+            disabled={batchBusy || !batchIdInput.trim() || batchReason.trim().length < 2}
+            onClick={async () => {
+              setBatchBusy(true);
+              const r = await adminHoldBatchApi(batchIdInput.trim(), batchReason.trim());
+              setBatchBusy(false);
+              if (r.ok) toast(`Batch ${r.data.batchNo} placed on hold.`);
+              else toast(r.error.message || "Hold failed");
+            }}
+            className="rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50"
+          >
+            Hold Batch
+          </button>
+          <button
+            type="button"
+            disabled={batchBusy || !batchIdInput.trim() || batchReason.trim().length < 2}
+            onClick={async () => {
+              setBatchBusy(true);
+              const r = await adminReleaseBatchApi(batchIdInput.trim(), batchReason.trim());
+              setBatchBusy(false);
+              if (r.ok) toast(`Batch ${r.data.batchNo} released to active.`);
+              else toast(r.error.message || "Release failed");
+            }}
+            className="rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+          >
+            Release Batch
+          </button>
         </div>
       </div>
     </div>

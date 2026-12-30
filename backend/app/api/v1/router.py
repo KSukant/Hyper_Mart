@@ -27,6 +27,7 @@ from app.api.v1.demand import router as demand_router
 from app.api.v1.events import router as events_router
 from app.api.v1.exchange import router as exchange_router
 from app.api.v1.fulfilment import router as fulfilment_router
+from app.api.v1.genuine_proof import router as genuine_proof_router
 from app.api.v1.health import router as health_router
 from app.api.v1.help import router as help_router
 from app.api.v1.installations import router as installations_router
@@ -110,3 +111,4 @@ api_router.include_router(beauty_real_router)
 api_router.include_router(beauty_tryon_router)
 api_router.include_router(offers_reorder_router)
 api_router.include_router(b2b_router)
+api_router.include_router(genuine_proof_router)

@@ -1105,7 +1105,10 @@ async def complete_pack_task(
             "Create at least one package before completing packing",
             http_status=422,
         )
+    from app.services.genuine_proof_service import assert_package_seals_applied
+
     for p in pkgs:
+        await assert_package_seals_applied(db, p.id)
         p.sealed = True
         p.sealed_at = now
 

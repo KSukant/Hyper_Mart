@@ -602,6 +602,18 @@ async def expire_sample_credits(_ctx: dict[str, Any]) -> dict[str, int]:
     return res or {"expired": 0}
 
 
+async def auth_claim_sla_alerts(_ctx: dict[str, Any]) -> dict[str, int]:
+    """ARQ cron task: hourly SLA alerts for open authenticity claims."""
+    from app.services.genuine_proof_service import auth_claim_sla_alerts_in_session
+
+    async def _job(db: AsyncSession, **_kw: Any) -> dict[str, int]:
+        breached = await auth_claim_sla_alerts_in_session(db)
+        return {"breached": breached}
+
+    res = await _run_locked_job("auth_claim_sla_alerts", _job)
+    return res or {"breached": 0}
+
+
 class WorkerSettings:
     """ARQ worker settings using Redis URL from application configuration."""
 
@@ -641,6 +653,7 @@ class WorkerSettings:
         cron(installation_sla_alerts, minute=set(range(0, 60, 15)), second=40),  # type: ignore[arg-type]
         cron(expire_brand_documents, hour=2, minute=5, second=0),  # type: ignore[arg-type]
         cron(expire_sample_credits, hour=2, minute=10, second=0),  # type: ignore[arg-type]
+        cron(auth_claim_sla_alerts, minute=45, second=0),  # type: ignore[arg-type]
     ]
 
 

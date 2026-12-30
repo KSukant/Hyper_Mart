@@ -755,6 +755,7 @@ async def reserve_stock(
                             select(func.coalesce(func.sum(StockBatch.qty), 0)).where(
                                 StockBatch.stock_level_id == st.id,
                                 StockBatch.qty > 0,
+                                StockBatch.status == "active",
                                 (StockBatch.expiry_date.is_(None))
                                 | (StockBatch.expiry_date >= cutoff),
                             )

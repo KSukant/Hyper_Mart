@@ -517,6 +517,10 @@ async def complete_package_with_checklist(
             details={"missingKeys": missing},
         )
 
+    from app.services.genuine_proof_service import assert_package_seals_applied
+
+    await assert_package_seals_applied(db, pkg.id)
+
     now = datetime.now(UTC)
     if not pkg.sealed:
         for tmpl in templates:

@@ -51,6 +51,12 @@ import {
   type ExchangeQuoteDetail,
 } from "@/lib/api/exchange";
 import { uploadImageApi } from "@/lib/api/http";
+import {
+  getOrderItemProvenanceApi,
+  createAuthenticityClaimApi,
+  type ProvenanceData,
+} from "@/lib/api/genuineProof";
+import { ProvenanceTimeline } from "@/components/beauty/ProvenanceTimeline";
 import { TaskPage } from "@/components/layout/TaskPage";
 import { ProductArt } from "@/components/product/ProductArt";
 import {
@@ -172,6 +178,7 @@ function OrderDetail() {
   const [ret, setRet] = useState<string | null>(null);
   const [sub, setSub] = useState<string | null>(null);
   const [complaintOpen, setComplaintOpen] = useState(false);
+  const [beautyProvTarget, setBeautyProvTarget] = useState<{ itemId: string; productName: string } | null>(null);
   const [supportModalOpen, setSupportModalOpen] = useState(false);
   const [supportMsg, setSupportMsg] = useState("");
   const hmOrder = useHm((s) => s.orders.find((x) => x.id === id));
@@ -1671,6 +1678,22 @@ function OrderDetail() {
                         </div>
 
                         <div className="flex flex-wrap sm:flex-col items-center sm:items-end gap-2 shrink-0">
+                          {p.department === "beauty" && (
+                            <button
+                              type="button"
+                              className={btn("secondary", "sm")}
+                              onClick={() => {
+                                const targetLine = hmOrder?.items.find((x) => x.productId === l.productId);
+                                setBeautyProvTarget({
+                                  itemId: targetLine?.lineId ?? l.productId,
+                                  productName: p.name,
+                                });
+                              }}
+                            >
+                              <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" />
+                              Genuine &amp; Origin
+                            </button>
+                          )}
                           {o.status === "delivered" && (
                             <>
                               {p.department === "food" ? (
@@ -2101,6 +2124,15 @@ function OrderDetail() {
           </div>
         </div>
       </Dialog>
+
+      {beautyProvTarget && (
+        <BeautyProvenanceModal
+          orderCode={o.id}
+          itemId={beautyProvTarget.itemId}
+          productName={beautyProvTarget.productName}
+          onClose={() => setBeautyProvTarget(null)}
+        />
+      )}
     </TaskPage>
   );
 }
@@ -2359,6 +2391,157 @@ function OrderCustodyCard({ orderCode, delivered }: { orderCode: string; deliver
         </div>
       )}
     </div>
+  );
+}
+
+function BeautyProvenanceModal({
+  orderCode,
+  itemId,
+  productName,
+  onClose,
+}: {
+  orderCode: string;
+  itemId: string;
+  productName: string;
+  onClose: () => void;
+}) {
+  const [prov, setProv] = useState<ProvenanceData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [suspectOpen, setSuspectOpen] = useState(false);
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [photoUrl, setPhotoUrl] = useState("");
+  const [desc, setDesc] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    getOrderItemProvenanceApi(orderCode, itemId).then((res) => {
+      if (!active) return;
+      if (res.ok) setProv(res.data);
+      else setError(res.error.message || "Could not load provenance");
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [orderCode, itemId]);
+
+  const handleUpload = async (file: File) => {
+    const r = await uploadImageApi("support-photo", file);
+    if (r.ok) {
+      setPhotos((prev) => [...prev, r.data.url]);
+      toast("Photo added.");
+    } else {
+      toast(r.error.message || "Upload failed");
+    }
+  };
+
+  const handleSubmitClaim = async () => {
+    if (photos.length < 2 || desc.trim().length < 5) return;
+    setSubmitting(true);
+    const r = await createAuthenticityClaimApi(orderCode, itemId, {
+      photos,
+      description: desc.trim(),
+      sealCode: prov?.sealCode ?? undefined,
+    });
+    setSubmitting(false);
+    if (r.ok) {
+      toast(`Authenticity claim ${r.data.claimCode} submitted.`);
+      onClose();
+    } else {
+      toast(r.error.message || "Could not submit claim");
+    }
+  };
+
+  return (
+    <Dialog open onClose={onClose} title={`Genuine & Origin · ${productName}`}>
+      <div className="space-y-4">
+        {loading && <div className="h-32 animate-pulse rounded-2xl bg-bg" />}
+        {!loading && error && <p className="text-xs text-danger">{error}</p>}
+        {!loading && prov && (
+          <>
+            <ProvenanceTimeline data={prov} />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {prov.sealCode ? (
+                <Link
+                  to={`/v/${prov.sealCode}`}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  Verify seal {prov.sealCode}
+                </Link>
+              ) : (
+                <span className="text-xs text-muted">Seal assigned at packing</span>
+              )}
+              <button
+                type="button"
+                onClick={() => setSuspectOpen((v) => !v)}
+                className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-800 hover:bg-rose-100"
+              >
+                Suspect it&apos;s fake?
+              </button>
+            </div>
+          </>
+        )}
+
+        {suspectOpen && (
+          <div className="space-y-3 rounded-2xl border border-rose-200 bg-rose-50/40 p-4 text-xs">
+            <p className="font-bold text-ink">Report suspected counterfeit (2+ photos required)</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) void handleUpload(f);
+                }}
+                className="text-[11px]"
+              />
+              <div className="flex flex-1 gap-1">
+                <input
+                  value={photoUrl}
+                  onChange={(e) => setPhotoUrl(e.target.value)}
+                  placeholder="Or paste photo URL"
+                  className={inputCls}
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (photoUrl.trim()) {
+                      setPhotos((p) => [...p, photoUrl.trim()]);
+                      setPhotoUrl("");
+                    }
+                  }}
+                  className={btn("secondary", "sm")}
+                >
+                  Add
+                </button>
+              </div>
+            </div>
+            {photos.length > 0 && (
+              <p className="font-semibold text-emerald-700">{photos.length} photo(s) attached</p>
+            )}
+            <textarea
+              value={desc}
+              onChange={(e) => setDesc(e.target.value)}
+              rows={3}
+              placeholder="Describe why the product or seal looks suspicious..."
+              className={inputCls}
+            />
+            <button
+              type="button"
+              disabled={submitting || photos.length < 2 || desc.trim().length < 5}
+              onClick={() => void handleSubmitClaim()}
+              className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50"
+            >
+              {submitting ? "Submitting..." : "Submit authenticity claim"}
+            </button>
+          </div>
+        )}
+      </div>
+    </Dialog>
   );
 }
 

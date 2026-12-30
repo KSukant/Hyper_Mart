@@ -71,6 +71,7 @@ from app.models.fulfilment import (
     QcResult,
     ZoneTravelTime,
 )
+from app.models.genuine_proof import AuthenticityClaim, AuthenticitySeal, SealVerification
 from app.models.governance import (
     AuditLog,
     IdSequence,
@@ -172,6 +173,9 @@ __all__ = [
     "Bin",
     "CheckoutEvent",
     "CheckoutSession",
+    "AuthenticityClaim",
+    "AuthenticitySeal",
+    "SealVerification",
     "BatchQcCheck",
     "BeautyActiveConflict",
     "BrandDocument",

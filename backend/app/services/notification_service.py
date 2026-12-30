@@ -771,6 +771,49 @@ TEMPLATES: dict[str, NotificationTemplate] = {
         subject="Brand document expiring soon",
         body="Document '{title}' for {brand} expires on {validUntil}.",
     ),
+    "auth_claim_received": NotificationTemplate(
+        key="auth_claim_received",
+        version=1,
+        language="en",
+        urgent=True,
+        category="transactional",
+        notif_type="warning",
+        subject="Authenticity check opened",
+        body="We received your authenticity check for {product} (claim {claimCode}).",
+    ),
+    "auth_claim_result_genuine": NotificationTemplate(
+        key="auth_claim_result_genuine",
+        version=1,
+        language="en",
+        urgent=False,
+        category="transactional",
+        notif_type="info",
+        subject="Authenticity check: Verified Genuine",
+        body="{product} was verified genuine by our team. Note: {note}",
+    ),
+    "auth_claim_result_fake": NotificationTemplate(
+        key="auth_claim_result_fake",
+        version=1,
+        language="en",
+        urgent=True,
+        category="transactional",
+        notif_type="error",
+        subject="Authenticity check: Refund & pickup initiated",
+        body=(
+            "Your claim for {product} was upheld. "
+            "A priority refund and free pickup have been initiated."
+        ),
+    ),
+    "batch_on_hold": NotificationTemplate(
+        key="batch_on_hold",
+        version=1,
+        language="en",
+        urgent=True,
+        category="ops",
+        notif_type="warning",
+        subject="Batch placed on hold",
+        body="Batch {batchNo} was placed on hold ({reason}).",
+    ),
 }
 
 

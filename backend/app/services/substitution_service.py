@@ -15,10 +15,11 @@ from app.core.errors import AppError
 from app.core.ids import next_business_code
 from app.core.time import IST
 from app.integrations.razorpay import RazorpayGateway, verify_checkout_signature
+from app.models.batch4 import CustomerProfile
 from app.models.catalogue import Price, Product, ProductImage, Sku
 from app.models.fulfilment import PickingLine, PickingTask
 from app.models.identity import Customer
-from app.models.inventory import Bin, StockLevel
+from app.models.inventory import Bin, StockBatch, StockLevel
 from app.models.order_edits import (
     OpsCallTask,
     OrderPaymentAdjustment,
@@ -26,6 +27,7 @@ from app.models.order_edits import (
 )
 from app.models.orders import Order, OrderItem
 from app.services.compat_service import assert_fit_ack, not_compatible_skus
+from app.services.order_adjustments import apply_item_adjustment, recompute_order_owed
 from app.services.order_edit_service import (
     SUBST_PREFS,
     _history,
@@ -34,7 +36,6 @@ from app.services.order_edit_service import (
     _rupees,
     _wallet_entry,
     edit_settings,
-    refund_difference,
     wallet_balance,
 )
 from app.services.pricing_engine import get_effective_settings
@@ -44,11 +45,11 @@ SUBST_DEFAULTS: dict[str, Any] = {
     "replyMinutes": 10,
     "priceBandPct": 15,
     "candidates": 3,
-    "defaultPref": "remove_refund",
+    "defaultPref": "ask",
 }
 
 # order-level legacy prefs -> Round 2 prefs
-_LEGACY = {"cancel_item": "remove_refund", "substitute_similar": "best_match", "call_me": "call_me"}
+_LEGACY = {"cancel_item": "remove_refund", "substitute_similar": "ask", "call_me": "call_me"}
 
 
 async def subst_settings(db: AsyncSession, redis: Redis | None = None) -> dict[str, Any]:
@@ -106,6 +107,28 @@ def line_pref(order: Order, oi: OrderItem, default: str) -> str:
     return normalize_pref(oi.substitution_pref or order.substitution_pref, default)
 
 
+def _allergens(prod: Product | None) -> set[str]:
+    if prod is None:
+        return set()
+    attrs = prod.attrs_json or {}
+    out: set[str] = set()
+    for src in (
+        attrs.get("allergens"),
+        (attrs.get("food") or {}).get("allergens") if isinstance(attrs.get("food"), dict) else None,
+        (
+            (attrs.get("beauty") or {}).get("allergens")
+            if isinstance(attrs.get("beauty"), dict)
+            else None
+        ),
+    ):
+        if isinstance(src, list):
+            for x in src:
+                s = str(x).strip().lower()
+                if s and s not in ("none", "nil", "no allergens"):
+                    out.add(s)
+    return out
+
+
 async def build_candidates(
     db: AsyncSession,
     *,
@@ -125,6 +148,20 @@ async def build_candidates(
     lo, hi = unit * (100 - band) / 100, unit * (100 + band) / 100
     orig_veg = _veg(orig_prod)
     orig_pack = _pack_grams(orig_sku)
+    orig_allergens = _allergens(orig_prod)
+    prof = await db.scalar(
+        select(CustomerProfile).where(CustomerProfile.customer_id == order.customer_id)
+    )
+    cust_avoid = {
+        str(x).strip().lower()
+        for x in (
+            ((prof.beauty or {}).get("avoidIngredients") if prof else None)
+            or ((prof.fit or {}).get("avoidAllergens") if prof else None)
+            or []
+        )
+        if x
+    }
+    today = datetime.now(IST).date()
 
     rows = (
         await db.execute(
@@ -151,6 +188,25 @@ async def build_candidates(
             continue
         if _veg(prod) != orig_veg:
             continue
+        cand_allergens = _allergens(prod)
+        # Candidate cannot introduce allergens absent from original, or match customer avoid list
+        if not cand_allergens.issubset(orig_allergens):
+            continue
+        if cust_avoid and (cand_allergens & cust_avoid):
+            continue
+        batches = (
+            await db.scalars(select(StockBatch).where(StockBatch.stock_level_id == st.id))
+        ).all()
+        if batches:
+            min_days = 1 if prod.department == "food" else 0
+            cutoff = today + timedelta(days=min_days)
+            sellable_batch_qty = sum(
+                b.qty
+                for b in batches
+                if b.status == "active" and (b.expiry_date is None or b.expiry_date >= cutoff)
+            )
+            if sellable_batch_qty < short_qty:
+                continue
         pp = int(price.price_paise)
         if not (lo <= pp <= hi):
             continue
@@ -359,32 +415,26 @@ async def _skip(
         pl.short_reason = "Out of stock - customer reply"
     oi.short_qty += qty
     oi.short_reason = "Out of stock - removed"
-    oi.line_total_paise = max(0, oi.line_total_paise - amount)
     if oi.short_qty >= oi.qty_ordered:
         oi.item_status = "cancelled" if (pl is None or pl.picked_qty == 0) else "short_picked"
-    order.items_total_paise = max(0, order.items_total_paise - amount)
-    order.payable_paise = max(0, order.payable_paise - amount)
-    order.final_payable_paise = max(0, order.final_payable_paise - amount)
-    refund = await refund_difference(
+    await apply_item_adjustment(
         db,
-        order=order,
-        amount=amount,
-        reason=f"Out of stock: {oi.name}",
+        order_item_id=oi.id,
+        reason="oos_removed",
+        amount_paise=amount,
+        qty=qty,
+        source_ref=req.request_code,
+        idempotency_key=f"sub-skip:{req.request_code}",
         substitution_id=req.id,
-        refund_source="shortage",
-        actor_id=actor_id,
-        now=now,
     )
-    if order.payment_method == "cod":
-        order.cod_due_paise = max(0, order.final_payable_paise - order.advance_paid_paise)
     req.status = status
     req.decided_by = decided_by
     req.decided_at = now
     text = f"We removed {oi.name}"
-    if refund.get("amountPaise") and refund.get("method") != "cod_due":
-        text += f" and refunded ₹{_rupees(amount)}"
-    elif refund.get("method") == "cod_due":
+    if order.payment_method == "cod":
         text += f" and reduced your cash due by ₹{_rupees(amount)}"
+    else:
+        text += f" and queued ₹{_rupees(amount)} back"
     req.result_text = text + "."
     return req.result_text
 
@@ -474,16 +524,20 @@ async def _apply_swap(
             required_qty=qty,
         )
     )
-    order.items_total_paise += diff
-    order.payable_paise = max(0, order.payable_paise + diff)
-    order.final_payable_paise = max(0, order.final_payable_paise + diff)
-    if diff < 0:
-        await refund_difference(
-            db, order=order, amount=-diff, reason=f"Swap price difference: {oi.name}",
-            substitution_id=req.id, refund_source="shortage", actor_id=actor_id, now=now,
-        )  # fmt: skip
-    if order.payment_method == "cod":
-        order.cod_due_paise = max(0, order.final_payable_paise - order.advance_paid_paise)
+    if diff > 0:
+        order.items_total_paise += diff
+        order.payable_paise = max(0, order.payable_paise + diff)
+    await apply_item_adjustment(
+        db,
+        order_item_id=oi.id,
+        reason="substituted",
+        amount_paise=-diff if diff < 0 else 0,
+        qty=qty,
+        source_ref=req.request_code,
+        idempotency_key=f"sub-swap:{req.request_code}",
+        substitution_id=req.id,
+    )
+    await recompute_order_owed(db, order)
     req.status = status
     req.chosen_sku_id = sku.id
     req.decided_by = decided_by

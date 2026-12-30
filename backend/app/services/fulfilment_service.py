@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import AppError
 from app.core.ids import next_business_code
 from app.core.masking import mask_address, mask_name
-from app.models.catalogue import Price, Product, Sku
+from app.models.catalogue import Product, Sku
 from app.models.fulfilment import (
     Package,
     PackageItem,
@@ -23,7 +23,6 @@ from app.models.fulfilment import (
 )
 from app.models.governance import AuditLog
 from app.models.identity import Staff
-from app.models.inventory import StockLevel
 from app.models.orders import Order, OrderItem, OrderStatusHistory
 from app.models.payments import Payment
 from app.models.support import CaseMessage, SupportCase
@@ -456,59 +455,8 @@ async def report_pick_shortage(
     sub_sku_used: str | None = None
 
     if pref == "substitute_similar":
-        orig_sku = await db.scalar(select(Sku).where(Sku.id == oi.sku_id))
-        orig_prod = (
-            await db.scalar(select(Product).where(Product.id == orig_sku.product_id))
-            if orig_sku
-            else None
-        )
-        if substitute_sku_code:
-            sub_sku = await db.scalar(
-                select(Sku).where(Sku.sku_code == substitute_sku_code.strip())
-            )
-        else:
-            # Find same-category in-stock SKU with price <= original unit_price_paise
-            sub_sku = await db.scalar(
-                select(Sku)
-                .join(Product, Product.id == Sku.product_id)
-                .join(
-                    StockLevel,
-                    (StockLevel.sku_id == Sku.id)
-                    & (StockLevel.warehouse_code == order.warehouse_code),
-                )
-                .join(Price, (Price.sku_id == Sku.id) & (Price.city_code == order.city_code))
-                .where(
-                    Product.category_code == (orig_prod.category_code if orig_prod else ""),
-                    Sku.id != oi.sku_id,
-                    Sku.active.is_(True),
-                    (
-                        StockLevel.on_hand
-                        - StockLevel.reserved
-                        - StockLevel.picked
-                        - StockLevel.packed
-                        - StockLevel.damaged
-                    )
-                    >= short_qty,
-                    Price.price_paise <= oi.unit_price_paise,
-                )
-                .limit(1)
-            )
-        if sub_sku is not None:
-            sub_price = await db.scalar(
-                select(Price).where(Price.sku_id == sub_sku.id, Price.city_code == order.city_code)
-            )
-            if sub_price and sub_price.price_paise > oi.unit_price_paise:
-                raise AppError(
-                    "SUBSTITUTE_PRICE_TOO_HIGH",
-                    "Substitute item cannot cost more than original item",
-                    http_status=422,
-                )
-            sub_sku_used = sub_sku.sku_code
-            oi.item_status = "substituted"
-            oi.short_reason = f"Substituted with {sub_sku_used}: {reason.strip()}"
-        else:
-            oi.item_status = "short_picked"
-            action_taken = "cancel_item"
+        oi.item_status = "short_picked"
+        action_taken = "ask"
     elif pref == "call_me":
         oi.item_status = "short_picked"
         task.status = "blocked"
@@ -1142,12 +1090,25 @@ async def complete_pack_task(
                 actor_id=packer_id,
             )
 
-    # Calculate shortage + variable-weight credits
-    total_credit_paise = 0
+    # Calculate shortage + variable-weight credits via single item-adjustment ledger
+    from app.services.order_adjustments import (
+        already_adjusted_qty,
+        apply_item_adjustment,
+        recompute_order_owed,
+    )
+
     for oi in order_items:
-        if oi.short_qty > 0:
-            total_credit_paise += (
-                oi.line_total_paise if oi.sold_by_weight else (oi.short_qty * oi.unit_price_paise)
+        handled_qty = await already_adjusted_qty(db, oi.id)
+        remaining_short = max(0, oi.qty_ordered - oi.picked_qty - handled_qty)
+        if remaining_short > 0 and not oi.sold_by_weight:
+            await apply_item_adjustment(
+                db,
+                order_item_id=oi.id,
+                reason="short_pick",
+                amount_paise=remaining_short * oi.unit_price_paise,
+                qty=remaining_short,
+                source_ref=task.task_code,
+                idempotency_key=f"pack-short:{oi.id}",
             )
         if (
             oi.sold_by_weight
@@ -1156,18 +1117,34 @@ async def complete_pack_task(
             and oi.picked_qty > 0
         ):
             expected_g = oi.estimated_weight_grams * oi.picked_qty
-            picked_total = (
-                oi.line_total_paise if oi.sold_by_weight else (oi.picked_qty * oi.unit_price_paise)
-            )
+            picked_total = oi.line_total_paise
             if oi.actual_weight_grams < expected_g:
                 adjusted = _round_whole_rupees_paise(
                     Decimal(picked_total) * Decimal(oi.actual_weight_grams) / Decimal(expected_g)
                 )
-                total_credit_paise += max(0, picked_total - adjusted)
+                diff = max(0, picked_total - adjusted)
+                if diff > 0:
+                    await apply_item_adjustment(
+                        db,
+                        order_item_id=oi.id,
+                        reason="underweight",
+                        amount_paise=diff,
+                        grams=expected_g - oi.actual_weight_grams,
+                        source_ref=task.task_code,
+                        idempotency_key=f"pack-weight:{oi.id}",
+                    )
+        elif oi.sold_by_weight and remaining_short > 0:
+            await apply_item_adjustment(
+                db,
+                order_item_id=oi.id,
+                reason="short_pick",
+                amount_paise=oi.line_total_paise,
+                qty=remaining_short,
+                source_ref=task.task_code,
+                idempotency_key=f"pack-short:{oi.id}",
+            )
 
-    order.credit_paise = total_credit_paise
-    # Never charge more online; reduce final_payable_paise by credit
-    order.final_payable_paise = max(0, order.payable_paise - total_credit_paise)
+    total_credit_paise = await recompute_order_owed(db, order)
 
     task.status = "completed"
     task.completed_at = now

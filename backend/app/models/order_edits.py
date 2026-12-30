@@ -6,7 +6,18 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Index, Numeric, String, Text, text
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -20,12 +31,32 @@ class OrderPaymentAdjustment(Base, UUIDTimestampMixin):
         Index("ix_opa_code", "adjustment_code", unique=True),
         Index("ix_opa_order", "order_id"),
         Index("ix_opa_rzp", "razorpay_order_id"),
+        CheckConstraint(
+            "reason IS NULL OR reason IN "
+            "('oos_removed','substituted','underweight','short_pick','quality_claim','edit_remove')",
+            name="opa_item_reason_ck",
+        ),
+        Index(
+            "uq_opa_item_reason",
+            "order_item_id",
+            "reason",
+            unique=True,
+            postgresql_where=text("order_item_id IS NOT NULL AND reason IS NOT NULL"),
+        ),
     )
 
     adjustment_code: Mapped[str] = mapped_column(String(32), nullable=False)
     order_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("orders.id", ondelete="RESTRICT"), nullable=False
     )
+    order_item_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("order_items.id", ondelete="RESTRICT"), nullable=True
+    )
+    reason: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    qty: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    grams: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    source_ref: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    idempotency_key: Mapped[str | None] = mapped_column(String(128), nullable=True)
     edit_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("order_edits.id"), nullable=True
     )

@@ -1,0 +1,52 @@
+# Food & Groceries: Make Every Fake Real + Fix the Money Bugs
+
+## 0. Step 0 Audit & Current State
+
+### 0.1 Audit #1–#20 Inventory
+| # | Feature | Current tables / columns / attrs | Hardcoded / broken values | Fix plan |
+|---|---|---|---|---|
+| 1 | Department page | `products` (`department='food'`), `attrs_json` (`grades`, `soldByWeight`, `ripenessDefault`) | Only 8 food products in seed; grade filter checks `grades` list | Expand seed to 40+ food products; align grade filter with `gradeApplies` |
+| 2 | Promise tiles + side banner | `src/components/grocery/FreshJourneyView.tsx` (~292–294), `src/mocks/content.ts` | "Substitution choice" opens subscriptions; "Best-before dates" shows toast | Wire to real cart substitution preference sheet & real batch filter/explainer |
+| 3 | Grade + ripeness | `ProductPageShell.tsx`, `FreshnessModal.tsx`, `src/lib/api/cart.ts` (~136, ~175), `pricing_engine.py` (~302), `checkout_v2_service.py` | Grade/ripeness dropped in cart API & mapper; Grade C floored vs MRP (₹32.50 vs ₹30); ripeness not saved on `order_items` | Typed `LineOptions` (`grade`, `ripeness`, `weightGrams`, `substitution`) across cart→checkout→order→packer; grade discount from Grade A selling price |
+| 4 | Weight-based items | `QuantityAndWeighingModal.tsx` (~193, ~209), `FreshnessModal.tsx` (~164), `fulfilment_service.py` | "Immediate" refund text; "Class-III digital scales"; overweight unhandled | Policy endpoint text ("within 24 hours of packing"); reject >+10% and <-10%, warn >+5%, free up to +10% |
+| 5 | Shelf life + best-before popup | `ShelfLifeAndDeliveryModal.tsx` (~36–42, ~135, ~148, ~174, ~235) | `TM250412A`, `2–8°C`, `24-hour delivery`, `₹50`, `getDate() +`, dummy slots | Rebuild from server `freshnessInfo` + real slots API + `preferredSlotId` + real delivery fee |
+| 6 | Batches + expiry (warehouse) | `stock_batches` (`batch_no`, `expiry_date`, `qty`, `status`), `inventory_service.py` | Optional expiry at receiving; no FEFO allocation or batch decrement at pick; no expired disposal task | Require expiry when `requiresExpiry=true`; FEFO allocation into `order_item_batches`; decrement on pick; daily `expiry_status_daily` + disposal tasks |
+| 7 | Out-of-stock preference | `SubstitutionChooser.tsx`, `SubstitutionPreferenceModal.tsx` (~124–141) | Product/cart choices dropped; popup shows invented "Organic Tomatoes ₹75" / ₹69 | Real `GET /products/{slug}/substitute-preview` + saved `LineOptions.substitution` & `cart.substitution_default` |
+| 8 | Live substitution (money bug) | `substitution_service.py` (~355, ~437), `fulfilment_service.py` (~1148–1164) | Double credit on unit items: `_skip`/`_apply_swap` reduce order payable, then packing credits `short_qty * unit_price_paise` again; allergens ignored | Single `order_adjustments.apply_item_adjustment` ledger keyed by `(order_item_id, reason)`; allergen-safe candidates; migrate `substitute_similar` |
+| 9 | Grade photo + freshness claim | `OrderFreshnessCard.tsx`, `WorkerDesk.tsx` (~513), `batch4_freshness_service.py` (~151) | Packer defaults grade to `A`; no claim unless grade saved; claim sends no photo; 24h runs from `updated_at` | Empty required grade selector + ripeness enum; `delivered_at` + `complaintClass` window; photo required (`>=1`) |
+| 10 | Complaints + refunds | `QualityComplaintModal.tsx` (~28–45, ~287), `returns_service.py` | Order-page popup submits nothing; prefilled `120 g`, `SR98765432`, `12 Apr 2025`, "Some tomatoes are soft" | Wire to `POST /me/orders/{code}/items/{itemId}/quality-claims` with uploaded photo(s) + countdown |
+| 11 | Chilled + frozen | `serviceability.py` (~202), `pricing_engine.py` (~31, ~635) | ₹15 cold-chain fee; bike-only slot filter | Remove cold-chain fee (D2); query slots matching shipment `vehicle_type` (bike/van) |
+| 12 | Nutrition + diet | `SpecificationAccordion.tsx` | `DEMO-FSSAI-*` (demo seed) | Leave demo FSSAI values; no new diet filters |
+| 13 | Morning Basket subscriptions | `SubscribeMorningSheet.tsx`, `DomainPanel.tsx` (~186) | Product panel promises "Save 5%" with no backend discount | Remove "Save 5%" text |
+| 14 | Subscribe & repeat popup | `SubscribeAndRepeatModal.tsx` (~242–266) | Local cart field ignored by checkout; "(demo)" actions | Delete `SubscribeAndRepeatModal.tsx`; use `SubscribeMorningSheet.tsx` for eligible items |
+| 15 | Unit price, offers, member price | `src/mocks/offers.ts` (~32) | Fake "near-expiry 40% yogurt" offer | Remove fake offer |
+| 16 | Delivery slots, fees, minimum | `pricing_engine.py` (~26–35, ~625), `serviceability.py` | Free ≥ ₹499 (members ₹199), cold-chain ₹15, frontend maths | Single `delivery_fee(order_value_paise, distance_km)` (free ≥ ₹300, ≤5 km ₹40, ≤10 km ₹80, >10 km ₹80+₹10×ceil(km-10)), min ₹99 |
+| 17 | Food cart card | `FoodCartItem.tsx` (~76), `pages/cart/page.tsx` (~354, ~825) | Local-only popup edits; weight popup sets `qty`; "Farm fresh check under 6 hrs"; "₹15 included" | Shared `useCartLine(lineId)` API hook; show `freshnessInfo` and `useFoodPolicy()` temps |
+| 18 | Buy again | `src/mocks/content.ts` (~73) | `/account/orders?tab=buy-again` Coming soon | Point to `/account/orders` |
+| 19 | Regional + maker | `ProductMakerAndQa.tsx` | Check leftover hardcoded specs | Ensure data-driven from `makers` / `regional_tags` |
+| 20 | Warehouse pick/pack/QC | `WorkerDesk.tsx`, `pages/warehouse/quality/page.tsx` (~304) | "Graded at arrival depot"; hardcoded `5 (11%)` chart | Change text to D13; real `GET /api/v1/inventory/expiry-summary` |
+
+### 0.2 Architecture Snapshot Before Changes
+- **Cart line storage (`cart_items`):** `cart_id`, `sku_id`, `qty`, `weight_grams`, `grade` (unique constraint `uq_cart_items_sku_grade`), `added_unit_price_paise`, `added_offer_code`, `compat_ack_other_device`. No `ripeness`, `substitution`, or `options` JSON column yet.
+- **Order item storage (`order_items`):** `qty_ordered`, `unit_price_paise`, `line_total_paise`, `sold_by_weight`, `estimated_weight_grams`, `actual_weight_grams`, `picked_qty`, `short_qty`, `short_reason`, `item_status`, `batch_no`. No `grade`, `ripeness`, `substitution_pref`, or `options_json` yet.
+- **Allocation/reservation (`inventory_service.py`):** `reserve_stock` locks `StockLevel` and increments `reserved_qty`, and creates `StockReservation` rows. Only checks `StockBatch.expiry_date >= cutoff` for beauty/when cutoff passed; does not write `order_item_batches` or decrement `StockBatch.qty` on pick.
+- **Address lat/lng (`customer_addresses`):** Already has `lat: float | None` and `lng: float | None`, but lacks `distance_km`, `distance_source`, `distance_computed_at`, `distance_from_lat`, `distance_from_lng`, and `outside_area`.
+- **Delivery fee & cold-chain fee paths:** `pricing_engine.py` (`DEFAULT_SETTINGS["deliveryRules"]`, `quote_order`), `src/lib/pricing.ts`, `ShelfLifeAndDeliveryModal.tsx` (`₹50`), `FoodCartItem.tsx` (`₹15 included`).
+
+### 0.3 Test J.1 (Double Credit) — Failing Run Before Fix
+Running `.venv\Scripts\python.exe -m pytest tests/test_food_real.py::test_01_double_credit_bug -v --tb=short` before fixing Part 1:
+```
+FAILED tests/test_food_real.py::test_01_double_credit_bug - AssertionError: Double credit! Expected final_payable_paise=5000, got 0 (payable=5000, credit=10000)
+```
+The bug is confirmed: `_skip()` subtracted ₹100 (10,000 paise) from `payable_paise`, and `complete_pack_task()` subtracted ₹100 again via `credit_paise`, dropping `final_payable_paise` to ₹0 instead of ₹50 (5,000 paise).
+
+---
+
+## 1. Part 1: Money Bugs & Single Item-Adjustment Ledger
+- **Migration:** `0057_food_real_adjustments` — added `order_item_id`, `reason`, `qty`, `grams`, `source_ref`, `idempotency_key`, check constraint `opa_item_reason_ck`, partial unique index `uq_opa_item_reason`, and migrated legacy `substitute_similar` -> `ask`.
+- **Service:** `backend/app/services/order_adjustments.py` (`apply_item_adjustment`, `already_adjusted_qty`, `recompute_order_owed`).
+- **Rewritten call sites:**
+  - `substitution_service.py` (`_skip`, `_apply_swap`): writes `oos_removed` / `substituted` adjustments without mutating `payable_paise`, and `build_candidates` enforces allergen-subset safety + customer avoid-list + non-short-dated stock.
+  - `fulfilment_service.py` (`complete_pack_task`, `report_shortage`): credits only unhandled remaining shortages (`short_pick`) and underweight (`underweight`), never double-crediting.
+- **Data repair script:** `backend/scripts/repair_double_credits.py` (report-only CSV to `backend/reports/double_credit_audit.csv`).
+- **Verification:** `test_01_double_credit_bug`, all 10 `test_round2_solutions.py`, and all 3 `test_operations_warehouse_qc.py` passed (`14 passed`).

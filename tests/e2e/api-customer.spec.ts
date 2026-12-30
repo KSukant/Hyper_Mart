@@ -227,12 +227,13 @@ test.describe.serial("Phase 9A: Customer Website on Real Backend (API mode)", ()
     expect(createRes.status()).toBe(201);
 
     const wh = await staffApiClient(playwright, "WH-441", "warehouse", true);
+    const expiryDate = new Date(Date.now() + 180 * 86_400_000).toISOString().slice(0, 10);
     const recvRes = await wh.ctx.post("/api/v1/inventory/receive", {
       headers: { "X-CSRF-Token": wh.csrf },
       data: {
         warehouseCode: "wh-cbe-01",
         referenceCode: `RCV-E2E-${suffix}`,
-        lines: [{ skuCode, qty: 20 }],
+        lines: [{ skuCode, qty: 20, batchNo: `BATCH-E2E-${suffix}`, expiryDate }],
       },
     });
     expect(recvRes.ok()).toBeTruthy();

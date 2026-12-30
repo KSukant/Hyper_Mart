@@ -94,10 +94,11 @@ test.describe.serial("admin catalogue on the backend", () => {
 
     // Stock comes from the warehouse, not from the Admin form.
     const officer = await staffApi(playwright, "WH-441", "warehouse");
+    const expiryDate = new Date(Date.now() + 180 * 86_400_000).toISOString().slice(0, 10);
     await officer.post("/inventory/receive", {
       warehouseCode: "wh-cbe-01",
       referenceCode: `RCV-ADM-${suffix}`,
-      lines: [{ skuCode, qty: 20 }],
+      lines: [{ skuCode, qty: 20, batchNo: `BATCH-ADM-${suffix}`, expiryDate }],
     });
 
     // The customer sees it and buys it.

@@ -224,6 +224,9 @@ test.describe("stock", () => {
     const idx = options.findIndex((t) => /serum/i.test(t));
     await select.selectOption({ index: idx });
     await off.page.locator('input[type="number"][min="1"]').fill("7");
+    const expiryDate = new Date(Date.now() + 180 * 86_400_000).toISOString().slice(0, 10);
+    await off.page.getByLabel("Batch number").fill("BATCH-E2E-01");
+    await off.page.getByLabel("Expiry date").fill(expiryDate);
     await off.page.getByRole("button", { name: "Receive", exact: true }).click();
     await expect(ok(off.page)).toContainText("received");
     await expect.poll(async () => stockAvailable(c, probe), { timeout: 15_000 }).toBe(before + 7);

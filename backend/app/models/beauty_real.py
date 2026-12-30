@@ -5,6 +5,7 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     CheckConstraint,
     Date,
@@ -21,7 +22,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import Base
+from app.db.base import Base, UUIDTimestampMixin
 
 
 class BrandDocument(Base):
@@ -101,3 +102,31 @@ class OrderItemBatch(Base):
     allocated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+
+
+class SampleCredit(Base, UUIDTimestampMixin):
+    __tablename__ = "sample_credits"
+    __table_args__ = (
+        CheckConstraint("amount_paise > 0", name="sample_credit_amt_pos"),
+        CheckConstraint(
+            "status IN ('active','used','expired','void')", name="sample_credit_status_ck"
+        ),
+        Index("ix_sample_credits_cust", "customer_id", "status"),
+    )
+
+    customer_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("customers.id", ondelete="RESTRICT"), nullable=False
+    )
+    source_order_item_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("order_items.id", ondelete="RESTRICT"),
+        unique=True,
+        nullable=False,
+    )
+    full_sku_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("skus.id", ondelete="RESTRICT"), nullable=False
+    )
+    amount_paise: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="active")
+    valid_until: Mapped[date] = mapped_column(Date, nullable=False)
+    used_order_id: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True), nullable=True)

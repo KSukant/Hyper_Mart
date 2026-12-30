@@ -2,6 +2,13 @@
 // All money is integer rupees (₹). All dates/times are ISO 8601 strings in IST (+05:30).
 
 /* ───────────── Basic ───────────── */
+import type {
+  BeautyBatchInfo,
+  BeautyProductData,
+  BeautyProductSkuItem,
+  BeautyTrustData,
+} from "@/lib/api/beautyReal";
+
 export type ID = string;
 export type ISODate = string; // "2026-10-28" or "2026-10-28T14:00:00+05:30"
 export type Rupees = number; // integer rupees, never paise, never decimals
@@ -138,6 +145,10 @@ export interface Product {
   isNew?: boolean;
   subscribable?: boolean;
   attrs: FoodAttrs | FashionAttrs | BeautyAttrs | ElectronicsAttrs;
+  beauty?: BeautyProductData | null;
+  beautyTrust?: BeautyTrustData | null;
+  beautyBatchInfo?: BeautyBatchInfo | null;
+  beautySkus?: BeautyProductSkuItem[];
 }
 
 export type HandlingTag = "chilled" | "frozen" | "fragile" | "liquid" | "leak_prone" | "glass" | "heat_sensitive" | "heavy" | "two_person" | "restricted_flammable" | "restricted_battery" | "high_value";

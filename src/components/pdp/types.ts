@@ -221,6 +221,7 @@ export interface PdpSelection {
   colour?: string;
   size?: string;
   shade?: string;
+  skuCode?: string;
   config?: string;
   configuration?: string;
   packSize?: string;

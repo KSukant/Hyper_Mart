@@ -12,11 +12,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
 from app.core.ids import next_business_code
-from app.models.batch4 import ProductFeedback
-from app.models.beauty_real import BatchQcCheck, BrandDocument
+from app.models.batch4 import CustomerProfile, ProductFeedback
+from app.models.beauty_real import BatchQcCheck, BrandDocument, SampleCredit
 from app.models.catalogue import Brand, Product, Sku
 from app.models.governance import AuditLog, Setting
 from app.models.inventory import StockBatch, StockLevel
+from app.models.orders import Order, OrderItem
+from app.services.notification_service import enqueue_event
 
 VALID_ACTIVES = frozenset(
     {
@@ -695,3 +697,201 @@ async def build_product_beauty_bundle(
         "batchInfo": batch_info,
         "beautySkus": beauty_skus,
     }
+
+
+async def issue_sample_credits_for_delivered_order(
+    db: AsyncSession, *, order: Order, at: datetime | None = None
+) -> list[SampleCredit]:
+    now = at or datetime.now(UTC)
+    cfg = await _get_beauty_settings(db)
+    credit_days = int(cfg["beauty.sampleCreditDays"])
+    valid_until = now.date() + timedelta(days=credit_days)
+
+    items = list(
+        (await db.execute(select(OrderItem).where(OrderItem.order_id == order.id))).scalars().all()
+    )
+    created: list[SampleCredit] = []
+    for oi in items:
+        existing = await db.scalar(
+            select(SampleCredit).where(SampleCredit.source_order_item_id == oi.id)
+        )
+        if existing is not None:
+            continue
+        sku = await db.get(Sku, oi.sku_id)
+        if sku is None:
+            continue
+        bs = (sku.attrs_json or {}).get("beautySku") or {}
+        if bs.get("format") not in ("sample", "mini") or not bs.get("sampleOfSkuId"):
+            continue
+        try:
+            full_sku_id = UUID(str(bs["sampleOfSkuId"]))
+        except ValueError:
+            continue
+        full_sku = await db.get(Sku, full_sku_id)
+        if full_sku is None or full_sku.product_id != sku.product_id:
+            continue
+        # Do not issue if full size was also in the same order
+        if any(other.sku_id == full_sku_id for other in items):
+            continue
+        amt = int(oi.line_total_paise)
+        if amt <= 0:
+            continue
+        sc = SampleCredit(
+            customer_id=order.customer_id,
+            source_order_item_id=oi.id,
+            full_sku_id=full_sku_id,
+            amount_paise=amt,
+            status="active",
+            valid_until=valid_until,
+        )
+        db.add(sc)
+        await db.flush()
+        db.add(
+            AuditLog(
+                audit_code=await next_business_code(db, "audit"),
+                source="real",
+                actor_id="system",
+                actor_role="system",
+                action="sample_credit.issue",
+                entity="sample_credit",
+                entity_code=str(sc.id),
+                after_state=json.dumps({"amountPaise": amt, "fullSkuId": str(full_sku_id)}),
+                reason="Sample delivered",
+            )
+        )
+        await enqueue_event(
+            db,
+            event_type="sample_credit_issued",
+            recipient_type="customer",
+            recipient_id=str(order.customer_id),
+            entity_code=order.order_code,
+            data={
+                "amount": amt // 100,
+                "product": oi.name,
+                "validUntil": valid_until.isoformat(),
+            },
+            dedupe_key=f"sample_credit:{oi.id}",
+        )
+        created.append(sc)
+    await db.flush()
+    return created
+
+
+async def list_my_sample_credits(db: AsyncSession, customer_id: UUID) -> list[dict[str, Any]]:
+    rows = (
+        await db.execute(
+            select(SampleCredit, Sku, Product)
+            .join(Sku, Sku.id == SampleCredit.full_sku_id)
+            .join(Product, Product.id == Sku.product_id)
+            .where(SampleCredit.customer_id == customer_id)
+            .order_by(SampleCredit.created_at.desc())
+        )
+    ).all()
+    return [
+        {
+            "id": str(sc.id),
+            "fullSkuCode": s.sku_code,
+            "productName": p.name,
+            "amountPaise": sc.amount_paise,
+            "status": sc.status,
+            "validUntil": sc.valid_until.isoformat(),
+        }
+        for sc, s, p in rows
+    ]
+
+
+async def expire_sample_credits_in_session(db: AsyncSession, *, today: date | None = None) -> int:
+    ref = today or datetime.now(UTC).date()
+    rows = list(
+        (
+            await db.execute(
+                select(SampleCredit).where(
+                    SampleCredit.status == "active",
+                    SampleCredit.valid_until < ref,
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    for r in rows:
+        r.status = "expired"
+    await db.flush()
+    return len(rows)
+
+
+async def apply_sample_credits_to_quote(
+    db: AsyncSession,
+    *,
+    customer_id: UUID,
+    quoted_lines: list[dict[str, Any]],
+    today: date | None = None,
+) -> tuple[int, list[str]]:
+    ref = today or datetime.now(UTC).date()
+    active_credits = list(
+        (
+            await db.execute(
+                select(SampleCredit).where(
+                    SampleCredit.customer_id == customer_id,
+                    SampleCredit.status == "active",
+                    SampleCredit.valid_until >= ref,
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    if not active_credits:
+        return 0, []
+
+    sku_codes = [str(ln["skuCode"]) for ln in quoted_lines]
+    skus = list((await db.execute(select(Sku).where(Sku.sku_code.in_(sku_codes)))).scalars().all())
+    sku_id_by_code = {s.sku_code: s.id for s in skus}
+
+    total_credit = 0
+    notes: list[str] = []
+    used_credit_ids: set[UUID] = set()
+    for ln in quoted_lines:
+        sid = sku_id_by_code.get(str(ln["skuCode"]))
+        if sid is None:
+            continue
+        for sc in active_credits:
+            if sc.id in used_credit_ids or sc.full_sku_id != sid:
+                continue
+            line_tot = int(ln["lineTotalPaise"])
+            applicable = min(sc.amount_paise, line_tot)
+            if applicable > 0:
+                total_credit += applicable
+                used_credit_ids.add(sc.id)
+                notes.append(f"Sample credit -₹{applicable // 100}")
+                break
+    return total_credit, notes
+
+
+async def get_avoid_ingredients(db: AsyncSession, customer_id: UUID) -> list[str]:
+    prof = await db.scalar(
+        select(CustomerProfile).where(CustomerProfile.customer_id == customer_id)
+    )
+    if prof is None:
+        return []
+    beauty = prof.beauty or {}
+    raw = beauty.get("avoidIngredients") or []
+    return [str(x).strip().lower() for x in raw if str(x).strip()]
+
+
+async def update_avoid_ingredients(
+    db: AsyncSession, *, customer_id: UUID, ingredients: list[str]
+) -> list[str]:
+    norm = list(dict.fromkeys(str(x).strip().lower() for x in ingredients if str(x).strip()))
+    prof = await db.scalar(
+        select(CustomerProfile).where(CustomerProfile.customer_id == customer_id)
+    )
+    if prof is None:
+        prof = CustomerProfile(customer_id=customer_id, beauty={"avoidIngredients": norm})
+        db.add(prof)
+    else:
+        beauty = dict(prof.beauty or {})
+        beauty["avoidIngredients"] = norm
+        prof.beauty = beauty
+    await db.flush()
+    return norm

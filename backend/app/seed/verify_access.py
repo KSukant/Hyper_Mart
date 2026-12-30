@@ -1094,6 +1094,16 @@ ENDPOINTS: list[EndpointDef] = [
         ["batch.qc.record"],
         None,
     ),
+    # Beauty Real Part 2: sample credits & avoid ingredients
+    ("br_me_sample_credits", "GET", "/api/v1/me/sample-credits", "customer", None),
+    ("br_me_avoid_get", "GET", "/api/v1/me/beauty-profile/avoid-ingredients", "customer", None),
+    (
+        "br_me_avoid_put",
+        "PUT",
+        "/api/v1/me/beauty-profile/avoid-ingredients",
+        "customer",
+        {"ingredients": ["paraben"]},
+    ),
 ]
 
 

@@ -895,6 +895,9 @@ async def complete_partner_delivery(
     )
 
     await create_installation_requests_for_delivered_order(db, order=order, at=now)
+    from app.services.beauty_real_service import issue_sample_credits_for_delivered_order
+
+    await issue_sample_credits_for_delivered_order(db, order=order, at=now)
     if order.slot_code == "s-sub-05":
         from app.services.subscription_service import on_subscription_order_delivered
 

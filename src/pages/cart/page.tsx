@@ -17,6 +17,7 @@ import { EmptyState, LinkButton, InfoBar, toast } from "@/components/ui/primitiv
 import { DEPT_ICON } from "@/components/layout/Header";
 import { departments } from "@/mocks";
 import { useCart, useAuth } from "@/store";
+import { swapCartItemSkuApi, toSkuCode } from "@/lib/api/cart";
 import { useAllOrders } from "@/lib/orders";
 import { getProductById, productsInCity } from "@/lib/catalog";
 import { getPrice } from "@/lib/pricing";
@@ -370,23 +371,49 @@ function CartPageContent() {
     toast(`Updated to Size ${size}, Colour ${colour}`);
   };
 
-  const handleBeautyShadeSave = (shadeCode: string) => {
+  const handleBeautyShadeSave = async (shadeCode: string, skuCode?: string) => {
     if (!activeItem) return;
-    update(activeItem.lineKey, {
-      variantKey: `shade:${shadeCode}`,
-    });
-    toast("Updated shade selection");
+    const oldSku = toSkuCode(activeItem.item);
+    if (skuCode && oldSku && skuCode !== oldSku) {
+      const res = await swapCartItemSkuApi(oldSku, skuCode, activeItem.item.qty);
+      if (res.ok) {
+        useCart.setState({ items: res.data });
+        toast(`Updated shade to ${shadeCode}`);
+      } else {
+        toast(res.error?.message ?? "Could not switch shade");
+        return;
+      }
+    } else {
+      update(activeItem.lineKey, { variantKey: shadeCode });
+      toast("Updated shade selection");
+    }
     setShadeOpen(false);
   };
 
-  const handleBeautyFormatSave = (format: "sample" | "full", qty: number) => {
+  const handleBeautyFormatSave = async (
+    format: "sample" | "mini" | "full",
+    qty: number,
+    skuCode?: string,
+    variantKey?: string
+  ) => {
     if (!activeItem) return;
-    const newVariantKey = format === "sample" ? "sample:1.5ml" : "full:3.5g";
-    update(activeItem.lineKey, {
-      variantKey: newVariantKey,
-      qty,
-    });
-    toast(`Updated to ${format === "sample" ? "Sample vial (1.5 ml)" : "Full-size lipstick"}`);
+    const oldSku = toSkuCode(activeItem.item);
+    if (skuCode && oldSku && skuCode !== oldSku) {
+      const res = await swapCartItemSkuApi(oldSku, skuCode, qty);
+      if (res.ok) {
+        useCart.setState({ items: res.data });
+        toast(`Updated pack to ${format}`);
+      } else {
+        toast(res.error?.message ?? "Could not switch pack size");
+        return;
+      }
+    } else {
+      update(activeItem.lineKey, {
+        ...(variantKey ? { variantKey } : {}),
+        qty,
+      });
+      toast(`Updated quantity (${qty})`);
+    }
     setFormatOpen(false);
   };
 

@@ -32,6 +32,7 @@ class CartAddItemRequest(StrictRequestModel):
 
 
 class CartUpdateItemRequest(StrictRequestModel):
+    newSkuCode: str | None = Field(default=None, min_length=2, max_length=64)
     qty: int | None = Field(default=None, ge=0)
     compatAckOtherDevice: bool | None = None
     weightGrams: int | None = Field(default=None, ge=0, le=100000)
@@ -98,6 +99,7 @@ async def update_item_in_cart(
             redis,
             customer=actor.customer,
             sku_code=sku_code,
+            new_sku_code=body.newSkuCode,
             qty=body.qty if body.qty is not None else 1,
             weight_grams=body.weightGrams,
             grade=body.grade,

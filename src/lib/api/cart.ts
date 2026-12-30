@@ -208,6 +208,25 @@ export async function updateCartItemApi(
   return { ok: true, data: mapBackendCartToItems(res.data) };
 }
 
+export async function swapCartItemSkuApi(
+  skuCode: string,
+  newSkuCode: string,
+  qty?: number,
+  pincode?: string
+): Promise<ApiResult<CartItem[]>> {
+  const res = await apiRequest<BackendCartResponse>(
+    "PATCH",
+    `/cart/items/${encodeURIComponent(skuCode)}`,
+    {
+      newSkuCode,
+      ...(qty != null ? { qty: Math.max(1, Math.round(qty)) } : {}),
+      ...(pincode ? { pincode } : {}),
+    }
+  );
+  if (!res.ok) return res;
+  return { ok: true, data: mapBackendCartToItems(res.data) };
+}
+
 export async function removeCartItemApi(skuCode: string): Promise<ApiResult<CartItem[]>> {
   const res = await apiRequest<BackendCartResponse>(
     "DELETE",

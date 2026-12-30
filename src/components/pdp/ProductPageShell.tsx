@@ -27,7 +27,7 @@ import { useCart, useAuth } from "@/store";
 import { useSignInModal } from "@/store/signInModal";
 import { apiRequest } from "@/lib/api/http";
 import { prefetchSmartDefaults } from "@/lib/api/checkoutV2";
-import { toSkuCode } from "@/lib/api/cart";
+import { addCartItemApi, toSkuCode } from "@/lib/api/cart";
 import { fetchDeliverySlotsApi, syncPricingRulesFromApi } from "@/lib/api/catalogue";
 import { paiseToRupees } from "@/lib/api/mappers";
 import { deliveryRules } from "@/mocks/rules";
@@ -1544,15 +1544,25 @@ export function ProductPageShell({ product }: ProductPageShellProps) {
         onClose={() => setShadeModalOpen(false)}
         product={product}
         selection={selection}
-        onSelectShade={(shadeCode) => handleSelect({ shade: shadeCode })}
+        onSelectShade={(shadeCode, skuCode) =>
+          handleSelect({ shade: shadeCode, ...(skuCode ? { skuCode } : {}) })
+        }
       />
       <SampleOrFullSizeModal
         open={sampleModalOpen}
         onClose={() => setSampleModalOpen(false)}
         product={product}
         selection={selection}
-        onSelectFormat={(_format, _qty) => {
-          handleAddToCart();
+        onSelectFormat={(_format, qty, skuCode) => {
+          if (skuCode) {
+            void addCartItemApi(skuCode, qty, area.pincode).then((res) => {
+              if (res.ok) {
+                useCart.setState({ items: res.data });
+              }
+            });
+          } else {
+            handleAddToCart();
+          }
         }}
       />
       <BeautyRoutineModal

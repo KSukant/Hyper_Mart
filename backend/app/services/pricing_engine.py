@@ -637,14 +637,25 @@ async def quote_cart(
     cod_fee = int(cod_rules["feePaise"]) if cod else 0
     gift_wrap_fee = 0 if not gift_wrap else (0 if is_member else int(del_rules["giftWrapFeePaise"]))
 
-    total_paise = (
+    sample_credit_paise = 0
+    sample_credit_notes: list[str] = []
+    if customer_id is not None and quoted_lines:
+        from app.services.beauty_real_service import apply_sample_credits_to_quote
+
+        sample_credit_paise, sample_credit_notes = await apply_sample_credits_to_quote(
+            db, customer_id=customer_id, quoted_lines=quoted_lines, today=now.date()
+        )
+
+    total_paise = max(
+        0,
         items_total
+        - sample_credit_paise
         + delivery_fee
         + cold_chain_fee
         + heavy_fee
         + cod_fee
         + gift_wrap_fee
-        + installation_fee
+        + installation_fee,
     )
 
     return {
@@ -665,6 +676,8 @@ async def quote_cart(
             "codFeePaise": cod_fee,
             "giftWrapFeePaise": gift_wrap_fee,
             "installationFeePaise": installation_fee,
+            "sampleCreditPaise": sample_credit_paise,
+            "sampleCreditNotes": sample_credit_notes,
             "taxInclusivePaise": tax_inclusive_total,
             "cgstPaise": cgst_total,
             "sgstPaise": sgst_total,

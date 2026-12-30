@@ -70,6 +70,30 @@ export interface BeautyBatchInfo {
   lastQcCheck: { checkedAt: string; checkedBy: string; sealOk: boolean } | null;
 }
 
+export interface BeautyProductSkuItem {
+  skuId?: string;
+  skuCode: string;
+  variantKey: string;
+  skuName?: string;
+  priceRupees: number;
+  mrpRupees: number;
+  inStock: boolean;
+  available: number;
+  beauty: BeautySkuData | null;
+}
+
+export interface SampleCreditItem {
+  id: string;
+  sampleSkuId: string;
+  sampleProductId: string;
+  fullProductId: string;
+  creditPaise: number;
+  status: "active" | "used" | "expired";
+  expiresAt: string;
+  usedOrderId: string | null;
+  createdAt: string;
+}
+
 export interface BrandDocumentItem {
   id: string;
   brand: string;
@@ -210,4 +234,23 @@ export async function warehouseRecordBatchQcApi(
   }
 ) {
   return apiRequest("POST", `/warehouse/batches/${encodeURIComponent(batchId)}/qc-check`, payload);
+}
+
+export async function listSampleCreditsApi() {
+  return apiRequest<{ credits: SampleCreditItem[] }>("GET", "/me/sample-credits");
+}
+
+export async function getAvoidIngredientsApi() {
+  return apiRequest<{ avoidIngredients: string[] }>(
+    "GET",
+    "/me/beauty-profile/avoid-ingredients"
+  );
+}
+
+export async function updateAvoidIngredientsApi(avoidIngredients: string[]) {
+  return apiRequest<{ avoidIngredients: string[] }>(
+    "PUT",
+    "/me/beauty-profile/avoid-ingredients",
+    { avoidIngredients }
+  );
 }

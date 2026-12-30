@@ -7,6 +7,13 @@ import type { DeliverySlot, Offer, PincodeArea, Product } from "@/types";
 import { codRules, deliveryRules } from "@/mocks/rules";
 import { apiRequest } from "./http";
 import { paiseToRupees, rupeesToPaise } from "./mappers";
+import {
+  mapProductBeauty,
+  mapSkuBeauty,
+  type BeautyBatchInfo,
+  type BeautyProductSkuItem,
+  type BeautyTrustData,
+} from "./beautyReal";
 import type { ApiResult } from "./types";
 
 export interface BackendStockAvail {
@@ -70,13 +77,18 @@ export interface BackendProductDetail extends BackendProductSummary {
   gstRatePct?: number;
   images?: Array<{ src: string; alt: string }>;
   skus?: Array<{
+    skuId?: string;
     skuCode: string;
     variantKey: string;
     skuName?: string;
     soldByWeight?: boolean;
     availability?: { inStock: boolean; status: string; lowStockLabel?: string | null; available?: number };
     priceInfo?: BackendProductSummary["priceInfo"] | null;
+    beauty?: Record<string, unknown>;
   }>;
+  beauty?: Record<string, unknown>;
+  trust?: BeautyTrustData;
+  batchInfo?: BeautyBatchInfo;
 }
 
 interface CatalogApiCacheState {
@@ -265,6 +277,22 @@ function toFrontendProduct(
   const baseMrp = paiseToRupees(pi?.mrpPaise ?? pi?.pricePaise ?? 0);
   const baseMember =
     pi?.memberPricePaise != null ? paiseToRupees(pi.memberPricePaise) : undefined;
+  const beautyMapped = detail.beauty ? mapProductBeauty(detail.beauty) : undefined;
+  const beautySkusMapped: BeautyProductSkuItem[] | undefined =
+    detail.skus && (bp.department === "beauty" || existing?.department === "beauty")
+      ? detail.skus.map((sk) => ({
+          skuId: sk.skuId,
+          skuCode: sk.skuCode,
+          variantKey: sk.variantKey,
+          skuName: sk.skuName,
+          priceRupees: paiseToRupees(sk.priceInfo?.finalPricePaise ?? sk.priceInfo?.pricePaise ?? 0),
+          mrpRupees: paiseToRupees(sk.priceInfo?.mrpPaise ?? sk.priceInfo?.pricePaise ?? 0),
+          inStock: Boolean(sk.availability?.inStock ?? true),
+          available: typeof sk.availability?.available === "number" ? sk.availability.available : sk.availability?.inStock ? 10 : 0,
+          beauty: mapSkuBeauty(sk.beauty),
+        }))
+      : undefined;
+
   if (existing) {
     return {
       ...existing,
@@ -274,6 +302,10 @@ function toFrontendProduct(
       price: basePrice || existing.price,
       mrp: baseMrp || existing.mrp,
       memberPrice: baseMember ?? existing.memberPrice,
+      ...(beautyMapped !== undefined ? { beauty: beautyMapped } : {}),
+      ...(detail.trust !== undefined ? { beautyTrust: detail.trust } : {}),
+      ...(detail.batchInfo !== undefined ? { beautyBatchInfo: detail.batchInfo } : {}),
+      ...(beautySkusMapped !== undefined ? { beautySkus: beautySkusMapped } : {}),
     };
   }
   const dept = (bp.department === "food" || bp.department === "fashion" || bp.department === "beauty" || bp.department === "electronics"
@@ -309,6 +341,10 @@ function toFrontendProduct(
     maxQtyPerOrder: 10,
     tags: bp.tags ?? [],
     attrs: { department: dept } as unknown as Product["attrs"],
+    ...(beautyMapped !== undefined ? { beauty: beautyMapped } : {}),
+    ...(detail.trust !== undefined ? { beautyTrust: detail.trust } : {}),
+    ...(detail.batchInfo !== undefined ? { beautyBatchInfo: detail.batchInfo } : {}),
+    ...(beautySkusMapped !== undefined ? { beautySkus: beautySkusMapped } : {}),
   };
 }
 

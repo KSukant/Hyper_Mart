@@ -17,7 +17,7 @@ from app.models.batch4 import (
     ProductQuestion,
     UseCaseRule,
 )
-from app.models.beauty_real import BatchQcCheck, BrandDocument, OrderItemBatch
+from app.models.beauty_real import BatchQcCheck, BrandDocument, OrderItemBatch, SampleCredit
 from app.models.catalogue import (
     Brand,
     Category,
@@ -256,6 +256,7 @@ __all__ = [
     "DeviceModel",
     "ReturnPolicyVersion",
     "ReturnPolicy",
+    "SampleCredit",
     "Role",
     "RolePermission",
     "Session",

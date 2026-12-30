@@ -356,6 +356,7 @@ async def update_cart_item(
     *,
     customer: Customer,
     sku_code: str,
+    new_sku_code: str | None = None,
     qty: int = 1,
     weight_grams: int | None = None,
     grade: str = "A",
@@ -382,26 +383,102 @@ async def update_cart_item(
 
     if compat_ack is not None:
         item.compat_ack_other_device = compat_ack
+
+    target_sku = sku
+    if new_sku_code and new_sku_code != sku_code:
+        new_sku = await db.scalar(
+            select(Sku).where(Sku.sku_code == new_sku_code, Sku.active.is_(True))
+        )
+        if new_sku is None:
+            raise AppError(code="NOT_FOUND", message="New SKU not found", http_status=404)
+        if new_sku.product_id != sku.product_id:
+            raise AppError(
+                code="VALIDATION_ERROR",
+                message="New SKU must belong to the same product",
+                http_status=422,
+            )
+        target_sku = new_sku
+
     if not qty_given and weight_grams is None:
-        pass
+        target_qty = item.qty
+        target_wg = item.weight_grams
     elif qty == 0 or weight_grams == 0:
         await db.delete(item)
-    elif sku.sold_by_weight:
-        prod = await db.scalar(select(Product).where(Product.id == sku.product_id))
+        await db.commit()
+        return await build_cart_response(db, redis, customer=customer, pincode=pincode)
+    elif target_sku.sold_by_weight:
+        prod = await db.scalar(select(Product).where(Product.id == target_sku.product_id))
         assert prod is not None
         target_g = weight_grams if weight_grams is not None else qty * 1000
-        item.weight_grams = validate_weight_grams(target_g, prod)
-        item.qty = 1
+        target_wg = validate_weight_grams(target_g, prod)
+        target_qty = 1
     else:
-        prod = await db.scalar(select(Product).where(Product.id == sku.product_id))
+        prod = await db.scalar(select(Product).where(Product.id == target_sku.product_id))
         if prod and qty > prod.max_qty_per_order:
             raise AppError(
                 code="CART_LIMIT_EXCEEDED",
                 message=f"Maximum {prod.max_qty_per_order} units allowed per order",
                 http_status=422,
             )
-        item.qty = qty
-        item.weight_grams = None
+        target_qty = qty
+        target_wg = None
+
+    if target_sku.id != sku.id:
+        prod = await db.scalar(select(Product).where(Product.id == target_sku.product_id))
+        if prod is None or not prod.active or prod.status != "active":
+            raise AppError(code="NOT_FOUND", message="Product unavailable", http_status=404)
+        _, city_code, warehouse_code, _ = await _resolve_cart_context(db, customer.id, pincode)
+        stock = await db.scalar(
+            select(StockLevel).where(
+                StockLevel.sku_id == target_sku.id,
+                StockLevel.warehouse_code == warehouse_code,
+            )
+        )
+        avail = max(0, (stock.on_hand - stock.reserved)) if stock else 0
+        needed = target_wg if (target_sku.sold_by_weight and target_wg is not None) else target_qty
+        if avail < needed or avail == 0:
+            raise AppError(
+                code="OUT_OF_STOCK",
+                message="Selected variant is out of stock",
+                http_status=422,
+            )
+        snap_price, snap_offer = await _snapshot_unit_price(
+            db,
+            sku=target_sku,
+            prod=prod,
+            city_code=city_code,
+            is_member=customer.is_member,
+            grade=grade,
+        )
+        existing_target = await db.scalar(
+            select(CartItem).where(
+                CartItem.cart_id == cart.id,
+                CartItem.sku_id == target_sku.id,
+                CartItem.grade == grade,
+            )
+        )
+        if existing_target is not None:
+            merged_qty = existing_target.qty + target_qty
+            if prod and merged_qty > prod.max_qty_per_order:
+                raise AppError(
+                    code="CART_LIMIT_EXCEEDED",
+                    message=f"Maximum {prod.max_qty_per_order} units allowed per order",
+                    http_status=422,
+                )
+            existing_target.qty = merged_qty
+            existing_target.weight_grams = target_wg
+            existing_target.added_unit_price_paise = snap_price
+            existing_target.added_offer_code = snap_offer
+            await db.delete(item)
+        else:
+            item.sku_id = target_sku.id
+            item.qty = target_qty
+            item.weight_grams = target_wg
+            item.added_unit_price_paise = snap_price
+            item.added_offer_code = snap_offer
+    else:
+        item.qty = target_qty
+        item.weight_grams = target_wg
 
     await db.commit()
     return await build_cart_response(db, redis, customer=customer, pincode=pincode)

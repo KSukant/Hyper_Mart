@@ -12,6 +12,12 @@ import {
   type SkinType,
   type Undertone,
 } from "@/lib/api/batch4";
+import {
+  getAvoidIngredientsApi,
+  listSampleCreditsApi,
+  updateAvoidIngredientsApi,
+  type SampleCreditItem,
+} from "@/lib/api/beautyReal";
 import { useAuth } from "@/store";
 import { cn } from "@/lib/cn";
 import { toast } from "@/components/ui/primitives";
@@ -37,9 +43,18 @@ export default function MeProfilePage() {
   const [budgetBand, setBudgetBand] = useState<BudgetBand | undefined>();
 
   const [saving, setSaving] = useState(false);
+  const [sampleCredits, setSampleCredits] = useState<SampleCreditItem[]>([]);
+  const [avoidIngredients, setAvoidIngredients] = useState<string[]>([]);
+  const [newAvoidInput, setNewAvoidInput] = useState("");
 
   useEffect(() => {
     if (!customer) return;
+    void listSampleCreditsApi().then((r) => {
+      if (r.ok) setSampleCredits(r.data.credits);
+    });
+    void getAvoidIngredientsApi().then((r) => {
+      if (r.ok) setAvoidIngredients(r.data.avoidIngredients);
+    });
     fetchProfile().then((p) => {
       if (!p) return;
       if (p.fit.height_cm) setHeightCm(p.fit.height_cm);
@@ -401,6 +416,102 @@ export default function MeProfilePage() {
           </div>
         </div>
       </section>
+
+      <div className="rounded-2xl border border-line bg-bg/40 p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-extrabold text-ink">Ingredients I avoid</h3>
+            <p className="text-xs text-muted">
+              We highlight these ingredients on beauty product pages.
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {avoidIngredients.length === 0 ? (
+            <span className="text-xs text-muted">No ingredients added yet.</span>
+          ) : (
+            avoidIngredients.map((ing) => (
+              <button
+                key={ing}
+                type="button"
+                onClick={() => {
+                  const next = avoidIngredients.filter((x) => x !== ing);
+                  void updateAvoidIngredientsApi(next).then((r) => {
+                    if (r.ok) setAvoidIngredients(r.data.avoidIngredients);
+                  });
+                }}
+                className="rounded-full border border-rose-300 bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-100"
+              >
+                {ing} ×
+              </button>
+            ))
+          )}
+        </div>
+        <div className="flex gap-2">
+          <input
+            type="text"
+            value={newAvoidInput}
+            onChange={(e) => setNewAvoidInput(e.target.value)}
+            placeholder="e.g., fragrance, parabens, denatured alcohol"
+            className="flex-1 min-h-[40px] rounded-xl border border-line bg-white px-3 text-xs text-ink"
+          />
+          <button
+            type="button"
+            onClick={() => {
+              const val = newAvoidInput.trim().toLowerCase();
+              if (!val) return;
+              const next = Array.from(new Set([...avoidIngredients, val]));
+              void updateAvoidIngredientsApi(next).then((r) => {
+                if (r.ok) {
+                  setAvoidIngredients(r.data.avoidIngredients);
+                  setNewAvoidInput("");
+                  toast("Avoid list updated");
+                }
+              });
+            }}
+            className="min-h-[40px] rounded-xl bg-ink px-4 text-xs font-bold text-white"
+          >
+            Add
+          </button>
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-line bg-bg/40 p-4 space-y-2">
+        <h3 className="text-sm font-extrabold text-ink">Beauty sample credits</h3>
+        {sampleCredits.length === 0 ? (
+          <p className="text-xs text-muted">
+            No sample credits yet. Delivered beauty samples earn a credit towards the full size.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {sampleCredits.map((c) => (
+              <div
+                key={c.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-white px-3 py-2 text-xs"
+              >
+                <div>
+                  <span className="font-extrabold text-ink">
+                    ₹{Math.round(c.creditPaise / 100)} credit
+                  </span>
+                  <span className="ml-2 text-muted">
+                    Expires {new Date(c.expiresAt).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}
+                  </span>
+                </div>
+                <span
+                  className={cn(
+                    "rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase",
+                    c.status === "active"
+                      ? "bg-emerald-50 text-emerald-700"
+                      : "bg-bg text-muted"
+                  )}
+                >
+                  {c.status}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       <div className="sticky bottom-4 flex justify-end">
         <button

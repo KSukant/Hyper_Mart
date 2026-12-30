@@ -1,24 +1,28 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import Any
+from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.permissions import PermissionActor, require_permission
+from app.auth.deps import CustomerActor
+from app.auth.permissions import PermissionActor, require_customer, require_permission
 from app.db.session import get_session
 from app.schemas.common import StrictRequestModel, ok_response
 from app.services.beauty_real_service import (
     BeautyProductDataIn,
     BeautySkuDataIn,
     create_brand_document,
+    get_avoid_ingredients,
     list_batch_qc_checks,
     list_brand_documents,
+    list_my_sample_credits,
     record_batch_qc_check,
     reject_brand_document,
+    update_avoid_ingredients,
     update_product_beauty,
     update_sku_beauty,
     verify_brand_document,
@@ -180,3 +184,36 @@ async def warehouse_list_batch_qc(
     db: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     return ok_response({"checks": await list_batch_qc_checks(db, batch_id=batch_id)})
+
+
+class AvoidIngredientsIn(StrictRequestModel):
+    ingredients: list[str] = Field(default_factory=list)
+
+
+@router.get("/me/sample-credits")
+async def me_list_sample_credits(
+    actor: Annotated[CustomerActor, require_customer()],
+    db: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    return ok_response({"credits": await list_my_sample_credits(db, actor.customer.id)})
+
+
+@router.get("/me/beauty-profile/avoid-ingredients")
+async def me_get_avoid_ingredients(
+    actor: Annotated[CustomerActor, require_customer()],
+    db: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    return ok_response({"ingredients": await get_avoid_ingredients(db, actor.customer.id)})
+
+
+@router.put("/me/beauty-profile/avoid-ingredients")
+async def me_put_avoid_ingredients(
+    body: AvoidIngredientsIn,
+    actor: Annotated[CustomerActor, require_customer()],
+    db: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    items = await update_avoid_ingredients(
+        db, customer_id=actor.customer.id, ingredients=body.ingredients
+    )
+    await db.commit()
+    return ok_response({"ingredients": items})

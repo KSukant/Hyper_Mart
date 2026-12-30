@@ -63,7 +63,7 @@ export const departmentPages = {
     promiseStrip: [ { icon: "BadgeCheck", title: "Sourcing shown", text: "Brand or authorised distributor" }, { icon: "FlaskConical", title: "Ingredients and allergens", text: "Full list on every product" }, { icon: "Palette", title: "See the shade on you", text: "Preview before you buy" }, { icon: "Droplet", title: "Try a mini first", text: "Samples where available" }, { icon: "PackageCheck", title: "Returnable if sealed", text: "Clear return rules" } ],
     infoBar: "Patch test new skincare and makeup before full use. HyperMart does not certify any product as allergen-free.",
     filters: ["Skin type", "Hair type", "Shade", "Brand", "Sample available", "Price"],
-    sidePanel: { title: "Build your beauty routine", text: "Save products and get warned only about conflicts the brand has documented.", cta: { label: "Start my routine", href: "/account/beauty-routine" } },
+    sidePanel: { title: "Build your beauty routine", text: "Save products and get warned about ingredient conflicts.", cta: { label: "Start my routine", href: "/account/routine" } },
   },
 } as const;
 

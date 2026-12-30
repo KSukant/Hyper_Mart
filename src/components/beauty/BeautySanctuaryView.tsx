@@ -1,6 +1,10 @@
 import React, { useMemo, useState, useEffect } from "react";
+import { useNavigate } from "react-router";
 import type { Category, Product } from "@/types";
 import { useNow, useShopper } from "@/lib/hooks";
+import { fetchProductDetailApi } from "@/lib/api/catalogue";
+import { addCartItemApi } from "@/lib/api/cart";
+import { useCart } from "@/store";
 import {
   productsInCity,
   topCategoryOf,
@@ -230,7 +234,20 @@ export function BeautySanctuaryView() {
     return pills;
   }, [selCat, beautyCategories, getParam, activeDefs, contextualForOptions, allBeauty]);
 
-  const repProduct = allBeauty[0] || getProductById("p-beau-001");
+  const navigate = useNavigate();
+  const [tileProductSlug, setTileProductSlug] = useState<string | null>(null);
+  const repProduct = useMemo(() => {
+    const picked = tileProductSlug
+      ? allBeauty.find((p) => p.slug === tileProductSlug)
+      : undefined;
+    return picked || allBeauty[0] || getProductById("p-beau-001");
+  }, [allBeauty, tileProductSlug]);
+
+  useEffect(() => {
+    if (beautyModal && repProduct?.slug) {
+      void fetchProductDetailApi(repProduct.slug);
+    }
+  }, [beautyModal, repProduct?.slug]);
 
   const handlePromiseClick = (title: string) => {
     if (title === "Sourcing shown" || title === "Returnable if sealed") setBeautyModal("trust");
@@ -354,6 +371,23 @@ export function BeautySanctuaryView() {
           />
           {repProduct && (
             <>
+              {beautyModal && allBeauty.length > 1 && (
+                <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[60] flex items-center gap-2 rounded-full bg-white px-4 py-2 shadow-lg border border-line text-xs">
+                  <span className="font-bold text-muted">Inspect product:</span>
+                  <select
+                    aria-label="Select beauty product to inspect"
+                    value={repProduct.slug}
+                    onChange={(e) => setTileProductSlug(e.target.value)}
+                    className="rounded-lg border border-line bg-bg px-2 py-1 text-xs font-bold text-ink"
+                  >
+                    {allBeauty.slice(0, 20).map((bp) => (
+                      <option key={bp.id} value={bp.slug}>
+                        {bp.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <BeautyTrustModal
                 open={beautyModal === "trust"}
                 onClose={() => setBeautyModal(null)}
@@ -371,14 +405,24 @@ export function BeautySanctuaryView() {
                 onClose={() => setBeautyModal(null)}
                 product={repProduct}
                 selection={{}}
-                onSelectShade={() => setBeautyModal(null)}
+                onSelectShade={(shadeCode) => {
+                  setBeautyModal(null);
+                  navigate(`/product/${repProduct.slug}?shade=${encodeURIComponent(shadeCode)}`);
+                }}
               />
               <SampleOrFullSizeModal
                 open={beautyModal === "sample"}
                 onClose={() => setBeautyModal(null)}
                 product={repProduct}
                 selection={{}}
-                onSelectFormat={() => setBeautyModal(null)}
+                onSelectFormat={(_fmt, qty, skuCode) => {
+                  if (skuCode) {
+                    void addCartItemApi(skuCode, qty).then((r) => {
+                      if (r.ok) useCart.setState({ items: r.data });
+                    });
+                  }
+                  setBeautyModal(null);
+                }}
               />
             </>
           )}

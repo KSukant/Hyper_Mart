@@ -598,8 +598,12 @@ async def get_smart_defaults(
 
     svc_data: dict[str, Any] | None = None
     fastest_slot: dict[str, Any] | None = None
+    preferred_slot: dict[str, Any] | None = None
     cod_allowed = True
     if default_addr is not None:
+        from app.models.shopping import Cart
+
+        cart_row = await db.scalar(select(Cart).where(Cart.customer_id == customer_id))
         all_handling: list[str] = []
         for it in items_snapshot or []:
             all_handling.extend(it.get("handling") or [])
@@ -612,19 +616,35 @@ async def get_smart_defaults(
         )
         cod_allowed = bool(svc_data.get("codAvailable", True))
         if svc_data.get("serviceable"):
+            pref_code = cart_row.preferred_slot_code if cart_row else None
+            pref_date = (
+                cart_row.preferred_slot_date.isoformat()
+                if cart_row and cart_row.preferred_slot_date
+                else None
+            )
             for day_obj in svc_data.get("slotsByDay", []):
                 for sl in day_obj.get("slots", []):
                     if sl.get("available"):
-                        fastest_slot = {
+                        cand = {
                             "date": day_obj["date"],
                             "slotCode": sl["slotCode"],
                             "label": sl["label"],
                             "from": sl["from"],
                             "to": sl["to"],
                         }
-                        break
-                if fastest_slot is not None:
+                        if fastest_slot is None:
+                            fastest_slot = cand
+                        if (
+                            pref_code
+                            and pref_date
+                            and day_obj["date"] == pref_date
+                            and sl["slotCode"] == pref_code
+                        ):
+                            preferred_slot = cand
+                if fastest_slot is not None and (not pref_code or preferred_slot is not None):
                     break
+            if preferred_slot is not None:
+                fastest_slot = preferred_slot
 
     last_method: str | None = None
     if last_order is not None and last_order.payment_method:
@@ -664,6 +684,7 @@ async def get_smart_defaults(
             else None
         ),
         "fastestSlot": fastest_slot,
+        "preferredSlot": preferred_slot,
         "lastSlotCode": last_order.slot_code if last_order else None,
         "lastPaymentMethod": last_method,
         "availableCreditsPaise": wallet_paise,
@@ -1462,6 +1483,13 @@ async def pay_checkout_session(
                     estimated_weight_grams=line.get("weightGrams"),
                 )
             )
+
+        await db.flush()
+        from app.services.beauty_real_service import allocate_beauty_batches_for_order
+
+        await allocate_beauty_batches_for_order(
+            db, order_id=order.id, warehouse_code=order.warehouse_code
+        )
 
         db.add(
             OrderStatusHistory(

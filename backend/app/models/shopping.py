@@ -1,9 +1,11 @@
+from datetime import date
 from uuid import UUID
 
 from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
+    Date,
     ForeignKey,
     Integer,
     String,
@@ -24,6 +26,8 @@ class Cart(Base, UUIDTimestampMixin):
         unique=True,
         nullable=False,
     )
+    preferred_slot_code: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    preferred_slot_date: Mapped[date | None] = mapped_column(Date, nullable=True)
 
 
 class CartItem(Base, UUIDTimestampMixin):

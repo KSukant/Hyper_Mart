@@ -210,6 +210,9 @@ async def _build_order_detail(db: AsyncSession, order: Order, *, mask_pii: bool)
     )
     from app.models.inventory import StockLevel
     from app.models.order_edits import OrderEdit, OrderPaymentAdjustment
+    from app.services.beauty_real_service import get_order_beauty_batches
+
+    beauty_batches = await get_order_beauty_batches(db, order.id)
 
     prod_ids = list({prod.id for _, _, prod in items})
     variants_by_product: dict[Any, list[dict[str, Any]]] = {}
@@ -301,6 +304,7 @@ async def _build_order_detail(db: AsyncSession, order: Order, *, mask_pii: bool)
                 "itemStatus": oi.item_status,
                 "substitutionPref": oi.substitution_pref,
                 "variants": variants_by_product.get(prod.id, []),
+                "batches": beauty_batches.get(oi.id, []),
                 # Warehouse progress is for staff screens only.
                 **(
                     {

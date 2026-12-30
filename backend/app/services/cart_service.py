@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 from uuid import UUID
 
@@ -234,7 +234,31 @@ async def build_cart_response(
         "lines": enriched_lines,
         "summary": quoted["summary"],
         "hasIssues": has_issues,
+        "preferredSlot": (
+            {
+                "slotCode": cart.preferred_slot_code,
+                "slotDate": cart.preferred_slot_date.isoformat(),
+            }
+            if cart and cart.preferred_slot_code and cart.preferred_slot_date
+            else None
+        ),
     }
+
+
+async def set_preferred_slot(
+    db: AsyncSession,
+    redis: Redis | None,
+    *,
+    customer: Customer,
+    slot_code: str,
+    slot_date: date,
+    pincode: str | None = None,
+) -> dict[str, Any]:
+    cart = await _get_or_create_cart(db, customer.id)
+    cart.preferred_slot_code = slot_code.strip()
+    cart.preferred_slot_date = slot_date
+    await db.commit()
+    return await build_cart_response(db, redis, customer=customer, pincode=pincode)
 
 
 async def _snapshot_unit_price(

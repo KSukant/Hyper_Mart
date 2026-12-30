@@ -227,6 +227,24 @@ export async function swapCartItemSkuApi(
   return { ok: true, data: mapBackendCartToItems(res.data) };
 }
 
+export async function setCartPreferredSlotApi(
+  slotCode: string,
+  slotDate: string,
+  pincode?: string
+): Promise<ApiResult<CartItem[]>> {
+  const res = await apiRequest<BackendCartResponse>(
+    "PATCH",
+    "/cart/preferred-slot",
+    {
+      slotCode,
+      slotDate,
+      ...(pincode ? { pincode } : {}),
+    }
+  );
+  if (!res.ok) return res;
+  return { ok: true, data: mapBackendCartToItems(res.data) };
+}
+
 export async function removeCartItemApi(skuCode: string): Promise<ApiResult<CartItem[]>> {
   const res = await apiRequest<BackendCartResponse>(
     "DELETE",

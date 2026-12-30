@@ -12,8 +12,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
 from app.core.ids import next_business_code
+from app.core.time import today_ist
 from app.models.batch4 import CustomerProfile, ProductFeedback
-from app.models.beauty_real import BatchQcCheck, BrandDocument, SampleCredit
+from app.models.beauty_real import BatchQcCheck, BrandDocument, OrderItemBatch, SampleCredit
 from app.models.catalogue import Brand, Product, Sku
 from app.models.governance import AuditLog, Setting
 from app.models.inventory import StockBatch, StockLevel
@@ -895,3 +896,133 @@ async def update_avoid_ingredients(
         prof.beauty = beauty
     await db.flush()
     return norm
+
+
+async def allocate_beauty_batches_for_order(
+    db: AsyncSession,
+    *,
+    order_id: UUID,
+    warehouse_code: str,
+    today: date | None = None,
+) -> int:
+    """FEFO batch allocation for beauty order items, excluding batches below minShelfLifeDays."""
+    from app.models.orders import OrderItem
+
+    ref_today = today or today_ist()
+    cfg = await _get_beauty_settings(db)
+    min_shelf_days = int(cfg["minShelfLifeDays"])
+    require_qc = bool(cfg["requireBatchQcBeforeSale"])
+    cutoff = ref_today + timedelta(days=min_shelf_days)
+
+    rows = (
+        await db.execute(
+            select(OrderItem, Sku, Product)
+            .join(Sku, Sku.id == OrderItem.sku_id)
+            .join(Product, Product.id == Sku.product_id)
+            .where(OrderItem.order_id == order_id, Product.department == "beauty")
+        )
+    ).all()
+    if not rows:
+        return 0
+
+    created = 0
+    for oi, sku, _prod in rows:
+        existing = await db.scalar(
+            select(OrderItemBatch.id).where(OrderItemBatch.order_item_id == oi.id)
+        )
+        if existing is not None:
+            continue
+        sl = await db.scalar(
+            select(StockLevel).where(
+                StockLevel.sku_id == sku.id,
+                StockLevel.warehouse_code == warehouse_code,
+            )
+        )
+        if sl is None:
+            continue
+        batches = (
+            await db.scalars(
+                select(StockBatch)
+                .where(
+                    StockBatch.stock_level_id == sl.id,
+                    StockBatch.qty > 0,
+                    (StockBatch.expiry_date.is_(None)) | (StockBatch.expiry_date >= cutoff),
+                )
+                .order_by(StockBatch.expiry_date.asc().nullslast())
+            )
+        ).all()
+        if require_qc and batches:
+            batch_ids = [b.id for b in batches]
+            qc_rows = (
+                await db.scalars(
+                    select(BatchQcCheck)
+                    .where(
+                        BatchQcCheck.stock_batch_id.in_(batch_ids),
+                        BatchQcCheck.seal_ok.is_(True),
+                        BatchQcCheck.packaging_ok.is_(True),
+                        BatchQcCheck.expiry_label_matches.is_(True),
+                    )
+                )
+            ).all()
+            ok_ids = {q.stock_batch_id for q in qc_rows}
+            batches = [b for b in batches if b.id in ok_ids]
+
+        remaining = oi.qty_ordered
+        for b in batches:
+            if remaining <= 0:
+                break
+            take = min(remaining, b.qty)
+            if take <= 0:
+                continue
+            db.add(OrderItemBatch(order_item_id=oi.id, stock_batch_id=b.id, qty=take))
+            created += 1
+            remaining -= take
+
+    if created:
+        await db.flush()
+    return created
+
+
+async def get_order_beauty_batches(
+    db: AsyncSession, order_id: UUID
+) -> dict[UUID, list[dict[str, Any]]]:
+    """Return batch/expiry/seal info keyed by order_item_id for an order."""
+    from app.models.orders import OrderItem
+
+    rows = (
+        await db.execute(
+            select(OrderItemBatch, StockBatch)
+            .join(OrderItem, OrderItem.id == OrderItemBatch.order_item_id)
+            .join(StockBatch, StockBatch.id == OrderItemBatch.stock_batch_id)
+            .where(OrderItem.order_id == order_id)
+            .order_by(StockBatch.expiry_date.asc().nullslast())
+        )
+    ).all()
+    if not rows:
+        return {}
+
+    batch_ids = list({b.id for _, b in rows})
+    qc_rows = (
+        await db.scalars(
+            select(BatchQcCheck)
+            .where(BatchQcCheck.stock_batch_id.in_(batch_ids))
+            .order_by(BatchQcCheck.checked_at.desc())
+        )
+    ).all()
+    latest_qc: dict[UUID, BatchQcCheck] = {}
+    for q in qc_rows:
+        if q.stock_batch_id not in latest_qc:
+            latest_qc[q.stock_batch_id] = q
+
+    out: dict[UUID, list[dict[str, Any]]] = {}
+    for oib, b in rows:
+        qc = latest_qc.get(b.id)
+        out.setdefault(oib.order_item_id, []).append(
+            {
+                "batchNo": b.batch_no,
+                "expiryDate": b.expiry_date.isoformat() if b.expiry_date else None,
+                "qty": oib.qty,
+                "sealChecked": bool(qc and qc.seal_ok),
+            }
+        )
+    return out

@@ -117,6 +117,7 @@ export const router = createBrowserRouter([
       { path: "/account", element: lazyRoute(() => import("@/pages/account/page")) },
       { path: "/account/me", element: lazyRoute(() => import("@/pages/account/me/page")) },
       { path: "/account/routine", element: lazyRoute(() => import("@/pages/account/routine/page")) },
+      { path: "/account/beauty-routine", element: <Navigate to="/account/routine" replace /> },
       { path: "/account/wishlist", element: lazyRoute(() => import("@/pages/account/wishlist/page")) },
       { path: "/account/subscriptions", element: lazyRoute(() => import("@/pages/account/subscriptions/page")) },
       { path: "/account/devices", element: lazyRoute(() => import("@/pages/account/devices/page")) },

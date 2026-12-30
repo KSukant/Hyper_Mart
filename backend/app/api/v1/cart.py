@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query
@@ -17,6 +18,7 @@ from app.services.cart_service import (
     clear_cart,
     merge_guest_cart,
     remove_cart_item,
+    set_preferred_slot,
     update_cart_item,
 )
 
@@ -50,6 +52,31 @@ class CartMergeLine(StrictRequestModel):
 class CartMergeRequest(StrictRequestModel):
     lines: list[CartMergeLine] = Field(default_factory=list)
     pincode: str | None = None
+
+
+class CartPreferredSlotRequest(StrictRequestModel):
+    slotCode: str = Field(..., min_length=1, max_length=16)
+    slotDate: date
+    pincode: str | None = None
+
+
+@router.patch("/preferred-slot")
+async def set_cart_preferred_slot(
+    body: CartPreferredSlotRequest,
+    actor: CustomerActor = require_customer(),
+    db: AsyncSession = Depends(get_session),
+    redis: Redis = Depends(get_redis),
+) -> dict[str, Any]:
+    return ok_response(
+        await set_preferred_slot(
+            db,
+            redis,
+            customer=actor.customer,
+            slot_code=body.slotCode,
+            slot_date=body.slotDate,
+            pincode=body.pincode,
+        )
+    )
 
 
 @router.get("")

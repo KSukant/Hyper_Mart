@@ -6,12 +6,13 @@ from typing import Any
 from uuid import UUID
 
 from redis.asyncio import Redis
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.permissions import PermissionActor, apply_warehouse_scope, assert_warehouse_scope
 from app.core.errors import AppError
 from app.core.ids import next_business_code
+from app.core.time import today_ist
 from app.models.catalogue import Product, Sku
 from app.models.governance import AuditLog
 from app.models.inventory import (
@@ -715,6 +716,59 @@ async def reserve_stock(
                 message=f"Insufficient stock for {code} (available={avail}, requested={qty})",
                 http_status=409,
             )
+
+    # For beauty SKUs with batch tracking, exclude batches below beauty.minShelfLifeDays
+    sku_depts = dict(
+        (
+            await db.execute(
+                select(Sku.id, Product.department)
+                .join(Product, Product.id == Sku.product_id)
+                .where(Sku.id.in_(sku_ids))
+            )
+        ).all()
+    )
+    beauty_sids = [sid for sid, _ in ordered if sku_depts.get(sid) == "beauty"]
+    if beauty_sids:
+        from app.services.beauty_real_service import _get_beauty_settings
+
+        cfg = await _get_beauty_settings(db)
+        min_days = int(cfg["minShelfLifeDays"])
+        cutoff = today_ist() + timedelta(days=min_days)
+        for sid, qty in ordered:
+            if sku_depts.get(sid) != "beauty":
+                continue
+            st = by_sku[sid]
+            total_batches = int(
+                (
+                    await db.scalar(
+                        select(func.coalesce(func.sum(StockBatch.qty), 0)).where(
+                            StockBatch.stock_level_id == st.id
+                        )
+                    )
+                )
+                or 0
+            )
+            if total_batches > 0:
+                sellable_batches = int(
+                    (
+                        await db.scalar(
+                            select(func.coalesce(func.sum(StockBatch.qty), 0)).where(
+                                StockBatch.stock_level_id == st.id,
+                                StockBatch.qty > 0,
+                                (StockBatch.expiry_date.is_(None))
+                                | (StockBatch.expiry_date >= cutoff),
+                            )
+                        )
+                    )
+                    or 0
+                )
+                if sellable_batches < qty:
+                    code = sku_codes.get(sid, str(sid))
+                    raise AppError(
+                        code="OUT_OF_STOCK",
+                        message=f"Insufficient shelf-life stock for {code}",
+                        http_status=409,
+                    )
 
     expires_at = datetime.now(UTC) + timedelta(seconds=ttl_seconds)
     for sid, qty in ordered:

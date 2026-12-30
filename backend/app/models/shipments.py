@@ -56,6 +56,7 @@ class OrderShipment(Base):
             name="order_shipments_status_ck",
         ),
         Index("ix_order_shipments_order", "order_id"),
+        Index("ix_order_shipments_ready_by", "ready_by_at"),
     )
 
     id: Mapped[UUID] = mapped_column(

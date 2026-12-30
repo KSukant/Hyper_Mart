@@ -115,6 +115,7 @@ class Product(Base, UUIDTimestampMixin):
         CheckConstraint("gst_rate_pct >= 0", name="products_gst_nonneg"),
         CheckConstraint("max_qty_per_order > 0", name="products_max_qty_pos"),
         Index("ix_products_dept_active", "department", "active"),
+        Index("ix_products_regional", "regional_tag", "is_homemade"),
     )
 
     product_code: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)

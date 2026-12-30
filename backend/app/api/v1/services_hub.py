@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.permissions import PermissionActor, require_permission
+from app.auth.permissions import PermissionActor, public, require_permission
 from app.db.session import get_session
 from app.schemas.common import StrictRequestModel, ok_response
 from app.services.services_hub_service import (
@@ -52,12 +52,12 @@ class SearchSynonymsIn(StrictRequestModel):
     entries: list[dict[str, Any]] = Field(default_factory=list)
 
 
-@router.get("/services/hub")
+@router.get("/services/hub", dependencies=[public()])
 async def services_hub_endpoint(db: AsyncSession = Depends(get_session)) -> dict[str, Any]:
     return ok_response(await get_services_hub_summary(db))
 
 
-@router.get("/refurbished")
+@router.get("/refurbished", dependencies=[public()])
 async def list_refurbished_public(
     grade: str | None = Query(default=None),
     db: AsyncSession = Depends(get_session),
@@ -66,7 +66,7 @@ async def list_refurbished_public(
     return ok_response({"items": items})
 
 
-@router.get("/refurbished/{unit_code}")
+@router.get("/refurbished/{unit_code}", dependencies=[public()])
 async def get_refurbished_public(
     unit_code: str,
     db: AsyncSession = Depends(get_session),
@@ -74,7 +74,7 @@ async def get_refurbished_public(
     return ok_response(await get_refurb_unit(db, unit_code))
 
 
-@router.get("/food/home-made")
+@router.get("/food/home-made", dependencies=[public()])
 async def homemade_food_public(
     region: str | None = Query(default=None),
     maker: str | None = Query(default=None),
@@ -83,7 +83,7 @@ async def homemade_food_public(
     return ok_response(await list_homemade_products(db, region=region, maker_slug=maker))
 
 
-@router.get("/makers/{slug}")
+@router.get("/makers/{slug}", dependencies=[public()])
 async def maker_detail_public(
     slug: str,
     db: AsyncSession = Depends(get_session),
@@ -91,7 +91,7 @@ async def maker_detail_public(
     return ok_response(await get_maker_by_slug(db, slug))
 
 
-@router.get("/search/smart")
+@router.get("/search/smart", dependencies=[public()])
 async def smart_search_public(
     q: str | None = Query(default=None),
     department: str | None = Query(default=None),

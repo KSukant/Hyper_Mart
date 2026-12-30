@@ -246,6 +246,7 @@ class PackingChecklistTemplate(Base):
 
 class PackageChecklistResult(Base):
     __tablename__ = "package_checklist_results"
+    __table_args__ = (Index("ix_pkg_checklist_results_pkg", "package_id"),)
 
     id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True),

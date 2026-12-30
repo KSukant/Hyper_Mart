@@ -8,7 +8,12 @@ from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.deps import CustomerActor
-from app.auth.permissions import PermissionActor, require_customer, require_permission
+from app.auth.permissions import (
+    PermissionActor,
+    public,
+    require_customer,
+    require_permission,
+)
 from app.db.session import get_session
 from app.schemas.common import StrictRequestModel, ok_response
 from app.services.installation_service import (
@@ -67,7 +72,7 @@ class InstallationTermsAdminIn(StrictRequestModel):
     active: bool = True
 
 
-@router.get("/fit-check/templates/{category_code}")
+@router.get("/fit-check/templates/{category_code}", dependencies=[public()])
 async def fit_check_template_public(
     category_code: str,
     db: AsyncSession = Depends(get_session),
@@ -75,7 +80,7 @@ async def fit_check_template_public(
     return ok_response(await get_fit_check_template(db, category_code))
 
 
-@router.post("/fit-check")
+@router.post("/fit-check", dependencies=[public()])
 async def fit_check_submit_public(
     body: FitCheckSubmitIn,
     db: AsyncSession = Depends(get_session),
@@ -85,7 +90,7 @@ async def fit_check_submit_public(
     return ok_response(data)
 
 
-@router.get("/installation-terms/{category_code}")
+@router.get("/installation-terms/{category_code}", dependencies=[public()])
 async def installation_terms_public(
     category_code: str,
     db: AsyncSession = Depends(get_session),

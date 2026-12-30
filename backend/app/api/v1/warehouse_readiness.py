@@ -91,9 +91,7 @@ async def update_package_checklist_endpoint(
     _actor: PermissionActor = require_permission("fulfilment.checklist.complete"),
     db: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
-    data = await update_package_checklist(
-        db, package_ref=package_id, checked_keys=body.checkedKeys
-    )
+    data = await update_package_checklist(db, package_ref=package_id, checked_keys=body.checkedKeys)
     await db.commit()
     return ok_response(data)
 

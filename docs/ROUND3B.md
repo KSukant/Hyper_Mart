@@ -38,3 +38,45 @@
     - `backend/app/services/pricing_engine.py` (lines 595, 650, 670) and `src/lib/delivery.ts` (lines 104–105) currently add `installation_fee` for electronics when `installation=True`. We will **stop charging any HyperMart installation fee for all new quotes** (set `installationFeePaise: 0` in new quotes while keeping any historical `orders.installation_fee_paise` untouched so `verify-samples` stays `37/37`).
     - `src/components/pdp/modals/HomeFitModal.tsx` currently only saves local `PdpSelection` state (`onSave`) and does not persist to the backend.
     - Technician visit requests (`support_cases` from cleanup) exist for after-sales/repair; no `fit_check_templates`, `fit_check_results`, `installation_terms`, `installation_requests`, or `installation_events` tables exist yet.
+
+---
+
+## §1 Part 1 — Warehouse Readiness & Packing Checklists
+- **Migrations & Tables:** `0046_round3b_warehouse_readiness.py`
+  - `order_shipments`: `ready_by_at`, `packed_at`, `bay_code`, `late_alert_sent_at`
+  - `zone_travel_times`: `pincode`, `travel_minutes`, `van_travel_minutes`
+  - `dispatch_bays`: `code`, `label`, `rules_json`, `active`, `sort_order`
+  - `packing_checklist_templates`: `profile`, `items_json`, `version`, `active`
+  - `package_checklist_results` (append-only): `package_id`, `template_profile`, `template_version`, `checked_items`, `packer_id`, `completed_at`
+- **Settings (`settings` table, group "Warehouse readiness"):** `readiness.bufferMinutes` (15), `readiness.defaultTravelMinutes` (20), `readiness.lateAlertMinutesBefore` (15), `readiness.dueSoonMinutes` (30), `readiness.shifts`.
+- **Routes (`backend/app/api/v1/warehouse_readiness.py`):**
+  - `GET /api/v1/fulfilment/board?view=pick|pack`
+  - `GET /api/v1/fulfilment/packages/{package_id}/checklist` · `POST .../checklist` · `POST .../complete`
+  - `GET /api/v1/fulfilment/my-pick-list.pdf`
+  - `GET /api/v1/fulfilment/bays` · `POST /api/v1/fulfilment/packages/{package_id}/bay`
+  - `GET /api/v1/warehouse/reports/late-packs`
+  - `GET/PUT /api/v1/admin/packing-checklists`, `/admin/dispatch-bays`, `/admin/zone-travel-times`
+- **ARQ Job:** `late_pack_alerts` (every minute).
+- **Frontend:** `GlobalScanInput`, `OfflineBanner`, `manifest.webmanifest`, `WorkerDesk` (Picker print + Packer checklist), `/portal/warehouse-readiness` (Mission Control), `/admin/warehouse-config`.
+
+## §2 Part 2 — Services Hub, Refurbished Store, Home-made & Regional, Smart Search
+- **Migration & Tables:** `0047_round3b_services.py` (`refurb_units`, `regional_tags`, `search_synonyms`, `makers` extensions, `products` extensions).
+- **Routes (`backend/app/api/v1/services_hub.py`):**
+  - Public: `GET /api/v1/services/hub`, `/api/v1/refurbished`, `/api/v1/refurbished/{unit_code}`, `/api/v1/food/home-made`, `/api/v1/makers/{slug}`, `/api/v1/search/smart`
+  - Staff/Admin: `GET/POST /api/v1/staff/refurbished`, `POST /api/v1/staff/refurbished/{unit_code}/inspect`, `GET/PUT /api/v1/admin/regional-tags`, `GET/PUT /api/v1/admin/search-synonyms`
+- **Frontend:** `/services`, `/services/refurbished`, `/food/home-made`, `/makers/:slug`, `/warehouse/refurb`.
+
+## §3 Part 3 — Appliance Installation & Fit Check
+- **Migration & Tables:** `0048_round3b_installations.py` (`fit_check_templates`, `fit_check_results`, `installation_terms`, `installation_requests`, `installation_events` append-only).
+- **Pricing change:** HyperMart installation fee removed for all new quotes (`pricing_engine.py`, `src/lib/delivery.ts`); historical/sample orders `S1`–`S5` untouched (`verify-samples` stays 37/37).
+- **Routes (`backend/app/api/v1/installations.py`):**
+  - Public: `GET /api/v1/fit-check/templates/{category_code}`, `POST /api/v1/fit-check`, `GET /api/v1/installation-terms/{category_code}`
+  - Customer: `GET /api/v1/me/installations`, `GET /api/v1/me/installations/{request_code}`, `POST /api/v1/me/installations/{request_code}/rate`
+  - Staff/Admin: `GET /api/v1/staff/installations`, `POST .../register-brand`, `POST .../status`, `GET/PUT /api/v1/admin/fit-check-templates`, `GET/PUT /api/v1/admin/installation-terms`
+- **ARQ Job:** `installation_sla_alerts` (every 15 min).
+- **Frontend:** `HomeFitModal` (persists `/api/v1/fit-check`), `OrderInstallationsCard` on `/orders/:id`, `/support/installations`, `/admin/installations-config`.
+
+## §4 How to Demo
+1. **Warehouse Readiness & Packing Checklist:** Sign in as `warehouse_manager` and open `/portal/warehouse-readiness` to view the 30-min Mission Control time lanes, dispatch bay grid, and daily late-packs shift report. Sign in as `packer` on `/warehouse/worker` to tick required checklist items and seal a package into an assigned bay.
+2. **Services Hub, Refurbished & Regional:** Visit `/services` -> `/services/refurbished` (filter Grade A/B/C, open 12-point report), `/food/home-made` (filter by regional tags, click maker -> `/makers/:slug`).
+3. **Fit Check & Installation:** Open any electronics TV/appliance PDP -> "Will it fit?" modal saves to `/api/v1/fit-check`. On `/orders/:id` (after delivery), view the Brand Installation Tracker; sign in as `support_lead` at `/support/installations` to register a brand ticket and mark completed.

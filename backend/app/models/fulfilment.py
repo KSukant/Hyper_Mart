@@ -235,9 +235,7 @@ class PackingChecklistTemplate(Base):
         server_default=text("gen_random_uuid()"),
     )
     profile: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
-    items_json: Mapped[list[dict[str, Any]]] = mapped_column(
-        JSONB, nullable=False, default=list
-    )
+    items_json: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False, default=list)
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     updated_by: Mapped[str | None] = mapped_column(String(64), nullable=True)

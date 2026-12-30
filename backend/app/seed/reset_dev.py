@@ -126,7 +126,9 @@ async def reset_e2e_database() -> dict[str, object]:
 
     from app.seed.seed_phone_orders_demo import run_seed as run_phone_orders_demo_seed
     from app.seed.seed_round3a_demo import run_seed as run_round3a_demo_seed
+    from app.seed.seed_round3b_demo import run_seed as run_round3b_demo_seed
 
     summary["phoneOrdersDemo"] = await run_phone_orders_demo_seed(allow_dev=False)
     summary["round3aDemo"] = await run_round3a_demo_seed(allow_dev=False)
+    summary["round3bDemo"] = await run_round3b_demo_seed(allow_dev=False)
     return summary

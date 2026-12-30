@@ -51,7 +51,9 @@ def upgrade() -> None:
             nullable=False,
             server_default=sa.text("'[]'::jsonb"),
         ),
-        sa.Column("inspection_passed", sa.Boolean(), nullable=False, server_default=sa.text("false")),
+        sa.Column(
+            "inspection_passed", sa.Boolean(), nullable=False, server_default=sa.text("false")
+        ),
         sa.Column("inspected_by", sa.String(64), nullable=True),
         sa.Column("inspected_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("price_paise", sa.BigInteger(), nullable=False, server_default="0"),
@@ -73,7 +75,9 @@ def upgrade() -> None:
             server_default=sa.text("now()"),
         ),
         sa.CheckConstraint("grade IN ('A', 'B', 'C')", name="refurb_grade_ck"),
-        sa.CheckConstraint("source_type IN ('exchange', 'return', 'open_box')", name="refurb_src_ck"),
+        sa.CheckConstraint(
+            "source_type IN ('exchange', 'return', 'open_box')", name="refurb_src_ck"
+        ),
         sa.CheckConstraint(
             "status IN ('intake', 'inspecting', 'ready', 'reserved', 'sold', 'scrapped')",
             name="refurb_status_ck",
@@ -112,9 +116,17 @@ def upgrade() -> None:
 
     # Makers extensions
     op.add_column("makers", sa.Column("slug", sa.String(80), nullable=True))
-    op.add_column("makers", sa.Column("city", sa.String(80), nullable=False, server_default="Coimbatore"))
-    op.add_column("makers", sa.Column("kitchen_type", sa.String(40), nullable=False, server_default="home_kitchen"))
-    op.add_column("makers", sa.Column("verified", sa.Boolean(), nullable=False, server_default=sa.text("true")))
+    op.add_column(
+        "makers", sa.Column("city", sa.String(80), nullable=False, server_default="Coimbatore")
+    )
+    op.add_column(
+        "makers",
+        sa.Column("kitchen_type", sa.String(40), nullable=False, server_default="home_kitchen"),
+    )
+    op.add_column(
+        "makers",
+        sa.Column("verified", sa.Boolean(), nullable=False, server_default=sa.text("true")),
+    )
     op.add_column("makers", sa.Column("fssai_no", sa.String(32), nullable=True))
     op.execute("UPDATE makers SET slug = lower(code) WHERE slug IS NULL")
     op.alter_column("makers", "slug", nullable=False)
@@ -122,16 +134,43 @@ def upgrade() -> None:
 
     # Products extensions
     op.add_column("products", sa.Column("regional_tag", sa.String(32), nullable=True))
-    op.add_column("products", sa.Column("is_homemade", sa.Boolean(), nullable=False, server_default=sa.text("false")))
+    op.add_column(
+        "products",
+        sa.Column("is_homemade", sa.Boolean(), nullable=False, server_default=sa.text("false")),
+    )
     op.create_index("ix_products_regional", "products", ["regional_tag", "is_homemade"])
 
     # Seed regional tags
     tags = [
-        ("kongu", "Kongu Special", "Coimbatore & Kongu Nadu", "Traditional Kongu recipes from home kitchens", 1),
-        ("chettinad", "Chettinad", "Karaikudi & Chettinad", "Authentic roasted spice blends & snacks", 2),
-        ("nilgiri", "Nilgiri Hills", "Nilgiris", "Mountain-grown teas, honey & cold-pressed oils", 3),
+        (
+            "kongu",
+            "Kongu Special",
+            "Coimbatore & Kongu Nadu",
+            "Traditional Kongu recipes from home kitchens",
+            1,
+        ),
+        (
+            "chettinad",
+            "Chettinad",
+            "Karaikudi & Chettinad",
+            "Authentic roasted spice blends & snacks",
+            2,
+        ),
+        (
+            "nilgiri",
+            "Nilgiri Hills",
+            "Nilgiris",
+            "Mountain-grown teas, honey & cold-pressed oils",
+            3,
+        ),
         ("madurai", "Madurai Heritage", "Madurai", "Classic festive sweets and savouries", 4),
-        ("homemade", "Home-made", "Coimbatore", "Small-batch foods prepared by verified local makers", 5),
+        (
+            "homemade",
+            "Home-made",
+            "Coimbatore",
+            "Small-batch foods prepared by verified local makers",
+            5,
+        ),
     ]
     for code, label, region, desc, so in tags:
         op.execute(

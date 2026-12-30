@@ -19,69 +19,166 @@ _CHECKLIST_TEMPLATES = [
     (
         "liquid",
         [
-            {"key": "cap_sealed", "label": "Cap sealed / taped", "icon": "droplets", "help": "Verify cap is tight and taped"},
-            {"key": "kept_upright", "label": "Kept upright", "icon": "arrow-up", "help": "Place bottle upright in bag"},
-            {"key": "leak_proof_bag", "label": "Leak-proof bag used", "icon": "shield", "help": "Seal inside leak-proof pouch"},
+            {
+                "key": "cap_sealed",
+                "label": "Cap sealed / taped",
+                "icon": "droplets",
+                "help": "Verify cap is tight and taped",
+            },
+            {
+                "key": "kept_upright",
+                "label": "Kept upright",
+                "icon": "arrow-up",
+                "help": "Place bottle upright in bag",
+            },
+            {
+                "key": "leak_proof_bag",
+                "label": "Leak-proof bag used",
+                "icon": "shield",
+                "help": "Seal inside leak-proof pouch",
+            },
         ],
     ),
     (
         "glass_fragile",
         [
-            {"key": "bubble_wrap", "label": "Bubble wrap on every glass item", "icon": "package", "help": "Wrap each glass unit individually"},
-            {"key": "empty_space_filled", "label": "Empty space filled", "icon": "box", "help": "Pad voids so items cannot shift"},
-            {"key": "fragile_sticker", "label": "FRAGILE sticker on the box", "icon": "alert-triangle", "help": "Affix visible FRAGILE label"},
+            {
+                "key": "bubble_wrap",
+                "label": "Bubble wrap on every glass item",
+                "icon": "package",
+                "help": "Wrap each glass unit individually",
+            },
+            {
+                "key": "empty_space_filled",
+                "label": "Empty space filled",
+                "icon": "box",
+                "help": "Pad voids so items cannot shift",
+            },
+            {
+                "key": "fragile_sticker",
+                "label": "FRAGILE sticker on the box",
+                "icon": "alert-triangle",
+                "help": "Affix visible FRAGILE label",
+            },
         ],
     ),
     (
         "heat_sensitive",
         [
-            {"key": "insulated_pouch", "label": "Insulated pouch used", "icon": "thermometer", "help": "Use thermal liner for heat-sensitive goods"},
-            {"key": "away_from_hot", "label": "Kept away from hot items", "icon": "sun", "help": "Separate from warm/ambient items"},
+            {
+                "key": "insulated_pouch",
+                "label": "Insulated pouch used",
+                "icon": "thermometer",
+                "help": "Use thermal liner for heat-sensitive goods",
+            },
+            {
+                "key": "away_from_hot",
+                "label": "Kept away from hot items",
+                "icon": "sun",
+                "help": "Separate from warm/ambient items",
+            },
         ],
     ),
     (
         "chilled",
         [
-            {"key": "ice_pack_added", "label": "Ice pack added", "icon": "snowflake", "help": "Include chilled gel pack"},
-            {"key": "insulated_bag_closed", "label": "Insulated bag closed", "icon": "lock", "help": "Zip/seal thermal bag completely"},
+            {
+                "key": "ice_pack_added",
+                "label": "Ice pack added",
+                "icon": "snowflake",
+                "help": "Include chilled gel pack",
+            },
+            {
+                "key": "insulated_bag_closed",
+                "label": "Insulated bag closed",
+                "icon": "lock",
+                "help": "Zip/seal thermal bag completely",
+            },
         ],
     ),
     (
         "frozen",
         [
-            {"key": "two_ice_packs", "label": "2 ice packs added", "icon": "snowflake", "help": "Place 2 frozen packs around item"},
-            {"key": "packed_last", "label": "Packed last, just before dispatch", "icon": "clock", "help": "Keep in freezer until bay staging"},
+            {
+                "key": "two_ice_packs",
+                "label": "2 ice packs added",
+                "icon": "snowflake",
+                "help": "Place 2 frozen packs around item",
+            },
+            {
+                "key": "packed_last",
+                "label": "Packed last, just before dispatch",
+                "icon": "clock",
+                "help": "Keep in freezer until bay staging",
+            },
         ],
     ),
     (
         "electronics_high_value",
         [
-            {"key": "proof_photos_done", "label": "Proof photos done (serial + sealed box)", "icon": "camera", "help": "Capture serial and sealed box proof"},
-            {"key": "tamper_tape", "label": "Box sealed with tamper tape", "icon": "shield-check", "help": "Apply HyperMart tamper-evident tape"},
+            {
+                "key": "proof_photos_done",
+                "label": "Proof photos done (serial + sealed box)",
+                "icon": "camera",
+                "help": "Capture serial and sealed box proof",
+            },
+            {
+                "key": "tamper_tape",
+                "label": "Box sealed with tamper tape",
+                "icon": "shield-check",
+                "help": "Apply HyperMart tamper-evident tape",
+            },
         ],
     ),
     (
         "chemical",
         [
-            {"key": "own_sealed_bag", "label": "Packed in its own sealed bag", "icon": "flask-conical", "help": "Double-seal household chemicals"},
-            {"key": "not_with_food", "label": "Not in the same bag as food", "icon": "ban", "help": "Keep strictly separate from food bags"},
+            {
+                "key": "own_sealed_bag",
+                "label": "Packed in its own sealed bag",
+                "icon": "flask-conical",
+                "help": "Double-seal household chemicals",
+            },
+            {
+                "key": "not_with_food",
+                "label": "Not in the same bag as food",
+                "icon": "ban",
+                "help": "Keep strictly separate from food bags",
+            },
         ],
     ),
     (
         "default",
         [
-            {"key": "items_match_list", "label": "Items match the list", "icon": "check-square", "help": "Verify SKU and quantity match"},
-            {"key": "bag_closed_labelled", "label": "Bag/box closed and labelled", "icon": "tag", "help": "Close and affix order label"},
+            {
+                "key": "items_match_list",
+                "label": "Items match the list",
+                "icon": "check-square",
+                "help": "Verify SKU and quantity match",
+            },
+            {
+                "key": "bag_closed_labelled",
+                "label": "Bag/box closed and labelled",
+                "icon": "tag",
+                "help": "Close and affix order label",
+            },
         ],
     ),
 ]
 
 
 def upgrade() -> None:
-    op.add_column("order_shipments", sa.Column("ready_by_at", sa.DateTime(timezone=True), nullable=True))
-    op.add_column("order_shipments", sa.Column("packed_at", sa.DateTime(timezone=True), nullable=True))
+    op.add_column(
+        "order_shipments", sa.Column("ready_by_at", sa.DateTime(timezone=True), nullable=True)
+    )
+    op.add_column(
+        "order_shipments", sa.Column("packed_at", sa.DateTime(timezone=True), nullable=True)
+    )
     op.add_column("order_shipments", sa.Column("bay_code", sa.String(16), nullable=True))
-    op.add_column("order_shipments", sa.Column("late_alert_sent_at", sa.DateTime(timezone=True), nullable=True))
+    op.add_column(
+        "order_shipments",
+        sa.Column("late_alert_sent_at", sa.DateTime(timezone=True), nullable=True),
+    )
     op.create_index("ix_order_shipments_ready_by", "order_shipments", ["ready_by_at"])
 
     op.create_table(
@@ -97,7 +194,9 @@ def upgrade() -> None:
             server_default=sa.text("now()"),
         ),
         sa.CheckConstraint("travel_minutes > 0 AND travel_minutes <= 240", name="ztt_bike_ck"),
-        sa.CheckConstraint("van_travel_minutes > 0 AND van_travel_minutes <= 240", name="ztt_van_ck"),
+        sa.CheckConstraint(
+            "van_travel_minutes > 0 AND van_travel_minutes <= 240", name="ztt_van_ck"
+        ),
     )
 
     op.create_table(

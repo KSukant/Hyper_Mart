@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 from uuid import UUID
@@ -46,10 +47,10 @@ _DEFAULT_SETTINGS: dict[str, Any] = {
 
 async def _get_readiness_settings(db: AsyncSession) -> dict[str, Any]:
     rows = (
-        await db.execute(
-            select(Setting).where(Setting.key.in_(list(_DEFAULT_SETTINGS.keys())))
-        )
-    ).scalars().all()
+        (await db.execute(select(Setting).where(Setting.key.in_(list(_DEFAULT_SETTINGS.keys())))))
+        .scalars()
+        .all()
+    )
     out = dict(_DEFAULT_SETTINGS)
     for r in rows:
         if r.value_json is not None:
@@ -91,9 +92,7 @@ async def compute_ready_by_for_shipment(
         zt = await db.get(ZoneTravelTime, pincode)
         if zt is not None:
             travel_min = (
-                zt.van_travel_minutes
-                if shipment.shipment_type == "van"
-                else zt.travel_minutes
+                zt.van_travel_minutes if shipment.shipment_type == "van" else zt.travel_minutes
             )
 
     ready_ist = slot_start_ist - timedelta(minutes=travel_min + buffer_min)
@@ -168,9 +167,11 @@ async def get_fulfilment_board(
                 continue
             if slot_code and sh_slot != slot_code:
                 continue
-            if area and area.lower() not in pincode.lower() and area.lower() not in str(
-                (order.address_snapshot or {}).get("area", "")
-            ).lower():
+            if (
+                area
+                and area.lower() not in pincode.lower()
+                and area.lower() not in str((order.address_snapshot or {}).get("area", "")).lower()
+            ):
                 continue
 
             pkgs = list(
@@ -233,9 +234,11 @@ async def get_fulfilment_board(
                 continue
             if slot_code and sh_slot != slot_code:
                 continue
-            if area and area.lower() not in pincode.lower() and area.lower() not in str(
-                (order.address_snapshot or {}).get("area", "")
-            ).lower():
+            if (
+                area
+                and area.lower() not in pincode.lower()
+                and area.lower() not in str((order.address_snapshot or {}).get("area", "")).lower()
+            ):
                 continue
 
             lines = list(
@@ -325,9 +328,7 @@ async def _package_profiles_and_templates(
     if pkg_items:
         oi_ids = [pi.order_item_id for pi in pkg_items]
         order_items = list(
-            (await db.execute(select(OrderItem).where(OrderItem.id.in_(oi_ids))))
-            .scalars()
-            .all()
+            (await db.execute(select(OrderItem).where(OrderItem.id.in_(oi_ids)))).scalars().all()
         )
     else:
         order_items = list(
@@ -347,9 +348,7 @@ async def _package_profiles_and_templates(
         if prod.department == "electronics" and (oi.unit_price_paise >= 500_000):
             high_value_elec = True
 
-    profiles = derive_required_profiles(
-        handling_lists, has_high_value_electronics=high_value_elec
-    )
+    profiles = derive_required_profiles(handling_lists, has_high_value_electronics=high_value_elec)
     templates = list(
         (
             await db.execute(
@@ -594,8 +593,7 @@ async def generate_my_pick_list_pdf(db: AsyncSession, *, staff_id: str) -> bytes
                     Order.slot_date.asc(), Order.slot_code.asc(), PickingTask.created_at.asc()
                 )
             )
-        )
-        .all()
+        ).all()
     )
 
     rows_for_pdf: list[tuple[str, str]] = []
@@ -720,8 +718,8 @@ async def override_package_bay(
             action="dispatch_bay.override",
             entity="order_shipment",
             entity_code=sh.shipment_code,
-            before_state={"bayCode": prev},
-            after_state={"bayCode": bay.code},
+            before_state=json.dumps({"bayCode": prev}),
+            after_state=json.dumps({"bayCode": bay.code}),
             reason=reason,
         )
     )
@@ -729,12 +727,8 @@ async def override_package_bay(
     return {"shipmentCode": sh.shipment_code, "bayCode": bay.code}
 
 
-async def get_late_packs_report(
-    db: AsyncSession, *, date_str: str | None = None
-) -> dict[str, Any]:
-    target_date = (
-        date.fromisoformat(date_str) if date_str else datetime.now(_IST).date()
-    )
+async def get_late_packs_report(db: AsyncSession, *, date_str: str | None = None) -> dict[str, Any]:
+    target_date = date.fromisoformat(date_str) if date_str else datetime.now(_IST).date()
     cfg = await _get_readiness_settings(db)
     shifts = list(cfg.get("readiness.shifts") or [])
 
@@ -858,7 +852,9 @@ async def update_packing_checklist(
             action="packing_checklist.update",
             entity="packing_checklist_template",
             entity_code=profile,
-            after_state={"version": tmpl.version, "itemCount": len(items), "active": active},
+            after_state=json.dumps(
+                {"version": tmpl.version, "itemCount": len(items), "active": active}
+            ),
             reason="Admin updated packing checklist template",
         )
     )
@@ -929,7 +925,7 @@ async def upsert_dispatch_bays_admin(
             action="dispatch_bays.update",
             entity="dispatch_bay",
             entity_code="bulk",
-            after_state={"count": len(bays)},
+            after_state=json.dumps({"count": len(bays)}),
             reason="Admin updated dispatch bays",
         )
     )
@@ -986,7 +982,7 @@ async def upsert_zone_travel_times(
             action="zone_travel_times.update",
             entity="zone_travel_time",
             entity_code="bulk",
-            after_state={"count": len(zones)},
+            after_state=json.dumps({"count": len(zones)}),
             reason="Admin updated zone travel times",
         )
     )

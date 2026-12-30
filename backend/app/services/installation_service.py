@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from uuid import UUID
@@ -202,9 +203,7 @@ async def create_installation_requests_for_delivered_order(
             customer_id=order.customer_id,
             product_id=prod.id,
             brand_name=str(
-                (prod.attrs_json or {}).get("brand")
-                or terms.get("brandName")
-                or "Brand Authorised"
+                (prod.attrs_json or {}).get("brand") or terms.get("brandName") or "Brand Authorised"
             ),
             preferred_date=preferred_date,
             preferred_window=preferred_window,
@@ -412,7 +411,7 @@ async def register_brand_ticket(
             action="installation.register_brand",
             entity="installation_request",
             entity_code=req.request_code,
-            after_state={"brandTicketNo": req.brand_ticket_no, "status": req.status},
+            after_state=json.dumps({"brandTicketNo": req.brand_ticket_no, "status": req.status}),
             reason="Registered brand installation ticket",
         )
     )
@@ -458,8 +457,8 @@ async def update_installation_status(
             action="installation.status_change",
             entity="installation_request",
             entity_code=req.request_code,
-            before_state={"status": prev},
-            after_state={"status": status},
+            before_state=json.dumps({"status": prev}),
+            after_state=json.dumps({"status": status}),
             reason=note or f"Installation moved to {status}",
         )
     )
@@ -471,10 +470,10 @@ async def update_installation_status(
 
 async def list_fit_check_templates_admin(db: AsyncSession) -> list[dict[str, Any]]:
     rows = (
-        await db.execute(
-            select(FitCheckTemplate).order_by(FitCheckTemplate.category_code.asc())
-        )
-    ).scalars().all()
+        (await db.execute(select(FitCheckTemplate).order_by(FitCheckTemplate.category_code.asc())))
+        .scalars()
+        .all()
+    )
     return [
         {
             "id": str(r.id),
@@ -522,7 +521,7 @@ async def upsert_fit_check_template_admin(
             action="fit_check_template.update",
             entity="fit_check_template",
             entity_code=category_code,
-            after_state={"version": tmpl.version, "active": active},
+            after_state=json.dumps({"version": tmpl.version, "active": active}),
             reason="Admin updated fit check template",
         )
     )
@@ -538,10 +537,10 @@ async def upsert_fit_check_template_admin(
 
 async def list_installation_terms_admin(db: AsyncSession) -> list[dict[str, Any]]:
     rows = (
-        await db.execute(
-            select(InstallationTerm).order_by(InstallationTerm.category_code.asc())
-        )
-    ).scalars().all()
+        (await db.execute(select(InstallationTerm).order_by(InstallationTerm.category_code.asc())))
+        .scalars()
+        .all()
+    )
     return [
         {
             "id": str(r.id),
@@ -601,7 +600,7 @@ async def upsert_installation_terms_admin(
             action="installation_terms.update",
             entity="installation_terms",
             entity_code=category_code,
-            after_state={"version": term.version, "slaHours": sla_hours},
+            after_state=json.dumps({"version": term.version, "slaHours": sla_hours}),
             reason="Admin updated installation terms",
         )
     )

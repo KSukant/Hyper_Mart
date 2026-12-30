@@ -541,6 +541,8 @@ async def remove_sample_orders(
                 "wallet_ledger",
                 "payment_matches",
                 "b2b_quote_events",
+                "package_checklist_results",
+                "installation_events",
             ):
                 await conn.execute(text(f"ALTER TABLE {append_tbl} DISABLE TRIGGER USER"))
 
@@ -706,6 +708,8 @@ async def remove_sample_orders(
                 "wallet_ledger",
                 "payment_matches",
                 "b2b_quote_events",
+                "package_checklist_results",
+                "installation_events",
             ):
                 await conn.execute(text(f"ALTER TABLE {append_tbl} ENABLE TRIGGER USER"))
     finally:
@@ -747,6 +751,8 @@ async def reset_all_activity(
                 "wallet_ledger",
                 "payment_matches",
                 "b2b_quote_events",
+                "package_checklist_results",
+                "installation_events",
             ):
                 await conn.execute(text(f"ALTER TABLE {append_tbl} DISABLE TRIGGER USER"))
 
@@ -784,6 +790,11 @@ async def reset_all_activity(
                     "b2b_quote_events",
                     "b2b_quotes",
                     "business_accounts",
+                    "package_checklist_results",
+                    "installation_events",
+                    "installation_requests",
+                    "fit_check_results",
+                    "refurb_units",
                     "partner_earning_entries",
                     "product_feedback",
                     "case_messages",

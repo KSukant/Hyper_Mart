@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import Field
@@ -95,7 +95,7 @@ async def installation_terms_public(
 
 @router.get("/me/installations")
 async def my_installations_endpoint(
-    actor: CustomerActor = Depends(require_customer),
+    actor: Annotated[CustomerActor, require_customer()],
     db: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     return ok_response({"items": await list_my_installations(db, actor.customer.id)})
@@ -104,7 +104,7 @@ async def my_installations_endpoint(
 @router.get("/me/installations/{request_code}")
 async def my_installation_detail_endpoint(
     request_code: str,
-    actor: CustomerActor = Depends(require_customer),
+    actor: Annotated[CustomerActor, require_customer()],
     db: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     return ok_response(
@@ -116,7 +116,7 @@ async def my_installation_detail_endpoint(
 async def rate_my_installation_endpoint(
     request_code: str,
     body: InstallationRateIn,
-    actor: CustomerActor = Depends(require_customer),
+    actor: Annotated[CustomerActor, require_customer()],
     db: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     data = await rate_installation(

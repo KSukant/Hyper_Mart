@@ -26,8 +26,8 @@ from app.api.v1.events import router as events_router
 from app.api.v1.exchange import router as exchange_router
 from app.api.v1.fulfilment import router as fulfilment_router
 from app.api.v1.health import router as health_router
-from app.api.v1.installations import router as installations_router
 from app.api.v1.help import router as help_router
+from app.api.v1.installations import router as installations_router
 from app.api.v1.inventory import router as inventory_router
 from app.api.v1.locations import router as locations_router
 from app.api.v1.notifications import router as notifications_router

@@ -86,6 +86,13 @@ from app.models.identity import (
     Staff,
     StaffPermissionOverride,
 )
+from app.models.installations import (
+    FitCheckResult,
+    FitCheckTemplate,
+    InstallationEvent,
+    InstallationRequest,
+    InstallationTerm,
+)
 from app.models.inventory import (
     Bin,
     StockAdjustment,
@@ -126,13 +133,6 @@ from app.models.returns import (
     ReturnItem,
     ReturnPickupCheck,
     ReturnPickupCode,
-)
-from app.models.installations import (
-    FitCheckResult,
-    FitCheckTemplate,
-    InstallationEvent,
-    InstallationRequest,
-    InstallationTerm,
 )
 from app.models.services_hub import RefurbUnit, RegionalTag, SearchSynonym
 from app.models.shipments import CourierRule, OrderShipment

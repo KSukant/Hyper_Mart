@@ -205,7 +205,9 @@ def upgrade() -> None:
             server_default=sa.text("now()"),
         ),
     )
-    op.create_index("ix_inst_events_req", "installation_events", ["installation_request_id", "created_at"])
+    op.create_index(
+        "ix_inst_events_req", "installation_events", ["installation_request_id", "created_at"]
+    )
 
     # Seed fit check templates
     fit_templates = [
@@ -213,26 +215,66 @@ def upgrade() -> None:
             "elec-tv",
             [
                 {"key": "doorWidthMm", "label": "Doorway width (mm)", "type": "number", "min": 750},
-                {"key": "passageWidthMm", "label": "Passage / stairs width (mm)", "type": "number", "min": 800},
-                {"key": "wallWidthMm", "label": "Wall / stand width (mm)", "type": "number", "min": 1100},
-                {"key": "wallType", "label": "Wall type", "type": "select", "options": ["Concrete / Brick", "Gypsum / Partition", "Table stand"]},
+                {
+                    "key": "passageWidthMm",
+                    "label": "Passage / stairs width (mm)",
+                    "type": "number",
+                    "min": 800,
+                },
+                {
+                    "key": "wallWidthMm",
+                    "label": "Wall / stand width (mm)",
+                    "type": "number",
+                    "min": 1100,
+                },
+                {
+                    "key": "wallType",
+                    "label": "Wall type",
+                    "type": "select",
+                    "options": ["Concrete / Brick", "Gypsum / Partition", "Table stand"],
+                },
             ],
         ),
         (
             "elec-appliances",
             [
                 {"key": "doorWidthMm", "label": "Doorway width (mm)", "type": "number", "min": 700},
-                {"key": "passageWidthMm", "label": "Passage width (mm)", "type": "number", "min": 750},
-                {"key": "spaceWidthMm", "label": "Installation space width (mm)", "type": "number", "min": 650},
-                {"key": "powerSocket", "label": "Dedicated 16A power socket nearby?", "type": "select", "options": ["Yes", "No"]},
+                {
+                    "key": "passageWidthMm",
+                    "label": "Passage width (mm)",
+                    "type": "number",
+                    "min": 750,
+                },
+                {
+                    "key": "spaceWidthMm",
+                    "label": "Installation space width (mm)",
+                    "type": "number",
+                    "min": 650,
+                },
+                {
+                    "key": "powerSocket",
+                    "label": "Dedicated 16A power socket nearby?",
+                    "type": "select",
+                    "options": ["Yes", "No"],
+                },
             ],
         ),
         (
             "default",
             [
                 {"key": "doorWidthMm", "label": "Doorway width (mm)", "type": "number", "min": 700},
-                {"key": "passageWidthMm", "label": "Passage width (mm)", "type": "number", "min": 750},
-                {"key": "spaceWidthMm", "label": "Room / placement width (mm)", "type": "number", "min": 600},
+                {
+                    "key": "passageWidthMm",
+                    "label": "Passage width (mm)",
+                    "type": "number",
+                    "min": 750,
+                },
+                {
+                    "key": "spaceWidthMm",
+                    "label": "Room / placement width (mm)",
+                    "type": "number",
+                    "min": 600,
+                },
             ],
         ),
     ]

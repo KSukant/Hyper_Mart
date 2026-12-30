@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
 from typing import Any
 
@@ -169,7 +170,7 @@ async def intake_refurb_unit(
             action="refurb.intake",
             entity="refurb_unit",
             entity_code=unit.unit_code,
-            after_state={"serialNumber": unit.serial_number, "grade": unit.grade},
+            after_state=json.dumps({"serialNumber": unit.serial_number, "grade": unit.grade}),
             reason="Refurbished unit intake",
         )
     )
@@ -231,12 +232,14 @@ async def inspect_refurb_unit(
             action="refurb.inspect",
             entity="refurb_unit",
             entity_code=unit.unit_code,
-            after_state={
-                "grade": unit.grade,
-                "pricePaise": unit.price_paise,
-                "status": unit.status,
-                "passed": all_passed,
-            },
+            after_state=json.dumps(
+                {
+                    "grade": unit.grade,
+                    "pricePaise": unit.price_paise,
+                    "status": unit.status,
+                    "passed": all_passed,
+                }
+            ),
             reason="12-point refurb inspection",
         )
     )
@@ -299,7 +302,7 @@ async def upsert_regional_tags(
             action="regional_tags.update",
             entity="regional_tag",
             entity_code="bulk",
-            after_state={"count": len(tags)},
+            after_state=json.dumps({"count": len(tags)}),
             reason="Admin updated regional tags",
         )
     )
@@ -318,8 +321,10 @@ async def list_homemade_products(
         conds.append(Product.regional_tag == region.strip().lower())
 
     rows = (
-        await db.execute(select(Product).where(*conds).order_by(Product.name.asc()))
-    ).scalars().all()
+        (await db.execute(select(Product).where(*conds).order_by(Product.name.asc())))
+        .scalars()
+        .all()
+    )
 
     items: list[dict[str, Any]] = []
     for p in rows:
@@ -330,9 +335,7 @@ async def list_homemade_products(
             select(Sku).where(Sku.product_id == p.id, Sku.active.is_(True)).limit(1)
         )
         price_row = (
-            await db.scalar(select(Price).where(Price.sku_id == sku.id).limit(1))
-            if sku
-            else None
+            await db.scalar(select(Price).where(Price.sku_id == sku.id).limit(1)) if sku else None
         )
         made_on: str | None = None
         if sku:
@@ -451,8 +454,10 @@ async def smart_search_products(
         raw_q = q.strip().lower()
         expanded_terms.append(raw_q)
         syn_rows = (
-            await db.execute(select(SearchSynonym).where(SearchSynonym.active.is_(True)))
-        ).scalars().all()
+            (await db.execute(select(SearchSynonym).where(SearchSynonym.active.is_(True))))
+            .scalars()
+            .all()
+        )
         for sr in syn_rows:
             if sr.term.lower() == raw_q or raw_q in [s.lower() for s in (sr.synonyms or [])]:
                 expanded_terms.append(sr.term.lower())
@@ -470,8 +475,10 @@ async def smart_search_products(
         applied_filters.append({"key": "q", "label": "Search", "value": q.strip()})
 
     prods = (
-        await db.execute(select(Product).where(*conds).order_by(Product.name.asc()).limit(60))
-    ).scalars().all()
+        (await db.execute(select(Product).where(*conds).order_by(Product.name.asc()).limit(60)))
+        .scalars()
+        .all()
+    )
     items: list[dict[str, Any]] = []
     for p in prods:
         sku = await db.scalar(
@@ -504,11 +511,10 @@ async def smart_search_products(
 
 async def list_search_synonyms(db: AsyncSession) -> list[dict[str, Any]]:
     rows = (
-        await db.execute(select(SearchSynonym).order_by(SearchSynonym.term.asc()))
-    ).scalars().all()
+        (await db.execute(select(SearchSynonym).order_by(SearchSynonym.term.asc()))).scalars().all()
+    )
     return [
-        {"id": str(r.id), "term": r.term, "synonyms": r.synonyms, "active": r.active}
-        for r in rows
+        {"id": str(r.id), "term": r.term, "synonyms": r.synonyms, "active": r.active} for r in rows
     ]
 
 
@@ -537,7 +543,7 @@ async def upsert_search_synonyms(
             action="search_synonyms.update",
             entity="search_synonym",
             entity_code="bulk",
-            after_state={"count": len(entries)},
+            after_state=json.dumps({"count": len(entries)}),
             reason="Admin updated search synonyms",
         )
     )

@@ -344,9 +344,7 @@ async def scan_pick_item(
 
     from app.services.expiry_service import decrement_batch_on_pick
 
-    await decrement_batch_on_pick(
-        db, order_item=oi, warehouse_code=order.warehouse_code, qty=qty
-    )
+    await decrement_batch_on_pick(db, order_item=oi, warehouse_code=order.warehouse_code, qty=qty)
 
     return {
         "lineCode": oi.line_code,
@@ -417,9 +415,7 @@ async def record_pick_weight(
     )
     weight_warning: str | None = None
     if actual_weight_grams * 20 > expected_grams * 21:
-        weight_warning = (
-            "Slightly overweight (+5% to +10%); no extra charge to customer"
-        )
+        weight_warning = "Slightly overweight (+5% to +10%); no extra charge to customer"
     return {
         "lineCode": oi.line_code,
         "expectedGrams": expected_grams,

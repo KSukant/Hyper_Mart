@@ -33,9 +33,7 @@ class FreshnessClaimIn(BaseModel):
     resolution: Literal["refund", "replacement", "call_me"] = "refund"
 
 
-async def complaint_deadline(
-    db: AsyncSession, order: Order, oi: OrderItem
-) -> datetime:
+async def complaint_deadline(db: AsyncSession, order: Order, oi: OrderItem) -> datetime:
     """Return complaint deadline from delivered_at (or updated_at) using food.complaintHours.*."""
     from app.models.catalogue import Product, Sku
     from app.models.governance import Setting

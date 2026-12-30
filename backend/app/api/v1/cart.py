@@ -136,11 +136,7 @@ async def add_item_to_cart(
     db: AsyncSession = Depends(get_session),
     redis: Redis = Depends(get_redis),
 ) -> dict[str, Any]:
-    wg = (
-        body.options.weightGrams
-        if body.options and body.options.weightGrams
-        else body.weightGrams
-    )
+    wg = body.options.weightGrams if body.options and body.options.weightGrams else body.weightGrams
     gr = body.options.grade if body.options and body.options.grade else body.grade
     rip = body.options.ripeness if body.options and body.options.ripeness else body.ripeness
     sub = (
@@ -173,11 +169,7 @@ async def update_item_in_cart(
     db: AsyncSession = Depends(get_session),
     redis: Redis = Depends(get_redis),
 ) -> dict[str, Any]:
-    wg = (
-        body.options.weightGrams
-        if body.options and body.options.weightGrams
-        else body.weightGrams
-    )
+    wg = body.options.weightGrams if body.options and body.options.weightGrams else body.weightGrams
     gr = body.options.grade if body.options and body.options.grade else body.grade
     rip = body.options.ripeness if body.options and body.options.ripeness else body.ripeness
     sub = (

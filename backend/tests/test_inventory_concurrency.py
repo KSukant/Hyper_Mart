@@ -1,4 +1,5 @@
 import asyncio
+from datetime import date, timedelta
 
 import pytest
 from httpx import AsyncClient
@@ -98,7 +99,14 @@ async def test_inventory_receiving_adjustments_damaged_and_scope(client: AsyncCl
             json={
                 "warehouseCode": "wh-cbe-01",
                 "referenceCode": "GRN-5A-1",
-                "lines": [{"skuCode": sku_code, "qty": 10, "batchNo": "BATCH-5A-1"}],
+                "lines": [
+                    {
+                        "skuCode": sku_code,
+                        "qty": 10,
+                        "batchNo": "BATCH-5A-1",
+                        "expiryDate": (date.today() + timedelta(days=90)).isoformat(),
+                    }
+                ],
             },
             cookies={STAFF_COOKIE_NAME: inv_sid},
             headers={"X-CSRF-Token": csrf},

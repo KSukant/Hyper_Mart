@@ -446,8 +446,6 @@ ROLE_GRANTS: dict[str, dict[str, Scope]] = {
         "heat.manage": "all",
         "heat.board.view": "all",
         "inventory.expiry.view": "all",
-        "delivery.fee.manage": "all",
-        "addresses.distance.recompute": "all",
     },
     "warehouse_manager": {
         "returns.qc": "own_warehouse",

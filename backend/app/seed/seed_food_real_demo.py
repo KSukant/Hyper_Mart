@@ -377,6 +377,10 @@ async def seed_food_real_in_session(db: AsyncSession) -> dict[str, Any]:
 
     fallback_cat = await db.scalar(select(Category).where(Category.department == "food").limit(1))
     cat_code = fallback_cat.category_code if fallback_cat else "c-food-01"
+    ref_prod = await db.scalar(select(Product).where(Product.department == "food").limit(1))
+    ref_brand = ref_prod.brand_code if ref_prod else "b-hm-fresh"
+    ref_hsn = ref_prod.hsn_code if ref_prod else "0702"
+    ref_rp = ref_prod.return_policy_code if ref_prod else "rp-food-01"
 
     created_products = 0
     for idx, (pcode, slug, name, price_paise, allergens, storage, comp_cls, _cats) in enumerate(
@@ -391,12 +395,12 @@ async def seed_food_real_in_session(db: AsyncSession) -> dict[str, Any]:
                 name=name,
                 department="food",
                 category_code=cat_code,
-                brand_code="b-hm-fresh",
+                brand_code=ref_brand,
                 description=f"{name} sourced fresh for Coimbatore deliveries.",
                 unit="1 pack",
-                gst_rate_pct=5 if comp_cls == "shortLife" else 0,
-                hsn_code="07020000",
-                return_policy_code="rp-food-01",
+                gst_rate_pct=ref_prod.gst_rate_pct if ref_prod else 0,
+                hsn_code=ref_hsn,
+                return_policy_code=ref_rp,
                 handling=handling,
                 cod_allowed=True,
                 subscribable=storage == "chilled",
@@ -426,6 +430,7 @@ async def seed_food_real_in_session(db: AsyncSession) -> dict[str, Any]:
             sku = Sku(
                 product_id=prod.id,
                 sku_code=sku_code,
+                sku_key=sku_code,
                 variant_key="default",
                 sku_name=name,
                 barcode=f"890999{idx:06d}",

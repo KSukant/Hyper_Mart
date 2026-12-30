@@ -349,7 +349,7 @@ async def test_freshness_grade_photo_and_claim(client: AsyncClient) -> None:
     clm = await client.post(
         f"/api/v1/me/orders/{order_code}/items/{item_id}/freshness-claim",
         headers=cust_hdrs,
-        json={"reason": "Tomatoes arrived bruised"},
+        json={"reason": "Tomatoes arrived bruised", "photoKey": "support/test.jpg"},
     )
     assert clm.status_code == 201
     assert clm.json()["data"]["caseCode"].startswith("CASE-")

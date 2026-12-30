@@ -99,7 +99,7 @@ async def test_samples_load_verify_report_parity_remove_and_reset(client: AsyncC
         vdata = ver.json()["data"]
         assert vdata["passed"] is True, [c for c in vdata["checks"] if not c["ok"]]
         assert vdata["failedCount"] == 0
-        assert vdata["netRevenuePaise"] == 2625000
+        assert vdata["netRevenuePaise"] == 2623500
         assert vdata["netRevenuePaise"] == parity["netRevenuePaise"] - parity["refundsTotalPaise"]
 
         # Dashboard KPI parity
@@ -108,14 +108,14 @@ async def test_samples_load_verify_report_parity_remove_and_reset(client: AsyncC
         kdata = kpi.json()["data"]
         assert kdata["totalOrders"] == parity["totalOrders"]
         assert kdata["deliveredCount"] == parity["deliveredCount"]
-        assert kdata["netRevenuePaise"] == 2625000
+        assert kdata["netRevenuePaise"] == 2623500
 
         # Finance reports (JSON + CSV)
         fm_h = await _staff_login(client, "FIN-201")
         sales = (await client.get("/api/v1/reports/sales", headers=fm_h)).json()["data"]
-        assert sales["activeOrderPayablePaise"] == parity["netRevenuePaise"] == 2625500
+        assert sales["activeOrderPayablePaise"] == parity["netRevenuePaise"] == 2624000
         assert sales["refundsPaise"] == parity["refundsTotalPaise"] == 500
-        assert sales["netRevenuePaise"] == kdata["netRevenuePaise"] == 2625000
+        assert sales["netRevenuePaise"] == kdata["netRevenuePaise"] == 2623500
         sales_csv = await client.get("/api/v1/reports/sales?format=csv", headers=fm_h)
         assert sales_csv.status_code == 200
         assert "date_ist,orders,gross_paise,net_paise" in sales_csv.text

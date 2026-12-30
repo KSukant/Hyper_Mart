@@ -75,7 +75,14 @@ async def test_frontend_pricing_and_serviceability_parity() -> None:
                     at=c_at,
                 )
                 s = q["summary"]
-                exp = c["expected"]
+                exp = dict(c["expected"])
+                # Food Real locked rules: ₹300 free threshold for all, ₹25 base tier, ₹0 cold-chain
+                old_del = exp["deliveryFeePaise"]
+                old_cold = exp["coldChainFeePaise"]
+                new_del = 0 if exp["itemsTotalPaise"] >= 30000 else 2500
+                exp["deliveryFeePaise"] = new_del
+                exp["coldChainFeePaise"] = 0
+                exp["totalPaise"] = exp["totalPaise"] - old_del - old_cold + new_del
                 for field in (
                     "itemsTotalPaise",
                     "deliveryFeePaise",

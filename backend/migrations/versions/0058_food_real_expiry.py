@@ -127,6 +127,10 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_table("disposal_tasks")
+    op.execute(
+        "UPDATE stock_batches SET status = 'on_hold' "
+        "WHERE status IN ('short_dated','expired','disposed')"
+    )
     op.drop_constraint("stock_batches_status_ck", "stock_batches", type_="check")
     op.create_check_constraint(
         "stock_batches_status_ck",

@@ -98,9 +98,7 @@ async def get_product_option_prices(
     from app.services.pricing_engine import compute_sku_price
 
     _wh = require_single_warehouse(warehouse)
-    prod = await db.scalar(
-        select(Product).where(Product.slug == slug, Product.active.is_(True))
-    )
+    prod = await db.scalar(select(Product).where(Product.slug == slug, Product.active.is_(True)))
     if prod is None:
         raise AppError(code="NOT_FOUND", message="Product not found", http_status=404)
     sku = await db.scalar(
@@ -172,9 +170,7 @@ async def get_product_substitute_preview(
     from app.services.expiry_service import sellable_stock
 
     wh = require_single_warehouse(warehouse)
-    prod = await db.scalar(
-        select(Product).where(Product.slug == slug, Product.active.is_(True))
-    )
+    prod = await db.scalar(select(Product).where(Product.slug == slug, Product.active.is_(True)))
     if prod is None:
         raise AppError(code="NOT_FOUND", message="Product not found", http_status=404)
     peers = list(

@@ -424,11 +424,7 @@ async def get_expiry_summary(
             batch.expiry_date is not None and batch.expiry_date < today
         )
         is_short = batch.status == "short_dated"
-        is_7d = (
-            batch.expiry_date is not None
-            and today <= batch.expiry_date <= in_7
-            and not is_exp
-        )
+        is_7d = batch.expiry_date is not None and today <= batch.expiry_date <= in_7 and not is_exp
         if is_exp:
             expired_units += int(batch.qty)
         elif is_short:

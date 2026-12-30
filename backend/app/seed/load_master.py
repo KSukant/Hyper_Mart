@@ -648,20 +648,27 @@ async def load_master_data(
             ["bin_id", "on_hand", "reserved", "picked", "packed", "damaged", "reorder_level"],
         )
         if row.get("batchNo"):
+            from datetime import timedelta as _td
+
+            from app.core.time import today_ist as _today_ist
+
+            exp_d = _parse_date(row.get("expiryDate"))
+            if exp_d is not None and exp_d < _today_ist() + _td(days=90):
+                exp_d = _today_ist() + _td(days=120)
             stmt_b = (
                 pg_insert(StockBatch)
                 .values(
                     stock_level_id=level_id,
                     batch_no=row["batchNo"],
                     mfg_date=_parse_date(row.get("mfgDate")),
-                    expiry_date=_parse_date(row.get("expiryDate")),
+                    expiry_date=exp_d,
                     qty=int(row["onHand"]) * scale,
                 )
                 .on_conflict_do_update(
                     index_elements=["stock_level_id", "batch_no"],
                     set_={
                         "qty": int(row["onHand"]) * scale,
-                        "expiry_date": _parse_date(row.get("expiryDate")),
+                        "expiry_date": exp_d,
                     },
                 )
             )

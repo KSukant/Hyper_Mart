@@ -44,13 +44,13 @@ class ActiveIntroPlan(Base, UUIDTimestampMixin):
     active_key: Mapped[str] = mapped_column(String(48), unique=True, nullable=False)
     label: Mapped[str] = mapped_column(String(80), nullable=False)
     week1_days: Mapped[list[str]] = mapped_column(
-        JSONB, nullable=False, server_default=text("'[\"Mon\",\"Thu\"]'::jsonb")
+        JSONB, nullable=False, server_default=text('\'["Mon","Thu"]\'::jsonb')
     )
     week2_days: Mapped[list[str]] = mapped_column(
-        JSONB, nullable=False, server_default=text("'[\"Mon\",\"Wed\",\"Fri\"]'::jsonb")
+        JSONB, nullable=False, server_default=text('\'["Mon","Wed","Fri"]\'::jsonb')
     )
     week3_days: Mapped[list[str]] = mapped_column(
-        JSONB, nullable=False, server_default=text("'[\"Mon\",\"Wed\",\"Fri\",\"Sun\"]'::jsonb")
+        JSONB, nullable=False, server_default=text('\'["Mon","Wed","Fri","Sun"]\'::jsonb')
     )
     checkin_days: Mapped[int] = mapped_column(Integer, nullable=False, default=14)
     guidance: Mapped[str] = mapped_column(Text, nullable=False, default="")

@@ -665,6 +665,27 @@ async def remove_sample_orders(
                 "DELETE FROM picking_tasks WHERE source = 'sample'",
                 "DELETE FROM order_status_history WHERE source = 'sample'",
                 (
+                    "DELETE FROM authenticity_claims WHERE order_item_id IN "
+                    "(SELECT id FROM order_items WHERE source = 'sample')"
+                ),
+                (
+                    "DELETE FROM seal_verifications WHERE seal_id IN "
+                    "(SELECT id FROM authenticity_seals WHERE order_id IN "
+                    "(SELECT id FROM orders WHERE source = 'sample'))"
+                ),
+                (
+                    "DELETE FROM authenticity_seals WHERE order_id IN "
+                    "(SELECT id FROM orders WHERE source = 'sample')"
+                ),
+                (
+                    "DELETE FROM door_refusals WHERE order_id IN "
+                    "(SELECT id FROM orders WHERE source = 'sample')"
+                ),
+                (
+                    "DELETE FROM delivery_consents WHERE order_id IN "
+                    "(SELECT id FROM orders WHERE source = 'sample')"
+                ),
+                (
                     "DELETE FROM order_item_batches WHERE order_item_id IN "
                     "(SELECT id FROM order_items WHERE source = 'sample')"
                 ),
@@ -842,6 +863,12 @@ async def reset_all_activity(
                     "picking_lines",
                     "picking_tasks",
                     "order_status_history",
+                    "authenticity_claims",
+                    "seal_verifications",
+                    "authenticity_seals",
+                    "door_refusals",
+                    "delivery_consents",
+                    "skin_checkins",
                     "order_item_batches",
                     "sample_credits",
                     "order_items",

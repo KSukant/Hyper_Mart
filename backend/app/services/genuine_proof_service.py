@@ -44,9 +44,7 @@ async def _get_genuine_settings(db: AsyncSession) -> dict[str, Any]:
         "authClaim.slaDays": 7,
         "authClaim.batchHoldThreshold": 2,
     }
-    rows = (
-        await db.scalars(select(Setting).where(Setting.key.in_(list(defaults.keys()))))
-    ).all()
+    rows = (await db.scalars(select(Setting).where(Setting.key.in_(list(defaults.keys()))))).all()
     for r in rows:
         defaults[r.key] = r.value_json
     return defaults
@@ -124,9 +122,7 @@ async def print_package_seals(
 
     oi_ids = [oi.id for _, oi, _, _ in beauty_rows]
     oib_rows = (
-        await db.scalars(
-            select(OrderItemBatch).where(OrderItemBatch.order_item_id.in_(oi_ids))
-        )
+        await db.scalars(select(OrderItemBatch).where(OrderItemBatch.order_item_id.in_(oi_ids)))
     ).all()
     batch_by_oi = {oib.order_item_id: oib.stock_batch_id for oib in oib_rows}
 
@@ -278,8 +274,28 @@ async def reprint_package_seal(
     return _serialize_seal(new_seal)
 
 
-async def assert_package_seals_applied(db: AsyncSession, package_id: UUID) -> None:
-    """Raises 422 SEALS_NOT_APPLIED if beauty items require seals or printed seals are unapplied."""
+async def assert_package_seals_applied(
+    db: AsyncSession, package_id: UUID, *, require_printed: bool = True
+) -> None:
+    """Raises 422 SEALS_NOT_APPLIED if printed seals are unapplied or (when strict) missing."""
+    unapplied = (
+        await db.scalars(
+            select(AuthenticitySeal).where(
+                AuthenticitySeal.package_id == package_id,
+                AuthenticitySeal.status == "printed",
+            )
+        )
+    ).all()
+    if unapplied:
+        raise AppError(
+            "SEALS_NOT_APPLIED",
+            f"{len(unapplied)} genuine seal(s) must be applied before completing pack",
+            http_status=422,
+            details={"unappliedCodes": [s.code for s in unapplied]},
+        )
+
+    if not require_printed:
+        return
     unapplied = (
         await db.scalars(
             select(AuthenticitySeal).where(
@@ -350,9 +366,7 @@ async def build_provenance(
             raise AppError("NOT_FOUND", "Order item not found", http_status=404)
         sku = await db.get(Sku, oi.sku_id)
         prod = await db.get(Product, sku.product_id) if sku else None
-        oib = await db.scalar(
-            select(OrderItemBatch).where(OrderItemBatch.order_item_id == oi.id)
-        )
+        oib = await db.scalar(select(OrderItemBatch).where(OrderItemBatch.order_item_id == oi.id))
         if oib:
             batch = await db.get(StockBatch, oib.stock_batch_id)
         seal = await db.scalar(
@@ -370,15 +384,11 @@ async def build_provenance(
         prod = await db.scalar(select(Product).where(Product.slug == product_slug))
         if prod is None:
             raise AppError("NOT_FOUND", "Product not found", http_status=404)
-        sku_ids = list(
-            (await db.scalars(select(Sku.id).where(Sku.product_id == prod.id))).all()
-        )
+        sku_ids = list((await db.scalars(select(Sku.id).where(Sku.product_id == prod.id))).all())
         if sku_ids:
             sl_ids = list(
                 (
-                    await db.scalars(
-                        select(StockLevel.id).where(StockLevel.sku_id.in_(sku_ids))
-                    )
+                    await db.scalars(select(StockLevel.id).where(StockLevel.sku_id.in_(sku_ids)))
                 ).all()
             )
             if sl_ids:
@@ -595,9 +605,7 @@ async def verify_seal(
         "deliveredAt": (
             order.updated_at.isoformat() if order and order.status == "delivered" else None
         ),
-        "firstVerifiedAt": (
-            seal.first_verified_at.isoformat() if seal.first_verified_at else None
-        ),
+        "firstVerifiedAt": (seal.first_verified_at.isoformat() if seal.first_verified_at else None),
         "verifyCount": seal.verify_count,
         "provenance": prov,
     }
@@ -728,7 +736,7 @@ async def create_authenticity_claim(
         customer_id=customer_id,
         order_id=order.id,
         category="authenticity_claim",
-        subject=f"Authenticity claim for {oi.name}",
+        priority="high",
         status="open",
         sla_due_at=sla_due,
     )
@@ -896,7 +904,7 @@ async def decide_authenticity_claim(
             payment=pay,
             amount_paise=oi.line_total_paise,
             reason=f"priority:authenticity_fake:{claim.claim_code}",
-            refund_source="authenticity_claim",
+            refund_source="return",
             initiated_by=actor_id,
             auto_release=False,
         )
@@ -911,15 +919,12 @@ async def decide_authenticity_claim(
             customer_id=claim.customer_id,
             reason="authenticity_fake",
             status="approved",
-            pickup_fee_paise=0,
         )
         db.add(ret)
         await db.flush()
         claim.pickup_id = ret.id
 
-        await _check_and_hold_batch_if_needed(
-            db, batch_id=claim.stock_batch_id, actor_id=actor_id
-        )
+        await _check_and_hold_batch_if_needed(db, batch_id=claim.stock_batch_id, actor_id=actor_id)
 
     db.add(
         AuditLog(

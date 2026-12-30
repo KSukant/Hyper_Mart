@@ -1111,7 +1111,7 @@ async def complete_pack_task(
     await assert_heat_pouch_if_needed(db, order.id)
 
     for p in pkgs:
-        await assert_package_seals_applied(db, p.id)
+        await assert_package_seals_applied(db, p.id, require_printed=False)
         p.sealed = True
         p.sealed_at = now
 

@@ -54,9 +54,7 @@ async def me_routine_preview(
     db: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     return ok_response(
-        await get_routine_preview(
-            db, customer_id=actor.customer.id, candidate_slug=candidateSlug
-        )
+        await get_routine_preview(db, customer_id=actor.customer.id, candidate_slug=candidateSlug)
     )
 
 

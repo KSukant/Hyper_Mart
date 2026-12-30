@@ -137,8 +137,7 @@ class BeautySkuDataIn(BaseModel):
     ) = None
     undertone: Literal["cool", "warm", "neutral", "olive"] | None = None
     finish: (
-        Literal["matte", "satin", "gloss", "sheer", "dewy", "natural", "shimmer", "metallic"]
-        | None
+        Literal["matte", "satin", "gloss", "sheer", "dewy", "natural", "shimmer", "metallic"] | None
     ) = None
     packSize: float | None = Field(default=None, gt=0)
     packUnit: Literal["ml", "g", "pcs"] | None = None

@@ -520,7 +520,7 @@ async def complete_package_with_checklist(
     from app.services.genuine_proof_service import assert_package_seals_applied
     from app.services.heat_delivery_service import assert_heat_pouch_if_needed
 
-    await assert_package_seals_applied(db, pkg.id)
+    await assert_package_seals_applied(db, pkg.id, require_printed=False)
     await assert_heat_pouch_if_needed(db, pkg.order_id)
 
     now = datetime.now(UTC)

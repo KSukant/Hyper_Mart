@@ -30,10 +30,14 @@ DEFAULT_COACH_SETTINGS = {
 
 async def _get_coach_settings(db: AsyncSession) -> dict[str, int]:
     rows = (
-        await db.execute(
-            select(Setting).where(Setting.key.in_(list(DEFAULT_COACH_SETTINGS.keys())))
+        (
+            await db.execute(
+                select(Setting).where(Setting.key.in_(list(DEFAULT_COACH_SETTINGS.keys())))
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     out = dict(DEFAULT_COACH_SETTINGS)
     for r in rows:
         if isinstance(r.value_json, (int, float)):
@@ -43,12 +47,16 @@ async def _get_coach_settings(db: AsyncSession) -> dict[str, int]:
 
 async def _find_suggested_product(db: AsyncSession, step_key: str) -> dict[str, Any] | None:
     prods = (
-        await db.execute(
-            select(Product)
-            .where(Product.department == "beauty", Product.active.is_(True))
-            .limit(40)
+        (
+            await db.execute(
+                select(Product)
+                .where(Product.department == "beauty", Product.active.is_(True))
+                .limit(40)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     for p in prods:
         beauty = (p.attrs_json or {}).get("beauty") or {}
         step = (beauty.get("routineStep") or "").lower()
@@ -68,17 +76,23 @@ async def get_routine_preview(
     pm_steps: list[dict[str, Any]] = list(routine.pm_steps or []) if routine else []
 
     rules = (
-        await db.execute(
-            select(RoutineStepRule)
-            .where(RoutineStepRule.active.is_(True))
-            .order_by(RoutineStepRule.sort_order.asc())
+        (
+            await db.execute(
+                select(RoutineStepRule)
+                .where(RoutineStepRule.active.is_(True))
+                .order_by(RoutineStepRule.sort_order.asc())
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     rule_by_key = {r.step_key: r for r in rules}
 
     plans = (
-        await db.execute(select(ActiveIntroPlan).where(ActiveIntroPlan.active.is_(True)))
-    ).scalars().all()
+        (await db.execute(select(ActiveIntroPlan).where(ActiveIntroPlan.active.is_(True))))
+        .scalars()
+        .all()
+    )
     plan_by_key = {p.active_key.lower(): p for p in plans}
 
     candidate_info: dict[str, Any] | None = None
@@ -150,11 +164,7 @@ async def get_routine_preview(
     conflicts = (await db.execute(select(BeautyActiveConflict))).scalars().all()
     clashes: list[dict[str, Any]] = []
     for tod_label, rail in (("AM", am_rail), ("PM", pm_rail)):
-        rail_actives = {
-            str(a).lower(): item
-            for item in rail
-            for a in (item.get("actives") or [])
-        }
+        rail_actives = {str(a).lower(): item for item in rail for a in (item.get("actives") or [])}
         for c in conflicts:
             a1 = c.active_a.lower()
             a2 = c.active_b.lower()
@@ -334,8 +344,10 @@ async def submit_skin_checkin(
 
 async def list_routine_rules(db: AsyncSession) -> list[dict[str, Any]]:
     rows = (
-        await db.execute(select(RoutineStepRule).order_by(RoutineStepRule.sort_order.asc()))
-    ).scalars().all()
+        (await db.execute(select(RoutineStepRule).order_by(RoutineStepRule.sort_order.asc())))
+        .scalars()
+        .all()
+    )
     return [
         {
             "stepKey": r.step_key,
@@ -391,8 +403,10 @@ async def save_routine_rules(
 
 async def list_intro_plans(db: AsyncSession) -> list[dict[str, Any]]:
     rows = (
-        await db.execute(select(ActiveIntroPlan).order_by(ActiveIntroPlan.active_key.asc()))
-    ).scalars().all()
+        (await db.execute(select(ActiveIntroPlan).order_by(ActiveIntroPlan.active_key.asc())))
+        .scalars()
+        .all()
+    )
     return [
         {
             "activeKey": r.active_key,

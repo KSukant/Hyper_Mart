@@ -42,9 +42,7 @@ async def get_tryon_config(db: AsyncSession) -> dict[str, Any]:
         "tryon.unevenLightPct": 40,
         "tryon.selfieMaxMb": 8,
     }
-    rows = (
-        await db.scalars(select(Setting).where(Setting.key.in_(list(defaults.keys()))))
-    ).all()
+    rows = (await db.scalars(select(Setting).where(Setting.key.in_(list(defaults.keys()))))).all()
     for r in rows:
         defaults[r.key] = r.value_json
     return {

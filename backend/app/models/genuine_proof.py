@@ -99,6 +99,12 @@ class AuthenticityClaim(Base, UUIDTimestampMixin):
             "status IN ('open','checking_with_brand','genuine','fake','withdrawn')",
             name="auth_claims_status_ck",
         ),
+        Index(
+            "uq_auth_claim_open_oi",
+            "order_item_id",
+            unique=True,
+            postgresql_where=text("status IN ('open','checking_with_brand')"),
+        ),
     )
 
     claim_code: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)

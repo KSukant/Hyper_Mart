@@ -39,9 +39,7 @@ def upgrade() -> None:
         sa.Column("status", sa.String(24), nullable=False, server_default="active"),
     )
     op.add_column("stock_batches", sa.Column("hold_reason", sa.Text(), nullable=True))
-    op.add_column(
-        "stock_batches", sa.Column("held_at", sa.DateTime(timezone=True), nullable=True)
-    )
+    op.add_column("stock_batches", sa.Column("held_at", sa.DateTime(timezone=True), nullable=True))
     op.add_column("stock_batches", sa.Column("released_by", sa.String(64), nullable=True))
     op.create_check_constraint(
         "stock_batches_status_ck", "stock_batches", "status IN ('active','on_hold')"

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from sqlalchemy import (
     Boolean,
@@ -58,9 +58,15 @@ class ConsentText(Base, UUIDTimestampMixin):
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 
 
-class DeliveryConsent(Base, UUIDTimestampMixin):
+class DeliveryConsent(Base):
     __tablename__ = "delivery_consents"
 
+    id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid4,
+        server_default=func.gen_random_uuid(),
+    )
     order_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("orders.id", ondelete="RESTRICT"), nullable=False
     )
@@ -76,6 +82,9 @@ class DeliveryConsent(Base, UUIDTimestampMixin):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
     ip_hash: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
 
 
 class DoorRefusal(Base, UUIDTimestampMixin):

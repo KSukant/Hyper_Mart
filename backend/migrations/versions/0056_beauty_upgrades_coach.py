@@ -69,19 +69,19 @@ def upgrade() -> None:
             "week1_days",
             postgresql.JSONB(),
             nullable=False,
-            server_default=sa.text("'[\"Mon\",\"Thu\"]'::jsonb"),
+            server_default=sa.text('\'["Mon","Thu"]\'::jsonb'),
         ),
         sa.Column(
             "week2_days",
             postgresql.JSONB(),
             nullable=False,
-            server_default=sa.text("'[\"Mon\",\"Wed\",\"Fri\"]'::jsonb"),
+            server_default=sa.text('\'["Mon","Wed","Fri"]\'::jsonb'),
         ),
         sa.Column(
             "week3_days",
             postgresql.JSONB(),
             nullable=False,
-            server_default=sa.text("'[\"Mon\",\"Wed\",\"Fri\",\"Sun\"]'::jsonb"),
+            server_default=sa.text('\'["Mon","Wed","Fri","Sun"]\'::jsonb'),
         ),
         sa.Column("checkin_days", sa.Integer(), nullable=False, server_default="14"),
         sa.Column("guidance", sa.Text(), nullable=False, server_default=""),
@@ -139,9 +139,33 @@ def upgrade() -> None:
     rules = [
         ("cleanser", "Cleanser", 10, "both", 0, [], "Start with a gentle cleanser before actives."),
         ("toner", "Toner / Essence", 20, "both", 1, [], "Pat toner onto damp skin."),
-        ("serum", "Treatment Serum", 30, "both", 2, [], "Apply actives on clean dry skin and wait 2 min."),
-        ("moisturiser", "Moisturiser", 40, "both", 1, ["serum"], "Seal in actives with a barrier moisturiser."),
-        ("sunscreen", "Sunscreen SPF 30+", 50, "am", 0, ["serum", "moisturiser"], "Finish every AM routine with broad-spectrum SPF."),
+        (
+            "serum",
+            "Treatment Serum",
+            30,
+            "both",
+            2,
+            [],
+            "Apply actives on clean dry skin and wait 2 min.",
+        ),
+        (
+            "moisturiser",
+            "Moisturiser",
+            40,
+            "both",
+            1,
+            ["serum"],
+            "Seal in actives with a barrier moisturiser.",
+        ),
+        (
+            "sunscreen",
+            "Sunscreen SPF 30+",
+            50,
+            "am",
+            0,
+            ["serum", "moisturiser"],
+            "Finish every AM routine with broad-spectrum SPF.",
+        ),
     ]
     for sk, lbl, so, tod, wm, req, tip in rules:
         op.execute(
@@ -153,10 +177,42 @@ def upgrade() -> None:
         )
 
     plans = [
-        ("retinol", "Retinol (PM)", ["Mon", "Thu"], ["Mon", "Wed", "Fri"], ["Mon", "Wed", "Fri", "Sun"], 14, "Start 2 nights/week with moisturiser sandwich; PM only."),
-        ("retinal", "Retinaldehyde (PM)", ["Mon", "Thu"], ["Mon", "Wed", "Fri"], ["Mon", "Wed", "Fri", "Sun"], 14, "Introduce slowly 2 nights/week; avoid pairing with AHA/BHA."),
-        ("aha", "AHA Exfoliant (PM)", ["Tue", "Fri"], ["Tue", "Thu", "Sat"], ["Tue", "Thu", "Sat"], 14, "Use 2 nights/week at first; always wear SPF next morning."),
-        ("bha", "BHA Salicylic Acid", ["Wed", "Sat"], ["Mon", "Wed", "Sat"], ["Mon", "Wed", "Fri", "Sat"], 14, "Start twice weekly on congestion-prone zones."),
+        (
+            "retinol",
+            "Retinol (PM)",
+            ["Mon", "Thu"],
+            ["Mon", "Wed", "Fri"],
+            ["Mon", "Wed", "Fri", "Sun"],
+            14,
+            "Start 2 nights/week with moisturiser sandwich; PM only.",
+        ),
+        (
+            "retinal",
+            "Retinaldehyde (PM)",
+            ["Mon", "Thu"],
+            ["Mon", "Wed", "Fri"],
+            ["Mon", "Wed", "Fri", "Sun"],
+            14,
+            "Introduce slowly 2 nights/week; avoid pairing with AHA/BHA.",
+        ),
+        (
+            "aha",
+            "AHA Exfoliant (PM)",
+            ["Tue", "Fri"],
+            ["Tue", "Thu", "Sat"],
+            ["Tue", "Thu", "Sat"],
+            14,
+            "Use 2 nights/week at first; always wear SPF next morning.",
+        ),
+        (
+            "bha",
+            "BHA Salicylic Acid",
+            ["Wed", "Sat"],
+            ["Mon", "Wed", "Sat"],
+            ["Mon", "Wed", "Fri", "Sat"],
+            14,
+            "Start twice weekly on congestion-prone zones.",
+        ),
     ]
     for ak, lbl, w1, w2, w3, cd, gd in plans:
         op.execute(
@@ -164,7 +220,15 @@ def upgrade() -> None:
                 "INSERT INTO active_intro_plans (active_key, label, week1_days, week2_days, week3_days, checkin_days, guidance) "
                 "VALUES (:ak, :lbl, CAST(:w1 AS jsonb), CAST(:w2 AS jsonb), CAST(:w3 AS jsonb), :cd, :gd) "
                 "ON CONFLICT (active_key) DO NOTHING"
-            ).bindparams(ak=ak, lbl=lbl, w1=json.dumps(w1), w2=json.dumps(w2), w3=json.dumps(w3), cd=cd, gd=gd)
+            ).bindparams(
+                ak=ak,
+                lbl=lbl,
+                w1=json.dumps(w1),
+                w2=json.dumps(w2),
+                w3=json.dumps(w3),
+                cd=cd,
+                gd=gd,
+            )
         )
 
     coach_settings = [

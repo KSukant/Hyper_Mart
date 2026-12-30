@@ -72,8 +72,6 @@ from app.models.fulfilment import (
     ZoneTravelTime,
 )
 from app.models.genuine_proof import AuthenticityClaim, AuthenticitySeal, SealVerification
-from app.models.heat_delivery import ConsentText, DailyWeather, DeliveryConsent, DoorRefusal
-from app.models.routine_coach import ActiveIntroPlan, RoutineStepRule, SkinCheckin
 from app.models.governance import (
     AuditLog,
     IdSequence,
@@ -83,6 +81,7 @@ from app.models.governance import (
     NotificationPreference,
     Setting,
 )
+from app.models.heat_delivery import ConsentText, DailyWeather, DeliveryConsent, DoorRefusal
 from app.models.idempotency import IdempotencyKey
 from app.models.identity import (
     Customer,
@@ -144,6 +143,7 @@ from app.models.returns import (
     ReturnPickupCheck,
     ReturnPickupCode,
 )
+from app.models.routine_coach import ActiveIntroPlan, RoutineStepRule, SkinCheckin
 from app.models.services_hub import RefurbUnit, RegionalTag, SearchSynonym
 from app.models.shipments import CourierRule, OrderShipment
 from app.models.shopping import Cart, CartItem, Wishlist
@@ -178,6 +178,13 @@ __all__ = [
     "AuthenticityClaim",
     "AuthenticitySeal",
     "SealVerification",
+    "ConsentText",
+    "DailyWeather",
+    "DeliveryConsent",
+    "DoorRefusal",
+    "ActiveIntroPlan",
+    "RoutineStepRule",
+    "SkinCheckin",
     "BatchQcCheck",
     "BeautyActiveConflict",
     "BrandDocument",

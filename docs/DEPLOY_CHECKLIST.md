@@ -154,3 +154,7 @@ The web build has its own guard: `vite build` in the normal production mode fail
 ## Warehouse Devices Needed (Round 3B)
 - **Pickers:** Android phone/handheld (Chrome / PWA "Add to home screen" on `/warehouse/worker`) with wrist strap or trolley holder.
 - **Packers & QC:** Tablet at a fixed packing counter + USB/Bluetooth keyboard-wedge barcode scanner + thermal label printer.
+
+### Beauty Upgrades Go-Live Settings
+- **Try-On:** Verify `VITE_E2E_TRYON_FAKE_LANDMARKS` is NOT set in production builds (`vite.config.ts` refuses it). Self-hosted MediaPipe WASM/model files live in `public/mediapipe/wasm/` and `public/models/face_landmarker.task`.
+- **Genuine Proof & Heat-Safe Delivery:** Review `seal.*`, `authClaim.*`, `heat.*`, and `coach.*` settings in `settings` table, and ensure ARQ worker is running `auth_claim_sla_alerts`, `fetch_daily_weather`, `heat_recheck_notifications`, `heat_box_timers`, `coach_night_reminders`, and `coach_checkins`.

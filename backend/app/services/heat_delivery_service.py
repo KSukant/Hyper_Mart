@@ -6,9 +6,9 @@ import hashlib
 import json
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
-from urllib.request import urlopen
 from uuid import UUID
 
+import httpx
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -39,8 +39,14 @@ DEFAULT_HEAT_SETTINGS: dict[str, Any] = {
 
 async def _get_heat_settings(db: AsyncSession) -> dict[str, Any]:
     rows = (
-        await db.execute(select(Setting).where(Setting.key.in_(list(DEFAULT_HEAT_SETTINGS.keys()))))
-    ).scalars().all()
+        (
+            await db.execute(
+                select(Setting).where(Setting.key.in_(list(DEFAULT_HEAT_SETTINGS.keys())))
+            )
+        )
+        .scalars()
+        .all()
+    )
     out = dict(DEFAULT_HEAT_SETTINGS)
     for r in rows:
         out[r.key] = r.value_json
@@ -61,8 +67,9 @@ def _fetch_open_meteo_max(lat: float, lon: float, target_date: date) -> float | 
         "&daily=temperature_2m_max&timezone=Asia%2FKolkata&forecast_days=3"
     )
     try:
-        with urlopen(url, timeout=4) as resp:  # noqa: S310 - fixed Open-Meteo HTTPS endpoint
-            payload = json.loads(resp.read().decode("utf-8"))
+        resp = httpx.get(url, timeout=4.0)
+        resp.raise_for_status()
+        payload = resp.json()
         daily = payload.get("daily") or {}
         dates = daily.get("time") or []
         temps = daily.get("temperature_2m_max") or []
@@ -170,8 +177,7 @@ def slot_heat_advice(slot_from: str | None, is_hot_day: bool) -> str | None:
         return None
     if 11 <= hour < 16:
         return (
-            "Peak afternoon heat — morning or evening slot recommended "
-            "for melt-prone beauty items"
+            "Peak afternoon heat — morning or evening slot recommended for melt-prone beauty items"
         )
     return None
 
@@ -264,9 +270,7 @@ async def update_consent_text(
     actor_id: str,
     actor_role: str,
 ) -> dict[str, Any]:
-    existing = (
-        await db.execute(select(ConsentText).where(ConsentText.key == key))
-    ).scalars().all()
+    existing = (await db.execute(select(ConsentText).where(ConsentText.key == key))).scalars().all()
     max_ver = max((r.version for r in existing), default=0)
     for r in existing:
         r.active = False
@@ -380,8 +384,10 @@ async def mark_package_heat_pouch(
 
     order.heat_pouch_applied = applied
     shipments = (
-        await db.execute(select(OrderShipment).where(OrderShipment.order_id == order.id))
-    ).scalars().all()
+        (await db.execute(select(OrderShipment).where(OrderShipment.order_id == order.id)))
+        .scalars()
+        .all()
+    )
     for sh in shipments:
         sh.heat_pouch_applied = applied
 
@@ -415,9 +421,7 @@ async def assert_heat_pouch_if_needed(db: AsyncSession, order_id: Any) -> None:
         )
 
 
-async def open_heat_box(
-    db: AsyncSession, *, order_code: str, actor_id: str
-) -> dict[str, Any]:
+async def open_heat_box(db: AsyncSession, *, order_code: str, actor_id: str) -> dict[str, Any]:
     order = await db.scalar(select(Order).where(Order.order_code == order_code))
     if order is None:
         raise AppError("NOT_FOUND", "Order not found", http_status=404)
@@ -425,8 +429,10 @@ async def open_heat_box(
     if order.heat_box_opened_at is None:
         order.heat_box_opened_at = now
     shipments = (
-        await db.execute(select(OrderShipment).where(OrderShipment.order_id == order.id))
-    ).scalars().all()
+        (await db.execute(select(OrderShipment).where(OrderShipment.order_id == order.id)))
+        .scalars()
+        .all()
+    )
     for sh in shipments:
         if sh.heat_box_opened_at is None:
             sh.heat_box_opened_at = now
@@ -530,7 +536,7 @@ async def record_door_refusal(
             payment=pay,
             amount_paise=order.final_payable_paise,
             reason=f"priority:heat_door_refusal:{refusal.refusal_code}",
-            refund_source="door_refusal",
+            refund_source="return",
             initiated_by=actor_id,
             auto_release=False,
         )
@@ -608,16 +614,24 @@ async def return_to_warehouse_heat(
 async def get_heat_board(db: AsyncSession) -> dict[str, Any]:
     weather = await get_heat_status(db)
     hot_orders = (
-        await db.execute(
-            select(Order)
-            .where(Order.heat_sensitive.is_(True), Order.status.notin_(["delivered", "cancelled"]))
-            .order_by(Order.created_at.desc())
-            .limit(50)
+        (
+            await db.execute(
+                select(Order)
+                .where(
+                    Order.heat_sensitive.is_(True), Order.status.notin_(["delivered", "cancelled"])
+                )
+                .order_by(Order.created_at.desc())
+                .limit(50)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     refusals = (
-        await db.execute(select(DoorRefusal).order_by(DoorRefusal.created_at.desc()).limit(50))
-    ).scalars().all()
+        (await db.execute(select(DoorRefusal).order_by(DoorRefusal.created_at.desc()).limit(50)))
+        .scalars()
+        .all()
+    )
     cfg = await _get_heat_settings(db)
     max_mins = int(cfg["heat.boxMaxMinutes"])
     now = datetime.now(UTC)
@@ -668,14 +682,18 @@ async def heat_recheck_notifications_in_session(db: AsyncSession) -> int:
     if not status["isHotDay"]:
         return 0
     rows = (
-        await db.execute(
-            select(Order).where(
-                Order.heat_sensitive.is_(True),
-                Order.drop_preference == "leave_at_door",
-                Order.status.in_(["placed", "confirmed", "picking", "packed"]),
+        (
+            await db.execute(
+                select(Order).where(
+                    Order.heat_sensitive.is_(True),
+                    Order.drop_preference == "leave_at_door",
+                    Order.status.in_(["placed", "confirmed", "picking", "packed"]),
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     sent = 0
     for o in rows:
         cust = await db.get(Customer, o.customer_id)
@@ -703,14 +721,18 @@ async def heat_box_timers_in_session(db: AsyncSession) -> int:
     max_mins = int(cfg["heat.boxMaxMinutes"])
     cutoff = datetime.now(UTC) - timedelta(minutes=max_mins)
     rows = (
-        await db.execute(
-            select(Order).where(
-                Order.heat_box_opened_at.is_not(None),
-                Order.heat_box_opened_at <= cutoff,
-                Order.status.notin_(["delivered", "cancelled"]),
+        (
+            await db.execute(
+                select(Order).where(
+                    Order.heat_box_opened_at.is_not(None),
+                    Order.heat_box_opened_at <= cutoff,
+                    Order.status.notin_(["delivered", "cancelled"]),
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     for o in rows:
         await enqueue_event(
             db,
